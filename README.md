@@ -2,7 +2,7 @@
 
 Personal knowledge hub: **Agentic AI Mastery** — panduan komprehensif dari fondasi sampai production-grade agent.
 
-**🌐 Live:** [MuhammadHasbiAshshiddieqy.github.io](https://MuhammadHasbiAshshiddieqy.github.io)
+**Live:** [MuhammadHasbiAshshiddieqy.github.io](https://MuhammadHasbiAshshiddieqy.github.io)
 
 ---
 
@@ -44,6 +44,6 @@ Repo ini adalah **user GitHub Pages** (`username.github.io`), sehingga:
 
 [Muhammad Hasbi Ashshiddieqy](https://github.com/MuhammadHasbiAshshiddieqy) — software engineer & AI builder. Aktif eksplorasi agentic AI, backend engineering, dan product development.
 
-- 🔗 GitHub: [@MuhammadHasbiAshshiddieqy](https://github.com/MuhammadHasbiAshshiddieqy)
-- 💼 LinkedIn: [Muhammad Hasbi Ashshiddieqy](https://www.linkedin.com/in/muhammadhasbiashshiddieqy/)
-- ✍️ Medium: [@hsbdeveloper97](https://hsbdeveloper97.medium.com)
+- GitHub: [@MuhammadHasbiAshshiddieqy](https://github.com/MuhammadHasbiAshshiddieqy)
+- LinkedIn: [Muhammad Hasbi Ashshiddieqy](https://www.linkedin.com/in/muhammadhasbiashshiddieqy/)
+- Medium: [@hsbdeveloper97](https://hsbdeveloper97.medium.com)
