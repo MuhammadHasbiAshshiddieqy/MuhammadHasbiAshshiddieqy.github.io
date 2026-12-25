@@ -1,0 +1,1074 @@
+<section class="cs p3" id="lmfase3">
+<div class="fase-intro" id="lmfi3">
+  <div class="fhero">
+    <div class="fhero-kicker">Curriculum 01 · Language Models · Phase 3 of 6</div>
+    <h2>Phase 3 — Attention &amp; Transformer</h2>
+    <p>The attention mechanism was the revolution that changed NLP forever. From Bahdanau attention resolving the Seq2Seq bottleneck to the full Transformer architecture that replaced RNNs altogether, this phase is the core of every modern LLM.</p>
+    <div class="smeta"><span class="mc">5 topics</span><span class="mc">Weeks 5–6</span><span class="mc">LLM Core</span></div>
+  </div>
+  <div class="flist">
+    <button type="button" class="flist-item" onclick="goTo(12)">
+      <span class="flist-num">TOPIC 3.1 · INDEX 12</span>
+      <span class="flist-title">Attention Mechanisms</span>
+      <span class="flist-desc">from bottleneck to alignment</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(13)">
+      <span class="flist-num">TOPIC 3.2 · INDEX 13</span>
+      <span class="flist-title">Self-Attention &amp; Scaled Dot-Product</span>
+      <span class="flist-desc">every token sees every token</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(14)">
+      <span class="flist-num">TOPIC 3.3 · INDEX 14</span>
+      <span class="flist-title">Multi-Head Attention &amp; Positional Encoding</span>
+      <span class="flist-desc">looking from multiple angles</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(15)">
+      <span class="flist-num">TOPIC 3.4 · INDEX 15</span>
+      <span class="flist-title">Full Transformer Architecture</span>
+      <span class="flist-desc">"Attention is All You Need"</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(16)">
+      <span class="flist-num">TOPIC 3.5 · INDEX 16</span>
+      <span class="flist-title">Transformer Variants</span>
+      <span class="flist-desc">encoder, decoder, and encoder-decoder</span>
+    </button>
+  </div>
+
+  <div class="topic-nav">
+  <div class="topic-nav-info">
+    <div class="topic-nav-counter">5 topics · Weeks 5–6</div>
+    <div class="topic-nav-title">Start with: 3.1 Attention Mechanisms</div>
+  </div>
+  <div class="topic-nav-btns">
+    <button class="tnbtn" onclick="goToPage('lmfi2')">← Phase 2</button>
+    <button class="tnbtn primary" onclick="goTo(12)">Start Phase 3 →</button>
+  </div>
+</div>
+</div><!-- /lmfi3 -->
+
+<!-- 3A -->
+<div class="sub" id="lm3a">
+<div class="subtit"><span class="ac">3.1</span> Attention Mechanisms <span class="subid">// from bottleneck to alignment</span></div>
+<div class="prose">
+<p>The attention mechanism grew out of a simple question: instead of forcing the encoder to compress the entire input into a single vector, why not let the decoder "look" at all encoder outputs and choose whichever ones are relevant at each decoding step? This intuition, introduced by Bahdanau et al. (2014), dramatically improved machine translation quality and became the foundation of all modern language models.</p>
+<p>At its core, attention is a <strong>weighted average</strong>: each encoder hidden state receives a weight (alignment score) based on its relevance to the current decoder hidden state. These weights are normalized via softmax so they sum to 1, producing a context vector computed dynamically at every decoding step — unlike the static context vector in classic Seq2Seq.</p>
+</div>
+
+<div class="prose">
+<h4>Two fundamental types of attention</h4>
+<ul>
+<li><strong>Additive Attention (Bahdanau)</strong> — computes the alignment score with a small MLP: <code>score(h_s, h_t) = v^T · tanh(W_1·h_s + W_2·h_t)</code>. More flexible thanks to learned parameters, but slower due to sequential operations.</li>
+<li><strong>Multiplicative/Dot-Product Attention (Luong)</strong> — computes the alignment score with a dot product: <code>score(h_s, h_t) = h_s^T · h_t</code>. Computationally faster (can be parallelized as matrix multiplication), forming the basis for the Transformer's scaled dot-product attention.</li>
+</ul>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">bahdanau_attention.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+<span class="kw">import</span> torch.nn.functional <span class="kw">as</span> F
+
+<span class="kw">class</span> <span class="fn">BahdanauAttention</span>(nn.<span class="fn">Module</span>):
+    <span class="st">"""Additive attention — query from decoder, keys/values from encoder outputs."""</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, hidden_size: <span class="tp">int</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.W1 = nn.<span class="fn">Linear</span>(hidden_size, hidden_size, bias=<span class="kw">False</span>)  <span class="cm"># transform encoder states</span>
+        self.W2 = nn.<span class="fn">Linear</span>(hidden_size, hidden_size, bias=<span class="kw">False</span>)  <span class="cm"># transform decoder state</span>
+        self.v = nn.<span class="fn">Linear</span>(hidden_size, <span class="nm">1</span>, bias=<span class="kw">False</span>)             <span class="cm"># project to scalar score</span>
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, query, keys, values, mask=<span class="kw">None</span>):
+        <span class="st">"""
+        query:  [batch, hidden]         — current decoder hidden state
+        keys:   [batch, src_len, hidden] — all encoder hidden states
+        values: [batch, src_len, hidden] — usually identical to keys
+        """</span>
+        query = query.<span class="fn">unsqueeze</span>(<span class="nm">1</span>)  <span class="cm"># [batch, 1, hidden] for broadcasting</span>
+
+        <span class="cm"># Alignment scores: tanh(W1·keys + W2·query)</span>
+        energy = torch.<span class="fn">tanh</span>(self.<span class="fn">W1</span>(keys) + self.<span class="fn">W2</span>(query))  <span class="cm"># [batch, src_len, hidden]</span>
+        scores = self.<span class="fn">v</span>(energy).<span class="fn">squeeze</span>(-<span class="nm">1</span>)                   <span class="cm"># [batch, src_len]</span>
+
+        <span class="cm"># Masking: ignore padding tokens</span>
+        <span class="kw">if</span> mask <span class="kw">is not</span> <span class="kw">None</span>:
+            scores = scores.<span class="fn">masked_fill</span>(mask == <span class="nm">0</span>, <span class="fn">float</span>(<span class="st">"-inf"</span>))  <span class="cm"># safe in fp16/bf16 (avoid -1e9 overflow)</span>
+
+        <span class="cm"># Softmax → attention weights (sum = 1)</span>
+        weights = F.<span class="fn">softmax</span>(scores, dim=-<span class="nm">1</span>)  <span class="cm"># [batch, src_len]</span>
+
+        <span class="cm"># Context vector: weighted sum of values</span>
+        context = torch.<span class="fn">bmm</span>(weights.<span class="fn">unsqueeze</span>(<span class="nm">1</span>), values)  <span class="cm"># [batch, 1, hidden]</span>
+        context = context.<span class="fn">squeeze</span>(<span class="nm">1</span>)                       <span class="cm"># [batch, hidden]</span>
+
+        <span class="kw">return</span> context, weights  <span class="cm"># weights can be visualized as an alignment matrix!</span>
+
+<span class="cm"># Visualizing attention weights — you can plot these as a heatmap</span>
+<span class="cm"># Row = decoder timestep (output token)</span>
+<span class="cm"># Col = encoder timestep (input token)</span>
+<span class="cm"># High value = decoder "attends to" that input token when generating this output token</span></pre></div>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">Attention Alignment Matrix — "The cat sat" → "Le chat était"</div>
+<div class="viz-body">
+  <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);">
+    <div style="color:var(--text3);margin-bottom:12px;">Attention heatmap: row = output token, column = input token. High value = attended to.</div>
+    <div style="display:grid;grid-template-columns:80px repeat(5, 1fr);gap:3px;max-width:420px;">
+      <div></div>
+      <div style="text-align:center;padding:4px;color:var(--text3);font-size:10px;">the</div>
+      <div style="text-align:center;padding:4px;color:var(--text3);font-size:10px;">cat</div>
+      <div style="text-align:center;padding:4px;color:var(--text3);font-size:10px;">sat</div>
+      <div style="text-align:center;padding:4px;color:var(--text3);font-size:10px;">on</div>
+      <div style="text-align:center;padding:4px;color:var(--text3);font-size:10px;">mat</div>
+
+      <div style="text-align:right;padding:4px;color:var(--text3);font-size:10px;align-self:center;">Le</div>
+      <div style="background:rgba(196,167,255,0.8);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;">0.85</div>
+      <div style="background:rgba(196,167,255,0.1);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;">0.08</div>
+      <div style="background:rgba(196,167,255,0.0);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;color:var(--text3);">0.03</div>
+      <div style="background:rgba(196,167,255,0.0);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;color:var(--text3);">0.02</div>
+      <div style="background:rgba(196,167,255,0.0);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;color:var(--text3);">0.02</div>
+
+      <div style="text-align:right;padding:4px;color:var(--text3);font-size:10px;align-self:center;">chat</div>
+      <div style="background:rgba(45,212,191,0.1);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;">0.07</div>
+      <div style="background:rgba(45,212,191,0.8);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;">0.88</div>
+      <div style="background:rgba(45,212,191,0.0);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;color:var(--text3);">0.03</div>
+      <div style="background:rgba(45,212,191,0.0);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;color:var(--text3);">0.01</div>
+      <div style="background:rgba(45,212,191,0.0);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;color:var(--text3);">0.01</div>
+
+      <div style="text-align:right;padding:4px;color:var(--text3);font-size:10px;align-self:center;">était</div>
+      <div style="background:rgba(245,158,11,0.0);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;color:var(--text3);">0.02</div>
+      <div style="background:rgba(245,158,11,0.1);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;">0.05</div>
+      <div style="background:rgba(245,158,11,0.8);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;">0.89</div>
+      <div style="background:rgba(245,158,11,0.0);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;color:var(--text3);">0.02</div>
+      <div style="background:rgba(245,158,11,0.0);border-radius:4px;padding:6px 0;text-align:center;font-size:10px;color:var(--text3);">0.02</div>
+    </div>
+    <p style="font-size:11px;color:var(--text3);margin-top:12px;">↑ The model learns on its own that "Le" ↔ "the", "chat" ↔ "cat", and "était" ↔ "sat" — without explicit grammar rules.</p>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- Interactive Visualization: Interactive Attention Heatmap -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="viz-wrap">
+<div class="viz-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Interactive Attention Explorer — Hover to View Connections</div>
+<div class="viz-body" style="padding:0;">
+  <div class="viz-canvas-wrap" style="padding:16px 20px;">
+    <canvas id="attn-canvas" width="380" height="280"></canvas>
+    <div class="viz-canvas-controls">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);margin-bottom:12px;">
+        <div style="margin-bottom:6px;">Input: <strong style="color:var(--accent);">"The cat sat on the mat"</strong></div>
+        <div style="color:var(--text3);">Output: <strong style="color:var(--teal);">"Le chat était sur le tapis"</strong></div>
+      </div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:8px;">
+        Hover an output token to inspect its attention over the input:
+      </div>
+      <div id="attn-output-tokens" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;"></div>
+      <div id="attn-info" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);line-height:1.8;padding:10px;background:var(--bg3);border-radius:6px;">
+        ← Hover an output token
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var srcTokens = ['The','cat','sat','on','the','mat'];
+  var tgtTokens = ['Le','chat','était','sur','le','tapis'];
+  // Simulated attention weights [tgt][src]
+  var attnWeights = [
+    [0.85,0.08,0.03,0.02,0.01,0.01],  // Le → The
+    [0.07,0.88,0.03,0.01,0.01,0.00],  // chat → cat
+    [0.02,0.05,0.89,0.02,0.01,0.01],  // était → sat
+    [0.01,0.02,0.02,0.91,0.03,0.01],  // sur → on
+    [0.03,0.01,0.01,0.04,0.89,0.02],  // le → the
+    [0.01,0.01,0.02,0.03,0.05,0.88],  // tapis → mat
+  ];
+  var hoveredTgt = 0;
+  var canvas, ctx, W, H;
+
+  function initAttn(){
+    canvas = document.getElementById('attn-canvas'); if(!canvas) return;
+    var cw=canvas.parentElement.clientWidth||canvas.offsetWidth||380;
+    var lw=cw>10?cw:380, lh=Math.round(lw*(280/380));
+    var dpr=window.devicePixelRatio||1;
+    canvas.width=lw*dpr; canvas.height=lh*dpr;
+    canvas.style.width='100%'; canvas.style.maxWidth=lw+'px'; canvas.style.height='auto'; canvas.style.aspectRatio=lw+' / '+lh;
+    canvas._lw=lw; canvas._lh=lh;
+    ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
+    W=lw; H=lh;
+    buildOutputTokens();
+    drawAttn();
+  }
+
+  function buildOutputTokens(){
+    var html='';
+    tgtTokens.forEach(function(t,i){
+      html += '<span onmouseenter="attnHover('+i+')" onmouseleave="attnHover(-1)" id="attn-ot-'+i+'" style="cursor:pointer;padding:5px 10px;border-radius:6px;font-family:\'IBM Plex Mono\',monospace;font-size:11px;border:1px solid var(--border);background:transparent;color:var(--text3);transition:all .15s;">'+t+'</span>';
+    });
+    document.getElementById('attn-output-tokens').innerHTML = html;
+  }
+
+  window.attnHover = function(idx){
+    hoveredTgt = idx;
+    tgtTokens.forEach(function(t,i){
+      var el = document.getElementById('attn-ot-'+i);
+      if(!el) return;
+      if(i===idx){
+        el.style.background='var(--accent-glow)';el.style.color='var(--accent)';el.style.borderColor='var(--accent)';
+      } else {
+        el.style.background='transparent';el.style.color='var(--text3)';el.style.borderColor='var(--border)';
+      }
+    });
+    if(idx>=0){
+      var info='<div><strong style="color:var(--accent);">"'+tgtTokens[idx]+'"</strong> attends to:</div>';
+      var sorted = srcTokens.map(function(s,i){return {word:s,weight:attnWeights[idx][i]};}).sort(function(a,b){return b.weight-a.weight;});
+      sorted.forEach(function(s){
+        var alpha = s.weight;
+        var color = alpha>0.7?'var(--accent)':alpha>0.3?'var(--teal)':'var(--text3)';
+        info += '<div style="margin-left:8px;">'+s.word+': <strong style="color:'+color+';">'+(s.weight*100).toFixed(0)+'%</strong></div>';
+      });
+      document.getElementById('attn-info').innerHTML = info;
+    } else {
+      document.getElementById('attn-info').innerHTML = '← Hover an output token';
+    }
+    drawAttn();
+  };
+
+  function drawAttn(){
+    if(!ctx) return;
+    ctx.clearRect(0,0,W,H);
+    var leftMargin = 80, topMargin = 30, cellW = 40, cellH = 32, gap = 3;
+
+    // Source tokens (columns)
+    srcTokens.forEach(function(t,i){
+      var x = leftMargin + i*(cellW+gap) + cellW/2;
+      ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='center';
+      ctx.fillText(t, x, topMargin-6);
+    });
+    // Target tokens (rows)
+    tgtTokens.forEach(function(t,i){
+      var y = topMargin + cellH/2 + i*(cellH+gap) + 4;
+      ctx.fillStyle='rgba(255,255,255,0.5)';ctx.textAlign='right';
+      ctx.fillText(t, leftMargin-10, y);
+    });
+    // Grid
+    tgtTokens.forEach(function(ti,i){
+      srcTokens.forEach(function(sj,j){
+        var x = leftMargin + j*(cellW+gap);
+        var y = topMargin + i*(cellH+gap);
+        var w = attnWeights[i][j];
+        var isHighlighted = (hoveredTgt === i);
+        var alpha = isHighlighted ? w : w*0.3;
+        var r=Math.round(alpha*124), g=Math.round(alpha*109), b=Math.round(alpha*250);
+        ctx.fillStyle = 'rgba(196,167,255,'+(alpha*0.9+0.05)+')';
+        ctx.fillRect(x, y, cellW, cellH);
+        ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=1;
+        ctx.strokeRect(x, y, cellW, cellH);
+        ctx.fillStyle=w>0.5?'#fff':'rgba(255,255,255,'+(0.3+w*0.7)+')';
+        ctx.font=(isHighlighted&&w>0.5?'bold ':'')+'9px IBM Plex Mono,monospace';ctx.textAlign='center';
+        ctx.fillText((w*100).toFixed(0), x+cellW/2, y+cellH/2+4);
+      });
+    });
+    // Highlight row
+    if(hoveredTgt>=0){
+      var hy = topMargin + hoveredTgt*(cellH+gap);
+      ctx.strokeStyle='rgba(196,167,255,0.6)';ctx.lineWidth=2;
+      ctx.strokeRect(leftMargin-1, hy-1, srcTokens.length*(cellW+gap)+2, cellH+2);
+    }
+    // Label
+    ctx.fillStyle='rgba(255,255,255,0.2)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='left';
+    ctx.fillText('Row = output token  |  Col = input token',10,H-8);
+  }
+
+  initAttn();
+  attnHover(0);
+  window.addEventListener('resize',function(){initAttn();drawAttn();});
+})();
+</script>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Explain why attention weights can be visualized as an "alignment matrix" for machine translation. What happens to the alignment for languages with very different word orders (e.g., English vs. Japanese)?</li>
+<li><strong>[Code]</strong> Add <code>BahdanauAttention</code> to the Seq2Seq model from topic 2.5. Visualize the attention weights as a heatmap using matplotlib for several sample translations.</li>
+<li><strong>[Exploration]</strong> Compare additive attention (Bahdanau) vs. dot-product attention on the same translation task. Is there a difference in convergence speed or final quality? When is each type more suitable?</li>
+</ul></div>
+
+</div><!-- /lm3a -->
+
+<div class="divider"></div>
+
+<!-- 3B -->
+<div class="sub" id="lm3b">
+<div class="subtit"><span class="ac">3.2</span> Self-Attention &amp; Scaled Dot-Product <span class="subid">// every token sees every token</span></div>
+<div class="prose">
+<p>Self-attention is a variant of attention where the query, key, and value all come from the <em>same sequence</em>. Instead of a decoder attending to an encoder (cross-attention), every token in the sequence attends to every other token — including itself. This allows the model to capture long-range dependencies in a single computation step, without requiring a sequential RNN.</p>
+<p>The Query-Key-Value (QKV) concept is a very useful abstraction: imagine searching for documents in a database. The <strong>Query</strong> is your question, the <strong>Key</strong> is the index of available documents, and the <strong>Value</strong> is the actual content of each document. Attention score = how well the query matches each key. Output = weighted average of the values, weighted by the attention scores.</p>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">self_attention.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+<span class="kw">import</span> torch.nn.functional <span class="kw">as</span> F
+<span class="kw">import</span> math
+
+<span class="kw">def</span> <span class="fn">scaled_dot_product_attention</span>(
+    Q: torch.Tensor,   <span class="cm"># [batch, heads, seq, d_k] — Queries</span>
+    K: torch.Tensor,   <span class="cm"># [batch, heads, seq, d_k] — Keys</span>
+    V: torch.Tensor,   <span class="cm"># [batch, heads, seq, d_v] — Values</span>
+    mask: torch.Tensor = <span class="kw">None</span>,
+) -> <span class="tp">tuple</span>[torch.Tensor, torch.Tensor]:
+    d_k = Q.<span class="fn">size</span>(-<span class="nm">1</span>)  <span class="cm"># key dimension</span>
+
+    <span class="cm"># Step 1: Attention scores = Q · K^T / sqrt(d_k)</span>
+    <span class="cm"># Scaling by sqrt(d_k) prevents dot products from growing too large,</span>
+    <span class="cm"># which would push softmax into regions with vanishingly small gradients</span>
+    scores = torch.<span class="fn">matmul</span>(Q, K.<span class="fn">transpose</span>(-<span class="nm">2</span>, -<span class="nm">1</span>)) / math.<span class="fn">sqrt</span>(d_k)
+    <span class="cm"># scores: [batch, heads, seq_q, seq_k]</span>
+
+    <span class="cm"># Step 2: Masking (for causal LM: tokens cannot see the future)</span>
+    <span class="kw">if</span> mask <span class="kw">is not</span> <span class="kw">None</span>:
+        scores = scores.<span class="fn">masked_fill</span>(mask == <span class="nm">0</span>, <span class="fn">float</span>(<span class="st">"-inf"</span>))  <span class="cm"># safe in fp16/bf16 → softmax = 0</span>
+
+    <span class="cm"># Step 3: Softmax → attention weights</span>
+    weights = F.<span class="fn">softmax</span>(scores, dim=-<span class="nm">1</span>)  <span class="cm"># [batch, heads, seq_q, seq_k]</span>
+
+    <span class="cm"># Step 4: Weighted sum of values</span>
+    output = torch.<span class="fn">matmul</span>(weights, V)  <span class="cm"># [batch, heads, seq_q, d_v]</span>
+
+    <span class="kw">return</span> output, weights
+
+<span class="kw">class</span> <span class="fn">SingleHeadSelfAttention</span>(nn.<span class="fn">Module</span>):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, d_model: <span class="tp">int</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.d_model = d_model
+        <span class="cm"># Learnable projections: input → Q, K, V</span>
+        self.W_q = nn.<span class="fn">Linear</span>(d_model, d_model, bias=<span class="kw">False</span>)
+        self.W_k = nn.<span class="fn">Linear</span>(d_model, d_model, bias=<span class="kw">False</span>)
+        self.W_v = nn.<span class="fn">Linear</span>(d_model, d_model, bias=<span class="kw">False</span>)
+        self.W_o = nn.<span class="fn">Linear</span>(d_model, d_model)  <span class="cm"># output projection</span>
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x, mask=<span class="kw">None</span>):
+        <span class="cm"># x: [batch, seq_len, d_model]</span>
+        Q = self.<span class="fn">W_q</span>(x)  <span class="cm"># [batch, seq, d_model]</span>
+        K = self.<span class="fn">W_k</span>(x)  <span class="cm"># all from the same x → self-attention</span>
+        V = self.<span class="fn">W_v</span>(x)
+
+        Q = Q.<span class="fn">unsqueeze</span>(<span class="nm">1</span>)  <span class="cm"># add head dim for compatibility</span>
+        K = K.<span class="fn">unsqueeze</span>(<span class="nm">1</span>)
+        V = V.<span class="fn">unsqueeze</span>(<span class="nm">1</span>)
+
+        attn_output, weights = <span class="fn">scaled_dot_product_attention</span>(Q, K, V, mask)
+        attn_output = attn_output.<span class="fn">squeeze</span>(<span class="nm">1</span>)  <span class="cm"># [batch, seq, d_model]</span>
+        <span class="kw">return</span> self.<span class="fn">W_o</span>(attn_output), weights</pre></div>
+</div>
+
+<div class="callout warn">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+<div class="ctxt"><strong>O(n²) complexity is a real bottleneck</strong>Self-attention computes an attention score between every pair of tokens: for sequence length n, this is O(n²) in both time and memory. For n=1000 this is fine, but 128K–2M+ token contexts in modern LLMs (Gemini 3.x, GPT-5.x/6, Claude 4.6/5.x) require specialized techniques: FlashAttention (I/O-aware tiling), Ring Attention, Multi-head Latent Attention (MLA), Sliding Window / Sparse Attention, or hybrid SSM architectures. This remains an active area of research today.</div>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">Self-Attention — Every Token Attends to Other Tokens</div>
+<div class="viz-body">
+  <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text2);">
+    <div style="margin-bottom:10px;color:var(--text3);">Example: "The animal didn't cross the street because it was too tired"</div>
+    <div style="margin-bottom:8px;">When processing the token <span style="color:var(--accent);">"it"</span>, self-attention assigns weights:</div>
+    <div class="cbar-row"><div class="cbar-label">animal</div><div class="cbar-track"><div class="cbar-fill" style="--tw:82%;background:var(--accent);"></div></div><div class="cbar-val">0.82</div></div>
+    <div class="cbar-row"><div class="cbar-label">tired</div><div class="cbar-track"><div class="cbar-fill" style="--tw:55%;background:var(--teal);"></div></div><div class="cbar-val">0.55</div></div>
+    <div class="cbar-row"><div class="cbar-label">cross</div><div class="cbar-track"><div class="cbar-fill" style="--tw:20%;background:var(--amber);"></div></div><div class="cbar-val">0.20</div></div>
+    <div class="cbar-row"><div class="cbar-label">street</div><div class="cbar-track"><div class="cbar-fill" style="--tw:10%;background:var(--text3);"></div></div><div class="cbar-val">0.10</div></div>
+    <p style="font-size:11px;color:var(--text3);margin-top:10px;">↑ The model learns that "it" refers to "animal" — automatic coreference resolution without explicit rules.</p>
+  </div>
+</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> What is "causal masking" in a decoder-only language model? Why could the model "cheat" during training without this mask?</li>
+<li><strong>[Code]</strong> Implement <code>SingleHeadSelfAttention</code> above. Create a causal mask for a sequence of length 5 (lower triangular matrix). Verify that output token i depends only on tokens 0 through i.</li>
+<li><strong>[Exploration]</strong> Calculate the FLOPs and memory for self-attention at sequence lengths 128, 512, and 2048. Verify that complexity is indeed quadratic. When does this become the bottleneck on modern GPUs?</li>
+</ul></div>
+
+</div><!-- /lm3b -->
+
+<div class="divider"></div>
+
+<!-- 3C -->
+<div class="sub" id="lm3c">
+<div class="subtit"><span class="ac">3.3</span> Multi-Head Attention &amp; Positional Encoding <span class="subid">// looking from multiple angles</span></div>
+<div class="prose">
+<p>Single-head attention can only focus on one type of relationship between tokens at a time. Multi-Head Attention (MHA) runs several attention heads in parallel, each with distinct W_Q, W_K, W_V projection matrices — enabling the model to capture multiple relationship types simultaneously: one head may track syntax, another coreference, and another semantic relationships.</p>
+<p>Positional Encoding addresses a fundamental weakness of self-attention: it has no built-in sense of order. Without PE, "the cat sat" and "sat cat the" produce identical outputs because attention does not care about ordering — only who attends to whom. PE injects position information into token representations, allowing the model to distinguish sequence order.</p>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">multi_head_attention.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+<span class="kw">import</span> torch.nn.functional <span class="kw">as</span> F
+<span class="kw">import</span> math
+
+<span class="kw">class</span> <span class="fn">MultiHeadAttention</span>(nn.<span class="fn">Module</span>):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, d_model: <span class="tp">int</span> = <span class="nm">512</span>, num_heads: <span class="tp">int</span> = <span class="nm">8</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        <span class="kw">assert</span> d_model % num_heads == <span class="nm">0</span>, <span class="st">"d_model must be divisible by num_heads"</span>
+
+        self.d_model = d_model
+        self.num_heads = num_heads
+        self.d_k = d_model // num_heads  <span class="cm"># dimension per head</span>
+
+        <span class="cm"># Single projection matrix for all heads (more efficient)</span>
+        self.W_q = nn.<span class="fn">Linear</span>(d_model, d_model, bias=<span class="kw">False</span>)
+        self.W_k = nn.<span class="fn">Linear</span>(d_model, d_model, bias=<span class="kw">False</span>)
+        self.W_v = nn.<span class="fn">Linear</span>(d_model, d_model, bias=<span class="kw">False</span>)
+        self.W_o = nn.<span class="fn">Linear</span>(d_model, d_model)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, query, key, value, mask=<span class="kw">None</span>):
+        batch_size = query.<span class="fn">size</span>(<span class="nm">0</span>)
+
+        <span class="cm"># Project and split into multiple heads</span>
+        <span class="kw">def</span> <span class="fn">split_heads</span>(x):
+            <span class="cm"># x: [batch, seq, d_model] → [batch, heads, seq, d_k]</span>
+            x = x.<span class="fn">view</span>(batch_size, -<span class="nm">1</span>, self.num_heads, self.d_k)
+            <span class="kw">return</span> x.<span class="fn">transpose</span>(<span class="nm">1</span>, <span class="nm">2</span>)
+
+        Q = <span class="fn">split_heads</span>(self.<span class="fn">W_q</span>(query))  <span class="cm"># [batch, heads, seq_q, d_k]</span>
+        K = <span class="fn">split_heads</span>(self.<span class="fn">W_k</span>(key))
+        V = <span class="fn">split_heads</span>(self.<span class="fn">W_v</span>(value))
+
+        <span class="cm"># Scaled dot-product attention (parallel across all heads)</span>
+        scores = torch.<span class="fn">matmul</span>(Q, K.<span class="fn">transpose</span>(-<span class="nm">2</span>, -<span class="nm">1</span>)) / math.<span class="fn">sqrt</span>(self.d_k)
+        <span class="kw">if</span> mask <span class="kw">is not</span> <span class="kw">None</span>:
+            scores = scores.<span class="fn">masked_fill</span>(mask == <span class="nm">0</span>, <span class="fn">float</span>(<span class="st">"-inf"</span>))  <span class="cm"># safe in fp16/bf16</span>
+        weights = F.<span class="fn">softmax</span>(scores, dim=-<span class="nm">1</span>)
+        attn = torch.<span class="fn">matmul</span>(weights, V)  <span class="cm"># [batch, heads, seq, d_k]</span>
+
+        <span class="cm"># Concatenate heads → [batch, seq, d_model]</span>
+        attn = attn.<span class="fn">transpose</span>(<span class="nm">1</span>, <span class="nm">2</span>).<span class="fn">contiguous</span>()
+        attn = attn.<span class="fn">view</span>(batch_size, -<span class="nm">1</span>, self.d_model)
+
+        <span class="kw">return</span> self.<span class="fn">W_o</span>(attn)
+
+<span class="kw">class</span> <span class="fn">SinusoidalPositionalEncoding</span>(nn.<span class="fn">Module</span>):
+    <span class="st">"""Original Transformer PE — deterministic, requires no training."""</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, d_model: <span class="tp">int</span>, max_len: <span class="tp">int</span> = <span class="nm">5000</span>, dropout: <span class="tp">float</span> = <span class="nm">0.1</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.dropout = nn.<span class="fn">Dropout</span>(dropout)
+
+        pe = torch.<span class="fn">zeros</span>(max_len, d_model)
+        position = torch.<span class="fn">arange</span>(<span class="nm">0</span>, max_len).<span class="fn">unsqueeze</span>(<span class="nm">1</span>).<span class="fn">float</span>()
+        div_term = torch.<span class="fn">exp</span>(
+            torch.<span class="fn">arange</span>(<span class="nm">0</span>, d_model, <span class="nm">2</span>).<span class="fn">float</span>() * (-math.<span class="fn">log</span>(<span class="nm">10000.0</span>) / d_model)
+        )
+        <span class="cm"># Sinusoidal: even positions = sin, odd positions = cos</span>
+        pe[:, <span class="nm">0</span>::<span class="nm">2</span>] = torch.<span class="fn">sin</span>(position * div_term)
+        pe[:, <span class="nm">1</span>::<span class="nm">2</span>] = torch.<span class="fn">cos</span>(position * div_term)
+        self.<span class="fn">register_buffer</span>(<span class="st">"pe"</span>, pe.<span class="fn">unsqueeze</span>(<span class="nm">0</span>))  <span class="cm"># [1, max_len, d_model]</span>
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x):
+        <span class="cm"># x: [batch, seq_len, d_model]</span>
+        x = x + self.pe[:, :x.<span class="fn">size</span>(<span class="nm">1</span>)]
+        <span class="kw">return</span> self.<span class="fn">dropout</span>(x)
+
+<span class="cm"># Modern alternative: RoPE (Rotary Position Embedding) — used in Llama, Mistral, Qwen, DeepSeek</span>
+<span class="cm"># RoPE encodes relative positions as pairwise rotations (extended to long-context via YaRN/NTK scaling)</span></pre></div>
+</div>
+
+<div class="callout info">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>Sinusoidal PE vs Learned PE vs RoPE</strong>Sinusoidal PE from the original Transformer paper: deterministic and computable for any sequence length, though empirically it still degrades beyond the training length. Learned PE: trained from data, strong for lengths seen during training but does not support extrapolation. RoPE (Rotary): rotation-based relative encoding that has become the standard in modern LLMs (Llama, Mistral, Qwen, DeepSeek) — often paired with scaling methods like YaRN/NTK for long-context extension. ALiBi: an alternative based on linear distance biases without explicit embeddings.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Why must <code>d_model</code> be divisible by <code>num_heads</code>? What happens if you have 8 heads with <code>d_model=768</code> (BERT base) — what is <code>d_k</code> per head? What is the trade-off between many small heads vs. fewer large heads?</li>
+<li><strong>[Code]</strong> Visualize sinusoidal PE: plot a heatmap of <code>pe[0, :, :]</code> using seaborn. Notice the sinusoidal patterns at different frequencies across dimensions. Why do these frequency differences let the model distinguish positions?</li>
+<li><strong>[Exploration]</strong> Replace sinusoidal PE with RoPE using the <code>rotary-embedding-torch</code> library. Train two versions of a simple model and compare perplexity when tested on sequences longer than those seen during training.</li>
+</ul></div>
+
+<div class="viz-wrap">
+<div class="viz-title">Sinusoidal Positional Encoding — Pattern per Dimension</div>
+<div class="viz-body">
+  <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);">
+    <div style="color:var(--text3);margin-bottom:12px;">PE(pos, 2i) = sin(pos / 10000^(2i/d_model)) — each dimension has a different frequency</div>
+    <div style="display:grid;grid-template-columns:60px repeat(6,1fr);gap:3px;font-size:10px;max-width:500px;">
+      <div></div><div style="text-align:center;color:var(--text3);">dim 0</div><div style="text-align:center;color:var(--text3);">dim 2</div><div style="text-align:center;color:var(--text3);">dim 4</div><div style="text-align:center;color:var(--text3);">dim 6</div><div style="text-align:center;color:var(--text3);">dim 8</div><div style="text-align:center;color:var(--text3);">dim 10</div>
+      <div style="padding:6px 0;color:var(--text3);text-align:right;">pos 0</div>
+      <div style="background:rgba(196,167,255,0.8);border-radius:4px;padding:6px 0;text-align:center;">0.00</div>
+      <div style="background:rgba(196,167,255,0.8);border-radius:4px;padding:6px 0;text-align:center;">0.00</div>
+      <div style="background:rgba(196,167,255,0.8);border-radius:4px;padding:6px 0;text-align:center;">0.00</div>
+      <div style="background:rgba(196,167,255,0.8);border-radius:4px;padding:6px 0;text-align:center;">0.00</div>
+      <div style="background:rgba(196,167,255,0.8);border-radius:4px;padding:6px 0;text-align:center;">0.00</div>
+      <div style="background:rgba(196,167,255,0.8);border-radius:4px;padding:6px 0;text-align:center;">0.00</div>
+      <div style="padding:6px 0;color:var(--text3);text-align:right;">pos 1</div>
+      <div style="background:rgba(196,167,255,0.6);border-radius:4px;padding:6px 0;text-align:center;">0.84</div>
+      <div style="background:rgba(45,212,191,0.5);border-radius:4px;padding:6px 0;text-align:center;">0.10</div>
+      <div style="background:rgba(245,158,11,0.3);border-radius:4px;padding:6px 0;text-align:center;">0.01</div>
+      <div style="background:rgba(245,158,11,0.15);border-radius:4px;padding:6px 0;text-align:center;">0.00</div>
+      <div style="background:rgba(245,158,11,0.1);border-radius:4px;padding:6px 0;text-align:center;color:var(--text3);">0.00</div>
+      <div style="background:rgba(245,158,11,0.05);border-radius:4px;padding:6px 0;text-align:center;color:var(--text3);">0.00</div>
+      <div style="padding:6px 0;color:var(--text3);text-align:right;">pos 2</div>
+      <div style="background:rgba(196,167,255,0.4);border-radius:4px;padding:6px 0;text-align:center;">0.91</div>
+      <div style="background:rgba(45,212,191,0.65);border-radius:4px;padding:6px 0;text-align:center;">0.20</div>
+      <div style="background:rgba(245,158,11,0.45);border-radius:4px;padding:6px 0;text-align:center;">0.02</div>
+      <div style="background:rgba(245,158,11,0.2);border-radius:4px;padding:6px 0;text-align:center;">0.00</div>
+      <div style="background:rgba(245,158,11,0.1);border-radius:4px;padding:6px 0;text-align:center;color:var(--text3);">0.00</div>
+      <div style="background:rgba(245,158,11,0.05);border-radius:4px;padding:6px 0;text-align:center;color:var(--text3);">0.00</div>
+      <div style="padding:6px 0;color:var(--text3);text-align:right;">pos 3</div>
+      <div style="background:rgba(196,167,255,0.2);border-radius:4px;padding:6px 0;text-align:center;">0.14</div>
+      <div style="background:rgba(45,212,191,0.75);border-radius:4px;padding:6px 0;text-align:center;">0.30</div>
+      <div style="background:rgba(245,158,11,0.55);border-radius:4px;padding:6px 0;text-align:center;">0.03</div>
+      <div style="background:rgba(245,158,11,0.25);border-radius:4px;padding:6px 0;text-align:center;">0.00</div>
+      <div style="background:rgba(245,158,11,0.15);border-radius:4px;padding:6px 0;text-align:center;color:var(--text3);">0.00</div>
+      <div style="background:rgba(245,158,11,0.05);border-radius:4px;padding:6px 0;text-align:center;color:var(--text3);">0.00</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;max-width:500px;margin-top:8px;">
+      <span style="color:rgba(196,167,255,0.7);font-size:9px;">← high freq (short-range)</span>
+      <span style="color:rgba(245,158,11,0.7);font-size:9px;">low freq (long-range) →</span>
+    </div>
+    <p style="font-size:11px;color:var(--text3);margin-top:10px;">↑ Early dimensions (left) change rapidly across positions → encode local position. Later dimensions (right) change slowly → encode global position.</p>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- Interactive Visualization: Positional Encoding Wave Explorer -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="viz-wrap">
+<div class="viz-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>Positional Encoding Wave Explorer — Sin &amp; Cos per Dimension</div>
+<div class="viz-body" style="padding:0;">
+  <div class="viz-canvas-wrap" style="padding:16px 20px;">
+    <canvas id="pe-canvas" width="400" height="260"></canvas>
+    <div class="viz-canvas-controls">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);margin-bottom:12px;">
+        PE(pos, 2i) = sin(pos / 10000<sup>2i/d</sup>)<br>
+        PE(pos, 2i+1) = cos(pos / 10000<sup>2i/d</sup>)
+      </div>
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Select dimension: <span id="pe-dim-val" style="color:var(--accent);">0 (high freq)</span></label>
+      <input type="range" id="pe-dim" min="0" max="11" value="0" style="width:100%;margin:4px 0 12px;accent-color:var(--accent);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Max position: <span id="pe-pos-val" style="color:var(--teal);">50</span></label>
+      <input type="range" id="pe-pos" min="20" max="200" value="50" style="width:100%;margin:4px 0 0;accent-color:var(--teal);">
+      <div style="font-size:10px;color:var(--text3);line-height:1.7;margin-top:12px;font-family:'IBM Plex Mono',monospace;" id="pe-explanation">
+        <strong style="color:var(--accent);">Dimensions 0-1 (high freq):</strong><br>
+        Changes rapidly — encodes local position.<br>
+        Neighboring tokens have very different PEs.
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var canvas, ctx, W, H;
+  function initPE(){
+    canvas = document.getElementById('pe-canvas'); if(!canvas) return;
+    var cw=canvas.parentElement.clientWidth||canvas.offsetWidth||400;
+    var lw=cw>10?cw:400, lh=Math.round(lw*(260/400));
+    var dpr=window.devicePixelRatio||1;
+    canvas.width=lw*dpr; canvas.height=lh*dpr;
+    canvas.style.width='100%'; canvas.style.maxWidth=lw+'px'; canvas.style.height='auto'; canvas.style.aspectRatio=lw+' / '+lh;
+    canvas._lw=lw; canvas._lh=lh;
+    ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
+    W=lw; H=lh;
+  }
+
+  function drawPE(){
+    if(!ctx) return;
+    var dimIdx = parseInt(document.getElementById('pe-dim').value);
+    var maxPos = parseInt(document.getElementById('pe-pos').value);
+    var d_model = 64; // simulated model dimension
+    document.getElementById('pe-dim-val').textContent = dimIdx+' ('+(dimIdx<4?'high freq':dimIdx<8?'mid freq':'low freq')+')';
+    document.getElementById('pe-pos-val').textContent = maxPos;
+
+    // Explanation
+    var explanations = [
+      '<strong style="color:var(--accent);">Dimensions 0-1 (very high freq):</strong><br>Highest frequency. Changes at every position.<br>Neighboring tokens have very different PEs.<br>Encodes precise local ordering.',
+      '<strong style="color:var(--accent);">Dimensions 2-3 (high freq):</strong><br>Still changes rapidly. Helps the model<br>distinguish positions within a short window.<br>Important for syntactic attention.',
+      '<strong style="color:var(--teal);">Dimensions 4-7 (mid freq):</strong><br>Medium frequency. Changes every few<br>positions. Captures phrase structure — where<br>subject, verb, and object appear.',
+      '<strong style="color:var(--amber);">Dimensions 8-11 (low freq):</strong><br>Low frequency. Nearly constant within<br>a short window. Encodes global position —<br>whether this is the start, middle, or end of the sequence.',
+    ];
+    var expIdx = dimIdx<2?0:dimIdx<4?1:dimIdx<8?2:3;
+    document.getElementById('pe-explanation').innerHTML = explanations[expIdx];
+
+    ctx.clearRect(0,0,W,H);
+    // Grid
+    ctx.strokeStyle='rgba(255,255,255,0.03)';ctx.lineWidth=1;
+    for(var gy=0;gy<H;gy+=30){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+    // Center line
+    ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+    // Axis labels
+    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='9px IBM Plex Mono,monospace';
+    ctx.fillText('+1',W-20,H/2-8);ctx.fillText('-1',W-20,H/2+18);
+    ctx.fillText('pos→',W-30,H/2+30);
+
+    // Draw all dimension waves faintly
+    for(var d=0;d<12;d++){
+      var divTerm = Math.pow(10000, 2*Math.floor(d/2)/d_model);
+      var alpha = d===dimIdx?1:0.08;
+      var lineW = d===dimIdx?2.5:0.5;
+      var isEven = d%2===0;
+      var color = isEven?'rgba(196,167,255,'+alpha+')':'rgba(45,212,191,'+alpha+')';
+      ctx.strokeStyle=color;ctx.lineWidth=lineW;
+      ctx.beginPath();
+      for(var pos=0;pos<maxPos;pos++){
+        var val = isEven?Math.sin(pos/divTerm):Math.cos(pos/divTerm);
+        var px = 40 + (pos/maxPos)*(W-60);
+        var py = H/2 - val*(H/2-20);
+        if(pos===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+    }
+    // Legend
+    ctx.fillStyle='rgba(196,167,255,0.8)';ctx.fillRect(10,8,14,3);
+    ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='8px IBM Plex Mono,monospace';ctx.fillText('sin (even dim)',28,14);
+    ctx.fillStyle='rgba(45,212,191,0.8)';ctx.fillRect(10,18,14,3);
+    ctx.fillText('cos (odd dim)',28,24);
+    // Highlight current dim
+    ctx.fillStyle='rgba(255,255,255,0.6)';ctx.font='9px IBM Plex Mono,monospace';
+    ctx.fillText('dim '+dimIdx, 10, H-10);
+  }
+
+  initPE();
+  drawPE();
+  document.getElementById('pe-dim').addEventListener('input', drawPE);
+  document.getElementById('pe-pos').addEventListener('input', drawPE);
+  window.addEventListener('resize',function(){initPE();drawPE();});
+})();
+</script>
+
+<div class="viz-wrap">
+<div class="viz-title">Multi-Head Attention — Each Head Learns a Different Pattern</div>
+<div class="viz-body">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:11px;">
+    <div>
+      <div style="font-weight:600;color:var(--accent);margin-bottom:6px;font-family:'IBM Plex Mono',monospace;">Head 1: Syntactic</div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:10px;">
+        <div style="margin-bottom:4px;"><span style="color:rgba(196,167,255,0.8);font-weight:600;">The</span> cat <span style="color:rgba(196,167,255,0.8);font-weight:600;">sat</span> on the mat</div>
+        <div style="color:var(--text3);font-size:10px;">Detects subject-verb agreement. "The" ↔ "sat" shows high attention.</div>
+      </div>
+    </div>
+    <div>
+      <div style="font-weight:600;color:var(--teal);margin-bottom:6px;font-family:'IBM Plex Mono',monospace;">Head 2: Semantic</div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:10px;">
+        <div style="margin-bottom:4px;">The <span style="color:rgba(45,212,191,0.8);font-weight:600;">cat</span> sat on the <span style="color:rgba(45,212,191,0.8);font-weight:600;">mat</span></div>
+        <div style="color:var(--text3);font-size:10px;">Semantic relationships. "cat" and "mat" frequently appear together.</div>
+      </div>
+    </div>
+    <div>
+      <div style="font-weight:600;color:var(--amber);margin-bottom:6px;font-family:'IBM Plex Mono',monospace;">Head 3: Positional</div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:10px;">
+        <div style="margin-bottom:4px;"><span style="color:rgba(245,158,11,0.8);font-weight:600;">The</span> cat <span style="color:rgba(245,158,11,0.8);font-weight:600;">sat</span> on the mat</div>
+        <div style="color:var(--text3);font-size:10px;">Attention to neighboring tokens. A local window around each word.</div>
+      </div>
+    </div>
+    <div>
+      <div style="font-weight:600;color:var(--coral);margin-bottom:6px;font-family:'IBM Plex Mono',monospace;">Head 4: Global</div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:10px;">
+        <div style="margin-bottom:4px;"><span style="color:rgba(248,113,113,0.8);font-weight:600;">The cat sat</span> on <span style="color:rgba(248,113,113,0.8);font-weight:600;">the mat</span></div>
+        <div style="color:var(--text3);font-size:10px;">Attention across the entire sentence. Every token "sees" all other tokens.</div>
+      </div>
+    </div>
+  </div>
+  <p style="font-size:11px;color:var(--text3);margin-top:14px;font-family:'IBM Plex Mono',monospace;">↑ Nobody "programs" heads to learn these roles — they naturally specialize during training.</p>
+</div>
+</div>
+
+</div><!-- /lm3c -->
+
+<div class="divider"></div>
+
+<!-- 3D -->
+<div class="sub" id="lm3d">
+<div class="subtit"><span class="ac">3.4</span> Full Transformer Architecture <span class="subid">// "Attention is All You Need"</span></div>
+<div class="prose">
+<p>The paper "Attention is All You Need" (Vaswani et al., 2017) proposed an architecture that removes recurrence and convolutions completely — relying only on attention and feedforward layers. The result is more parallelizable (faster training), more powerful (better at capturing long-range dependencies), and the template for all modern LLMs.</p>
+<p>The full Transformer architecture consists of two main components: an <strong>Encoder Stack</strong> that builds input representations with full self-attention (every token can attend to every other token), and a <strong>Decoder Stack</strong> that generates output autoregressively using causal self-attention (attending only to previous tokens) plus cross-attention to the encoder output.</p>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">transformer_block.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+<span class="kw">class</span> <span class="fn">TransformerEncoderLayer</span>(nn.<span class="fn">Module</span>):
+    <span class="st">"""Single encoder block (Pre-LN): LN → MHA → Add → LN → FFN → Add."""</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, d_model: <span class="tp">int</span> = <span class="nm">512</span>, num_heads: <span class="tp">int</span> = <span class="nm">8</span>,
+                 d_ff: <span class="tp">int</span> = <span class="nm">2048</span>, dropout: <span class="tp">float</span> = <span class="nm">0.1</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        <span class="cm"># Multi-Head Self-Attention</span>
+        self.self_attn = <span class="fn">MultiHeadAttention</span>(d_model, num_heads)
+        self.norm1 = nn.<span class="fn">LayerNorm</span>(d_model)
+
+        <span class="cm"># Position-wise Feed-Forward Network (FFN)</span>
+        <span class="cm"># d_ff is typically = 4 × d_model — expansion and contraction</span>
+        self.ffn = nn.<span class="fn">Sequential</span>(
+            nn.<span class="fn">Linear</span>(d_model, d_ff),
+            nn.<span class="fn">GELU</span>(),
+            nn.<span class="fn">Dropout</span>(dropout),
+            nn.<span class="fn">Linear</span>(d_ff, d_model),
+        )
+        self.norm2 = nn.<span class="fn">LayerNorm</span>(d_model)
+        self.dropout = nn.<span class="fn">Dropout</span>(dropout)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x, mask=<span class="kw">None</span>):
+        <span class="cm"># Pre-LN vs Post-LN: Pre-LN (modern, more stable):</span>
+        <span class="cm"># x = x + dropout(MHA(LN(x)))  ← norm BEFORE sublayer</span>
+        <span class="cm"># Post-LN (original Transformer): x = LN(x + dropout(MHA(x)))</span>
+
+        <span class="cm"># Multi-Head Self-Attention + Residual Connection</span>
+        attn_output = self.<span class="fn">self_attn</span>(self.<span class="fn">norm1</span>(x), self.<span class="fn">norm1</span>(x), self.<span class="fn">norm1</span>(x), mask)
+        x = x + self.<span class="fn">dropout</span>(attn_output)  <span class="cm"># Residual connection</span>
+
+        <span class="cm"># FFN + Residual Connection</span>
+        x = x + self.<span class="fn">dropout</span>(self.<span class="fn">ffn</span>(self.<span class="fn">norm2</span>(x)))
+
+        <span class="kw">return</span> x
+
+<span class="kw">class</span> <span class="fn">TransformerDecoderLayer</span>(nn.<span class="fn">Module</span>):
+    <span class="st">"""Decoder block: Masked MHA → Cross-Attention → FFN."""</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, d_model=<span class="nm">512</span>, num_heads=<span class="nm">8</span>, d_ff=<span class="nm">2048</span>, dropout=<span class="nm">0.1</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.self_attn = <span class="fn">MultiHeadAttention</span>(d_model, num_heads)
+        self.cross_attn = <span class="fn">MultiHeadAttention</span>(d_model, num_heads)  <span class="cm"># attend to encoder</span>
+        self.ffn = nn.<span class="fn">Sequential</span>(nn.<span class="fn">Linear</span>(d_model, d_ff), nn.<span class="fn">GELU</span>(), nn.<span class="fn">Linear</span>(d_ff, d_model))
+        self.norm1 = nn.<span class="fn">LayerNorm</span>(d_model)
+        self.norm2 = nn.<span class="fn">LayerNorm</span>(d_model)
+        self.norm3 = nn.<span class="fn">LayerNorm</span>(d_model)
+        self.dropout = nn.<span class="fn">Dropout</span>(dropout)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x, enc_output, src_mask=<span class="kw">None</span>, tgt_mask=<span class="kw">None</span>):
+        <span class="cm"># 1. Masked Self-Attention (causal — decoder tokens cannot see the future)</span>
+        x = x + self.<span class="fn">dropout</span>(self.<span class="fn">self_attn</span>(self.<span class="fn">norm1</span>(x), self.<span class="fn">norm1</span>(x), self.<span class="fn">norm1</span>(x), tgt_mask))
+
+        <span class="cm"># 2. Cross-Attention: query from decoder, key/value from encoder output</span>
+        x = x + self.<span class="fn">dropout</span>(self.<span class="fn">cross_attn</span>(self.<span class="fn">norm2</span>(x), enc_output, enc_output, src_mask))
+
+        <span class="cm"># 3. FFN</span>
+        x = x + self.<span class="fn">dropout</span>(self.<span class="fn">ffn</span>(self.<span class="fn">norm3</span>(x)))
+        <span class="kw">return</span> x</pre></div>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">Full Transformer Architecture — Encoder-Decoder Stack</div>
+<div class="viz-body">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+    <div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--teal);margin-bottom:12px;text-transform:uppercase;">Encoder (N × layers)</div>
+      <div class="aloop" style="max-width:none;">
+        <div class="ln" style="border-color:rgba(45,212,191,.3);"><div class="lni" style="background:rgba(45,212,191,.15);font-size:11px;color:var(--teal);">1</div><div><div class="lnn">Input Embedding + PE</div><div class="lnd">token → vector + position</div></div></div>
+        <div class="lar"></div>
+        <div class="ln" style="border-color:rgba(45,212,191,.3);"><div class="lni" style="background:rgba(45,212,191,.15);font-size:11px;color:var(--teal);">2</div><div><div class="lnn">Multi-Head Self-Attention</div><div class="lnd">full bidirectional</div></div></div>
+        <div class="lar"></div>
+        <div class="ln" style="border-color:rgba(45,212,191,.3);"><div class="lni" style="background:rgba(45,212,191,.15);font-size:11px;color:var(--teal);">3</div><div><div class="lnn">Add &amp; LayerNorm</div><div class="lnd">residual + normalize</div></div></div>
+        <div class="lar"></div>
+        <div class="ln" style="border-color:rgba(45,212,191,.3);"><div class="lni" style="background:rgba(45,212,191,.15);font-size:11px;color:var(--teal);">4</div><div><div class="lnn">Feed-Forward Network</div><div class="lnd">d_model → 4×d_model → d_model</div></div></div>
+      </div>
+    </div>
+    <div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--amber);margin-bottom:12px;text-transform:uppercase;">Decoder (N × layers)</div>
+      <div class="aloop" style="max-width:none;">
+        <div class="ln" style="border-color:rgba(245,158,11,.3);"><div class="lni" style="background:rgba(245,158,11,.15);font-size:11px;color:var(--amber);">1</div><div><div class="lnn">Output Embedding + PE</div><div class="lnd">causal (shifted right)</div></div></div>
+        <div class="lar"></div>
+        <div class="ln" style="border-color:rgba(245,158,11,.3);"><div class="lni" style="background:rgba(245,158,11,.15);font-size:11px;color:var(--amber);">2</div><div><div class="lnn">Masked Self-Attention</div><div class="lnd">causal — no future tokens</div></div></div>
+        <div class="lar"></div>
+        <div class="ln" style="border-color:rgba(245,158,11,.3);"><div class="lni" style="background:rgba(245,158,11,.15);font-size:11px;color:var(--amber);">3</div><div><div class="lnn">Cross-Attention</div><div class="lnd">Q=decoder, KV=encoder output</div></div></div>
+        <div class="lar"></div>
+        <div class="ln" style="border-color:rgba(245,158,11,.3);"><div class="lni" style="background:rgba(245,158,11,.15);font-size:11px;color:var(--amber);">4</div><div><div class="lnn">FFN → Linear → Softmax</div><div class="lnd">→ prob distribution over vocab</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="callout tip">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+<div class="ctxt"><strong>Residual connections are crucial</strong>Without residual connections (skip connections), training a deep Transformer is nearly impossible due to vanishing gradients. Residuals ensure gradients flow directly back to earlier layers. This also explains why Pre-LN (normalization before the sublayer) is more stable than Post-LN: gradients do not have to pass through the normalization layer to return to the input.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Explain the difference between self-attention in the encoder and the decoder. Why does the decoder need two types of attention (masked self-attention + cross-attention)? What happens without causal masking in the decoder?</li>
+<li><strong>[Code]</strong> Implement a small full Transformer (2 encoder layers, 2 decoder layers, d_model=64) for a simple task: reversing a sequence. Verify that training converges within 1000 steps.</li>
+<li><strong>[Exploration]</strong> Read sections 3–4 of the original "Attention is All You Need" paper. Identify one design choice that looks arbitrary but is actually justified in the paper (hint: the choice of <code>d_ff = 4×d_model</code>, number of heads = 8).</li>
+</ul></div>
+
+</div><!-- /lm3d -->
+
+<div class="divider"></div>
+
+<!-- 3E -->
+<div class="sub" id="lm3e">
+<div class="subtit"><span class="ac">3.5</span> Transformer Variants <span class="subid">// encoder, decoder, and encoder-decoder</span></div>
+<div class="prose">
+<p>After the "Attention is All You Need" paper, the research community quickly realized that different NLP tasks can use different parts of the Transformer architecture. Not every task needs the full encoder-decoder stack — and choosing the right architecture has major implications for how a model is trained, how it is used, and what capabilities it has.</p>
+<p>Three major families of Transformer variants have dominated modern NLP: encoder-only (BERT and its family), which encodes text bidirectionally for understanding tasks; decoder-only (GPT and its family), which generates text autoregressively and serves as the backbone of modern LLMs; and encoder-decoder (T5, BART), which keeps both components for translation and conditional generation.</p>
+</div>
+
+<div class="grid2">
+<div class="gc"><h4>Encoder-Only (BERT style)</h4><p><strong>Self-attention: bidirectional</strong> — every token can attend to every other token. Trained with Masked Language Modeling (MLM): predicting masked tokens. Strengths: very rich contextual representations for understanding tasks. Weaknesses: not designed for text generation. Examples: BERT, RoBERTa, DeBERTa, ELECTRA.</p></div>
+<div class="gc"><h4>Decoder-Only (GPT style)</h4><p><strong>Self-attention: causal (autoregressive)</strong> — can only attend to previous tokens. Trained with causal language modeling: next-token prediction. Strengths: natural text generation, powerful in-context learning, one model for many tasks without fine-tuning. Examples: GPT series, LLaMA, Mistral, Gemini, Claude.</p></div>
+<div class="gc"><h4>Encoder-Decoder (T5 style)</h4><p><strong>Encoder: bidirectional, Decoder: causal + cross-attention.</strong> Trained with denoising objectives. Strengths: very effective for conditional generation (translation, summarization, Q&amp;A) because the encoder builds rich input representations. Examples: T5, BART, mBART, Flan-T5.</p></div>
+<div class="gc"><h4>When to choose which?</h4><p>Classification, NER, extractive QA → Encoder-only. Text generation, chat, code, reasoning → Decoder-only. Translation, summarization, structured generation → Encoder-decoder. In the modern era (2024–2026), large decoder-only models often outperform encoder-decoder models on nearly all tasks thanks to scale, RLHF/RLVR, and MoE architectures.</p></div>
+</div>
+
+<!-- Interactive Visualization: Transformer Family Switcher SVG -->
+<div class="viz-wrap" id="tfam-viz-wrap">
+<div class="viz-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Transformer Family Switcher — Architecture &amp; Attention Mask</div>
+<div class="viz-body" style="padding:18px 20px;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+    <button type="button" id="tfam-btn-enc" class="tnbtn" style="font-size:11px;padding:6px 14px;">Encoder-Only (BERT)</button>
+    <button type="button" id="tfam-btn-dec" class="tnbtn" style="font-size:11px;padding:6px 14px;">Decoder-Only (GPT / Claude / Llama)</button>
+    <button type="button" id="tfam-btn-encdec" class="tnbtn" style="font-size:11px;padding:6px 14px;">Encoder-Decoder (T5 / BART)</button>
+  </div>
+  <div class="cs-svg-scroll cs-svg-wide">
+    <svg id="tfam-svg" viewBox="0 0 700 280" width="700" height="280" role="img" aria-label="Transformer architecture family and attention mask"></svg>
+  </div>
+  <div id="tfam-mask-readout" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--teal);margin-top:8px;">Click or hover an attention matrix cell to inspect Query → Key access permissions.</div>
+  <div id="tfam-meta" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-family:'IBM Plex Mono',monospace;font-size:11px;"></div>
+</div>
+</div>
+<script>
+(function(){
+  var svg = document.getElementById('tfam-svg');
+  if (!svg) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var activeFam = 'dec';
+  var selectedCell = null;
+
+  var families = {
+    enc: {
+      btn: 'tfam-btn-enc',
+      color: '#c4a7ff',
+      objective: 'Masked LM (MLM)',
+      attention: 'Full bidirectional (5×5 open)',
+      strength: 'Understanding, NER, Sentiment, Embeddings',
+      examples: 'BERT, RoBERTa, DeBERTa, ELECTRA'
+    },
+    dec: {
+      btn: 'tfam-btn-dec',
+      color: '#2dd4bf',
+      objective: 'Causal Next-Token Prediction',
+      attention: 'Causal / lower-triangular (future masked -∞)',
+      strength: 'Generation, Chat, Code, Reasoning, ICL',
+      examples: 'GPT-5/6, Claude, Llama 4, Gemini, Qwen 3'
+    },
+    encdec: {
+      btn: 'tfam-btn-encdec',
+      color: '#f59e0b',
+      objective: 'Seq2Seq Denoising (Span Corruption)',
+      attention: 'Enc bidirectional + Dec causal + Cross-Attn',
+      strength: 'Translation, Summarization, Conditional Gen',
+      examples: 'T5, Flan-T5, BART, mBART'
+    }
+  };
+
+  function el(tag, attrs, parent) {
+    var node = document.createElementNS(NS, tag);
+    if (attrs) Object.keys(attrs).forEach(function(k){ node.setAttribute(k, String(attrs[k])); });
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function addText(x, y, txt, size, fill, anchor, weight, parent) {
+    var t = el('text', {
+      x: x, y: y,
+      'font-family': 'IBM Plex Mono, monospace',
+      'font-size': size,
+      fill: fill,
+      'text-anchor': anchor || 'middle',
+      'font-weight': weight || 'normal'
+    }, parent);
+    t.textContent = txt;
+    return t;
+  }
+
+  function drawDefs() {
+    var defs = el('defs', {}, svg);
+    [['tfam-arr-p','#c4a7ff'],['tfam-arr-t','#2dd4bf'],['tfam-arr-a','#f59e0b']].forEach(function(pair){
+      var m = el('marker', { id: pair[0], markerWidth: 7, markerHeight: 7, refX: 6, refY: 3.5, orient: 'auto' }, defs);
+      el('path', { d: 'M0,0 L7,3.5 L0,7 z', fill: pair[1] }, m);
+    });
+  }
+
+  function drawBox(x, y, w, h, title, sub, stroke, fill, parent) {
+    el('rect', { x: x, y: y, width: w, height: h, rx: 8, fill: fill, stroke: stroke, 'stroke-width': 1.4 }, parent);
+    addText(x + w / 2, y + (sub ? h / 2 - 3 : h / 2 + 4), title, 10.5, '#e8e8ec', 'middle', '600', parent);
+    if (sub) addText(x + w / 2, y + h / 2 + 12, sub, 8.5, '#9999aa', 'middle', 'normal', parent);
+  }
+
+  function drawMatrix(gx, gy, tokensQ, tokensK, cellSz, label, isAllowedFn, accent, parent) {
+    addText(gx + (tokensK.length * cellSz) / 2, gy - 26, label, 10, accent, 'middle', '600', parent);
+    tokensK.forEach(function(tok, j){
+      addText(gx + j * cellSz + cellSz / 2, gy - 8, tok, 8.5, '#9999aa', 'middle', 'normal', parent);
+    });
+    tokensQ.forEach(function(tok, i){
+      addText(gx - 8, gy + i * cellSz + cellSz / 2 + 3, tok, 8.5, '#9999aa', 'end', 'normal', parent);
+      tokensK.forEach(function(ktok, j){
+        var allowed = isAllowedFn(i, j);
+        var cx = gx + j * cellSz;
+        var cy = gy + i * cellSz;
+        var gCell = el('g', { style: 'cursor:pointer;' }, parent);
+        var isSel = selectedCell && selectedCell.label === label && selectedCell.i === i && selectedCell.j === j;
+        el('rect', {
+          x: cx + 1.5, y: cy + 1.5, width: cellSz - 3, height: cellSz - 3, rx: 4,
+          fill: allowed ? accent : 'rgba(255,255,255,0.03)',
+          'fill-opacity': allowed ? (i === j ? '0.68' : '0.42') : '1',
+          stroke: isSel ? '#ffffff' : (allowed ? accent : 'rgba(255,255,255,0.12)'),
+          'stroke-width': isSel ? 1.8 : 0.9
+        }, gCell);
+        addText(cx + cellSz / 2, cy + cellSz / 2 + 3, allowed ? 'OK' : '-∞', 8, allowed ? '#f8fafc' : '#64748b', 'middle', '600', gCell);
+        function show() {
+          selectedCell = { label: label, i: i, j: j };
+          var rd = document.getElementById('tfam-mask-readout');
+          rd.textContent = '[' + label + '] Query "' + tok + '" → Key "' + ktok + '": ' + (allowed ? 'ALLOWED (softmax weight > 0)' : 'MASKED (-∞ before softmax → weight = 0)');
+          rd.style.color = allowed ? 'var(--green)' : 'var(--coral)';
+        }
+        gCell.addEventListener('mouseenter', show);
+        gCell.addEventListener('click', show);
+      });
+    });
+  }
+
+  function render() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    drawDefs();
+    el('rect', { x: 0, y: 0, width: 700, height: 280, rx: 10, fill: '#0b0d14' }, svg);
+    el('line', { x1: 350, y1: 18, x2: 350, y2: 262, stroke: 'rgba(255,255,255,0.08)', 'stroke-dasharray': '4,4' }, svg);
+
+    Object.keys(families).forEach(function(k){
+      var b = document.getElementById(families[k].btn);
+      if (k === activeFam) {
+        b.style.borderColor = families[k].color;
+        b.style.color = families[k].color;
+        b.style.background = 'rgba(255,255,255,0.05)';
+      } else {
+        b.style.borderColor = '';
+        b.style.color = '';
+        b.style.background = '';
+      }
+    });
+
+    var gLeft = el('g', {}, svg);
+    var gRight = el('g', {}, svg);
+    var f = families[activeFam];
+    addText(175, 28, 'ARCHITECTURE BLOCK', 10, '#9999aa', 'middle', '600', gLeft);
+    addText(525, 28, 'ATTENTION MASK (Q rows → K cols)', 10, '#9999aa', 'middle', '600', gRight);
+
+    if (activeFam === 'enc') {
+      drawBox(65, 206, 220, 42, 'Input + Pos Embedding', '"The" "cat" [MASK] "on" "mat"', '#c4a7ff', 'rgba(196,167,255,0.08)', gLeft);
+      el('line', { x1: 175, y1: 206, x2: 175, y2: 178, stroke: '#c4a7ff', 'stroke-width': 1.6, 'marker-end': 'url(#tfam-arr-p)' }, gLeft);
+      drawBox(55, 132, 240, 44, 'Bidirectional Self-Attention', 'Every token sees left & right', '#c4a7ff', 'rgba(196,167,255,0.16)', gLeft);
+      el('line', { x1: 175, y1: 132, x2: 175, y2: 108, stroke: '#c4a7ff', 'stroke-width': 1.6, 'marker-end': 'url(#tfam-arr-p)' }, gLeft);
+      drawBox(75, 62, 200, 44, 'FFN + Norm (×N Layer)', 'Predict [MASK] / [CLS] head', '#c4a7ff', 'rgba(196,167,255,0.10)', gLeft);
+      var toksE = ['The','cat','[M]','on','mat'];
+      drawMatrix(438, 86, toksE, toksE, 34, 'Self-Attention (Bidirectional)', function(){ return true; }, '#c4a7ff', gRight);
+    } else if (activeFam === 'dec') {
+      drawBox(65, 206, 220, 42, 'Input + Pos / RoPE', '"The" "cat" "sat" "on" ...', '#2dd4bf', 'rgba(45,212,191,0.08)', gLeft);
+      el('line', { x1: 175, y1: 206, x2: 175, y2: 178, stroke: '#2dd4bf', 'stroke-width': 1.6, 'marker-end': 'url(#tfam-arr-t)' }, gLeft);
+      drawBox(55, 132, 240, 44, 'Causal Self-Attention', 'Only sees tokens ≤ current pos', '#2dd4bf', 'rgba(45,212,191,0.16)', gLeft);
+      el('line', { x1: 175, y1: 132, x2: 175, y2: 108, stroke: '#2dd4bf', 'stroke-width': 1.6, 'marker-end': 'url(#tfam-arr-t)' }, gLeft);
+      drawBox(75, 62, 200, 44, 'FFN + RMSNorm (×N Layer)', 'Next-token LM Head (autoregressive)', '#2dd4bf', 'rgba(45,212,191,0.10)', gLeft);
+      var toksD = ['The','cat','sat','on','the'];
+      drawMatrix(438, 86, toksD, toksD, 34, 'Causal Self-Attention Mask', function(i, j){ return j <= i; }, '#2dd4bf', gRight);
+    } else {
+      drawBox(24, 188, 128, 48, 'Encoder Input', '"Ich liebe NLP"', '#c4a7ff', 'rgba(196,167,255,0.09)', gLeft);
+      el('line', { x1: 88, y1: 188, x2: 88, y2: 158, stroke: '#c4a7ff', 'stroke-width': 1.5, 'marker-end': 'url(#tfam-arr-p)' }, gLeft);
+      drawBox(24, 108, 128, 48, 'Bidir Encoder', 'Self-Attn + FFN', '#c4a7ff', 'rgba(196,167,255,0.16)', gLeft);
+
+      drawBox(194, 188, 132, 48, 'Decoder Input', '"<s/> I love"', '#f59e0b', 'rgba(245,158,11,0.09)', gLeft);
+      el('line', { x1: 260, y1: 188, x2: 260, y2: 158, stroke: '#f59e0b', 'stroke-width': 1.5, 'marker-end': 'url(#tfam-arr-a)' }, gLeft);
+      drawBox(194, 108, 132, 48, 'Causal Decoder', 'Self + Cross-Attn', '#f59e0b', 'rgba(245,158,11,0.16)', gLeft);
+
+      el('line', { x1: 152, y1: 132, x2: 192, y2: 132, stroke: '#2dd4bf', 'stroke-width': 1.7, 'marker-end': 'url(#tfam-arr-t)' }, gLeft);
+      addText(172, 123, 'K,V', 8.5, '#2dd4bf', 'middle', '600', gLeft);
+
+      el('line', { x1: 260, y1: 108, x2: 260, y2: 84, stroke: '#f59e0b', 'stroke-width': 1.5, 'marker-end': 'url(#tfam-arr-a)' }, gLeft);
+      drawBox(194, 42, 132, 40, 'Seq2Seq Output', '"I love NLP"', '#4ade80', 'rgba(74,222,128,0.10)', gLeft);
+
+      var tgt = ['<s/>','I','love','NLP'];
+      var src = ['Ich','lie','be','NLP'];
+      drawMatrix(392, 100, tgt, tgt, 27, 'Dec Causal Self', function(i, j){ return j <= i; }, '#f59e0b', gRight);
+      drawMatrix(554, 100, tgt, src, 27, 'Cross-Attn (K,V Enc)', function(){ return true; }, '#2dd4bf', gRight);
+    }
+
+    var meta = document.getElementById('tfam-meta');
+    while (meta.firstChild) meta.removeChild(meta.firstChild);
+    [
+      ['Objective', f.objective, f.color],
+      ['Attention Pattern', f.attention, 'var(--text)'],
+      ['Key Strengths', f.strength, 'var(--text2)'],
+      ['Example Models', f.examples, 'var(--text2)']
+    ].forEach(function(item){
+      var card = document.createElement('div');
+      card.style.cssText = 'background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;';
+      var lbl = document.createElement('div');
+      lbl.textContent = item[0];
+      lbl.style.cssText = 'font-size:9px;color:var(--text3);text-transform:uppercase;margin-bottom:3px;';
+      var val = document.createElement('div');
+      val.textContent = item[1];
+      val.style.cssText = 'color:' + item[2] + ';line-height:1.4;';
+      card.appendChild(lbl);
+      card.appendChild(val);
+      meta.appendChild(card);
+    });
+  }
+
+  Object.keys(families).forEach(function(k){
+    document.getElementById(families[k].btn).addEventListener('click', function(){
+      activeFam = k;
+      selectedCell = null;
+      document.getElementById('tfam-mask-readout').textContent = 'Click or hover an attention matrix cell to inspect Query → Key access permissions.';
+      document.getElementById('tfam-mask-readout').style.color = 'var(--teal)';
+      render();
+    });
+  });
+  render();
+})();
+</script>
+
+<div class="cmp">
+<div class="cmpc good">
+<div class="cmph">Encoder-Only: BERT — Masking Pattern</div>
+<div class="cmpb"><pre>Input:  "The cat [MASK] on the mat"
+Target: predict "sat" at the [MASK] position
+
+Every token can attend to all tokens:
+"The" ↔ "cat" ↔ [MASK] ↔ "on" ↔ "the" ↔ "mat"
+           ↑ full bidirectional attention
+Best for: understanding, classification</pre></div>
+</div>
+<div class="cmpc good">
+<div class="cmph">Decoder-Only: GPT — Causal Pattern</div>
+<div class="cmpb"><pre>Input:  "The cat sat on"
+Target: predict "the" (next token)
+
+Causal masking — attend only to the left:
+"The" → "cat" → "sat" → "on" → [predict]
+         ↑ cannot see the future
+Best for: generation, completion, chat</pre></div>
+</div>
+</div>
+
+<div class="callout info">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>Why did decoder-only dominate 2023–2026?</strong>Scalability: decoder-only models are easier to scale because there is no encoder/decoder asymmetry. Flexibility: one model serves every task via prompting, without per-task fine-tuning. In-context learning: large-scale LLMs exhibit strong few-shot capabilities from decoder-only training. Post-training (RLHF, DPO, GRPO/RLVR) is also more natural for decoder-only architectures because evaluation is generation-based.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Explain why BERT cannot be used directly for text generation, whereas GPT can. What would need to change in BERT's architecture for it to generate text token by token?</li>
+<li><strong>[Code]</strong> Use HuggingFace <code>transformers</code> to load three models: BERT base, GPT-2 small, and T5 small. Run inference for the same task (classification) using a different approach for each. Compare the code required.</li>
+<li><strong>[Exploration]</strong> Find the paper "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer" (T5, Raffel et al., 2019). How does T5 perform classification tasks using a text-to-text format? What are the advantages of this approach?</li>
+</ul></div>
+
+<div class="topic-nav">
+  <div class="topic-nav-info">
+    <div class="topic-nav-counter">Phase 3 complete · 17/27 topics</div>
+    <div class="topic-nav-title">Next: Phase 4 — Pre-training &amp; Fine-tuning</div>
+  </div>
+  <div class="topic-nav-btns">
+    <button class="tnbtn" onclick="goTo(15)">← 3.4 Transformer</button>
+    <button class="tnbtn primary" onclick="goToPage('lmfi4')">Start Phase 4 →</button>
+  </div>
+</div>
+
+</div><!-- /lm3e -->
+
+</section><!-- /lmfase3 -->

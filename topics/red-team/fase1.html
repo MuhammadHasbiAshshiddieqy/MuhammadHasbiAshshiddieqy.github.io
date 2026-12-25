@@ -42,6 +42,10 @@
   #rtsec1 .rt1a-ipmap-detail { background:var(--bg3); border:1px solid var(--border2); border-radius:10px; padding:14px 16px; margin-top:10px; }
   #rtsec1 .rt1a-ipmap-meta { font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--text3); margin:0 0 5px; }
   #rtsec1 .rt1a-ipmap-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:10px; }
+  #rtsec1 .rt1a-pivot-node { cursor:pointer; outline:none; transition:opacity .15s; }
+  #rtsec1 .rt1a-pivot-node:hover .rt1a-pivot-box,
+  #rtsec1 .rt1a-pivot-node:focus-visible .rt1a-pivot-box { stroke-width:2.5; }
+  #rtsec1 .rt1a-pivot-node.active .rt1a-pivot-box { stroke-width:2.8; }
   @media (max-width:680px) {
     #rtsec1 .rt1a-ipmap-grid { grid-template-columns:1fr; }
   }
@@ -65,8 +69,8 @@
     <h2>Fase 1 — Reconnaissance, Attack Surface &amp; Vulnerability Triage</h2>
     <p>Setiap operasi Red Team dan penetration testing profesional ditentukan di fase pengintaian. Fase ini membangun alur kerja dari nol hingga siap eksploitasi: OSINT pasif &amp; ASM tanpa menyentuh target, pemindaian port presisi dengan Nmap 7.99 / Masscan / NSE, discovery subdomain–web–API modern, penulisan template YAML kustom Nuclei 3.2+, serta triase kerentanan berbasis risiko (CVSS v4.0, EPSS, CISA KEV).</p>
     <div class="smeta"><span class="mc">CS 01 · Red Team Track</span>
-        <span class="mc">5 Topik (Indeks 0–4 / 30)</span>
-        <span class="mc">5 Lab Interaktif · 2 Canvas 2D</span>
+        <span class="mc">5 Topik (Indeks 0–4 / 32)</span>
+        <span class="mc">6 Lab Interaktif · 2 Canvas 2D</span>
         <span class="mc">RFC 1918 / 2606 / 5737 Safe</span></div>
   </div>
   <div class="flist">
@@ -99,7 +103,7 @@
 
   <div class="topic-nav">
     <div class="topic-nav-info">
-      <div class="topic-nav-counter">5 topik · Fase 1 (Indeks 0–4 dari 30)</div>
+      <div class="topic-nav-counter">5 topik · Fase 1 (Indeks 0–4 dari 32)</div>
       <div class="topic-nav-title">Mulai dari: 1.1 Passive OSINT &amp; Attack Surface Management (ASM)</div>
     </div>
     <div class="topic-nav-btns">
@@ -673,6 +677,215 @@ mkdir -p recon/{passive,asn,secrets,meta}
           <div>
             <div class="rt1a-ipmap-meta">Hardening Blue Team</div>
             <p id="rt1a_ipmap_fix" style="font-size:12.5px;color:var(--text2);line-height:1.58;margin:0;"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Playbook OSINT Praktis: Dorking, Favicon Hash Pivot, People/Org & Tech Stack -->
+  <div class="prose">
+    <h4>Playbook OSINT Praktis: Google/Shodan Dorking, Favicon Hash Pivot, People/Org &amp; Tech Stack (T1589–T1596)</h4>
+    <p>Selain CT Logs dan ASN, praktisi OSINT mengombinasikan beberapa sumber pasif untuk menemukan aset bayangan yang tidak muncul pada enumerasi subdomain biasa — termasuk panel login terindeks, file konfigurasi tak sengaja terbuka, server origin yang berbagi ikon <em>favicon</em> identik, serta peta teknologi &amp; format email korporat. Seluruh aktivitas wajib tetap berada dalam batas etika bisnis dan <em>Rules of Engagement</em>: dilarang melakukan <em>doxxing</em> pribadi atau mengeksploitasi data yang bocor tanpa izin.</p>
+  </div>
+
+  <div class="rt1-table-wrap">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Kategori OSINT</th>
+          <th>Query / Command Aman (Read-Only)</th>
+          <th>Temuan Bernilai Tinggi</th>
+          <th>Hardening Blue Team</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="rt1-sec-hdr"><td colspan="4">Google Dorks &amp; Exposed Files (T1593.002)</td></tr>
+        <tr>
+          <td>Admin / Login Portal</td>
+          <td><code>site:example.test (inurl:admin OR inurl:login OR inurl:portal)</code></td>
+          <td>Panel SSO, dashboard internal, atau CMS lama yang terindeks mesin pencari.</td>
+          <td>Wajibkan VPN/ZTNA, MFA, serta header <code>X-Robots-Tag: noindex</code>.</td>
+        </tr>
+        <tr>
+          <td>Config / Backup / Log</td>
+          <td><code>site:example.test (filetype:env OR filetype:sql OR filetype:bak OR filetype:yml OR filetype:log)</code></td>
+          <td>File environment, dump database, atau stack trace yang berisi endpoint/kredensial.</td>
+          <td>Blokir ekstensi sensitif di web server &amp; bersihkan artefak build dari docroot.</td>
+        </tr>
+        <tr>
+          <td>Directory Listing</td>
+          <td><code>site:example.test intitle:"index of"</code></td>
+          <td>Folder statis tanpa <code>index.html</code> yang membuka daftar file upload/backup.</td>
+          <td>Matikan <code>autoindex off</code> (Nginx) / <code>Options -Indexes</code> (Apache).</td>
+        </tr>
+        <tr>
+          <td>Dokumen Publik</td>
+          <td><code>site:example.test (filetype:pdf OR filetype:docx OR filetype:xlsx)</code></td>
+          <td>Diagram arsitektur, nama produk internal, dan metadata author/path lokal.</td>
+          <td>Sanitasi metadata (<code>exiftool -all=</code>) sebelum publikasi dokumen eksternal.</td>
+        </tr>
+        <tr>
+          <td>Cloud Storage Publik</td>
+          <td><code>site:s3.amazonaws.com "example.test"</code></td>
+          <td>Bucket S3/Blob/GCS yang salah diatur menjadi public listing atau readable.</td>
+          <td>Aktifkan <em>Block Public Access</em> tingkat akun &amp; audit CSPM berkala.</td>
+        </tr>
+        <tr class="rt1-sec-hdr"><td colspan="4">Shodan / Censys, Favicon Hash &amp; Origin Discovery (T1592 / T1594)</td></tr>
+        <tr>
+          <td>Favicon Hash Pivot</td>
+          <td><code>http.favicon.hash:-123456789</code> (Shodan)<br><code>services.http.response.favicons.md5_hash:...</code> (Censys)</td>
+          <td>Menemukan server staging atau <strong>origin IP</strong> di balik WAF/CDN yang memakai favicon sama.</td>
+          <td>Batasi firewall origin hanya ke IP CDN resmi (mTLS / Authenticated Origin Pulls).</td>
+        </tr>
+        <tr>
+          <td>SSL CN &amp; Org / ASN</td>
+          <td><code>ssl.cert.subject.cn:"example.test"</code> · <code>org:"Example Lab Corp"</code></td>
+          <td>Port non-standar (8443/9090), appliance VPN, dan sertifikat expired di luar domain utama.</td>
+          <td>Inventarisasi blok IP/sertifikat di ASM &amp; tutup port manajemen dari publik.</td>
+        </tr>
+        <tr class="rt1-sec-hdr"><td colspan="4">People, Email Format &amp; Tech-Stack OSINT (T1589 / T1591)</td></tr>
+        <tr>
+          <td>Format Email Korporat</td>
+          <td><code>theHarvester -d example.test -b crtsh,bing,duckduckgo</code></td>
+          <td>Pola email (<code>first.last@example.test</code>) &amp; kontak bisnis publik untuk pemetaan permukaan phishing.</td>
+          <td>Terapkan FIDO2/MFA, DMARC <code>p=reject</code>, &amp; pelatihan kesadaran phishing (tanpa doxxing!).</td>
+        </tr>
+        <tr>
+          <td>Tech Stack &amp; SaaS</td>
+          <td><code>dig +short TXT example.test</code> · audit lowongan kerja resmi</td>
+          <td>Vendor SaaS dari record verifikasi (<code>spf1</code>, <code>google-site-verification</code>, <code>atlassian-domain-verification</code>) &amp; stack backend.</td>
+          <td>Review informasi teknis pada job posting publik &amp; pantau patch CVE stack aktif.</td>
+        </tr>
+        <tr class="rt1-sec-hdr"><td colspan="4">Historical URLs &amp; JS Secret Hunting (T1593.003 / T1596)</td></tr>
+        <tr>
+          <td>Archive / Wayback URLs</td>
+          <td><code>gau example.test | grep -iE 'v1/|swagger|\.json|\.bak'</code></td>
+          <td>Endpoint API lawas, parameter terlupakan, dan route debug yang mungkin masih hidup.</td>
+          <td>Decommission API legacy &amp; terapkan autentikasi konsisten di API Gateway.</td>
+        </tr>
+        <tr>
+          <td>JS &amp; Repo Secrets</td>
+          <td><code>trufflehog filesystem ./repo-audit --only-verified --json</code></td>
+          <td>Kunci API ter-commit, URL internal di bundle JS, dan token layanan pihak ketiga.</td>
+          <td>Aktifkan Gitleaks pre-commit, secret push protection, &amp; rotasi kunci otomatis.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">PYTHON / BASH</span>
+      <span class="cf">rt1a_favicon_hash_and_email_osint.sh</span>
+    </div>
+    <div class="cbb"><pre><span class="cm"># 1. Hitung MurmurHash3 favicon (Shodan) dari file lokal / lab — 100% read-only</span>
+<span class="fn">python3</span> <span class="tp">-c</span> <span class="st">"import base64, codecs, mmh3, sys; d=open(sys.argv[1],'rb').read(); print(mmh3.hash(codecs.encode(d,'base64')))"</span> favicon.ico
+<span class="cm"># Lalu cari di Shodan (pasif, membaca cache Shodan tanpa menyentuh target):</span>
+<span class="cm">#   shodan search 'http.favicon.hash:&lt;HASIL_HASH&gt;' --fields ip_str,port,org,hostnames</span>
+
+<span class="cm"># 2. Kumpulkan pola email bisnis &amp; subdomain pasif (theHarvester, batasi ke sumber pasif)</span>
+<span class="fn">theHarvester</span> <span class="tp">-d</span> <span class="st">example.test</span> <span class="tp">-b</span> crtsh,bing,duckduckgo <span class="tp">-f</span> recon/passive/harvester
+
+<span class="cm"># 3. Audit endpoint historis (gau / waybackurls) &amp; saring potensi endpoint API lama</span>
+<span class="fn">gau</span> <span class="tp">--subs</span> <span class="st">example.test</span> | <span class="fn">grep -iE</span> <span class="st">'/api/v[0-9]|swagger|openapi|\.json$|\.env|\.bak'</span> | <span class="fn">sort -u</span> &gt; recon/passive/old_endpoints.txt</pre></div>
+  </div>
+
+  <!-- Interactive OSINT Pivot Graph -->
+  <div class="viz-wrap" id="rt1a_osint_pivot_viz">
+    <div class="viz-title">Lab Interaktif — OSINT Hub-and-Spoke Pivot Explorer (Klik Pilar 1–5)</div>
+    <div class="viz-body">
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg viewBox="0 0 860 286" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Graf hub-and-spoke interaktif 5 pilar pivot OSINT dari seed domain example.test ke CT/Wayback, ASN/Shodan/Favicon, Google Dorks, People/Email/Tech Stack, dan Code/GitHub/Docs">
+          <rect x="2" y="2" width="856" height="282" rx="12" fill="#090b10" stroke="#1e293b" stroke-width="1"/>
+          <text x="22" y="26" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e2e8f0">OSINT PIVOT GRAPH — SEED KE INTELIJEN (KLIK PILAR 1–5)</text>
+          <text x="838" y="26" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#9da5b4" text-anchor="end">PASSIVE ONLY · 0 PAKET KE TARGET</text>
+
+          <!-- Connector Lines from Center Hub (430, 152) -->
+          <line x1="430" y1="120" x2="180" y2="86" stroke="#4ade80" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.78"/>
+          <line x1="430" y1="120" x2="680" y2="86" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.78"/>
+          <line x1="344" y1="158" x2="178" y2="212" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.78"/>
+          <line x1="516" y1="158" x2="682" y2="212" stroke="#c4a7ff" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.78"/>
+          <line x1="430" y1="184" x2="430" y2="210" stroke="#4ec9b0" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.78"/>
+
+          <!-- Center Seed Hub -->
+          <rect x="332" y="118" width="196" height="68" rx="12" fill="#131926" stroke="#58b4ff" stroke-width="2"/>
+          <text x="430" y="140" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.6" font-weight="700" fill="#7dd3fc">SEED IDENTIFIER</text>
+          <text x="430" y="158" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="700" fill="#f8fafc">example.test</text>
+          <text x="430" y="174" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#9da5b4">Example Lab Corp · AS64512</text>
+
+          <!-- Pillar 1: Domain, CT & Wayback (top-left) -->
+          <g class="rt1a-pivot-node active" data-pillar="0" role="button" tabindex="0" aria-pressed="true" aria-label="Pilar 1: Domain, CT Logs dan Wayback">
+            <rect class="rt1a-pivot-box" x="28" y="46" width="218" height="72" rx="10" fill="#0d1e18" stroke="#4ade80" stroke-width="2.6"/>
+            <text x="42" y="66" font-family="IBM Plex Mono, monospace" font-size="8.4" font-weight="700" fill="#86efac">1 · DOMAIN, CT &amp; WAYBACK</text>
+            <text x="42" y="86" font-family="DM Sans, sans-serif" font-size="11.5" font-weight="700" fill="#f8fafc">Subdomain &amp; Historical URL</text>
+            <text x="42" y="104" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#cbd5e1">crt.sh · subfinder · gau · wayback</text>
+          </g>
+
+          <!-- Pillar 2: ASN, Shodan & Favicon Hash (top-right) -->
+          <g class="rt1a-pivot-node" data-pillar="1" role="button" tabindex="0" aria-pressed="false" aria-label="Pilar 2: ASN, Shodan dan Favicon Hash">
+            <rect class="rt1a-pivot-box" x="614" y="46" width="218" height="72" rx="10" fill="#0f1b2e" stroke="#60a5fa" stroke-width="1.3"/>
+            <text x="628" y="66" font-family="IBM Plex Mono, monospace" font-size="8.4" font-weight="700" fill="#93c5fd">2 · ASN, SHODAN &amp; FAVICON</text>
+            <text x="628" y="86" font-family="DM Sans, sans-serif" font-size="11.5" font-weight="700" fill="#f8fafc">Netblock &amp; Origin IP Pivot</text>
+            <text x="628" y="104" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#cbd5e1">mmh3 hash · Censys · RADB</text>
+          </g>
+
+          <!-- Pillar 3: Google Dorks & Exposed Files (bottom-left) -->
+          <g class="rt1a-pivot-node" data-pillar="2" role="button" tabindex="0" aria-pressed="false" aria-label="Pilar 3: Google Dorks dan File Terekspos">
+            <rect class="rt1a-pivot-box" x="28" y="196" width="218" height="72" rx="10" fill="#241b0c" stroke="#f59e0b" stroke-width="1.3"/>
+            <text x="42" y="216" font-family="IBM Plex Mono, monospace" font-size="8.4" font-weight="700" fill="#fde68a">3 · GOOGLE DORKS &amp; FILES</text>
+            <text x="42" y="236" font-family="DM Sans, sans-serif" font-size="11.5" font-weight="700" fill="#f8fafc">Portal, Config &amp; Cloud Bucket</text>
+            <text x="42" y="254" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#cbd5e1">site: · filetype: · intitle:</text>
+          </g>
+
+          <!-- Pillar 4: People, Email & Tech Stack (bottom-center) -->
+          <g class="rt1a-pivot-node" data-pillar="3" role="button" tabindex="0" aria-pressed="false" aria-label="Pilar 4: People, Email dan Tech Stack">
+            <rect class="rt1a-pivot-box" x="321" y="206" width="218" height="66" rx="10" fill="#0d2224" stroke="#4ec9b0" stroke-width="1.3"/>
+            <text x="430" y="225" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" font-weight="700" fill="#5eead4">4 · PEOPLE, EMAIL &amp; STACK</text>
+            <text x="430" y="243" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="11.2" font-weight="700" fill="#f8fafc">Org, SaaS &amp; Format Email</text>
+            <text x="430" y="259" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.9" fill="#cbd5e1">theHarvester · TXT · Job Posts</text>
+          </g>
+
+          <!-- Pillar 5: Code, GitHub & Doc Metadata (bottom-right) -->
+          <g class="rt1a-pivot-node" data-pillar="4" role="button" tabindex="0" aria-pressed="false" aria-label="Pilar 5: Code, GitHub dan Metadata Dokumen">
+            <rect class="rt1a-pivot-box" x="614" y="196" width="218" height="72" rx="10" fill="#18132a" stroke="#c4a7ff" stroke-width="1.3"/>
+            <text x="628" y="216" font-family="IBM Plex Mono, monospace" font-size="8.4" font-weight="700" fill="#d2a8ff">5 · CODE, GITHUB &amp; META</text>
+            <text x="628" y="236" font-family="DM Sans, sans-serif" font-size="11.5" font-weight="700" fill="#f8fafc">Secrets &amp; Metadata Dokumen</text>
+            <text x="628" y="254" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#cbd5e1">gitleaks · trufflehog · exiftool</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="cs-ctrl-row" id="rt1a_osint_pills" style="margin-top:10px;">
+        <button type="button" class="cs-pill-btn active" data-pillar="0">1. Domain &amp; Wayback</button>
+        <button type="button" class="cs-pill-btn" data-pillar="1">2. Shodan &amp; Favicon</button>
+        <button type="button" class="cs-pill-btn" data-pillar="2">3. Google Dorks</button>
+        <button type="button" class="cs-pill-btn" data-pillar="3">4. People &amp; Stack</button>
+        <button type="button" class="cs-pill-btn" data-pillar="4">5. Code &amp; Metadata</button>
+      </div>
+
+      <div class="rt1a-ipmap-detail" id="rt1a_osint_detail">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <strong id="rt1a_os_title" style="font-size:14px;color:var(--text);">1. Domain, CT Logs &amp; Historical URLs</strong>
+          <span id="rt1a_os_badge" class="cs-badge-green">T1590.002 · T1596</span>
+        </div>
+        <div class="rt1a-ipmap-grid">
+          <div>
+            <div class="rt1a-ipmap-meta">Query / Command Read-Only</div>
+            <div class="cs-console" id="rt1a_os_cmd" style="font-size:11px;padding:9px 11px;"></div>
+          </div>
+          <div>
+            <div class="rt1a-ipmap-meta">Artefak Tersanitasi yang Ditemukan</div>
+            <div class="cs-console" id="rt1a_os_out" style="font-size:11px;padding:9px 11px;"></div>
+          </div>
+          <div>
+            <div class="rt1a-ipmap-meta">Langkah Pivot Berikutnya</div>
+            <p id="rt1a_os_next" style="font-size:12.5px;color:var(--text2);line-height:1.58;margin:0;"></p>
+          </div>
+          <div>
+            <div class="rt1a-ipmap-meta">Hardening Blue Team</div>
+            <p id="rt1a_os_fix" style="font-size:12.5px;color:var(--text2);line-height:1.58;margin:0;"></p>
           </div>
         </div>
       </div>
@@ -2798,6 +3011,107 @@ $ <span class="fn">rpm</span> <span class="tp">-q --changelog</span> openssl | <
       setup();
       draw();
     });
+  })();
+
+  /* ── 1.1 OSINT Hub-and-Spoke Pivot Explorer ─────────────────────── */
+  (function initOsintPivotViz() {
+    var viz = document.getElementById('rt1a_osint_pivot_viz');
+    if (!viz) return;
+
+    var pillars = [
+      {
+        title: '1. Domain, CT Logs & Historical URLs',
+        badge: 'T1590.002 · T1596',
+        bcls: 'cs-badge-green',
+        cmd: 'subfinder -d example.test -all -silent\ncurl -s "https://crt.sh/?q=%25.example.test&output=json" | jq -r ".[].name_value" | sort -u\ngau --subs example.test | grep -iE "v1/|swagger|\\.json"',
+        out: 'api-legacy.example.test (CT SAN)\nstaging-portal.example.test (Wayback 2024)\n/api/v1/export-users.json (archived URL)',
+        next: 'Korelasikan subdomain baru ke WHOIS/RDAP & Shodan untuk memverifikasi apakah berada di balik CDN atau IP origin milik target.',
+        fix: 'Pisahkan CA internal untuk host privat, decommission endpoint API legacy, dan pantau perubahan CT log (monitoring subdomain baru).'
+      },
+      {
+        title: '2. ASN, Shodan/Censys & Favicon Hash Pivot',
+        badge: 'T1590.005 · T1592',
+        bcls: 'cs-badge-blue',
+        cmd: 'python3 -c "import codecs,mmh3,sys; print(mmh3.hash(codecs.encode(open(sys.argv[1],\'rb\').read(),\'base64\')))" favicon.ico\nshodan search \'http.favicon.hash:-123456789\' --fields ip_str,port,org\nwhois -h whois.radb.net -- \'-i origin AS64512\'',
+        out: '198.51.100.42:8443  Org: Example Lab Corp  CN=*.example.test\n198.51.100.0/24      Route: AS64512 (branch VPN + staging)',
+        next: 'Bandingkan IP hasil favicon/SSL hash terhadap IP CDN. Jika pemilik tercatat Example Lab Corp dan masuk RoE, tandai sebagai kandidat verifikasi origin.',
+        fix: 'Kunci firewall origin agar hanya menerima trafik dari IP CDN (Authenticated Origin Pulls / mTLS) dan inventarisasi semua prefix RIR/ASN.'
+      },
+      {
+        title: '3. Google Dorks & Exposed Files / Buckets',
+        badge: 'T1593.002 · PASSIVE',
+        bcls: 'cs-badge-amber',
+        cmd: 'site:example.test (inurl:admin OR inurl:login OR inurl:portal)\nsite:example.test (filetype:env OR filetype:bak OR filetype:sql)\nsite:example.test intitle:"index of"\nsite:s3.amazonaws.com "example.test"',
+        out: 'portal.example.test/login (indexed)\ndocs.example.test/backup/ (autoindex exposed)\ns3://example-lab-public-assets (listing check needed)',
+        next: 'Jangan eksploitasi atau unduh PII — catat URL/bukti minimal untuk verifikasi terkontrol setelah melewati gerbang izin RoE.',
+        fix: 'Tambahkan X-Robots-Tag: noindex pada portal internal, matikan autoindex web server, blokir ekstensi sensitif, dan aktifkan Block Public Access bucket.'
+      },
+      {
+        title: '4. People, Email Format & Tech-Stack OSINT',
+        badge: 'T1589 · T1591',
+        bcls: 'cs-badge-teal',
+        cmd: 'theHarvester -d example.test -b crtsh,bing,duckduckgo\ndig +short TXT example.test | grep -iE "spf|verification|atlassian|google"',
+        out: 'Pola email: first.last@example.test (contoh: budi.santoso@example.test)\nSaaS terdeteksi: Atlassian Jira, Google Workspace, AWS SES\nStack (job post): Go, PostgreSQL, Kubernetes',
+        next: 'Gunakan pola SaaS/stack untuk memprioritaskan checklist uji (mis. SSO/OAuth misconfig, CVE stack aktif). Hindari doxxing data pribadi!',
+        fix: 'Wajibkan MFA/FIDO2 tahan phishing, DMARC p=reject + DKIM, dan sanitasi detail arsitektur berlebih di lowongan kerja publik.'
+      },
+      {
+        title: '5. Code, GitHub & Public Document Metadata',
+        badge: 'T1593.003 · T1592.001',
+        bcls: 'cs-badge-purple',
+        cmd: 'gitleaks detect --source ./repo-audit --report-format json\ntrufflehog filesystem ./repo-audit --only-verified --json\nexiftool annual_report.pdf | grep -iE "author|creator|producer"',
+        out: 'Author PDF: CORP\\jdoe_admin · Producer: LibreOffice 7.x\nCommit lama repo audit: staging_api_url = https://api-dev.example.test\n[VERIFIED] rotated test key flagged in history',
+        next: 'Laporkan segera kredensial aktif agar dirotasi (jangan pernah digunakan di luar izin!). Gabungkan host internal yang bocor ke daftar verifikasi RoE.',
+        fix: 'Pasang Gitleaks pre-commit hook, GitHub secret push protection, rotasi kunci otomatis, dan jalankan exiftool -all= sebelum publikasi PDF/DOCX.'
+      }
+    ];
+
+    var nodeEls = viz.querySelectorAll('.rt1a-pivot-node');
+    var pillEls = viz.querySelectorAll('#rt1a_osint_pills .cs-pill-btn');
+    var titleEl = document.getElementById('rt1a_os_title');
+    var badgeEl = document.getElementById('rt1a_os_badge');
+    var cmdEl = document.getElementById('rt1a_os_cmd');
+    var outEl = document.getElementById('rt1a_os_out');
+    var nextEl = document.getElementById('rt1a_os_next');
+    var fixEl = document.getElementById('rt1a_os_fix');
+    var baseStrokes = ['#4ade80', '#60a5fa', '#f59e0b', '#4ec9b0', '#c4a7ff'];
+
+    function selectPillar(idx) {
+      var i = parseInt(idx, 10);
+      if (isNaN(i) || i < 0 || i >= pillars.length) i = 0;
+      var p = pillars[i];
+      nodeEls.forEach(function(g, gi) {
+        var active = gi === i;
+        g.classList.toggle('active', active);
+        g.setAttribute('aria-pressed', active ? 'true' : 'false');
+        g.style.opacity = active ? '1' : '0.68';
+        var box = g.querySelector('.rt1a-pivot-box');
+        if (box) {
+          box.setAttribute('stroke', baseStrokes[gi]);
+          box.setAttribute('stroke-width', active ? '2.8' : '1.2');
+        }
+      });
+      pillEls.forEach(function(b, bi) {
+        b.classList.toggle('active', bi === i);
+      });
+      if (titleEl) titleEl.textContent = p.title;
+      if (badgeEl) { badgeEl.className = p.bcls; badgeEl.textContent = p.badge; }
+      if (cmdEl) cmdEl.textContent = p.cmd;
+      if (outEl) outEl.textContent = p.out;
+      if (nextEl) nextEl.textContent = p.next;
+      if (fixEl) fixEl.textContent = p.fix;
+    }
+
+    nodeEls.forEach(function(g) {
+      g.addEventListener('click', function() { selectPillar(g.getAttribute('data-pillar')); });
+      g.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectPillar(g.getAttribute('data-pillar')); }
+      });
+    });
+    pillEls.forEach(function(b) {
+      b.addEventListener('click', function() { selectPillar(b.getAttribute('data-pillar')); });
+    });
+    selectPillar(0);
   })();
 })();
 </script>

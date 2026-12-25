@@ -142,7 +142,12 @@ function loadFase(faseId) {
   if (!file || !containerId) return Promise.resolve();
   var container = document.getElementById(containerId);
   if (!container) return Promise.resolve();
-  loadedFases[faseId] = fetch(file, { cache: 'no-cache' })
+  var fetchUrl = (typeof currentLang !== 'undefined' && currentLang === 'en') ? file.replace(/^topics\//, 'topics-en/') : file;
+  loadedFases[faseId] = fetch(fetchUrl, { cache: 'no-cache' })
+    .then(function(r){
+      if (!r.ok && fetchUrl !== file) return fetch(file, { cache: 'no-cache' });
+      return r;
+    })
     .then(function(r){ return r.text(); })
     .then(function(html){
       var scripts = [];
@@ -178,16 +183,122 @@ function toggleSB(){
   }
 }
 
+// ── Bilingual curriculum label helpers ────────────────────────────────────────
+var EN_CURRIC_LABELS = {
+  'ai-fundamentals': 'AI Fundamentals from Zero',
+  'language-model': 'Language Model Fundamentals',
+  'computer-vision': 'Computer Vision Mastery',
+  'agentic-ai': 'Agentic AI Mastery',
+  'mlops': 'MLOps & Model Deployment',
+  'cyber-foundations': 'Cybersecurity Foundations',
+  'red-team': 'Red Team & Offensive Pentesting',
+  'blue-team': 'Blue Team, SOC & Cyber Deception',
+  'purple-cloud': 'Cloud, DevSecOps & Purple Team Mastery'
+};
+var EN_PHASE_TITLES = {
+  'aif0':'Phase 0 — AI Introduction','aif1':'Phase 1 — Classical ML','aif2':'Phase 2 — Neural Networks','aif3':'Phase 3 — CNN','aif4':'Phase 4 — RNN & LSTM','aif5':'Phase 5 — Transformer & LLM',
+  'i0':'Phase 0 — Quick Start','i1':'Phase 1 — LLM Foundations','i2':'Phase 2 — Architecture','i3':'Phase 3 — Multi-Agent','i4':'Phase 4 — Production','i5':'Phase 5 — Build Agent',
+  'mlopsi1':'Phase 1 — ML Pipeline','mlopsi2':'Phase 2 — Model Serving','mlopsi3':'Phase 3 — Infrastructure','mlopsi4':'Phase 4 — Monitoring','mlopsi5':'Phase 5 — CI/CD & Checklist',
+  'cvi0':'Phase 0 — Intro to CV','cvi1':'Phase 1 — Image Processing','cvi2':'Phase 2 — Deep Learning CV','cvi3':'Phase 3 — Detection & Segmentation','cvi4a':'Phase 4A — Vision Systems','cvi4b':'Phase 4B — Generative CV','cvi5':'Phase 5 — Production',
+  'lmi1':'Phase 1 — Classical NLP','lmi2':'Phase 2 — Neural Networks','lmi3':'Phase 3 — Transformer','lmi4':'Phase 4 — LLM','lmi5':'Phase 5 — Scaling & Production','lmi6':'Phase 6 — Generative AI in Practice',
+  'csf0':'Phase 0 — Orientation &amp; Methodology','csf1':'Phase 1 — OS, AD, Memory &amp; Zones','csf2':'Phase 2 — Networking &amp; Packets','csf3':'Phase 3 — Web, HTTP &amp; Identity','csf4':'Phase 4 — Cryptography, TLS &amp; PQC',
+  'rt1':'Phase 1 — Recon &amp; Triage','rt2':'Phase 2 — Web Exploitation','rt3':'Phase 3 — API, Logic &amp; AI Red','rt4':'Phase 4 — Internal &amp; PrivEsc','rt5':'Phase 5 — AD, Kerberos &amp; C2','rt6':'Phase 6 — Chaining &amp; Reporting',
+  'bt1':'Phase 1 — Zero Trust &amp; Hardening','bt2':'Phase 2 — Telemetry &amp; SIEM','bt3':'Phase 3 — Detection Engineering','bt4':'Phase 4 — Hunting &amp; Malware','bt5':'Phase 5 — Honeypot &amp; Deception','bt6':'Phase 6 — IR &amp; DFIR Forensics',
+  'pc1':'Phase 1 — Cloud Security &amp; IAM','pc2':'Phase 2 — Container &amp; K8s','pc3':'Phase 3 — CI/CD &amp; Supply Chain','pc4':'Phase 4 — AppSec, ASVS &amp; AI','pc5':'Phase 5 — Purple Team &amp; GRC'
+};
+var EN_TOPIC_LABELS = {
+  // AI Fundamentals
+  'aif0a':'0.1 What is AI?','aif0b':'0.2 AI vs ML vs Deep Learning','aif0c':'0.3 How Machines Learn','aif0d':'0.4 Three Types of Learning','aif0g':'Phase 0 Glossary','aif0q':'Phase 0 Mini Quiz',
+  'aif1a':'1.1 Linear Regression','aif1b':'1.2 Logistic Regression','aif1c':'1.3 Decision Tree','aif1d':'1.4 Random Forest','aif1e':'1.5 SVM','aif1f':'1.6 K-Means Clustering','aif1g':'1.7 Evaluation & Confusion Matrix',
+  'aif2a':'2.1 Artificial Neuron','aif2b':'2.2 Activation Functions','aif2c':'2.3 Backpropagation','aif2d':'2.4 Interactive ANN','aif2f':'2.5 NN Training Issues','aif2e':'Experiment Playground',
+  'aif3a':'3.1 Convolution & Filters','aif3b':'3.2 Feature Maps','aif3c':'3.3 Pooling','aif3d':'3.4 CNN Architectures','aif3e':'3.5 Transfer Learning',
+  'aif4a':'4.1 RNN & Vanishing Gradient','aif4b':'4.2 LSTM Memory Cell','aif4d':'4.3 GRU — Gated Recurrent Unit','aif4c':'4.4 Seq2Seq & Applications','aif4e':'4.5 Attention vs Without Attention',
+  'aif5a':'5.1 Attention Mechanism','aif5b':'5.2 Transformer Architecture','aif5c':'5.3 LLM & Pre-training','aif5f':'5.4 Tokenization','aif5g':'5.5 Temperature & Sampling','aif5d':'5.6 Modern Model Landscape','aif5e':'5.7 Where to Go From Here','aif5e1':'AI Ethics & Limitations',
+  // Agentic AI
+  's0a':'0.1 First Agent in 5 Minutes',
+  's1a':'1.1 LLM as Reasoning Engine','s1b':'1.2 Agent vs Chatbot vs Pipeline','s1c':'1.3 ReAct, CoT & ToT Patterns','s1d':'1.4 Tool Calling Fundamentals','s1e':'1.5 Autonomy Spectrum','s1f':'1.6 KV Cache & Prompt Caching','s1g':'1.7 Token Counting & Context Budget','s1h':'1.8 System Prompt Engineering','s1i':'1.9 Prompt Injection & Adversarial Input',
+  's2a':'2.1 Agent Harness & Orchestration Loop','s2b':'2.2 Memory Systems','s2c':'2.3 Tool Registry & Schema Design','s2d':'2.4 Context Management','s2e':'2.5 Planning & Task Decomposition','s2f':'2.6 Structured Output & Robust Parsing','s2g':'2.7 RAG & Semantic Retrieval','s2h':'2.8 Agent Checkpointing & Resume','s2i':'2.9 Streaming Response Handling','s2j':'2.10 Session & Conversation Management',
+  's3a':'3.1 Orchestrator-Subagent Pattern','s3b':'3.2 Parallelism & Fan-Out/Fan-In','s3c':'3.3 MCP — Model Context Protocol','s3d':'3.4 Agent Design Patterns','s3e':'3.5 Communication & State Sharing','s3f':'3.6 Agent Handoff & Trust Boundary','s3g':'3.7 Agent-to-Agent Protocol & Negotiation',
+  's4a':'4.1 Error Handling & Retry Strategies','s4b':'4.2 Observability & Distributed Tracing','s4c':'4.3 Latency & Cost Optimization','s4d':'4.4 Safety & Guardrails','s4e':'4.5 Testing & Evals Framework','s4f':'4.6 Rate Limiting & Backpressure','s4g':'4.7 Deployment Patterns','s4h':'4.8 Context Engineering','s4i':'4.9 Agent Evaluation Taxonomy','s4j':'4.10 Production Checklist','s4k':'4.11 CI/CD & Prompt Versioning',
+  's5a':'5.1 Inside OpenClaw Architecture','s5b':'5.2 Computer Use Agent','s5c':'5.3 Coding Agent Architecture','s5d':'5.4 Framework Landscape 2026','s5f':'5.5 Voice & Multimodal Agent','s5g':'5.6 VLM as Reasoning Engine','s5h':'5.7 Multimodal Tool Calling','s5i':'5.8 Vision Pipeline Orchestration','s5e':'5.9 Agent Engineer Skills Checklist',
+  // MLOps
+  'mlops1z':'1.0 Data Quality & Validation','mlops1a':'1.1 Why MLOps?','mlops1b':'1.2 Data Versioning (DVC)','mlops1c':'1.3 Experiment Tracking (MLflow)','mlops1d':'1.4 Model Registry','mlops1e':'1.5 Pipeline Orchestration',
+  'mlops2a':'2.1 Serving Fundamentals','mlops2b':'2.2 FastAPI for ML','mlops2c':'2.3 Triton Inference Server','mlops2d':'2.4 Model Optimization','mlops2e':'2.5 Serving Patterns',
+  'mlops3a':'3.1 Docker for ML','mlops3b':'3.2 Kubernetes for ML','mlops3c':'3.3 Ray Distributed','mlops3d':'3.4 Feature Store','mlops3e':'3.5 Cloud ML Platforms',
+  'mlops4a':'4.1 ML Monitoring Fundamentals','mlops4b':'4.2 Evidently AI','mlops4c':'4.3 Prometheus & Grafana','mlops4d':'4.4 Alerting & Incident Response','mlops4e':'4.5 Retraining Triggers','mlops4f':'4.6 A/B Testing for ML','mlops4g':'4.7 Feedback Loops',
+  'mlops5a':'5.1 CI/CD for ML','mlops5b':'5.2 Model Testing Strategies','mlops5c':'5.3 Deployment Strategies','mlops5d':'5.4 Cost Optimization','mlops5e':'5.5 MLOps Maturity & Checklist',
+  // Computer Vision
+  'cv0a':'0.1 Intro to Computer Vision',
+  'cv1a':'1.1 Image Representation & Pixels','cv1b':'1.2 Classical Filters & Convolution','cv1c':'1.3 Edge Detection','cv1d':'1.4 Geometric Transformations','cv1e':'1.5 Color Spaces & Histograms',
+  'cv2a':'2.1 CNN for Vision','cv2b':'2.2 Transfer Learning & Fine-tuning','cv2c':'2.3 Vision Transformer (ViT)','cv2d':'2.4 Data Augmentation','cv2e':'2.5 Loss Functions for Vision','cv2f':'2.6 Model Evaluation & Metrics',
+  'cv3a':'3.1 Object Detection Fundamentals','cv3b':'3.2 YOLO Family','cv3c':'3.3 Semantic Segmentation','cv3d':'3.4 Instance Segmentation (Mask R-CNN)','cv3e':'3.5 Keypoint & Pose Estimation',
+  'cv4aa':'4A.1 Model Optimization & Pruning','cv4ab':'4A.2 Quantization & TensorRT','cv4ac':'4A.3 ONNX & Cross-platform Deployment','cv4ad':'4A.4 Edge Deployment (Jetson, RPi)','cv4ae':'4A.5 Real-time Vision Pipeline',
+  'cv4ba':'4B.1 CLIP & Vision-Language Models','cv4bb':'4B.2 Diffusion Models Fundamentals','cv4bc':'4B.3 Stable Diffusion & Fine-tuning','cv4bd':'4B.4 Image Editing & Inpainting','cv4be':'4B.5 Video Generation & Temporal Models',
+  'cv5a':'5.1 End-to-end CV System Design','cv5b':'5.2 Serving Vision Models (Triton)','cv5c':'5.3 Monitoring & Drift Detection','cv5d':'5.4 Annotation & Active Learning','cv5e':'5.5 CV Engineer Checklist',
+  // Language Model
+  'lm1a':'1.1 Classical NLP','lm1b':'1.2 Text Representation','lm1c':'1.3 Word Embeddings','lm1d':'1.4 Classical Language Modeling','lm1e':'1.5 Subword Tokenization','lm1f':'1.6 NLP Evaluation',
+  'lm2a':'2.1 Neural Network Foundations','lm2b':'2.2 CNN for Text','lm2c':'2.3 RNN & Vanishing Gradient','lm2d':'2.4 LSTM & GRU','lm2e':'2.5 Seq2Seq & Encoder-Decoder','lm2f':'2.6 Regularization & Training',
+  'lm3a':'3.1 Attention Mechanism','lm3b':'3.2 Self-Attention','lm3c':'3.3 Multi-Head & Positional Encoding','lm3d':'3.4 Transformer Architecture','lm3e':'3.5 Transformer Variants',
+  'lm4z':'4.0 Data Curation for Pre-training','lm4a':'4.1 LLM Pre-training','lm4b':'4.2 BERT — Encoder LLM','lm4c':'4.3 GPT — Decoder LLM','lm4d':'4.4 Fine-tuning Strategies','lm4e':'4.5 RLHF & Alignment','lm4f':'4.6 LLM Evaluation',
+  'lm5a':'5.1 Scaling Laws','lm5b':'5.2 Mixture of Experts','lm5c':'5.3 Inference Optimization','lm5d':'5.4 Multimodal LLM','lm5e':'5.5 Choosing the Right LLM','lm5f':'5.6 Distributed Training',
+  'lm6a':'6.1 Prompt Engineering','lm6b':'6.2 RAG','lm6c':'6.3 Function Calling','lm6d':'6.4 LLM Application Dev','lm6e':'6.5 Guardrails & Eval','lm6f':'6.6 LLM in Production',
+  // Cybersecurity Foundations
+  'csf0a':'0.1 Ethics, Legality & Scope','csf0b':'0.2 Pentest Methodology (7 PTES Phases)','csf0c':'0.3 Safe Practice Lab Setup','csf0d':'0.4 Master Tools & Versions Catalog (55+)',
+  'csf1a':'1.1 Linux Internals, Capabilities & Auditd','csf1b':'1.2 Windows Internals, SAM/LSASS & Sysmon','csf1f':'1.3 Active Directory Fundamentals','csf1c':'1.4 Process Memory, ELF/PE, ASLR & DEP','csf1d':'1.5 Security Scripting (Bash/PS/Python)','csf1e':'1.6 Enterprise Network Zones (DMZ/VLAN)',
+  'csf2a':'2.1 OSI L1–L7 & Attack Map','csf2b':'2.2 TCP/IP, UDP & CIDR Subnetting','csf2c':'2.3 DNS, DNSSEC, ARP, DHCP & BGP','csf2d':'2.4 Wireshark 5.0.1 & tcpdump Deep-Dive',
+  'csf3a':'3.1 HTTP/1.1/2/3 & Security Headers','csf3b':'3.2 Cookies & Stateful vs Stateless Sessions','csf3c':'3.3 JWT Internals & Signature Attacks','csf3d':'3.4 OAuth 2.0, OIDC, PKCE & SAML SSO','csf3e':'3.5 REST, GraphQL, gRPC & WebSocket',
+  'csf4a':'4.1 Symmetric, Asymmetric & AEAD Crypto','csf4b':'4.2 Hashing, KDF, Argon2id & Passwords','csf4c':'4.3 TLS 1.3 Handshake, PKI & mTLS','csf4d':'4.4 HSM/TPM, Passkeys & Post-Quantum',
+  // Red Team
+  'rt1a':'1.1 Passive OSINT & ASM','rt1b':'1.2 Nmap 7.99, Masscan & NSE','rt1c':'1.3 Subdomain, Web & API Discovery','rt1d':'1.4 Nuclei 3.2+ Custom Templates','rt1e':'1.5 Risk Triage (CVSS/EPSS/KEV)',
+  'rt2a':'2.1 Intercepting Proxy Mastery','rt2b':'2.2 SQLi Deep-Dive & Defense','rt2c':'2.3 SSRF, CMDi, SSTI & Deserialization','rt2d':'2.4 XSS, CSP Bypass, CSRF & CORS','rt2e':'2.5 Request Smuggling, Upload & LFI',
+  'rt3a':'3.1 Access Control, IDOR/BOLA & BFLA','rt3b':'3.2 Race Conditions (TOCTOU) & Logic','rt3c':'3.3 OWASP API Top 10:2023','rt3d':'3.4 GraphQL, gRPC & WebSocket','rt3e':'3.5 AI/LLM & Agentic Red Teaming',
+  'rt4z':'4.0 Internal Network Recon & Scoped Scanning','rt4a':'4.1 Internal Network & NTLM Relay','rt4b':'4.2 Password Auditing & Hashcat','rt4c':'4.3 Exploitation & Safe Shells','rt4d':'4.4 Linux Privilege Escalation','rt4e':'4.5 Windows Privilege Escalation',
+  'rt5a':'5.1 AD Enumeration & BloodHound','rt5b':'5.2 Kerberos Exploitation Deep-Dive','rt5c':'5.3 ADCS ESC1–ESC8 & Tier-0','rt5d':'5.4 Pivoting & Tunneling (Ligolo-ng)','rt5e':'5.5 C2 Architecture & Beaconing','rt5f':'5.6 OPSEC, Detection Surface & Telemetry',
+  'rt6a':'6.1 Attack Chaining & Kill Chain','rt6b':'6.2 Post-Exploit, Impact & Cleanup','rt6c':'6.3 CVSS v4.0 Scoring & Impact','rt6d':'6.4 Executive & Technical Reporting','rt6e':'6.5 Retesting & Patch Verification',
+  // Blue Team
+  'bt1a':'1.1 Defense-in-Depth & Zero Trust','bt1b':'1.2 Network Segmentation, NGFW & IPS','bt1c':'1.3 WAF, OWASP CRS & DDoS Defense','bt1d':'1.4 Endpoint Hardening, CIS & EDR','bt1e':'1.5 Identity Defense, FIDO2 & PAM',
+  'bt2a':'2.1 Security Telemetry Map','bt2b':'2.2 Log Pipelines, ECS/OCSF & Integrity','bt2c':'2.3 SIEM Architecture & Sizing','bt2d':'2.4 Multi-SIEM Query Lab (SPL/KQL/EQL)','bt2e':'2.5 SOC Operations Tier 1–3 & SOAR',
+  'bt3a':'3.1 Detection-as-Code & Pyramid of Pain','bt3b':'3.2 Sigma Rule Engineering','bt3c':'3.3 Suricata 8, Zeek 9 & JA4+','bt3d':'3.4 YARA 4.x Authoring','bt3e':'3.5 Alert Triage, MISP & Noise Reduction',
+  'bt4a':'4.1 Proactive Threat Hunting (PEAK)','bt4b':'4.2 MITRE ATT&CK Coverage Heatmap','bt4c':'4.3 Static Malware Triage & Entropy','bt4d':'4.4 Dynamic Malware Sandboxing','bt4e':'4.5 CTI, Diamond Model & STIX/TAXII',
+  'bt5a':'5.1 Cyber Deception & MITRE Engage','bt5b':'5.2 Honeypots (Cowrie/Dionaea/T-Pot)','bt5c':'5.3 VLAN 99 Isolation & Golden Rules','bt5d':'5.4 Honeytokens & AD Decoys','bt5e':'5.5 Telemetry & Auto-Block Pipeline',
+  'bt6a':'6.1 IR PICERL & NIST SP 800-61r3','bt6b':'6.2 Containment & Eradication Playbooks','bt6c':'6.3 Memory Forensics (Volatility 3)','bt6d':'6.4 Disk & Timeline Forensics (Plaso)','bt6e':'6.5 Chain of Custody & UU PDP 3×24h',
+  // Purple & Cloud
+  'pc1a':'1.1 Cloud Shared Responsibility','pc1b':'1.2 Cloud IAM Evaluation & Escalation','pc1c':'1.3 VPC, PrivateLink & IMDSv2','pc1d':'1.4 KMS, Storage Hardening & Secrets','pc1e':'1.5 CSPM, CDR & Terraform/Checkov',
+  'pc2a':'2.1 Container Internals & Seccomp','pc2b':'2.2 Distroless, Trivy 0.77 & Signing','pc2c':'2.3 K8s RBAC, PSS & OPA/Kyverno','pc2d':'2.4 NetworkPolicy, mTLS & Falco eBPF',
+  'pc3a':'3.1 OWASP CI/CD Top 10 & PPE','pc3b':'3.2 Gitleaks & Short-Lived OIDC','pc3c':'3.3 SCA & Dependency Confusion','pc3d':'3.4 SBOM, SLSA 0–3 & Cosign','pc3e':'3.5 Hardening Actions & Runners',
+  'pc4a':'4.1 Secure SDLC & Shift-Left Gates','pc4b':'4.2 Threat Modeling (STRIDE/PASTA)','pc4c':'4.3 SAST (Semgrep) & DAST (ZAP)','pc4d':'4.4 OWASP ASVS & Secure Coding','pc4e':'4.5 Securing AI, RAG & MCP Systems',
+  'pc5a':'5.1 Purple Team Methodology','pc5b':'5.2 Atomic Red Team & Caldera','pc5c':'5.3 Security Metrics & FAIR Risk','pc5d':'5.4 GRC (NIST CSF 2.0/ISO/UU PDP)','pc5e':'5.5 Master Glossary A–Z (50+)'
+};
+var EN_PAGE_LABELS = {
+  'home':'Home','fi0':'Phase 0 — Quick Start','fi1':'Phase 1 — Foundations','fi2':'Phase 2 — Architecture','fi3':'Phase 3 — Multi-Agent','fi4':'Phase 4 — Production','fi5':'Phase 5 — Build Agent',
+  'aifhome':'AI Fundamentals Home','aifi0':'Phase 0 — AI Introduction','aifi1':'Phase 1 — Classical ML','aifi2':'Phase 2 — Neural Networks','aifi3':'Phase 3 — CNN','aifi4':'Phase 4 — RNN & LSTM','aifi5':'Phase 5 — Transformer & LLM',
+  'mlopshome':'MLOps Home','mlopsfi1':'Phase 1 — ML Pipeline','mlopsfi2':'Phase 2 — Model Serving','mlopsfi3':'Phase 3 — Infrastructure','mlopsfi4':'Phase 4 — Monitoring','mlopsfi5':'Phase 5 — CI/CD & Checklist',
+  'cvhome':'CV Home','cvfi0':'Phase 0 — Intro to CV','cvfi1':'Phase 1 — Image Processing','cvfi2':'Phase 2 — Deep Learning CV','cvfi3':'Phase 3 — Detection & Segmentation','cvfi4a':'Phase 4A — Vision Systems','cvfi4b':'Phase 4B — Generative CV','cvfi5':'Phase 5 — Production',
+  'lmhome':'LM Home','lmfi1':'Phase 1 — Classical NLP','lmfi2':'Phase 2 — Neural Networks','lmfi3':'Phase 3 — Transformer','lmfi4':'Phase 4 — LLM','lmfi5':'Phase 5 — Scaling & Production','lmfi6':'Phase 6 — Generative AI in Practice',
+  'csfhome':'Foundations Home','csffi0':'Phase 0 — Orientation & Methodology','csffi1':'Phase 1 — OS, Memory & Architecture','csffi2':'Phase 2 — Networking & Packets','csffi3':'Phase 3 — Web, HTTP & Identity','csffi4':'Phase 4 — Cryptography, TLS & PQC',
+  'rthome':'Red Team Home','rtfi1':'Phase 1 — Recon & Vulnerability Triage','rtfi2':'Phase 2 — Web Exploitation','rtfi3':'Phase 3 — API, Logic & AI Red Team','rtfi4':'Phase 4 — Internal Network & PrivEsc','rtfi5':'Phase 5 — AD, Kerberos & C2','rtfi6':'Phase 6 — Chaining, CVSS & Reporting',
+  'bthome':'Blue Team Home','btfi1':'Phase 1 — Zero Trust & Hardening','btfi2':'Phase 2 — Telemetry, SIEM & SOC','btfi3':'Phase 3 — Detection Engineering','btfi4':'Phase 4 — Threat Hunting & Malware','btfi5':'Phase 5 — Honeypot & Deception','btfi6':'Phase 6 — Incident Response & DFIR',
+  'pchome':'Purple & Cloud Home','pcfi1':'Phase 1 — Cloud Security & IAM','pcfi2':'Phase 2 — Container & Kubernetes','pcfi3':'Phase 3 — CI/CD & Supply Chain','pcfi4':'Phase 4 — AppSec, ASVS & AI Sec','pcfi5':'Phase 5 — Purple Team, GRC & Glossary'
+};
+function isEnLang() {
+  return typeof currentLang !== 'undefined' && currentLang === 'en';
+}
+function getCurricLabel(id) {
+  if (isEnLang() && EN_CURRIC_LABELS[id]) return EN_CURRIC_LABELS[id];
+  var ct = (typeof CS_TRACKS !== 'undefined') ? CS_TRACKS[id] : null;
+  if (ct) return ct.title;
+  if (id === 'language-model') return 'Language Model Fundamentals';
+  if (id === 'mlops') return 'MLOps & Model Deployment';
+  if (id === 'ai-fundamentals') return 'AI Fundamentals dari Nol';
+  if (id === 'computer-vision') return 'Computer Vision Mastery';
+  return 'Agentic AI Mastery';
+}
+window.getCurricLabel = getCurricLabel;
+
 // ── Curriculum open/close ─────────────────────────────────────────────────────
 function openCurriculum(id) {
   var ct = (typeof CS_TRACKS !== 'undefined') ? CS_TRACKS[id] : null;
-  var label = ct ? ct.title
-    : id === 'language-model' ? 'Language Model Fundamentals'
-    : id === 'mlops' ? 'MLOps & Model Deployment'
-    : id === 'ai-fundamentals' ? 'AI Fundamentals dari Nol'
-    : id === 'computer-vision' ? 'Computer Vision Mastery'
-    : 'Agentic AI Mastery';
-  enterCurriculum(id, label);
+  enterCurriculum(id, getCurricLabel(id));
   var firstFase = ct ? ct.firstFase
     : id === 'language-model' ? 'lmi1' : id === 'mlops' ? 'mlopsi1' : id === 'ai-fundamentals' ? 'aif0' : id === 'computer-vision' ? 'cvi0' : 'i0';
   var startPage = ct ? ct.startPage
@@ -238,7 +349,7 @@ function renderSidebar(curriculum) {
   var sc = document.getElementById('sidebar-content');
   if (curriculum === 'ai-fundamentals') {
     sc.innerHTML = [
-      '<div class="sidebar-topic-label">AI Fundamentals dari Nol</div>',
+      '<div class="sidebar-topic-label">'+(isEnLang() ? EN_CURRIC_LABELS['ai-fundamentals'] : 'AI Fundamentals dari Nol')+'</div>',
       sbPhase('aif0','Fase 0 — Pengenalan AI','aifi0',[
         ['aif0a','0.1 Apa itu AI?'],
         ['aif0b','0.2 AI vs ML vs Deep Learning'],
@@ -536,18 +647,22 @@ function renderSidebar(curriculum) {
 
 function sbPhase(id, label, fi, items) {
   var faseId = id; // accordion id doubles as faseId key
+  var useEn = isEnLang();
+  var phaseLabel = (useEn && EN_PHASE_TITLES[id]) ? EN_PHASE_TITLES[id] : label;
   var links = items.map(function(it){
-    return '<a class="sit" href="#'+it[0]+'">'+it[1]+'</a>';
+    var itemLabel = (useEn && EN_TOPIC_LABELS[it[0]]) ? EN_TOPIC_LABELS[it[0]] : it[1];
+    return '<a class="sit" href="#'+it[0]+'">'+itemLabel+'</a>';
   }).join('');
   return '<div class="sph" data-target="'+id+'" data-fi="'+fi+'" data-fase-id="'+faseId+'">'
-    +'<span>'+label+'</span>'
+    +'<span>'+phaseLabel+'</span>'
     +'<svg class="arrow" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'
     +'</div>'
     +'<div class="sits" id="'+id+'">'+links+'</div>';
 }
 
 function sbGlossary() {
-  return '<div style="padding:4px 16px 2px;"><a class="sit" style="display:flex;align-items:center;gap:6px;padding:5px 0;font-size:11px;color:var(--text3);" href="#glossary" onclick="goToPage(\'glossary\');return false;"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Glosarium</a></div>';
+  var glLabel = isEnLang() ? 'Glossary' : 'Glosarium';
+  return '<div style="padding:4px 16px 2px;"><a class="sit" style="display:flex;align-items:center;gap:6px;padding:5px 0;font-size:11px;color:var(--text3);" href="#glossary" onclick="goToPage(\'glossary\');return false;"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>'+glLabel+'</a></div>';
 }
 
 // ── AI FUNDAMENTALS Topics ────────────────────────────────────────────────────
@@ -968,10 +1083,11 @@ function injectNavBars() {
       nextLabel = t('nav.done') || 'Selesai!';
       nextBtn = '<button class="tnbtn primary" onclick="showLanding()">'+(t('nav.back-all')||'Kembali ke Semua Topik')+' ↺</button>';
     } else if (nextPageId) {
-      nextLabel = pageLabels[nextPageId] || nextPageId;
+      nextLabel = (isEnLang() && EN_PAGE_LABELS[nextPageId]) ? EN_PAGE_LABELS[nextPageId] : (pageLabels[nextPageId] || nextPageId);
       nextBtn = '<button class="tnbtn primary" onclick="goToPage(\''+nextPageId+'\')">'+(t('nav.next')||'Selanjutnya →')+'</button>';
     } else {
-      nextLabel = (ctNav ? ctNav.labels : activeCurriculum === 'language-model' ? LM_TOPIC_LABELS : activeCurriculum === 'mlops' ? MLOPS_TOPIC_LABELS : activeCurriculum === 'ai-fundamentals' ? AIF_TOPIC_LABELS : activeCurriculum === 'computer-vision' ? CV_TOPIC_LABELS : TOPIC_LABELS)[topics[idx+1]] || '';
+      var nextTid = topics[idx+1];
+      nextLabel = (isEnLang() && EN_TOPIC_LABELS[nextTid]) ? EN_TOPIC_LABELS[nextTid] : ((ctNav ? ctNav.labels : activeCurriculum === 'language-model' ? LM_TOPIC_LABELS : activeCurriculum === 'mlops' ? MLOPS_TOPIC_LABELS : activeCurriculum === 'ai-fundamentals' ? AIF_TOPIC_LABELS : activeCurriculum === 'computer-vision' ? CV_TOPIC_LABELS : TOPIC_LABELS)[nextTid] || '');
       nextBtn = '<button class="tnbtn primary next-btn-t" data-idx="'+idx+'">'+(t('nav.next')||'Selanjutnya →')+'</button>';
     }
 
@@ -1134,7 +1250,7 @@ function enterCurriculum(id, label) {
   document.getElementById('sidebar').classList.remove('sidebar--hidden');
   document.getElementById('layout').classList.remove('layout--no-sidebar');
   renderSidebar(id);
-  document.getElementById('header-sub').textContent = label;
+  document.getElementById('header-sub').textContent = getCurricLabel(id) || label;
   var ham = document.querySelector('.ham');
   if (ham) ham.classList.add('ham--visible');
 }

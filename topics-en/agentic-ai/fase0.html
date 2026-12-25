@@ -1,0 +1,549 @@
+<section class="cs p0" id="fase0">
+<div class="fase-intro" id="fi0">
+  <div class="fhero">
+    <div class="fhero-kicker">Curriculum 02 · Agentic AI Mastery · Phase 0 of 5</div>
+    <h2>Quick Start — Your First Agent in 5 Minutes</h2>
+    <p>Before diving into theory, experience how an agent works firsthand. One Python file, one API key, five minutes. You will have a working agent before learning all the details.</p>
+    <div class="smeta"><span class="mc">5 Minutes</span><span class="mc">Hands-on</span><span class="mc">Basic Python</span></div>
+  </div>
+  <div class="flist">
+    <button type="button" class="flist-item" onclick="goTo(0)">
+      <span class="flist-num">TOPIC 0.1 · INDEX 0</span>
+      <span class="flist-title">Your First Agent in 5 Minutes</span>
+      <span class="flist-desc">run it first, understand it later</span>
+    </button>
+  </div>
+
+  <div class="topic-nav">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">1 topic · 5 minutes</div>
+      <div class="topic-nav-title">Start with: 0.1 Your First Agent in 5 Minutes</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="showLanding()">← Home</button>
+      <button class="tnbtn primary" onclick="goTo(0)">Start Phase 0 →</button>
+    </div>
+  </div>
+</div><!-- /fi0 -->
+
+<!-- 0A -->
+<div class="sub" id="s0a">
+<div class="subtit"><span class="ac">0.1</span> Your First Agent in 5 Minutes <span class="subid">// run it first, understand it later</span></div>
+<div class="prose">
+<p>The best way to understand agents is to run one first. Here you will build a minimal agent that can call tools — complete, runnable, and requiring only a few minutes of setup.</p>
+<p>You need: Python 3.10+, an Anthropic API key (from <code>console.anthropic.com</code>), and an internet connection.</p>
+</div>
+
+<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Prerequisites — what you need to prepare</strong><ul style="margin:8px 0 0;padding-left:16px;"><li><strong>Python 3.10+</strong> — check with <code>python --version</code></li><li><strong>Anthropic API key</strong> — sign up at console.anthropic.com and create a new API key</li><li><strong>Estimated cost</strong> — the example on this page costs about $0.001–0.005 per run (very cheap). Haiku is the cheapest model for experimentation</li><li><strong>Python knowledge</strong> — familiarity with functions, dicts, and loops is enough</li></ul></div></div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">bash</span><span class="cf">setup</span></div>
+<div class="cbb"><pre><span class="cm"># 1. Install the dependency (the only one needed)</span>
+pip install anthropic
+
+<span class="cm"># 2. Set the API key as an environment variable</span>
+<span class="cm"># Linux/Mac:</span>
+<span class="kw">export</span> ANTHROPIC_API_KEY=<span class="st">"sk-ant-..."</span>
+
+<span class="cm"># Windows (Command Prompt):</span>
+<span class="cm"># set ANTHROPIC_API_KEY=sk-ant-...</span>
+
+<span class="cm"># Windows (PowerShell):</span>
+<span class="cm"># $env:ANTHROPIC_API_KEY = "sk-ant-..."</span></pre></div></div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">first_agent.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> anthropic
+<span class="kw">import</span> datetime
+
+<span class="cm"># ── Tools available to the agent ────────────────────────────────────────</span>
+<span class="kw">def</span> <span class="fn">get_current_time</span>() -> <span class="tp">str</span>:
+    <span class="kw">return</span> datetime.datetime.<span class="fn">now</span>().<span class="fn">strftime</span>(<span class="st">"%Y-%m-%d %H:%M:%S"</span>)
+
+<span class="kw">def</span> <span class="fn">calculate</span>(expression: <span class="tp">str</span>) -> <span class="tp">str</span>:
+    <span class="kw">try</span>:
+        result = <span class="fn">eval</span>(expression, {<span class="st">"__builtins__"</span>: {}})  <span class="cm"># simple sandbox</span>
+        <span class="kw">return</span> <span class="fn">str</span>(result)
+    <span class="kw">except Exception as</span> e:
+        <span class="kw">return</span> <span class="fn">f</span><span class="st">"Error: {e}"</span>
+
+<span class="cm"># ── Tool schemas — format understood by the model ───────────────────────</span>
+TOOLS = [
+    {
+        <span class="st">"name"</span>: <span class="st">"get_current_time"</span>,
+        <span class="st">"description"</span>: <span class="st">"Get the current time"</span>,
+        <span class="st">"input_schema"</span>: {<span class="st">"type"</span>: <span class="st">"object"</span>, <span class="st">"properties"</span>: {}, <span class="st">"required"</span>: []}
+    },
+    {
+        <span class="st">"name"</span>: <span class="st">"calculate"</span>,
+        <span class="st">"description"</span>: <span class="st">"Evaluate a mathematical expression. Examples: '2 + 2', '100 * 0.1'"</span>,
+        <span class="st">"input_schema"</span>: {
+            <span class="st">"type"</span>: <span class="st">"object"</span>,
+            <span class="st">"properties"</span>: {
+                <span class="st">"expression"</span>: {<span class="st">"type"</span>: <span class="st">"string"</span>, <span class="st">"description"</span>: <span class="st">"mathematical expression"</span>}
+            },
+            <span class="st">"required"</span>: [<span class="st">"expression"</span>]
+        }
+    }
+]
+
+<span class="cm"># ── Registry: tool name → Python function ───────────────────────────────</span>
+TOOL_REGISTRY = {
+    <span class="st">"get_current_time"</span>: <span class="fn">get_current_time</span>,
+    <span class="st">"calculate"</span>: <span class="fn">calculate</span>,
+}
+
+<span class="cm"># ── Agent loop ───────────────────────────────────────────────────────────</span>
+<span class="kw">def</span> <span class="fn">run_agent</span>(user_input: <span class="tp">str</span>) -> <span class="tp">str</span>:
+    client = anthropic.<span class="fn">Anthropic</span>()  <span class="cm"># reads ANTHROPIC_API_KEY automatically</span>
+    messages = [{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: user_input}]
+
+    <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">10</span>):  <span class="cm"># max 10 iterations, prevent infinite loop</span>
+        response = client.messages.<span class="fn">create</span>(
+            model=<span class="st">"claude-haiku-5-5"</span>,  <span class="cm"># cheapest model ($0.10/$0.50 per 1M ≤100K); legacy: "claude-haiku-4-5"</span>
+            max_tokens=<span class="nm">1024</span>,
+            tools=TOOLS,
+            messages=messages
+        )
+
+        <span class="kw">if</span> response.stop_reason == <span class="st">"end_turn"</span>:
+            <span class="cm"># Model is done — grab the last text block</span>
+            <span class="kw">for</span> block <span class="kw">in</span> reversed(response.content):
+                <span class="kw">if</span> <span class="fn">hasattr</span>(block, <span class="st">"text"</span>):
+                    <span class="kw">return</span> block.text
+            <span class="kw">return</span> <span class="st">"(finished without text)"</span>
+
+        <span class="kw">if</span> response.stop_reason == <span class="st">"tool_use"</span>:
+            <span class="cm"># Append the model response to history</span>
+            messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: response.content})
+
+            <span class="cm"># Execute each requested tool</span>
+            tool_results = []
+            <span class="kw">for</span> block <span class="kw">in</span> response.content:
+                <span class="kw">if</span> block.type == <span class="st">"tool_use"</span>:
+                    fn = TOOL_REGISTRY.<span class="fn">get</span>(block.name)
+                    result = <span class="fn">fn</span>(**block.input) <span class="kw">if</span> fn <span class="kw">else</span> <span class="st">"Tool not found"</span>
+                    tool_results.<span class="fn">append</span>({
+                        <span class="st">"type"</span>: <span class="st">"tool_result"</span>,
+                        <span class="st">"tool_use_id"</span>: block.id,
+                        <span class="st">"content"</span>: result
+                    })
+
+            <span class="cm"># Inject tool results into context for the next iteration</span>
+            messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: tool_results})
+            <span class="kw">continue</span>
+
+        <span class="kw">break</span>  <span class="cm"># other stop_reason (max_tokens, etc.)</span>
+
+    <span class="kw">return</span> <span class="st">"Agent stopped without a final answer"</span>
+
+<span class="cm"># ── Run ──────────────────────────────────────────────────────────────────</span>
+<span class="kw">if</span> __name__ == <span class="st">"__main__"</span>:
+    jawaban = <span class="fn">run_agent</span>(<span class="st">"What time is it right now? And what is 15% of 847?"</span>)
+    <span class="fn">print</span>(jawaban)</pre></div></div>
+
+<div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><div class="ctxt"><strong>Try it yourself before moving on</strong>Save the file above and run it with <code>python first_agent.py</code>. Watch the output — the agent will call both tools and compose an answer. Try changing the question on the last line and see how the agent reacts differently.</div></div>
+
+<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/></svg></span><div class="ctxt"><strong>Want to try it for free? Use OpenRouter + free models</strong><p style="margin:6px 0 4px">The example above uses the Anthropic API (paid). If you want to explore first <strong>at no cost</strong>, use <a href="https://openrouter.ai" target="_blank" rel="noopener">OpenRouter</a> — a model aggregator that provides several free models, including ones from Nous Research. OpenRouter is compatible with the OpenAI Python SDK, so just swap the base URL and model ID.</p>
+<details style="margin-top:8px;">
+<summary style="cursor:pointer;font-size:12px;color:var(--purple);list-style:none;">▶ View OpenRouter version (free)</summary>
+<div style="margin-top:10px;">
+<div class="cb" style="margin-top:0">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">bash</span><span class="cf">setup OpenRouter</span></div>
+<div class="cbb"><pre><span class="cm"># Replace anthropic with the openai SDK (compatible with OpenRouter)</span>
+pip install openai
+
+<span class="cm"># Sign up at openrouter.ai → Dashboard → Keys → Create Key (free)</span>
+<span class="kw">export</span> OPENROUTER_API_KEY=<span class="st">"sk-or-..."</span></pre></div></div>
+<div class="cb" style="margin-top:8px">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">first_agent_openrouter.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> openai <span class="kw">import</span> OpenAI
+<span class="kw">import</span> json, datetime, os
+
+<span class="cm"># OpenRouter accepts the OpenAI SDK — just swap base_url and api_key</span>
+client = <span class="fn">OpenAI</span>(
+    base_url=<span class="st">"https://openrouter.ai/api/v1"</span>,
+    api_key=os.environ[<span class="st">"OPENROUTER_API_KEY"</span>],
+)
+
+<span class="cm"># ── Tools (exact same logic, OpenAI function calling format) ──────────</span>
+<span class="kw">def</span> <span class="fn">get_current_time</span>() -> <span class="tp">str</span>:
+    <span class="kw">return</span> datetime.datetime.<span class="fn">now</span>().<span class="fn">strftime</span>(<span class="st">"%Y-%m-%d %H:%M:%S"</span>)
+
+<span class="kw">def</span> <span class="fn">calculate</span>(expression: <span class="tp">str</span>) -> <span class="tp">str</span>:
+    <span class="kw">try</span>:
+        <span class="kw">return</span> <span class="fn">str</span>(<span class="fn">eval</span>(expression, {<span class="st">"__builtins__"</span>: {}}))
+    <span class="kw">except Exception as</span> e:
+        <span class="kw">return</span> <span class="fn">f</span><span class="st">"Error: {e}"</span>
+
+TOOLS = [
+    {<span class="st">"type"</span>: <span class="st">"function"</span>, <span class="st">"function"</span>: {
+        <span class="st">"name"</span>: <span class="st">"get_current_time"</span>,
+        <span class="st">"description"</span>: <span class="st">"Get the current time"</span>,
+        <span class="st">"parameters"</span>: {<span class="st">"type"</span>: <span class="st">"object"</span>, <span class="st">"properties"</span>: {}, <span class="st">"required"</span>: []}
+    }},
+    {<span class="st">"type"</span>: <span class="st">"function"</span>, <span class="st">"function"</span>: {
+        <span class="st">"name"</span>: <span class="st">"calculate"</span>,
+        <span class="st">"description"</span>: <span class="st">"Evaluate a mathematical expression"</span>,
+        <span class="st">"parameters"</span>: {
+            <span class="st">"type"</span>: <span class="st">"object"</span>,
+            <span class="st">"properties"</span>: {<span class="st">"expression"</span>: {<span class="st">"type"</span>: <span class="st">"string"</span>}},
+            <span class="st">"required"</span>: [<span class="st">"expression"</span>]
+        }
+    }},
+]
+TOOL_REGISTRY = {<span class="st">"get_current_time"</span>: <span class="fn">get_current_time</span>, <span class="st">"calculate"</span>: <span class="fn">calculate</span>}
+
+<span class="cm"># ── Agent loop ───────────────────────────────────────────────────────────</span>
+<span class="kw">def</span> <span class="fn">run_agent</span>(user_input: <span class="tp">str</span>) -> <span class="tp">str</span>:
+    messages = [{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: user_input}]
+    <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">10</span>):
+        response = client.chat.completions.<span class="fn">create</span>(
+            model=<span class="st">"nousresearch/hermes-3-llama-3.1-405b:free"</span>,
+            messages=messages,
+            tools=TOOLS,
+        )
+        msg = response.choices[<span class="nm">0</span>].message
+        finish = response.choices[<span class="nm">0</span>].finish_reason
+
+        <span class="kw">if</span> finish == <span class="st">"stop"</span> <span class="kw">or not</span> msg.tool_calls:
+            <span class="kw">return</span> msg.content <span class="kw">or</span> <span class="st">"(finished without text)"</span>
+
+        messages.<span class="fn">append</span>(msg)  <span class="cm"># append the model response to history</span>
+        <span class="kw">for</span> tc <span class="kw">in</span> msg.tool_calls:
+            result = TOOL_REGISTRY.<span class="fn">get</span>(tc.function.name, <span class="kw">lambda</span> **_: <span class="st">"Tool does not exist"</span>)(
+                **json.<span class="fn">loads</span>(tc.function.arguments <span class="kw">or</span> <span class="st">"{}"</span>)
+            )
+            messages.<span class="fn">append</span>({
+                <span class="st">"role"</span>: <span class="st">"tool"</span>, <span class="st">"tool_call_id"</span>: tc.id, <span class="st">"content"</span>: result
+            })
+    <span class="kw">return</span> <span class="st">"Agent stopped without a final answer"</span>
+
+<span class="kw">if</span> __name__ == <span class="st">"__main__"</span>:
+    <span class="fn">print</span>(<span class="fn">run_agent</span>(<span class="st">"What time is it right now? And what is 15% of 847?"</span>))</pre></div></div>
+<div class="callout warn" style="margin-top:8px;"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div class="ctxt"><strong>Free models can change at any time</strong><p style="margin:4px 0 0">The list of free models on OpenRouter changes every week depending on sponsors/providers. Check <code>openrouter.ai/models?q=free</code> for the latest free models. For tool calling, pick a model that supports function calling — Hermes 3, Llama 3.3 70B, and Qwen3 generally support it. For production, stick with a paid model that is more stable and has guaranteed capabilities.</p></div></div>
+</div>
+</details>
+</div></div>
+
+<div class="cc"><h3>What happens behind the scenes?</h3><ul>
+<li><strong>Iteration 1</strong>: The model receives the user message → decides it needs to call <code>get_current_time</code> and <code>calculate</code> → <code>stop_reason == "tool_use"</code></li>
+<li><strong>Harness</strong>: Executes both Python functions and injects their results into <code>messages</code> as <code>tool_result</code></li>
+<li><strong>Iteration 2</strong>: The model reads the tool results → composes the final answer → <code>stop_reason == "end_turn"</code></li>
+<li><strong>That is the agent loop</strong>: model → tool call → result → model. This loop can run for dozens of iterations on complex tasks</li>
+</ul></div>
+
+<div class="viz-wrap" id="ag0a-viz">
+  <div class="viz-title">Interactive First Agent Loop Stepper — Exact JSON Payload per Step</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row">
+      <button type="button" class="cs-pill-btn active" data-ag0a-step="0">1. User Goal</button>
+      <button type="button" class="cs-pill-btn" data-ag0a-step="1">2. LLM Reason</button>
+      <button type="button" class="cs-pill-btn" data-ag0a-step="2">3. Tool Call</button>
+      <button type="button" class="cs-pill-btn" data-ag0a-step="3">4. Tool Execute</button>
+      <button type="button" class="cs-pill-btn" data-ag0a-step="4">5. Final Answer</button>
+    </div>
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="ag0a-svg" viewBox="0 0 820 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="First agent loop 5-step stepper diagram">
+        <defs>
+          <marker id="ag0a-arr-dim" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="rgba(148,163,184,0.35)"/>
+          </marker>
+          <marker id="ag0a-arr-hi" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#2dd4bf"/>
+          </marker>
+          <marker id="ag0a-arr-loop" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f59e0b"/>
+          </marker>
+        </defs>
+
+        <text x="24" y="24" font-family="IBM Plex Mono, monospace" font-size="10" fill="#9da5b4">ITERATION 1 (tool_use)</text>
+        <line x1="24" y1="30" x2="635" y2="30" stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="676" y="24" font-family="IBM Plex Mono, monospace" font-size="10" fill="#4ade80">ITERATION 2 (end_turn)</text>
+        <line x1="654" y1="30" x2="798" y2="30" stroke="rgba(74,222,128,0.28)" stroke-width="1" stroke-dasharray="3,3"/>
+
+        <!-- Step connectors -->
+        <line id="ag0a-edge-0" x1="156" y1="92" x2="182" y2="92" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag0a-arr-dim)"/>
+        <line id="ag0a-edge-1" x1="316" y1="92" x2="342" y2="92" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag0a-arr-dim)"/>
+        <line id="ag0a-edge-2" x1="476" y1="92" x2="502" y2="92" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag0a-arr-dim)"/>
+        <line id="ag0a-edge-3" x1="636" y1="92" x2="662" y2="92" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag0a-arr-dim)"/>
+
+        <!-- Feedback arc from Step 4 back to Step 2 -->
+        <path id="ag0a-loop-arc" d="M 570 130 L 570 172 L 250 172 L 250 132" fill="none" stroke="rgba(245,158,11,0.45)" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#ag0a-arr-loop)"/>
+        <rect x="330" y="160" width="160" height="22" rx="11" fill="#141418" stroke="rgba(245,158,11,0.35)"/>
+        <text x="410" y="175" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#f59e0b">inject tool_result -&gt; loop</text>
+
+        <!-- 5 Interactive nodes -->
+        <g id="ag0a-node-0" style="cursor:pointer;">
+          <rect x="24" y="54" width="132" height="76" rx="10" fill="rgba(196,167,255,0.16)" stroke="#c4a7ff" stroke-width="2"/>
+          <text x="90" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#c4b5fd">STEP 1</text>
+          <text x="90" y="94" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e8e8ec">User Goal</text>
+          <text x="90" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9999aa">messages[0]</text>
+        </g>
+
+        <g id="ag0a-node-1" style="cursor:pointer;">
+          <rect x="184" y="54" width="132" height="76" rx="10" fill="#141418" stroke="rgba(45,212,191,0.35)" stroke-width="1.5"/>
+          <text x="250" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#5eead4">STEP 2</text>
+          <text x="250" y="94" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e8e8ec">LLM Reason</text>
+          <text x="250" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9999aa">messages.create()</text>
+        </g>
+
+        <g id="ag0a-node-2" style="cursor:pointer;">
+          <rect x="344" y="54" width="132" height="76" rx="10" fill="#141418" stroke="rgba(245,158,11,0.35)" stroke-width="1.5"/>
+          <text x="410" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#fcd34d">STEP 3</text>
+          <text x="410" y="94" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e8e8ec">Tool Call</text>
+          <text x="410" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9999aa">tool_use JSON</text>
+        </g>
+
+        <g id="ag0a-node-3" style="cursor:pointer;">
+          <rect x="504" y="54" width="132" height="76" rx="10" fill="#141418" stroke="rgba(248,113,113,0.35)" stroke-width="1.5"/>
+          <text x="570" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#fca5a5">STEP 4</text>
+          <text x="570" y="94" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e8e8ec">Tool Execute</text>
+          <text x="570" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9999aa">TOOL_REGISTRY</text>
+        </g>
+
+        <g id="ag0a-node-4" style="cursor:pointer;">
+          <rect x="664" y="54" width="132" height="76" rx="10" fill="#141418" stroke="rgba(74,222,128,0.35)" stroke-width="1.5"/>
+          <text x="730" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#86efac">STEP 5</text>
+          <text x="730" y="94" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e8e8ec">Final Answer</text>
+          <text x="730" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9999aa">end_turn</text>
+        </g>
+
+        <!-- Progress bar inside SVG -->
+        <rect x="24" y="198" width="772" height="6" rx="3" fill="#1c1c22"/>
+        <rect id="ag0a-prog" x="24" y="198" width="154" height="6" rx="3" fill="#c4a7ff"/>
+      </svg>
+    </div>
+
+    <div class="cs-ctrl-row" style="margin-top:12px;margin-bottom:10px;justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="cs-pill-btn" id="ag0a-prev">&larr; Prev</button>
+        <button type="button" class="cs-pill-btn" id="ag0a-next">Next &rarr;</button>
+        <button type="button" class="cs-pill-btn" id="ag0a-play">Auto Play</button>
+        <button type="button" class="cs-pill-btn" id="ag0a-reset">Reset</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:10.5px;">
+        <span class="cs-badge-purple" id="ag0a-route">User -&gt; Harness</span>
+        <span class="cs-badge-blue" id="ag0a-msglen">messages.length = 1</span>
+        <span class="cs-badge-amber" id="ag0a-stop">stop_reason: -</span>
+      </div>
+    </div>
+
+    <div class="cs-console" id="ag0a-json"></div>
+    <div id="ag0a-note" style="margin-top:8px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);line-height:1.55;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag0a-viz');
+  if (!root) return;
+  var steps = [
+    {
+      color: '#c4a7ff', bg: 'rgba(196,167,255,0.18)',
+      route: 'User -> Harness',
+      msglen: 'messages.length = 1',
+      stop: 'stop_reason: (input)',
+      badgeCls: 'cs-badge-purple',
+      note: 'The harness receives the user prompt and wraps it into the messages[] list before calling the model API.',
+      payload: JSON.stringify({
+        role: 'user',
+        content: 'What time is it right now? And what is 15% of 847?'
+      }, null, 2)
+    },
+    {
+      color: '#2dd4bf', bg: 'rgba(45,212,191,0.16)',
+      route: 'Harness -> Anthropic API',
+      msglen: 'messages.length = 1',
+      stop: 'stop_reason: (waiting)',
+      badgeCls: 'cs-badge-blue',
+      note: 'The model receives the user message along with the JSON schemas from TOOLS. It chooses not to guess the time or compute the math itself.',
+      payload: JSON.stringify({
+        model: 'claude-haiku-5-5',
+        max_tokens: 1024,
+        tools: [
+          { name: 'get_current_time', input_schema: { type: 'object', properties: {} } },
+          { name: 'calculate', input_schema: { type: 'object', properties: { expression: { type: 'string' } }, required: ['expression'] } }
+        ],
+        messages: [
+          { role: 'user', content: 'What time is it right now? And what is 15% of 847?' }
+        ]
+      }, null, 2)
+    },
+    {
+      color: '#f59e0b', bg: 'rgba(245,158,11,0.16)',
+      route: 'LLM -> Harness',
+      msglen: 'messages.length = 2',
+      stop: 'stop_reason: "tool_use"',
+      badgeCls: 'cs-badge-amber',
+      note: 'The LLM returns 2 tool_use blocks at once (rather than executing code itself). The harness appends the response to messages[].',
+      payload: JSON.stringify({
+        id: 'msg_019xYz',
+        role: 'assistant',
+        stop_reason: 'tool_use',
+        content: [
+          { type: 'tool_use', id: 'toolu_01A', name: 'get_current_time', input: {} },
+          { type: 'tool_use', id: 'toolu_01B', name: 'calculate', input: { expression: '847 * 0.15' } }
+        ]
+      }, null, 2)
+    },
+    {
+      color: '#f87171', bg: 'rgba(248,113,113,0.16)',
+      route: 'Harness -> Python Tools -> Harness',
+      msglen: 'messages.length = 3',
+      stop: 'stop_reason: (tool_result)',
+      badgeCls: 'cs-badge-red',
+      note: 'The harness matches block.name in TOOL_REGISTRY, runs the local Python functions, then injects the results as role "user".',
+      payload: JSON.stringify({
+        role: 'user',
+        content: [
+          { type: 'tool_result', tool_use_id: 'toolu_01A', content: '2026-12-25 18:10:00' },
+          { type: 'tool_result', tool_use_id: 'toolu_01B', content: '127.05' }
+        ]
+      }, null, 2)
+    },
+    {
+      color: '#4ade80', bg: 'rgba(74,222,128,0.16)',
+      route: 'LLM -> Harness -> User',
+      msglen: 'messages.length = 4',
+      stop: 'stop_reason: "end_turn"',
+      badgeCls: 'cs-badge-green',
+      note: 'Iteration 2 complete: the model reads both tool_result entries, composes the final answer, and returns stop_reason="end_turn".',
+      payload: JSON.stringify({
+        id: 'msg_019xZa',
+        role: 'assistant',
+        stop_reason: 'end_turn',
+        content: [
+          {
+            type: 'text',
+            text: 'It is currently 2026-12-25 18:10:00. 15% of 847 is 127.05.'
+          }
+        ]
+      }, null, 2)
+    }
+  ];
+  var baseStrokes = [
+    'rgba(196,167,255,0.35)',
+    'rgba(45,212,191,0.35)',
+    'rgba(245,158,11,0.35)',
+    'rgba(248,113,113,0.35)',
+    'rgba(74,222,128,0.35)'
+  ];
+  var cur = 0, timer = null;
+  var btns = root.querySelectorAll('[data-ag0a-step]');
+  var jsonEl = document.getElementById('ag0a-json');
+  var noteEl = document.getElementById('ag0a-note');
+  var routeEl = document.getElementById('ag0a-route');
+  var msgEl = document.getElementById('ag0a-msglen');
+  var stopEl = document.getElementById('ag0a-stop');
+  var progEl = document.getElementById('ag0a-prog');
+  var playBtn = document.getElementById('ag0a-play');
+  var prevBtn = document.getElementById('ag0a-prev');
+  var nextBtn = document.getElementById('ag0a-next');
+  var resetBtn = document.getElementById('ag0a-reset');
+  var loopArc = document.getElementById('ag0a-loop-arc');
+
+  function render() {
+    var s = steps[cur];
+    for (var i = 0; i < 5; i++) {
+      var g = document.getElementById('ag0a-node-' + i);
+      if (g) {
+        var r = g.querySelector('rect');
+        if (r) {
+          r.setAttribute('fill', i === cur ? s.bg : '#141418');
+          r.setAttribute('stroke', i === cur ? s.color : baseStrokes[i]);
+          r.setAttribute('stroke-width', i === cur ? '2.2' : '1.4');
+        }
+        g.setAttribute('opacity', i <= cur ? '1' : '0.52');
+      }
+      if (i < 4) {
+        var e = document.getElementById('ag0a-edge-' + i);
+        if (e) {
+          var activeEdge = i < cur;
+          e.setAttribute('stroke', activeEdge ? '#2dd4bf' : 'rgba(148,163,184,0.3)');
+          e.setAttribute('marker-end', activeEdge ? 'url(#ag0a-arr-hi)' : 'url(#ag0a-arr-dim)');
+        }
+      }
+    }
+    if (loopArc) {
+      loopArc.setAttribute('stroke', cur >= 3 ? '#f59e0b' : 'rgba(245,158,11,0.3)');
+      loopArc.setAttribute('stroke-width', cur === 3 ? '2.2' : '1.5');
+    }
+    if (progEl) {
+      progEl.setAttribute('width', String(Math.round(772 * (cur + 1) / 5)));
+      progEl.setAttribute('fill', s.color);
+    }
+    btns.forEach(function(b) {
+      var idx = parseInt(b.getAttribute('data-ag0a-step'), 10);
+      b.classList.toggle('active', idx === cur);
+    });
+    jsonEl.textContent = s.payload;
+    noteEl.textContent = s.note;
+    routeEl.textContent = s.route;
+    msgEl.textContent = s.msglen;
+    stopEl.textContent = s.stop;
+    stopEl.className = s.badgeCls;
+    prevBtn.disabled = cur === 0;
+    nextBtn.disabled = cur === 4;
+    prevBtn.style.opacity = cur === 0 ? '0.4' : '1';
+    nextBtn.style.opacity = cur === 4 ? '0.4' : '1';
+  }
+
+  function stopAuto() {
+    if (timer) { clearInterval(timer); timer = null; }
+    playBtn.textContent = 'Auto Play';
+    playBtn.classList.remove('active');
+  }
+
+  btns.forEach(function(b) {
+    b.addEventListener('click', function() {
+      stopAuto();
+      cur = parseInt(b.getAttribute('data-ag0a-step'), 10);
+      render();
+    });
+  });
+  for (var n = 0; n < 5; n++) {
+    (function(idx) {
+      var node = document.getElementById('ag0a-node-' + idx);
+      if (node) {
+        node.addEventListener('click', function() {
+          stopAuto();
+          cur = idx;
+          render();
+        });
+      }
+    })(n);
+  }
+  prevBtn.addEventListener('click', function() { stopAuto(); cur = Math.max(0, cur - 1); render(); });
+  nextBtn.addEventListener('click', function() { stopAuto(); cur = Math.min(4, cur + 1); render(); });
+  resetBtn.addEventListener('click', function() { stopAuto(); cur = 0; render(); });
+  playBtn.addEventListener('click', function() {
+    if (timer) { stopAuto(); return; }
+    playBtn.textContent = 'Pause';
+    playBtn.classList.add('active');
+    timer = setInterval(function() {
+      cur = (cur + 1) % 5;
+      render();
+    }, 1800);
+  });
+  render();
+})();
+</script>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">text</span><span class="cf">requirements.txt</span></div>
+<div class="cbb"><pre><span class="cm"># For first_agent.py — only needs one package (use the latest version: pip install -U anthropic)</span>
+anthropic>=0.40.0
+
+<span class="cm"># For larger projects (Phase 2+):</span>
+<span class="cm"># anthropic>=0.40.0</span>
+<span class="cm"># pydantic>=2.0</span>
+<span class="cm"># python-dotenv>=1.0  # for loading .env files</span>
+<span class="cm"># redis>=5.0          # for memory/caching</span>
+<span class="cm"># httpx>=0.27         # async HTTP calls</span>
+<span class="cm"># chromadb>=0.5       # vector database for RAG</span>
+<span class="cm"># langfuse>=2.0       # observability</span></pre></div></div>
+
+<div class="callout warn"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div class="ctxt"><strong>eval() in this example is not safe for production</strong>The <code>calculate()</code> function uses <code>eval()</code> with a minimal sandbox. This is fine for a local demo, but do not use it on a production server — use a dedicated math library or a proper expression parser.</div></div>
+</div><!-- /s0a -->
+
+</section><!-- /fase0 -->

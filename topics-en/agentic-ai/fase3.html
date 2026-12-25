@@ -1,0 +1,1192 @@
+<section class="cs p3" id="fase3">
+<div class="fase-intro" id="fi3">
+  <div class="fhero">
+    <div class="fhero-kicker">Curriculum 02 · Agentic AI Mastery · Phase 3 of 5</div>
+    <h2>Phase 3 — Multi-Agent Systems</h2>
+    <p>A single agent is often not enough. Learn how to design and implement multi-agent systems that can solve highly complex tasks efficiently.</p>
+    <div class="smeta"><span class="mc">Weeks 5–7</span><span class="mc">System design</span><span class="mc">Prerequisite: Phase 2</span></div>
+  </div>
+  <div class="flist">
+    <button type="button" class="flist-item" onclick="goTo(20)">
+      <span class="flist-num">TOPIC 3.1 · INDEX 20</span>
+      <span class="flist-title">Orchestrator-Subagent Pattern</span>
+      <span class="flist-desc">agent hierarchy</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(21)">
+      <span class="flist-num">TOPIC 3.2 · INDEX 21</span>
+      <span class="flist-title">Parallelism &amp; Fan-Out/Fan-In</span>
+      <span class="flist-desc">concurrent execution</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(22)">
+      <span class="flist-num">TOPIC 3.3 · INDEX 22</span>
+      <span class="flist-title">MCP — Model Context Protocol</span>
+      <span class="flist-desc">universal tool exposure standard</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(23)">
+      <span class="flist-num">TOPIC 3.4 · INDEX 23</span>
+      <span class="flist-title">Agent Design Patterns</span>
+      <span class="flist-desc">proven patterns</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(24)">
+      <span class="flist-num">TOPIC 3.5 · INDEX 24</span>
+      <span class="flist-title">Communication &amp; State Sharing</span>
+      <span class="flist-desc">inter-agent coordination</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(25)">
+      <span class="flist-num">TOPIC 3.6 · INDEX 25</span>
+      <span class="flist-title">Agent Handoff &amp; Trust Boundary</span>
+      <span class="flist-desc">how much should you trust a subagent?</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(26)">
+      <span class="flist-num">TOPIC 3.7 · INDEX 26</span>
+      <span class="flist-title">Agent-to-Agent Protocol &amp; Negotiation</span>
+      <span class="flist-desc">two agents speaking the same language</span>
+    </button>
+  </div>
+
+  <div class="topic-nav">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">7 topics · Weeks 5–7</div>
+      <div class="topic-nav-title">Start with: 3.1 Orchestrator-Subagent Pattern</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="goToPage('fi2')">← Phase 2</button>
+      <button class="tnbtn primary" onclick="goTo(20)">Start Phase 3 →</button>
+    </div>
+  </div>
+</div><!-- /fi3 -->
+
+<!-- 3A -->
+<div class="sub" id="s3a">
+<div class="subtit"><span class="ac">3.1</span> Orchestrator-Subagent Pattern <span class="subid">// agent hierarchy</span></div>
+<div class="prose">
+<p>The most common pattern in production multi-agent systems. The <strong>Orchestrator</strong> handles planning, task decomposition, and delegation to subagents. <strong>Subagents</strong> are specialized agents focused on a single specific domain.</p>
+</div>
+<div class="cc"><h3>When to use multi-agent?</h3><ul>
+<li>Tasks can be parallelized naturally (researching 5 topics at once)</li>
+<li>Different specializations are needed that are hard to combine in one agent</li>
+<li>The task is too long for a single context window</li>
+<li>Independent verification is needed — one agent checks another agent's work</li>
+<li>Risk isolation is desired — a high-risk agent is isolated from the orchestrator</li>
+</ul></div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">orchestrator_pattern.py</span></div>
+<div class="cbb"><pre><span class="kw">class</span> <span class="fn">OrchestratorAgent</span>:
+    <span class="st">"""Orchestrator that delegates to specialized subagents."""</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.subagents = {
+            <span class="st">"researcher"</span>: <span class="fn">ResearchAgent</span>(),    <span class="cm"># Web search specialist</span>
+            <span class="st">"coder"</span>:      <span class="fn">CodingAgent</span>(),       <span class="cm"># Code gen/exec specialist</span>
+            <span class="st">"writer"</span>:     <span class="fn">WritingAgent</span>(),      <span class="cm"># Drafting specialist</span>
+            <span class="st">"analyst"</span>:    <span class="fn">AnalysisAgent</span>(),     <span class="cm"># Data analysis specialist</span>
+        }
+        self.harness = <span class="fn">AgentHarness</span>(<span class="fn">AgentConfig</span>(
+            system_prompt=<span class="st">"""You are an orchestrator.
+Break complex tasks into subtasks and delegate to specialists.
+Available agents: researcher, coder, writer, analyst.
+Use delegate_to tool to assign tasks."""</span>
+        ))
+        self.harness.<span class="fn">register_tool</span>(<span class="fn">delegate_schema</span>(), self.<span class="fn">delegate</span>)
+
+    <span class="kw">async def</span> <span class="fn">delegate</span>(self, agent: <span class="tp">str</span>, task: <span class="tp">str</span>, context: <span class="tp">str</span> = <span class="st">""</span>) -> <span class="tp">str</span>:
+        <span class="st">"""Tool called by the orchestrator to delegate to a subagent."""</span>
+        subagent = self.subagents.<span class="fn">get</span>(agent)
+        <span class="kw">if not</span> subagent:
+            <span class="kw">return</span> <span class="st">f"Error: unknown agent '{agent}'. Available: {list(self.subagents)}"</span>
+        full_task = <span class="st">f"{task}\n\nContext from orchestrator: {context}"</span> <span class="kw">if</span> context <span class="kw">else</span> task
+        result, run = <span class="kw">await</span> subagent.<span class="fn">run</span>(full_task)
+        <span class="kw">return</span> <span class="st">f"[{agent} done in {run.iterations} steps]\n{result}"</span>
+
+    <span class="kw">async def</span> <span class="fn">run</span>(self, goal: <span class="tp">str</span>) -> <span class="tp">str</span>:
+        result, _ = <span class="kw">await</span> self.harness.<span class="fn">run</span>(goal)
+        <span class="kw">return</span> result</pre></div></div>
+<div class="callout warn"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div class="ctxt"><strong>Don't over-engineer</strong>Multi-agent systems increase complexity exponentially: more LLM calls mean higher cost, slower execution, and harder debugging. Start with a single agent. Add multi-agent orchestration only when there is a clear bottleneck.</div></div>
+
+<div class="viz-wrap">
+<div class="viz-title">Orchestrator-Subagent Architecture — Information Flow</div>
+<div class="viz-body">
+<svg class="arch-svg" viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" style="max-height:360px;">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="rgba(196,167,255,0.6)"/>
+    </marker>
+    <marker id="arr2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="rgba(45,212,191,0.6)"/>
+    </marker>
+  </defs>
+
+  <!-- User -->
+  <rect x="20" y="130" width="100" height="60" rx="10" fill="#141418" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+  <text x="70" y="156" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#9da5b4">USER</text>
+  <text x="70" y="172" text-anchor="middle" font-size="18"></text>
+
+  <!-- Orchestrator -->
+  <rect x="190" y="110" width="140" height="80" rx="12" fill="rgba(196,167,255,0.12)" stroke="rgba(196,167,255,0.4)" stroke-width="1.5"/>
+  <text x="260" y="142" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="rgba(196,167,255,0.8)">ORCHESTRATOR</text>
+  <text x="260" y="162" text-anchor="middle" font-size="16"></text>
+  <text x="260" y="180" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">plan + delegate</text>
+
+  <!-- Subagents -->
+  <rect x="410" y="30" width="120" height="64" rx="10" fill="rgba(45,212,191,0.08)" stroke="rgba(45,212,191,0.3)" stroke-width="1"/>
+  <text x="470" y="56" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="rgba(45,212,191,0.8)">RESEARCHER</text>
+  <text x="470" y="76" text-anchor="middle" font-size="14"></text>
+
+  <rect x="410" y="120" width="120" height="64" rx="10" fill="rgba(45,212,191,0.08)" stroke="rgba(45,212,191,0.3)" stroke-width="1"/>
+  <text x="470" y="146" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="rgba(45,212,191,0.8)">CODER</text>
+  <text x="470" y="166" text-anchor="middle" font-size="14"></text>
+
+  <rect x="410" y="210" width="120" height="64" rx="10" fill="rgba(45,212,191,0.08)" stroke="rgba(45,212,191,0.3)" stroke-width="1"/>
+  <text x="470" y="236" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="rgba(45,212,191,0.8)">ANALYST</text>
+  <text x="470" y="256" text-anchor="middle" font-size="14"></text>
+
+  <!-- Tools -->
+  <rect x="570" y="45" width="90" height="34" rx="6" fill="#1c1c22" stroke="rgba(255,255,255,0.07)"/>
+  <text x="615" y="57" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">web_search</text>
+  <text x="615" y="70" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">read_url</text>
+
+  <rect x="570" y="130" width="90" height="44" rx="6" fill="#1c1c22" stroke="rgba(255,255,255,0.07)"/>
+  <text x="615" y="148" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">bash</text>
+  <text x="615" y="162" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">str_replace</text>
+  <text x="615" y="176" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">read_file</text>
+
+  <rect x="570" y="220" width="90" height="34" rx="6" fill="#1c1c22" stroke="rgba(255,255,255,0.07)"/>
+  <text x="615" y="235" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">run_sql</text>
+  <text x="615" y="248" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">plot_chart</text>
+
+  <!-- Arrows: User ↔ Orchestrator -->
+  <line x1="120" y1="155" x2="188" y2="152" stroke="rgba(196,167,255,0.5)" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="190" y1="162" x2="122" y2="165" stroke="rgba(196,167,255,0.3)" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+
+  <!-- Arrows: Orchestrator → Subagents -->
+  <line x1="330" y1="138" x2="408" y2="72" stroke="rgba(196,167,255,0.4)" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="330" y1="150" x2="408" y2="152" stroke="rgba(196,167,255,0.4)" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="330" y1="162" x2="408" y2="236" stroke="rgba(196,167,255,0.4)" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Arrows: Subagents → Tools -->
+  <line x1="530" y1="62" x2="568" y2="62" stroke="rgba(45,212,191,0.4)" stroke-width="1" marker-end="url(#arr2)"/>
+  <line x1="530" y1="152" x2="568" y2="152" stroke="rgba(45,212,191,0.4)" stroke-width="1" marker-end="url(#arr2)"/>
+  <line x1="530" y1="237" x2="568" y2="237" stroke="rgba(45,212,191,0.4)" stroke-width="1" marker-end="url(#arr2)"/>
+
+  <!-- Labels -->
+  <text x="155" y="148" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">task</text>
+  <text x="155" y="172" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">result</text>
+  <text x="370" y="128" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">delegate()</text>
+  <text x="370" y="168" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">delegate()</text>
+  <text x="370" y="210" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">delegate()</text>
+  <text x="549" y="56" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">tools</text>
+  <text x="549" y="156" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">tools</text>
+  <text x="549" y="240" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">tools</text>
+
+  <!-- Legend -->
+  <line x1="20" y1="310" x2="50" y2="310" stroke="rgba(196,167,255,0.5)" stroke-width="1.5"/>
+  <text x="56" y="314" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">task delegation</text>
+  <line x1="150" y1="310" x2="180" y2="310" stroke="rgba(45,212,191,0.4)" stroke-width="1"/>
+  <text x="186" y="314" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">tool calls</text>
+  <line x1="250" y1="310" x2="280" y2="310" stroke="rgba(196,167,255,0.3)" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="286" y="314" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">result return</text>
+</svg>
+</div>
+</div>
+
+</div><!-- /s3a -->
+
+<div class="divider"></div>
+
+<!-- 3B -->
+<div class="sub" id="s3b">
+<div class="subtit"><span class="ac">3.2</span> Parallelism &amp; Fan-Out/Fan-In <span class="subid">// concurrent execution</span></div>
+<div class="prose"><p>One of the biggest advantages of multi-agent systems is the ability to execute subtasks in parallel. Researching 5 topics can finish in the time of 1 topic when run concurrently with asyncio.gather().</p></div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">parallel_agents.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> asyncio
+<span class="kw">from</span> typing <span class="kw">import</span> <span class="tp">Callable, Any</span>
+
+<span class="kw">async def</span> <span class="fn">fan_out</span>(
+    tasks: <span class="tp">list</span>[<span class="tp">str</span>],
+    agent_factory: <span class="tp">Callable</span>[[], <span class="tp">Any</span>],
+    max_concurrent: <span class="tp">int</span> = <span class="nm">5</span>
+) -> <span class="tp">list</span>[<span class="tp">tuple</span>[<span class="tp">str</span>, <span class="tp">str</span>]]:
+    <span class="st">"""
+    Fan-out: run a list of tasks in parallel.
+    Fan-in: collect all results.
+    Returns: list of (task, result) tuples.
+    """</span>
+    sem = asyncio.<span class="fn">Semaphore</span>(max_concurrent)   <span class="cm"># Rate limit API calls</span>
+
+    <span class="kw">async def</span> <span class="fn">run_one</span>(task: <span class="tp">str</span>) -> <span class="tp">tuple</span>[<span class="tp">str</span>, <span class="tp">str</span>]:
+        <span class="kw">async with</span> sem:
+            agent = <span class="fn">agent_factory</span>()   <span class="cm"># Fresh agent per task = isolated context</span>
+            result, _ = <span class="kw">await</span> agent.<span class="fn">run</span>(task)
+            <span class="kw">return</span> task, result
+
+    results = <span class="kw">await</span> asyncio.<span class="fn">gather</span>(
+        *[<span class="fn">run_one</span>(t) <span class="kw">for</span> t <span class="kw">in</span> tasks],
+        return_exceptions=<span class="kw">True</span>
+    )
+    successes = [item <span class="kw">for</span> item <span class="kw">in</span> results <span class="kw">if not</span> <span class="fn">isinstance</span>(item, <span class="tp">Exception</span>)]
+    <span class="kw">return</span> successes
+
+<span class="cm"># Usage example:</span>
+<span class="cm"># topics = ["AI safety", "LLM efficiency", "multi-agent systems"]</span>
+<span class="cm"># results = await fan_out(</span>
+<span class="cm">#     tasks=[f"Research and summarize: {t}" for t in topics],</span>
+<span class="cm">#     agent_factory=lambda: ResearchAgent(),</span>
+<span class="cm">#     max_concurrent=3</span>
+<span class="cm"># )</span>
+
+<span class="cm"># Speculative execution: run N approaches, take the best</span>
+<span class="kw">async def</span> <span class="fn">speculative_run</span>(task: <span class="tp">str</span>, n_variants: <span class="tp">int</span>, judge_fn) -> <span class="tp">str</span>:
+    results = <span class="kw">await</span> <span class="fn">fan_out</span>(
+        [task] * n_variants,
+        agent_factory=<span class="kw">lambda</span>: <span class="fn">SolvingAgent</span>(),
+        max_concurrent=n_variants
+    )
+    <span class="kw">if not</span> results:
+        <span class="kw">raise</span> <span class="tp">RuntimeError</span>(<span class="st">"All speculative runs failed"</span>)
+    <span class="cm"># Pick best result via judge function (could be another LLM call)</span>
+    <span class="kw">return</span> <span class="fn">max</span>(results, key=<span class="kw">lambda</span> x: <span class="fn">judge_fn</span>(x[<span class="nm">1</span>]))[<span class="nm">1</span>]</pre></div></div>
+
+<div class="viz-wrap" id="ag3b-viz">
+  <div class="viz-title">Sequential vs Parallel Fan-Out/Fan-In Latency Gantt (Canvas 2D)</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">TASK LATENCY PROFILE:</span>
+        <button type="button" class="cs-pill-btn active" data-ag3b-prof="skew">Realistic Skew (Straggler)</button>
+        <button type="button" class="cs-pill-btn" data-ag3b-prof="uniform">Uniform</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-bottom:14px;">
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);">
+        Tool / Subagent Count: <strong id="ag3b-v-n" style="color:#a78bfa;">6</strong>
+        <input id="ag3b-s-n" type="range" min="2" max="12" value="6" style="width:100%;accent-color:#c4a7ff;margin-top:4px;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);">
+        Concurrency Cap (Semaphore): <strong id="ag3b-v-c" style="color:#2dd4bf;">3</strong>
+        <input id="ag3b-s-c" type="range" min="1" max="12" value="3" style="width:100%;accent-color:#2dd4bf;margin-top:4px;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);">
+        Avg Task Latency: <strong id="ag3b-v-avg" style="color:#f59e0b;">600 ms</strong>
+        <input id="ag3b-s-avg" type="range" min="200" max="1500" step="50" value="600" style="width:100%;accent-color:#f59e0b;margin-top:4px;">
+      </label>
+    </div>
+
+    <div style="background:#090b10;border:1px solid var(--border);border-radius:10px;padding:12px;">
+      <canvas id="ag3b-canvas" width="760" height="320" style="display:block;width:100%;max-width:760px;height:auto;margin:0 auto;"></canvas>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px;">
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">SEQUENTIAL TOTAL</div>
+        <div id="ag3b-m-seq" style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#fca5a5;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">PARALLEL TOTAL</div>
+        <div id="ag3b-m-par" style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#86efac;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">SPEEDUP FACTOR</div>
+        <div id="ag3b-m-spd" style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#2dd4bf;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">EFFICIENCY VS IDEAL</div>
+        <div id="ag3b-m-eff" style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#f59e0b;margin-top:2px;">-</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag3b-viz');
+  var cv = document.getElementById('ag3b-canvas');
+  if (!root || !cv) return;
+
+  function ensureCanvasDPI(canvas, W, H) {
+    if (typeof window.fixCanvasDPI === 'function') {
+      return window.fixCanvasDPI(canvas, W, H);
+    }
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width = '100%';
+    canvas.style.maxWidth = W + 'px';
+    canvas.style.height = 'auto';
+    canvas.style.aspectRatio = W + ' / ' + H;
+    canvas._lw = W;
+    canvas._lh = H;
+    var c = canvas.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: c, W: W, H: H };
+  }
+
+  var W = 760, H = 320, prof = 'skew';
+  var sN = document.getElementById('ag3b-s-n');
+  var sC = document.getElementById('ag3b-s-c');
+  var sAvg = document.getElementById('ag3b-s-avg');
+  var profBtns = root.querySelectorAll('[data-ag3b-prof]');
+  var factors = [0.65, 1.05, 1.48, 0.72, 1.22, 0.88, 0.78, 1.38, 0.92, 0.82, 1.18, 0.92];
+  var barColors = ['#c4a7ff', '#2dd4bf', '#f59e0b', '#60a5fa', '#a78bfa', '#4ade80'];
+
+  function render() {
+    var N = parseInt(sN.value, 10);
+    var C = parseInt(sC.value, 10);
+    var avg = parseInt(sAvg.value, 10);
+    document.getElementById('ag3b-v-n').textContent = String(N);
+    document.getElementById('ag3b-v-c').textContent = String(C);
+    document.getElementById('ag3b-v-avg').textContent = avg + ' ms';
+
+    var durs = [];
+    if (prof === 'uniform') {
+      for (var i = 0; i < N; i++) durs.push(avg);
+    } else {
+      var sumF = 0;
+      for (var j = 0; j < N; j++) sumF += factors[j % factors.length];
+      for (var k = 0; k < N; k++) durs.push(Math.round(avg * (factors[k % factors.length] / (sumF / N))));
+    }
+
+    var seqTotal = 0;
+    var seqBars = [];
+    for (var s = 0; s < N; s++) {
+      seqBars.push({ idx: s, start: seqTotal, dur: durs[s] });
+      seqTotal += durs[s];
+    }
+
+    var activeLanes = Math.min(C, N);
+    var laneEnds = [];
+    for (var l = 0; l < activeLanes; l++) laneEnds.push(0);
+    var parBars = [];
+    for (var t = 0; t < N; t++) {
+      var bestLane = 0;
+      for (var ll = 1; ll < activeLanes; ll++) {
+        if (laneEnds[ll] < laneEnds[bestLane]) bestLane = ll;
+      }
+      var st = laneEnds[bestLane];
+      parBars.push({ idx: t, lane: bestLane, start: st, dur: durs[t] });
+      laneEnds[bestLane] = st + durs[t];
+    }
+    var parTotal = 0;
+    laneEnds.forEach(function(e) { if (e > parTotal) parTotal = e; });
+
+    var env = ensureCanvasDPI(cv, W, H);
+    var ctx = env.ctx;
+    ctx.clearRect(0, 0, W, H);
+
+    var padL = 78, padR = 26, chartW = W - padL - padR;
+    function tx(ms) { return padL + (ms / Math.max(1, seqTotal)) * chartW; }
+
+    // Grid lines
+    var ticks = 5;
+    for (var g = 0; g <= ticks; g++) {
+      var ms = Math.round((seqTotal / ticks) * g);
+      var gx = tx(ms);
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(gx, 32);
+      ctx.lineTo(gx, H - 30);
+      ctx.stroke();
+      ctx.fillStyle = '#9da5b4';
+      ctx.font = '9.5px IBM Plex Mono, monospace';
+      ctx.textAlign = g === ticks ? 'right' : (g === 0 ? 'left' : 'center');
+      ctx.fillText(ms + 'ms', gx, H - 12);
+    }
+
+    // Sequential band
+    ctx.fillStyle = '#fca5a5';
+    ctx.font = '600 10.5px IBM Plex Mono, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('SEQUENTIAL (1 worker) — ' + seqTotal + 'ms', padL, 26);
+
+    seqBars.forEach(function(b) {
+      var bx = tx(b.start), bw = Math.max(2, tx(b.start + b.dur) - bx - 1.5);
+      ctx.fillStyle = 'rgba(248,113,113,0.28)';
+      ctx.strokeStyle = 'rgba(248,113,113,0.8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(bx, 38, bw, 28, 4);
+      ctx.fill();
+      ctx.stroke();
+      if (bw >= 24) {
+        ctx.fillStyle = '#fee2e2';
+        ctx.font = '600 9px IBM Plex Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('T' + (b.idx + 1), bx + bw / 2, 56);
+      }
+    });
+
+    ctx.fillStyle = '#9999aa';
+    ctx.font = '9.5px IBM Plex Mono, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('Serial', padL - 10, 56);
+
+    // Parallel band
+    var parTop = 104, parAreaH = H - 38 - parTop;
+    ctx.fillStyle = '#86efac';
+    ctx.font = '600 10.5px IBM Plex Mono, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('PARALLEL FAN-OUT / FAN-IN (Semaphore=' + C + ') — ' + parTotal + 'ms', padL, parTop - 12);
+
+    var laneGap = 4;
+    var laneH = Math.max(12, Math.min(28, Math.floor((parAreaH - (activeLanes - 1) * laneGap) / activeLanes)));
+
+    for (var ln = 0; ln < activeLanes; ln++) {
+      var ly = parTop + ln * (laneH + laneGap);
+      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      ctx.fillRect(padL, ly, chartW, laneH);
+      ctx.fillStyle = '#9999aa';
+      ctx.font = '9px IBM Plex Mono, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('Slot ' + (ln + 1), padL - 10, ly + laneH / 2 + 3);
+      // Idle gap before fan-in barrier
+      var idleStart = laneEnds[ln];
+      if (idleStart < parTotal) {
+        ctx.fillStyle = 'rgba(245,158,11,0.09)';
+        ctx.fillRect(tx(idleStart), ly + 1, tx(parTotal) - tx(idleStart), laneH - 2);
+      }
+    }
+
+    parBars.forEach(function(b) {
+      var bx = tx(b.start), bw = Math.max(2, tx(b.start + b.dur) - bx - 1.5);
+      var by = parTop + b.lane * (laneH + laneGap);
+      var col = barColors[b.idx % barColors.length];
+      ctx.fillStyle = col;
+      ctx.globalAlpha = 0.28;
+      ctx.beginPath();
+      ctx.roundRect(bx, by + 1, bw, laneH - 2, 4);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      if (bw >= 28 && laneH >= 13) {
+        ctx.fillStyle = '#e8e8ec';
+        ctx.font = '600 8.5px IBM Plex Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('T' + (b.idx + 1), bx + bw / 2, by + laneH / 2 + 3);
+      }
+    });
+
+    // Fan-out and Fan-in barriers
+    var fanInX = tx(parTotal);
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(fanInX, parTop - 4);
+    ctx.lineTo(fanInX, parTop + activeLanes * (laneH + laneGap));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#4ade80';
+    ctx.font = '600 9px IBM Plex Mono, monospace';
+    ctx.textAlign = fanInX > W - 95 ? 'right' : 'left';
+    ctx.fillText('Fan-In', fanInX > W - 95 ? fanInX - 4 : fanInX + 4, parTop + 10);
+
+    var speedup = seqTotal / Math.max(1, parTotal);
+    var eff = (speedup / activeLanes) * 100;
+    document.getElementById('ag3b-m-seq').textContent = seqTotal + ' ms';
+    document.getElementById('ag3b-m-par').textContent = parTotal + ' ms';
+    document.getElementById('ag3b-m-spd').textContent = speedup.toFixed(2) + 'x';
+    document.getElementById('ag3b-m-eff').textContent = Math.round(eff) + '%';
+
+    profBtns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-ag3b-prof') === prof); });
+  }
+
+  [sN, sC, sAvg].forEach(function(el) { el.addEventListener('input', render); });
+  profBtns.forEach(function(b) { b.addEventListener('click', function() { prof = b.getAttribute('data-ag3b-prof'); render(); }); });
+  window.addEventListener('resize', render);
+  render();
+})();
+</script>
+<div class="callout warn"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div class="ctxt"><strong>Rate limiting matters</strong>The more concurrent agents you run, the more API calls per second you make. The Anthropic API enforces rate limits — always use a Semaphore. Check your tier's rate limits at console.anthropic.com.</div></div>
+</div><!-- /s3b -->
+
+<div class="divider"></div>
+
+<!-- 3C -->
+<div class="sub" id="s3c">
+<div class="subtit"><span class="ac">3.3</span> MCP — Model Context Protocol <span class="subid">// universal tool exposure standard</span></div>
+<div class="prose">
+<p>MCP is an open protocol originally developed by Anthropic, now adopted across vendors and frameworks as an industry standard. Its goal is to standardize how LLMs interact with external tools and data sources — like USB-C for AI tools. New readers often assume MCP is exclusive to Anthropic/Claude, whereas its ecosystem is already cross-platform (OpenAI, Google, and the open-source community).</p>
+</div>
+<div class="grid2">
+<div class="gc"><h4>MCP Server</h4><p>A program that exposes capabilities (tools, resources, prompts) over the MCP protocol. Build with the Python or TypeScript SDK. Examples: MCP servers for GitHub, PostgreSQL, Slack, and the filesystem.</p></div>
+<div class="gc"><h4>MCP Client</h4><p>An application that connects to MCP servers and forwards tool calls to the LLM. Claude Desktop is an MCP client. You can also build a custom MCP client inside your own agent.</p></div>
+<div class="gc"><h4>Transport Layer</h4><p>MCP supports two active transports: <strong>stdio</strong> (local process, faster) and <strong>Streamable HTTP</strong> (remote server via a single <code>/mcp</code> endpoint; stateless in the <code>2026-07-28</code> spec). The legacy HTTP+SSE transport (<code>2024-11-05</code>) has been deprecated since the <code>2025-03-26</code> spec — use Streamable HTTP for new servers.</p></div>
+<div class="gc"><h4>Resources &amp; Prompts</h4><p>In addition to tools, MCP can also expose resources (readable data) and prompts (instruction templates). These three primitives make MCP richer than simple tool calling.</p></div>
+</div>
+
+<div class="viz-wrap" id="ag3c-viz">
+  <div class="viz-title">MCP Host–Client–Server Architecture &amp; Trust Boundaries</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="cs-pill-btn active" data-ag3c-tr="stdio">stdio (Local Process)</button>
+        <button type="button" class="cs-pill-btn" data-ag3c-tr="http">Streamable HTTP (Remote /mcp)</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="cs-pill-btn active" data-ag3c-prim="all">All</button>
+        <button type="button" class="cs-pill-btn" data-ag3c-prim="tools">Tools</button>
+        <button type="button" class="cs-pill-btn" data-ag3c-prim="resources">Resources</button>
+        <button type="button" class="cs-pill-btn" data-ag3c-prim="prompts">Prompts</button>
+      </div>
+    </div>
+
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="ag3c-svg" viewBox="0 0 840 308" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MCP Host, Client, Transport, and Server architecture diagram">
+        <defs>
+          <marker id="ag3c-arr-ac" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#c4a7ff"/>
+          </marker>
+          <marker id="ag3c-arr-tl" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#2dd4bf"/>
+          </marker>
+          <marker id="ag3c-arr-am" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f59e0b"/>
+          </marker>
+        </defs>
+
+        <!-- MCP Host Container -->
+        <rect x="18" y="20" width="234" height="256" rx="12" fill="rgba(196,167,255,0.06)" stroke="rgba(196,167,255,0.45)" stroke-width="1.5"/>
+        <text x="135" y="42" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#c4b5fd">MCP HOST (App / IDE)</text>
+
+        <rect x="34" y="60" width="202" height="58" rx="8" fill="#141418" stroke="rgba(196,167,255,0.4)"/>
+        <text x="135" y="84" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">LLM Reasoning Engine</text>
+        <text x="135" y="102" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">selects tool / context</text>
+
+        <rect id="ag3c-perm-box" x="34" y="136" width="202" height="58" rx="8" fill="rgba(245,158,11,0.1)" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="135" y="159" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#fde68a">Permission Prompt Gate</text>
+        <text x="135" y="177" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">Allow / Deny side-effects</text>
+
+        <rect x="34" y="210" width="202" height="48" rx="8" fill="#141418" stroke="rgba(45,212,191,0.45)"/>
+        <text x="135" y="232" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#5eead4">MCP Client (1:1)</text>
+        <text x="135" y="247" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">JSON-RPC 2.0 session</text>
+
+        <line x1="135" y1="118" x2="135" y2="134" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#ag3c-arr-am)"/>
+        <line x1="135" y1="194" x2="135" y2="208" stroke="#2dd4bf" stroke-width="1.5" marker-end="url(#ag3c-arr-tl)"/>
+
+        <!-- Transport & Auth Boundary -->
+        <rect id="ag3c-auth-zone" x="284" y="42" width="246" height="218" rx="12" fill="rgba(45,212,191,0.05)" stroke="rgba(45,212,191,0.5)" stroke-width="1.5" stroke-dasharray="6,4"/>
+        <text id="ag3c-tr-title" x="407" y="66" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#5eead4">TRANSPORT: STDIO (LOCAL)</text>
+
+        <rect id="ag3c-tr-box" x="306" y="102" width="202" height="68" rx="8" fill="#141418" stroke="#2dd4bf" stroke-width="1.5"/>
+        <text id="ag3c-tr-l1" x="407" y="128" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#e8e8ec">stdin / stdout Pipes</text>
+        <text id="ag3c-tr-l2" x="407" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">child subprocess (no port)</text>
+
+        <rect id="ag3c-auth-box" x="306" y="186" width="202" height="54" rx="8" fill="#141418" stroke="rgba(248,113,113,0.4)"/>
+        <text id="ag3c-auth-l1" x="407" y="209" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#fca5a5">Auth Boundary: OS Env</text>
+        <text id="ag3c-auth-l2" x="407" y="226" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9999aa">scoped env vars &amp; FS path</text>
+
+        <!-- Client <-> Transport <-> Server arrows -->
+        <line x1="236" y1="234" x2="284" y2="146" stroke="#2dd4bf" stroke-width="2" marker-end="url(#ag3c-arr-tl)"/>
+        <line x1="530" y1="146" x2="562" y2="146" stroke="#2dd4bf" stroke-width="2" marker-end="url(#ag3c-arr-tl)"/>
+
+        <!-- MCP Server Container -->
+        <rect x="564" y="20" width="258" height="256" rx="12" fill="rgba(74,222,128,0.05)" stroke="rgba(74,222,128,0.4)" stroke-width="1.5"/>
+        <text x="693" y="42" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#86efac">MCP SERVER (notes-mcp)</text>
+
+        <g id="ag3c-p-tools" style="cursor:pointer;">
+          <rect x="582" y="62" width="222" height="58" rx="8" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="1.6"/>
+          <text x="693" y="85" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#fde68a">TOOLS (model-controlled)</text>
+          <text x="693" y="103" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">list_notes, create_note</text>
+        </g>
+
+        <g id="ag3c-p-resources" style="cursor:pointer;">
+          <rect x="582" y="134" width="222" height="58" rx="8" fill="rgba(45,212,191,0.12)" stroke="#2dd4bf" stroke-width="1.6"/>
+          <text x="693" y="157" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#5eead4">RESOURCES (app-controlled)</text>
+          <text x="693" y="175" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">notes://recent, file://docs</text>
+        </g>
+
+        <g id="ag3c-p-prompts" style="cursor:pointer;">
+          <rect x="582" y="206" width="222" height="56" rx="8" fill="rgba(196,167,255,0.14)" stroke="#c4a7ff" stroke-width="1.6"/>
+          <text x="693" y="229" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#c4b5fd">PROMPTS (user-controlled)</text>
+          <text x="693" y="246" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">/summarize_tag template</text>
+        </g>
+
+        <text x="420" y="296" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9da5b4">Legacy HTTP+SSE (2024-11-05) deprecated — use Streamable HTTP (/mcp) for new remote servers.</text>
+      </svg>
+    </div>
+
+    <div class="cs-console" id="ag3c-console" style="margin-top:12px;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag3c-viz');
+  if (!root) return;
+  var tr = 'stdio', prim = 'all';
+  var trBtns = root.querySelectorAll('[data-ag3c-tr]');
+  var primBtns = root.querySelectorAll('[data-ag3c-prim]');
+  var details = {
+    all: 'JSON-RPC 2.0 Lifecycle:\n1. initialize -> capabilities handshake (tools, resources, prompts)\n2. Host prompts user before executing state-changing tools\n3. Server enforces scoped auth (OS env for stdio, OAuth 2.1 Bearer + Origin check for Streamable HTTP)',
+    tools: 'Method: "tools/call" (model-controlled, gated by Permission Prompt)\n{\n  "jsonrpc": "2.0", "id": 7,\n  "method": "tools/call",\n  "params": { "name": "create_note", "arguments": { "title": "Spec", "content": "..." } }\n}',
+    resources: 'Method: "resources/read" (application-controlled read-only context)\n{\n  "jsonrpc": "2.0", "id": 8,\n  "method": "resources/read",\n  "params": { "uri": "notes://recent?limit=5" }\n}',
+    prompts: 'Method: "prompts/get" (user-controlled reusable workflow template)\n{\n  "jsonrpc": "2.0", "id": 9,\n  "method": "prompts/get",\n  "params": { "name": "summarize_tag", "arguments": { "tag": "arch" } }\n}'
+  };
+
+  function render() {
+    var isHttp = (tr === 'http');
+    document.getElementById('ag3c-tr-title').textContent = isHttp ? 'TRANSPORT: STREAMABLE HTTP' : 'TRANSPORT: STDIO (LOCAL)';
+    document.getElementById('ag3c-tr-l1').textContent = isHttp ? 'POST / GET /mcp (TLS)' : 'stdin / stdout Pipes';
+    document.getElementById('ag3c-tr-l2').textContent = isHttp ? 'stateless spec 2026-07-28' : 'child subprocess (no port)';
+    document.getElementById('ag3c-auth-l1').textContent = isHttp ? 'OAuth 2.1 / Bearer Token' : 'Auth Boundary: OS Env';
+    document.getElementById('ag3c-auth-l2').textContent = isHttp ? 'PKCE + Origin check + TLS' : 'scoped env vars & FS path';
+    document.getElementById('ag3c-auth-zone').setAttribute('stroke', isHttp ? 'rgba(248,113,113,0.65)' : 'rgba(45,212,191,0.5)');
+    document.getElementById('ag3c-tr-box').setAttribute('stroke', isHttp ? '#f59e0b' : '#2dd4bf');
+
+    ['tools', 'resources', 'prompts'].forEach(function(k) {
+      var g = document.getElementById('ag3c-p-' + k);
+      if (g) g.setAttribute('opacity', (prim === 'all' || prim === k) ? '1' : '0.28');
+    });
+
+    trBtns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-ag3c-tr') === tr); });
+    primBtns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-ag3c-prim') === prim); });
+    var header = isHttp
+      ? '[Remote Streamable HTTP /mcp | Authorization: Bearer <oauth-token>]\n'
+      : '[Local stdio subprocess | No open TCP port]\n';
+    document.getElementById('ag3c-console').textContent = header + details[prim];
+  }
+
+  trBtns.forEach(function(b) { b.addEventListener('click', function() { tr = b.getAttribute('data-ag3c-tr'); render(); }); });
+  primBtns.forEach(function(b) { b.addEventListener('click', function() { prim = b.getAttribute('data-ag3c-prim'); render(); }); });
+  ['tools', 'resources', 'prompts'].forEach(function(k) {
+    var g = document.getElementById('ag3c-p-' + k);
+    if (g) g.addEventListener('click', function() { prim = (prim === k) ? 'all' : k; render(); });
+  });
+  render();
+})();
+</script>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">minimal_mcp_server.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> mcp.server <span class="kw">import</span> Server
+<span class="kw">from</span> mcp.server.stdio <span class="kw">import</span> stdio_server
+<span class="kw">from</span> mcp.types <span class="kw">import</span> Tool, TextContent
+<span class="kw">import</span> asyncio
+
+app = <span class="fn">Server</span>(<span class="st">"notes-mcp"</span>)
+
+@app.<span class="fn">list_tools</span>()
+<span class="kw">async def</span> <span class="fn">list_tools</span>():
+    <span class="kw">return</span> [
+        <span class="fn">Tool</span>(
+            name=<span class="st">"list_notes"</span>,
+            description=<span class="st">"List saved notes. Filter by tag or date range. Returns title, content, tags."</span>,
+            inputSchema={
+                <span class="st">"type"</span>: <span class="st">"object"</span>,
+                <span class="st">"properties"</span>: {
+                    <span class="st">"tag"</span>: {<span class="st">"type"</span>: <span class="st">"string"</span>, <span class="st">"description"</span>: <span class="st">"Filter by tag"</span>},
+                    <span class="st">"limit"</span>: {<span class="st">"type"</span>: <span class="st">"integer"</span>, <span class="st">"default"</span>: <span class="nm">20</span>}
+                }
+            }
+        ),
+        <span class="fn">Tool</span>(
+            name=<span class="st">"create_note"</span>,
+            description=<span class="st">"Create a new note with title, content, and tags."</span>,
+            inputSchema={
+                <span class="st">"type"</span>: <span class="st">"object"</span>,
+                <span class="st">"properties"</span>: {
+                    <span class="st">"title"</span>: {<span class="st">"type"</span>: <span class="st">"string"</span>},
+                    <span class="st">"content"</span>: {<span class="st">"type"</span>: <span class="st">"string"</span>},
+                    <span class="st">"tags"</span>: {<span class="st">"type"</span>: <span class="st">"array"</span>, <span class="st">"items"</span>: {<span class="st">"type"</span>: <span class="st">"string"</span>}}
+                },
+                <span class="st">"required"</span>: [<span class="st">"title"</span>, <span class="st">"content"</span>]
+            }
+        )
+    ]
+
+@app.<span class="fn">call_tool</span>()
+<span class="kw">async def</span> <span class="fn">call_tool</span>(name: <span class="tp">str</span>, arguments: <span class="tp">dict</span>):
+    <span class="kw">if</span> name == <span class="st">"list_notes"</span>:
+        notes = <span class="kw">await</span> <span class="fn">db_list_notes</span>(**arguments)
+        <span class="kw">return</span> [<span class="fn">TextContent</span>(type=<span class="st">"text"</span>, text=<span class="fn">str</span>(notes))]
+    <span class="kw">elif</span> name == <span class="st">"create_note"</span>:
+        result = <span class="kw">await</span> <span class="fn">db_create_note</span>(**arguments)
+        <span class="kw">return</span> [<span class="fn">TextContent</span>(type=<span class="st">"text"</span>, text=<span class="fn">str</span>(result))]
+    <span class="kw">raise</span> <span class="tp">ValueError</span>(<span class="st">f"Unknown tool: {name}"</span>)
+
+<span class="kw">async def</span> <span class="fn">main</span>():
+    <span class="kw">async with</span> <span class="fn">stdio_server</span>() <span class="kw">as</span> (r, w):
+        <span class="kw">await</span> app.<span class="fn">run</span>(r, w, app.<span class="fn">create_initialization_options</span>())
+
+asyncio.<span class="fn">run</span>(<span class="fn">main</span>())</pre></div></div>
+</div><!-- /s3c -->
+
+<div class="divider"></div>
+
+<!-- 3D -->
+<div class="sub" id="s3d">
+<div class="subtit"><span class="ac">3.4</span> Agent Design Patterns <span class="subid">// proven patterns</span></div>
+<div style="overflow-x:auto"><table class="rt">
+<thead><tr><th>Pattern</th><th>How it works</th><th>Ideal use case</th><th>Trade-off</th></tr></thead>
+<tbody>
+<tr><td>Router Agent</td><td>Classifies input, delegates to the right specialized handler</td><td>Customer service, intent routing, triage</td><td>Simple, but the classifier must be accurate</td></tr>
+<tr><td>Evaluator-Optimizer</td><td>Generator agent produces a solution → Critic agent evaluates → revise loop</td><td>Code review, essay writing, solution refinement</td><td>Higher quality, but 2x+ LLM calls</td></tr>
+<tr><td>Speculative Execution</td><td>Runs multiple approaches in parallel, keeps the best one</td><td>Tasks with multiple valid solutions</td><td>Expensive, but faster wall-clock time</td></tr>
+<tr><td>Reflection / Self-Critique</td><td>Agent evaluates its own output before returning to the user</td><td>Tasks needing high accuracy, fact-checking</td><td>Better output, adds latency of one LLM call</td></tr>
+<tr><td>Human-in-the-Loop</td><td>Agent pauses at critical checkpoints, requests human input</td><td>High-stakes actions, ambiguous decisions</td><td>Safer, but not fully autonomous</td></tr>
+<tr><td>Subagent-as-Tool</td><td>Another agent is exposed as a tool to the orchestrator</td><td>Encapsulating complex capability</td><td>Clean interface, hides complexity</td></tr>
+</tbody>
+</table></div>
+<div class="cc"><h3>How to choose the right pattern</h3>
+<p>Evaluator-Optimizer fits when quality is critical and you are willing to pay 2x tokens. Router fits when you have many distinct intents requiring specific handlers. Reflection fits as a safety net for critical tasks — run reflection only on outputs going directly to users, not on every intermediate step.</p></div>
+
+<div class="viz-wrap">
+<div class="viz-title">Agent Design Patterns — When to use each</div>
+<div class="viz-body">
+  <div class="pat-grid">
+    <div class="pat-card" style="--pc:var(--accent)">
+      <div class="pat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg></div>
+      <div class="pat-name">Router</div>
+      <div class="pat-when">Use when: there are many distinct intents needing specific handlers (customer service, triage)</div>
+    </div>
+    <div class="pat-card" style="--pc:var(--teal)">
+      <div class="pat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div>
+      <div class="pat-name">Evaluator-Optimizer</div>
+      <div class="pat-when">Use when: output quality is critical and latency is not the main constraint</div>
+    </div>
+    <div class="pat-card" style="--pc:var(--amber)">
+      <div class="pat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+      <div class="pat-name">Speculative Exec</div>
+      <div class="pat-when">Use when: there are multiple valid approaches and you can discard the losing ones</div>
+    </div>
+    <div class="pat-card" style="--pc:var(--green)">
+      <div class="pat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></div>
+      <div class="pat-name">Reflection</div>
+      <div class="pat-when">Use when: output goes directly to users and needs a self-check before publishing</div>
+    </div>
+    <div class="pat-card" style="--pc:var(--coral)">
+      <div class="pat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--coral)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      <div class="pat-name">Human-in-Loop</div>
+      <div class="pat-when">Use when: an action is irreversible or high-risk — deploying, deleting, sending important emails</div>
+    </div>
+    <div class="pat-card" style="--pc:rgba(180,130,255,0.8)">
+      <div class="pat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="rgba(180,130,255,0.9)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
+      <div class="pat-name">Subagent-as-Tool</div>
+      <div class="pat-when">Use when: you want to encapsulate a complex capability behind a clean interface to the orchestrator</div>
+    </div>
+  </div>
+</div>
+</div>
+
+</div><!-- /s3d -->
+
+<div class="divider"></div>
+
+<!-- 3E -->
+<div class="sub" id="s3e">
+<div class="subtit"><span class="ac">3.5</span> Communication &amp; State Sharing <span class="subid">// inter-agent coordination</span></div>
+<div class="prose"><p>Multi-agent systems need a way to share information. There are several main approaches with different trade-offs:</p></div>
+<div class="grid2">
+<div class="gc"><h4>Shared State Store</h4><p>All agents read/write to a shared store (Redis, DynamoDB, or an in-memory dict). Simple, but prone to race conditions. Use locks for operations that require atomicity.</p></div>
+<div class="gc"><h4>Message Queue</h4><p>Agents communicate via messages (Redis Streams, asyncio Queue, or RabbitMQ). More scalable and decoupled. Well-suited for event-driven architectures with many agents.</p></div>
+<div class="gc"><h4>Blackboard Pattern</h4><p>A shared "blackboard" where agents can post and read partial solutions. The orchestrator monitors the blackboard and coordinates. Classic for collaborative problem solving.</p></div>
+<div class="gc"><h4>Context Passing (Recommended)</h4><p>The orchestrator explicitly passes relevant context to each subagent during delegation. Simplest and most transparent — no implicit global state. Start here.</p></div>
+</div>
+
+<div class="viz-wrap" id="ag3e-viz">
+  <div class="viz-title">Multi-Agent Coordination Topology — Conflict Risk &amp; Traceability</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="cs-pill-btn active" data-ag3e-topo="orch">Orchestrator-Worker</button>
+        <button type="button" class="cs-pill-btn" data-ag3e-topo="queue">Queue / Message Passing</button>
+        <button type="button" class="cs-pill-btn" data-ag3e-topo="shared">Blackboard / Shared State</button>
+      </div>
+      <button type="button" class="cs-pill-btn" id="ag3e-race-btn">Simulate Concurrent Write</button>
+    </div>
+
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="ag3e-svg" viewBox="0 0 820 264" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Multi-agent topology comparison diagram">
+        <defs>
+          <marker id="ag3e-arr-ac" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#c4a7ff"/>
+          </marker>
+          <marker id="ag3e-arr-tl" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#2dd4bf"/>
+          </marker>
+          <marker id="ag3e-arr-rd" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f87171"/>
+          </marker>
+        </defs>
+
+        <!-- Layer 1: Orchestrator-Worker -->
+        <g id="ag3e-l-orch">
+          <text x="26" y="30" font-family="IBM Plex Mono, monospace" font-size="11" fill="#86efac">ORCHESTRATOR-WORKER (EXPLICIT CONTEXT PASSING — SINGLE WRITER)</text>
+          <line x1="230" y1="130" x2="368" y2="74" stroke="#c4a7ff" stroke-width="1.8" marker-end="url(#ag3e-arr-ac)"/>
+          <line x1="230" y1="136" x2="368" y2="136" stroke="#c4a7ff" stroke-width="1.8" marker-end="url(#ag3e-arr-ac)"/>
+          <line x1="230" y1="142" x2="368" y2="198" stroke="#c4a7ff" stroke-width="1.8" marker-end="url(#ag3e-arr-ac)"/>
+
+          <line x1="518" y1="74" x2="626" y2="128" stroke="#2dd4bf" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#ag3e-arr-tl)"/>
+          <line x1="518" y1="136" x2="626" y2="136" stroke="#2dd4bf" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#ag3e-arr-tl)"/>
+          <line x1="518" y1="198" x2="626" y2="144" stroke="#2dd4bf" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#ag3e-arr-tl)"/>
+
+          <rect x="46" y="102" width="182" height="68" rx="10" fill="rgba(196,167,255,0.16)" stroke="#c4a7ff" stroke-width="1.8"/>
+          <text x="137" y="132" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e8e8ec">Orchestrator</text>
+          <text x="137" y="150" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">explicit snapshot + merge</text>
+
+          <rect x="370" y="48" width="146" height="50" rx="8" fill="#141418" stroke="#2dd4bf"/>
+          <text x="443" y="72" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#e8e8ec">Worker: Research</text>
+          <text x="443" y="87" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9999aa">isolated ctx</text>
+
+          <rect x="370" y="111" width="146" height="50" rx="8" fill="#141418" stroke="#2dd4bf"/>
+          <text x="443" y="135" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#e8e8ec">Worker: Code</text>
+          <text x="443" y="150" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9999aa">isolated ctx</text>
+
+          <rect x="370" y="174" width="146" height="50" rx="8" fill="#141418" stroke="#2dd4bf"/>
+          <text x="443" y="198" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#e8e8ec">Worker: Analyst</text>
+          <text x="443" y="213" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9999aa">isolated ctx</text>
+
+          <rect x="628" y="102" width="164" height="68" rx="10" fill="rgba(74,222,128,0.12)" stroke="#4ade80" stroke-width="1.6"/>
+          <text x="710" y="132" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#86efac">Typed Merge</text>
+          <text x="710" y="150" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">1 authoritative state</text>
+
+          <g id="ag3e-race-orch" style="display:none;">
+            <rect x="224" y="228" width="388" height="24" rx="6" fill="rgba(74,222,128,0.12)" stroke="#4ade80"/>
+            <text x="418" y="244" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#86efac">SAFE: Isolated worker returns -> Orchestrator merges race-free</text>
+          </g>
+        </g>
+
+        <!-- Layer 2: Queue / Message Passing -->
+        <g id="ag3e-l-queue" style="display:none;">
+          <text x="26" y="30" font-family="IBM Plex Mono, monospace" font-size="11" fill="#5eead4">QUEUE / MESSAGE PASSING (DECOUPLED FIFO + CORRELATION ID)</text>
+          <line x1="184" y1="84" x2="296" y2="122" stroke="#2dd4bf" stroke-width="1.8" marker-end="url(#ag3e-arr-tl)"/>
+          <line x1="184" y1="182" x2="296" y2="148" stroke="#2dd4bf" stroke-width="1.8" marker-end="url(#ag3e-arr-tl)"/>
+          <line x1="524" y1="126" x2="626" y2="86" stroke="#c4a7ff" stroke-width="1.8" marker-end="url(#ag3e-arr-ac)"/>
+          <line x1="524" y1="146" x2="626" y2="184" stroke="#c4a7ff" stroke-width="1.8" marker-end="url(#ag3e-arr-ac)"/>
+
+          <rect x="34" y="56" width="148" height="54" rx="8" fill="#141418" stroke="#2dd4bf"/>
+          <text x="108" y="81" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">Agent A</text>
+          <text x="108" y="97" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">publish(event)</text>
+
+          <rect x="34" y="156" width="148" height="54" rx="8" fill="#141418" stroke="#2dd4bf"/>
+          <text x="108" y="181" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">Agent B</text>
+          <text x="108" y="197" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">publish(event)</text>
+
+          <rect x="298" y="96" width="224" height="78" rx="10" fill="rgba(45,212,191,0.1)" stroke="#2dd4bf" stroke-width="1.8"/>
+          <text x="410" y="118" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#5eead4">Message Broker / Queue</text>
+          <rect x="316" y="128" width="58" height="28" rx="5" fill="#141418" stroke="rgba(45,212,191,0.5)"/>
+          <text x="345" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#e8e8ec">#101</text>
+          <rect x="381" y="128" width="58" height="28" rx="5" fill="#141418" stroke="rgba(45,212,191,0.5)"/>
+          <text x="410" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#e8e8ec">#102</text>
+          <rect x="446" y="128" width="58" height="28" rx="5" fill="#141418" stroke="rgba(45,212,191,0.5)"/>
+          <text x="475" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#e8e8ec">#103</text>
+
+          <rect x="628" y="56" width="156" height="54" rx="8" fill="#141418" stroke="#c4a7ff"/>
+          <text x="706" y="81" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">Consumer C</text>
+          <text x="706" y="97" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">trace_id=tx-9a</text>
+
+          <rect x="628" y="156" width="156" height="54" rx="8" fill="#141418" stroke="#c4a7ff"/>
+          <text x="706" y="181" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">Consumer D</text>
+          <text x="706" y="197" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">idempotent ack</text>
+
+          <g id="ag3e-race-queue" style="display:none;">
+            <rect x="206" y="226" width="414" height="26" rx="6" fill="rgba(45,212,191,0.12)" stroke="#2dd4bf"/>
+            <text x="413" y="243" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#5eead4">ORDERED: #101 then #102 buffered FIFO — 0 lost updates, eventual consistency</text>
+          </g>
+        </g>
+
+        <!-- Layer 3: Blackboard / Shared State -->
+        <g id="ag3e-l-shared" style="display:none;">
+          <text x="26" y="30" font-family="IBM Plex Mono, monospace" font-size="11" fill="#fca5a5">BLACKBOARD / SHARED STATE (ALL AGENTS READ &amp; WRITE SAME KEY)</text>
+          <line id="ag3e-sh-e1" x1="204" y1="90" x2="322" y2="124" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#ag3e-arr-rd)"/>
+          <line id="ag3e-sh-e2" x1="204" y1="186" x2="322" y2="148" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#ag3e-arr-rd)"/>
+          <line id="ag3e-sh-e3" x1="612" y1="136" x2="498" y2="136" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#ag3e-arr-rd)"/>
+
+          <rect x="40" y="56" width="162" height="58" rx="8" fill="#141418" stroke="rgba(245,158,11,0.6)"/>
+          <text x="121" y="81" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">Researcher</text>
+          <text x="121" y="99" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fde68a">SET plan = "vA"</text>
+
+          <rect x="40" y="158" width="162" height="58" rx="8" fill="#141418" stroke="rgba(245,158,11,0.6)"/>
+          <text x="121" y="183" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">Coder</text>
+          <text x="121" y="201" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fde68a">SET plan = "vB"</text>
+
+          <rect id="ag3e-sh-store" x="324" y="88" width="172" height="96" rx="12" fill="rgba(248,113,113,0.1)" stroke="#f87171" stroke-width="2"/>
+          <text x="410" y="122" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#fca5a5">Shared Store</text>
+          <text x="410" y="140" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9999aa">Redis / Dict / BB</text>
+          <text id="ag3e-sh-val" x="410" y="162" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#e8e8ec">key["plan"] = ?</text>
+
+          <rect x="614" y="108" width="166" height="58" rx="8" fill="#141418" stroke="rgba(245,158,11,0.6)"/>
+          <text x="697" y="133" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">Analyst</text>
+          <text x="697" y="151" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fde68a">GET / SET plan</text>
+
+          <g id="ag3e-race-shared" style="display:none;">
+            <rect x="174" y="226" width="474" height="26" rx="6" fill="rgba(248,113,113,0.16)" stroke="#f87171"/>
+            <text x="411" y="243" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#fecaca">RACE CONDITION: "vB" overwrites "vA" without optimistic lock / CAS!</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px;">
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">CONFLICT RISK</div>
+        <div id="ag3e-m-risk" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#4ade80;margin-top:2px;">-</div>
+        <div class="cs-meter-track"><div id="ag3e-b-risk" class="cs-meter-fill" style="width:12%;background:#4ade80;"></div></div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">TRACEABILITY</div>
+        <div id="ag3e-m-trace" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#4ade80;margin-top:2px;">-</div>
+        <div class="cs-meter-track"><div id="ag3e-b-trace" class="cs-meter-fill" style="width:94%;background:#4ade80;"></div></div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">COUPLING</div>
+        <div id="ag3e-m-coup" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#2dd4bf;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">BEST FOR</div>
+        <div id="ag3e-m-best" style="font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--text);margin-top:2px;">-</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag3e-viz');
+  if (!root) return;
+  var topo = 'orch', raceOn = false;
+  var info = {
+    orch: {
+      risk: 'Very Low', riskW: '12%', riskC: '#4ade80',
+      trace: 'Very High', traceW: '95%', traceC: '#4ade80',
+      coup: 'Medium (hub)', best: 'Default starting point'
+    },
+    queue: {
+      risk: 'Low', riskW: '28%', riskC: '#2dd4bf',
+      trace: 'High (event log)', traceW: '80%', traceC: '#2dd4bf',
+      coup: 'Low (decoupled)', best: 'Async scale & event bus'
+    },
+    shared: {
+      risk: 'High (race risk)', riskW: '88%', riskC: '#f87171',
+      trace: 'Low (overwrite)', traceW: '32%', traceC: '#f87171',
+      coup: 'High (global key)', best: 'Iterative blackboard + lock'
+    }
+  };
+  var btns = root.querySelectorAll('[data-ag3e-topo]');
+  var raceBtn = document.getElementById('ag3e-race-btn');
+
+  function render() {
+    ['orch', 'queue', 'shared'].forEach(function(k) {
+      var l = document.getElementById('ag3e-l-' + k);
+      if (l) l.style.display = (k === topo) ? 'inline' : 'none';
+      var r = document.getElementById('ag3e-race-' + k);
+      if (r) r.style.display = (k === topo && raceOn) ? 'inline' : 'none';
+    });
+    var shVal = document.getElementById('ag3e-sh-val');
+    var shStore = document.getElementById('ag3e-sh-store');
+    if (shVal && shStore) {
+      shVal.textContent = (raceOn && topo === 'shared') ? 'LOST: "vA" -> "vB"!' : 'key["plan"] = ?';
+      shStore.setAttribute('fill', (raceOn && topo === 'shared') ? 'rgba(248,113,113,0.24)' : 'rgba(248,113,113,0.1)');
+    }
+    var m = info[topo];
+    var mr = document.getElementById('ag3e-m-risk');
+    mr.textContent = m.risk; mr.style.color = m.riskC;
+    var br = document.getElementById('ag3e-b-risk');
+    br.style.width = m.riskW; br.style.background = m.riskC;
+    var mt = document.getElementById('ag3e-m-trace');
+    mt.textContent = m.trace; mt.style.color = m.traceC;
+    var bt = document.getElementById('ag3e-b-trace');
+    bt.style.width = m.traceW; bt.style.background = m.traceC;
+    document.getElementById('ag3e-m-coup').textContent = m.coup;
+    document.getElementById('ag3e-m-best').textContent = m.best;
+
+    btns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-ag3e-topo') === topo); });
+    raceBtn.classList.toggle('active', raceOn);
+    raceBtn.textContent = raceOn ? 'Reset Simulation' : 'Simulate Concurrent Write';
+  }
+
+  btns.forEach(function(b) { b.addEventListener('click', function() { topo = b.getAttribute('data-ag3e-topo'); render(); }); });
+  raceBtn.addEventListener('click', function() { raceOn = !raceOn; render(); });
+  render();
+})();
+</script>
+<div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><div class="ctxt"><strong>Recommendation</strong>Use context passing until you truly need shared state. Implicit global state makes debugging a multi-agent system far harder — especially when race conditions appear in production.</div></div>
+</div><!-- /s3e -->
+
+<div class="divider"></div>
+
+<!-- 3F -->
+<div class="sub" id="s3f">
+<div class="subtit"><span class="ac">3.6</span> Agent Handoff &amp; Trust Boundary <span class="subid">// how much should you trust a subagent?</span></div>
+<div class="prose">
+<p>In a multi-agent system, the orchestrator delegates a task to a subagent and receives its result back. A critical question that is often overlooked: <strong>how much can a subagent's output be trusted?</strong> A subagent is an LLM — it can hallucinate, execute incorrectly, or even be exposed to prompt injection from external data it processes.</p>
+</div>
+<div class="viz-wrap">
+<div class="viz-title">Trust Model in Multi-Agent Systems</div>
+<div class="viz-body">
+  <div class="grid2">
+    <div class="gc" style="border-color:rgba(74,222,128,.2);">
+      <h4 style="color:var(--green)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg> Full trust</h4>
+      <p>Subagents you control yourself, running on the same infrastructure, with system prompts you define. Results still need validation, but the trust level is high.</p>
+    </div>
+    <div class="gc" style="border-color:rgba(245,158,11,.2);">
+      <h4 style="color:var(--amber)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Trust with verification</h4>
+      <p>Subagents that process external data (web scraping, user-provided files). Output must be validated before being used as input for high-risk actions.</p>
+    </div>
+    <div class="gc" style="border-color:rgba(248,113,113,.2);">
+      <h4 style="color:var(--coral)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--coral)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg> Do not trust directly</h4>
+      <p>Third-party agents, agents exposed to untrusted content, or outputs from tools that can be manipulated. Sanitization and validation are mandatory before use.</p>
+    </div>
+    <div class="gc" style="border-color:rgba(196,167,255,.2);">
+      <h4 style="color:var(--accent)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Zero-trust principle</h4>
+      <p>Treat every agent output like external input. Validate schemas, check consistency, and never allow a subagent to override the orchestrator's security constraints.</p>
+    </div>
+  </div>
+</div>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">agent_handoff.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel, field_validator
+<span class="kw">from</span> enum <span class="kw">import</span> Enum
+
+<span class="kw">class</span> <span class="fn">SecurityError</span>(<span class="tp">Exception</span>):
+    <span class="kw">pass</span>
+
+<span class="kw">class</span> <span class="fn">TrustLevel</span>(<span class="tp">Enum</span>):
+    HIGH   = <span class="st">"high"</span>    <span class="cm"># internal agent, controlled infra</span>
+    MEDIUM = <span class="st">"medium"</span>  <span class="cm"># internal agent, processes external data</span>
+    LOW    = <span class="st">"low"</span>     <span class="cm"># third-party agent or untrusted content</span>
+
+<span class="kw">class</span> <span class="fn">AgentResult</span>(<span class="tp">BaseModel</span>):
+    agent_id: <span class="tp">str</span>
+    task_id: <span class="tp">str</span>
+    output: <span class="tp">str</span>
+    confidence: <span class="tp">float</span>   <span class="cm"># 0.0 – 1.0, self-reported — do not treat as probability of correctness</span>
+    sources: <span class="tp">list</span>[<span class="tp">str</span>]  <span class="cm"># references used</span>
+    trust_level: <span class="fn">TrustLevel</span>
+
+    @field_validator(<span class="st">"confidence"</span>)
+    @classmethod
+    <span class="kw">def</span> <span class="fn">validate_confidence</span>(cls, v: <span class="tp">float</span>) -> <span class="tp">float</span>:
+        <span class="kw">if not</span> <span class="nm">0.0</span> &lt;= v &lt;= <span class="nm">1.0</span>: <span class="kw">raise</span> <span class="tp">ValueError</span>(<span class="st">"confidence must be 0-1"</span>)
+        <span class="kw">return</span> v
+
+<span class="kw">class</span> <span class="fn">TrustGate</span>:
+    <span class="kw">def</span> <span class="fn">validate</span>(self, result: <span class="fn">AgentResult</span>, action_risk: <span class="tp">str</span>) -> <span class="tp">bool</span>:
+        <span class="cm"># LOW trust: must not trigger high-risk actions</span>
+        <span class="kw">if</span> result.trust_level == <span class="fn">TrustLevel</span>.LOW <span class="kw">and</span> action_risk == <span class="st">"high"</span>:
+            <span class="kw">return False</span>
+
+        <span class="cm"># Low confidence: requires human review for any action</span>
+        <span class="kw">if</span> result.confidence &lt; <span class="nm">0.7</span>:
+            <span class="kw">return</span> self.<span class="fn">_request_human_review</span>(result)
+
+        <span class="cm"># Prompt injection check: output must not contain new instructions</span>
+        injection_patterns = [<span class="st">"ignore previous"</span>, <span class="st">"new instructions"</span>, <span class="st">"system:"</span>]
+        <span class="kw">if</span> <span class="fn">any</span>(p <span class="kw">in</span> result.output.<span class="fn">lower</span>() <span class="kw">for</span> p <span class="kw">in</span> injection_patterns):
+            <span class="kw">raise</span> <span class="tp">SecurityError</span>(<span class="st">f"Possible prompt injection in agent {result.agent_id}"</span>)
+
+        <span class="kw">return True</span>
+
+    <span class="kw">def</span> <span class="fn">_request_human_review</span>(self, result: <span class="fn">AgentResult</span>) -> <span class="tp">bool</span>:
+        <span class="cm"># Implementation: send to review queue, pause agent, wait for approval</span>
+        <span class="fn">print</span>(<span class="st">f"[REVIEW REQUIRED] Agent {result.agent_id}: confidence={result.confidence}"</span>)
+        <span class="kw">return False</span>  <span class="cm"># block until approved</span></pre></div></div>
+<div class="cc"><h3>Safe handoff patterns</h3><ul>
+<li><strong>Typed contracts</strong> — define an explicit schema for each subagent's output using Pydantic or a dataclass. Reject output that does not match the schema — never try to parse it manually.</li>
+<li><strong>Confidence score</strong> — ask the subagent to report its confidence level. Low-confidence outputs should be flagged for human review. <em>Important:</em> self-reported confidence from an LLM does not correlate directly with correctness — verification results, evaluator models, or tool success rates are more trustworthy. Use confidence as a signal, not ground truth.</li>
+<li><strong>Source tracking</strong> — every claim in a subagent's output must be traceable to its source. This is crucial for debugging long agent chains.</li>
+<li><strong>Blast radius limiting</strong> — a subagent must not have broader access than needed for its task. A coding subagent does not need access to the production database.</li>
+</ul></div>
+<div class="callout danger"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span><div class="ctxt"><strong>Prompt injection via subagent</strong>If a subagent processes content from the web or user-provided files, it can be exposed to "prompt injection" — malicious instructions embedded in external content that attempt to alter the agent's behavior. Always sanitize output from subagents that process untrusted data before using it as input for risky actions.</div></div>
+</div><!-- /s3f -->
+
+<div class="divider"></div>
+
+<!-- 3G -->
+<div class="sub" id="s3g">
+<div class="subtit"><span class="ac">3.7</span> Agent-to-Agent Protocol &amp; Negotiation <span class="subid">// two agents speaking the same language</span></div>
+<div class="prose">
+<p>When two agents need to collaborate, they need a clear protocol — not just "send a message," but a structure that lets one agent understand another agent's capabilities, format requests properly, and handle unexpected responses. Without this, a multi-agent system turns into hard-to-debug chaos.</p>
+</div>
+<div class="cc"><h3>Four elements of an inter-agent protocol</h3><ul>
+<li><strong>Capability advertisement</strong> — each agent exposes what it can do in a standardized format (similar to an OpenAPI spec for agents)</li>
+<li><strong>Structured request format</strong> — not plain text, but a strict JSON schema: task, context, constraints, expected output format</li>
+<li><strong>Response contract</strong> — the called agent must return in an agreed format: success/failure, result, confidence, reasoning</li>
+<li><strong>Rejection handling</strong> — the called agent can reject a task (out of scope, overloaded, conflict of interest), and the orchestrator must handle it</li>
+</ul></div>
+
+<div class="viz-wrap">
+<div class="viz-title">Agent-to-Agent Request/Response Protocol</div>
+<div class="viz-body">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:12px;">
+    <div>
+      <div style="font-weight:600;color:var(--text2);margin-bottom:8px;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;gap:5px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Request (Orchestrator → Subagent)</div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:1.6;">
+        {<br>
+        &nbsp;&nbsp;"task_id": "t-8a3f",<br>
+        &nbsp;&nbsp;"type": "research",<br>
+        &nbsp;&nbsp;"instruction": "Find Q3 revenue...",<br>
+        &nbsp;&nbsp;"context": { "company": "Acme", ... },<br>
+        &nbsp;&nbsp;"constraints": {<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;"max_tokens": 2000,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;"deadline_ms": 30000,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;"trusted_sources_only": true<br>
+        &nbsp;&nbsp;},<br>
+        &nbsp;&nbsp;"output_schema": { "type": "object", ... }<br>
+        }
+      </div>
+    </div>
+    <div>
+      <div style="font-weight:600;color:var(--text2);margin-bottom:8px;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;gap:5px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 20 8 16"/><line x1="12" y1="4" x2="12" y2="20"/></svg> Response (Subagent → Orchestrator)</div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:1.6;">
+        {<br>
+        &nbsp;&nbsp;"task_id": "t-8a3f",<br>
+        &nbsp;&nbsp;"status": "success",<br>
+        &nbsp;&nbsp;"result": { "revenue": "$4.2M", ... },<br>
+        &nbsp;&nbsp;"confidence": 0.87,<br>
+        &nbsp;&nbsp;"sources": ["annual_report_2024.pdf"],<br>
+        &nbsp;&nbsp;"tokens_used": 1840,<br>
+        &nbsp;&nbsp;"duration_ms": 12400<br>
+        }
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:11px;">
+    <div style="padding:8px 12px;background:rgba(239,68,68,.07);border-left:3px solid #ef4444;border-radius:4px;color:var(--text2);">
+      <strong>Rejection response:</strong><br>
+      {"status": "rejected", "reason": "out_of_scope", "suggestion": "use finance-agent instead"}
+    </div>
+    <div style="padding:8px 12px;background:rgba(245,158,11,.07);border-left:3px solid #f59e0b;border-radius:4px;color:var(--text2);">
+      <strong>Partial result:</strong><br>
+      {"status": "partial", "result": {...}, "missing": ["Q4 data"], "retry_after": 5000}
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="dblock">
+<div class="dhd"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><div class="dt">Capability advertisement — agent manifest</div></div>
+<div class="dbody"><div class="cbb"><pre>AGENT_MANIFEST = {
+    <span class="st">"agent_id"</span>: <span class="st">"research-agent-v2"</span>,
+    <span class="st">"capabilities"</span>: [
+        {
+            <span class="st">"name"</span>: <span class="st">"web_research"</span>,
+            <span class="st">"description"</span>: <span class="st">"Search and synthesize information from the web"</span>,
+            <span class="st">"input_schema"</span>: {
+                <span class="st">"query"</span>: <span class="st">"string"</span>,
+                <span class="st">"max_sources"</span>: <span class="st">"integer (default: 5)"</span>,
+                <span class="st">"trusted_domains"</span>: <span class="st">"list[string] (optional)"</span>
+            },
+            <span class="st">"output_schema"</span>: {
+                <span class="st">"summary"</span>: <span class="st">"string"</span>,
+                <span class="st">"sources"</span>: <span class="st">"list[url]"</span>,
+                <span class="st">"confidence"</span>: <span class="st">"float 0-1"</span>
+            },
+            <span class="st">"constraints"</span>: {
+                <span class="st">"max_tokens_input"</span>: <span class="nm">4000</span>,
+                <span class="st">"avg_latency_ms"</span>: <span class="nm">15000</span>,
+                <span class="st">"rate_limit"</span>: <span class="st">"10 req/min"</span>
+            }
+        }
+    ],
+    <span class="st">"trust_level"</span>: <span class="st">"standard"</span>,  <span class="cm"># orchestrator can set permissions based on this</span>
+    <span class="st">"version"</span>: <span class="st">"2.1.0"</span>
+}
+
+<span class="cm"># Orchestrator queries capability before assigning a task</span>
+<span class="kw">def</span> <span class="fn">can_handle</span>(agent_manifest: <span class="tp">dict</span>, task_type: <span class="tp">str</span>) -> <span class="tp">bool</span>:
+    <span class="kw">return</span> <span class="fn">any</span>(c[<span class="st">"name"</span>] == task_type <span class="kw">for</span> c <span class="kw">in</span> agent_manifest[<span class="st">"capabilities"</span>])</pre></div></div></div>
+<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Protocol over improvisation</strong>Agents communicating over plain text are vulnerable to misinterpretation and inter-agent prompt injection. Strict schemas enforce structure and simplify validation — the orchestrator can assert that a response is valid before using it in the next step.</div></div>
+</div><!-- /s3g -->
+
+</section><!-- /fase3 -->

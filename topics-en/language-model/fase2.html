@@ -1,0 +1,1474 @@
+<section class="cs p2" id="lmfase2">
+<div class="fase-intro" id="lmfi2">
+  <div class="fhero">
+    <div class="fhero-kicker">Curriculum 01 · Language Model · Phase 2 of 6</div>
+    <h2>Phase 2 — Neural Networks for Text</h2>
+    <p>From a simple perceptron to LSTMs that remember long context. This phase builds intuition for how neural networks "read" text, why vanishing gradients become a problem, and how Seq2Seq paved the way for modern machine translation.</p>
+    <div class="smeta"><span class="mc">6 topics</span><span class="mc">Weeks 3–4</span><span class="mc">Core Deep Learning</span></div>
+  </div>
+  <div class="flist">
+    <button type="button" class="flist-item" onclick="goTo(6)">
+      <span class="flist-num">TOPIC 2.1 · INDEX 6</span>
+      <span class="flist-title">Neural Network Foundations</span>
+      <span class="flist-desc">fundamental building blocks</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(7)">
+      <span class="flist-num">TOPIC 2.2 · INDEX 7</span>
+      <span class="flist-title">CNNs for Text</span>
+      <span class="flist-desc">local patterns as features</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(8)">
+      <span class="flist-num">TOPIC 2.3 · INDEX 8</span>
+      <span class="flist-title">RNNs &amp; Sequence Modeling</span>
+      <span class="flist-desc">memory in sequences</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(9)">
+      <span class="flist-num">TOPIC 2.4 · INDEX 9</span>
+      <span class="flist-title">LSTM &amp; GRU</span>
+      <span class="flist-desc">gating as a solution</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(10)">
+      <span class="flist-num">TOPIC 2.5 · INDEX 10</span>
+      <span class="flist-title">Seq2Seq &amp; Encoder-Decoder</span>
+      <span class="flist-desc">bridging two sequences</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(11)">
+      <span class="flist-num">TOPIC 2.6 · INDEX 11</span>
+      <span class="flist-title">Regularization &amp; Training Tips</span>
+      <span class="flist-desc">making models generalize</span>
+    </button>
+  </div>
+
+  <div class="topic-nav">
+  <div class="topic-nav-info">
+    <div class="topic-nav-counter">6 topics · Weeks 3–4</div>
+    <div class="topic-nav-title">Start with: 2.1 Neural Network Foundations</div>
+  </div>
+  <div class="topic-nav-btns">
+    <button class="tnbtn" onclick="goToPage('lmfi1')">← Phase 1</button>
+    <button class="tnbtn primary" onclick="goTo(6)">Start Phase 2 →</button>
+  </div>
+</div>
+</div><!-- /lmfi2 -->
+
+<!-- 2A -->
+<div class="sub" id="lm2a">
+<div class="subtit"><span class="ac">2.1</span> Neural Network Foundations <span class="subid">// fundamental building blocks</span></div>
+<div class="prose">
+<p>A neural network is a mathematical function learned from data. Understanding its core mechanics — perceptron, activation, forward pass, and backpropagation — is not just an academic formality. When your model fails to converge, or when you need to choose the right optimizer and learning rate, intuition for how training works makes all the difference.</p>
+<p>A key concept that is often misunderstood: a neural network does <em>not</em> explicitly "discover rules." It optimizes a collection of numerical parameters (weights) so that the function mapped by the network produces outputs close to the targets on the training data. All of its "intelligence" is stored in hundreds of millions of floating-point numbers — and backpropagation is the algorithm that updates those numbers efficiently.</p>
+</div>
+
+<!-- ── Interactive Visualization: Line Equation → Neuron → Network ── -->
+<div class="viz-wrap" style="margin-bottom:0;">
+<div class="viz-title">From a Line Equation to a Neural Network — Build Intuition</div>
+<div class="viz-body" style="padding:0;overflow:hidden;">
+
+<div style="display:flex;border-bottom:1px solid var(--border);overflow-x:auto;white-space:nowrap;">
+  <button id="nn-tab-0" onclick="nnTab(0)" style="font-family:'IBM Plex Mono',monospace;font-size:11px;padding:10px 18px;border:none;border-right:1px solid var(--border);background:var(--accent-glow);color:var(--accent);cursor:pointer;flex-shrink:0;">① Line Equation</button>
+  <button id="nn-tab-1" onclick="nnTab(1)" style="font-family:'IBM Plex Mono',monospace;font-size:11px;padding:10px 18px;border:none;border-right:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;flex-shrink:0;">② Single Neuron</button>
+  <button id="nn-tab-2" onclick="nnTab(2)" style="font-family:'IBM Plex Mono',monospace;font-size:11px;padding:10px 18px;border:none;border-right:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;flex-shrink:0;">③ Non-Linear Activation</button>
+  <button id="nn-tab-3" onclick="nnTab(3)" style="font-family:'IBM Plex Mono',monospace;font-size:11px;padding:10px 18px;border:none;background:transparent;color:var(--text3);cursor:pointer;flex-shrink:0;">④ Mini Network</button>
+</div>
+
+<!-- Panel 0: Line Equation -->
+<div id="nn-panel-0" style="padding:20px 24px;">
+  <p style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:16px;">A neural network starts from the <strong style="color:var(--text);">line equation: y = w·x + b</strong>. Drag the sliders to see how the <em>weight (w)</em> changes the slope and the <em>bias (b)</em> shifts the line.</p>
+  <div class="viz-canvas-wrap">
+    <canvas id="nn-canvas-line" width="320" height="240"></canvas>
+    <div class="viz-canvas-controls">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--accent);margin-bottom:16px;" id="nn-eq-line">y = 1.0·x + 0.0</div>
+      <label style="font-size:12px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">weight w = <span id="nn-w-val">1.0</span></label>
+      <input type="range" id="nn-w" min="-3" max="3" step="0.1" value="1" style="width:100%;margin:6px 0 16px;accent-color:var(--accent);">
+      <label style="font-size:12px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">bias b = <span id="nn-b-val">0.0</span></label>
+      <input type="range" id="nn-b" min="-3" max="3" step="0.1" value="0" style="width:100%;margin:6px 0 16px;accent-color:var(--accent);">
+      <div style="font-size:11px;color:var(--text3);line-height:1.6;font-family:'IBM Plex Mono',monospace;">
+        <div>w → slope of the line</div>
+        <div>b → shift up/down</div>
+        <div style="margin-top:8px;color:var(--text2);">One neuron = <em>one line equation</em></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Panel 1: Single Neuron -->
+<div id="nn-panel-1" style="padding:20px 24px;display:none;">
+  <p style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:16px;">A neuron receives <strong style="color:var(--text);">multiple inputs</strong>, multiplies each by its weight, sums them, and adds a bias. Drag x₁ and x₂ to see how the output changes.</p>
+  <div class="viz-canvas-wrap">
+    <canvas id="nn-canvas-neuron" width="320" height="240"></canvas>
+    <div class="viz-canvas-controls">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent);margin-bottom:16px;line-height:1.7;" id="nn-eq-neuron">z = w₁x₁ + w₂x₂ + b</div>
+      <label style="font-size:12px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">x₁ = <span id="nn-x1-val">1.0</span></label>
+      <input type="range" id="nn-x1" min="-2" max="2" step="0.1" value="1" style="width:100%;margin:4px 0 12px;accent-color:var(--teal);">
+      <label style="font-size:12px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">x₂ = <span id="nn-x2-val">1.0</span></label>
+      <input type="range" id="nn-x2" min="-2" max="2" step="0.1" value="1" style="width:100%;margin:4px 0 12px;accent-color:var(--teal);">
+      <div style="font-size:11px;color:var(--text3);line-height:1.6;margin-top:4px;font-family:'IBM Plex Mono',monospace;">w₁=0.8, w₂=0.5, b=0.2<br>z = weighted sum of inputs<br><span style="color:var(--text2);">output z = <strong id="nn-z-out" style="color:var(--accent);">1.50</strong></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Panel 2: Non-Linear Activation -->
+<div id="nn-panel-2" style="padding:20px 24px;display:none;">
+  <p style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:16px;">Without activation, a network of any size can only learn linear functions. <strong style="color:var(--text);">Activation functions</strong> introduce non-linearity — this is what enables neural networks to capture complex patterns.</p>
+  <div class="viz-canvas-wrap">
+    <canvas id="nn-canvas-act" width="320" height="240"></canvas>
+    <div class="viz-canvas-controls">
+      <label style="font-size:12px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Choose activation:</label>
+      <div style="display:flex;gap:6px;margin:8px 0 16px;flex-wrap:wrap;">
+        <button onclick="setAct('relu')" id="act-relu" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:4px 10px;border-radius:6px;border:1px solid var(--accent);background:var(--accent-glow);color:var(--accent);cursor:pointer;">ReLU</button>
+        <button onclick="setAct('sigmoid')" id="act-sigmoid" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;">Sigmoid</button>
+        <button onclick="setAct('tanh')" id="act-tanh" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;">Tanh</button>
+        <button onclick="setAct('gelu')" id="act-gelu" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;">GELU</button>
+      </div>
+      <div style="font-size:11px;color:var(--text3);line-height:1.8;font-family:'IBM Plex Mono',monospace;" id="act-desc">
+        <strong style="color:var(--text2);">ReLU:</strong> max(0, x)<br>Negative output → 0<br>Positive output → identity<br><br>Simple, fast, most common
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Panel 3: Mini Network -->
+<div id="nn-panel-3" style="padding:20px 24px;display:none;">
+  <p style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:16px;">Stack neurons into <strong style="color:var(--text);">layers</strong>. The output of one layer becomes the input to the next. Drag the inputs to see how the signal flows from left to right.</p>
+  <div class="viz-canvas-wrap">
+    <canvas id="nn-canvas-net" width="340" height="260"></canvas>
+    <div class="viz-canvas-controls">
+      <label style="font-size:12px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Input x₁ = <span id="nn-net-x1">0.8</span></label>
+      <input type="range" id="nn-net-x1-sl" min="0" max="1" step="0.05" value="0.8" style="width:100%;margin:4px 0 12px;accent-color:var(--teal);">
+      <label style="font-size:12px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Input x₂ = <span id="nn-net-x2">0.5</span></label>
+      <input type="range" id="nn-net-x2-sl" min="0" max="1" step="0.05" value="0.5" style="width:100%;margin:4px 0 16px;accent-color:var(--teal);">
+      <div style="font-size:11px;color:var(--text3);line-height:1.8;font-family:'IBM Plex Mono',monospace;">
+        <div>Input → Hidden (ReLU) → Output</div>
+        <div style="margin-top:8px;color:var(--text2);">Output: <strong id="nn-net-out" style="color:var(--accent);">–</strong></div>
+        <div style="margin-top:8px;">Node color = activation<br>Edge thickness = connection weight</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /viz-body -->
+</div><!-- /viz-wrap -->
+
+<script>
+(function(){
+  var currentAct = 'relu';
+  var panels = [0,1,2,3];
+
+  function rgb(r,g,b,a){return 'rgba('+r+','+g+','+b+','+(a||1)+')';}
+  var C = {
+    bg:    getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0f0f13',
+    grid:  'rgba(255,255,255,0.05)',
+    axis:  'rgba(255,255,255,0.15)',
+    line:  '#c4a7ff',
+    teal:  '#2dd4bf',
+    amber: '#f59e0b',
+    text:  'rgba(255,255,255,0.5)',
+  };
+
+  // ── HiDPI: setup 4 canvases ──
+  var canvasDefs = [
+    {id:'nn-canvas-line',   W:320, H:240},
+    {id:'nn-canvas-neuron', W:320, H:240},
+    {id:'nn-canvas-act',    W:320, H:240},
+    {id:'nn-canvas-net',    W:340, H:260},
+  ];
+  var logicalDims = {}; // id → {W, H}
+
+  function applyDPI(cv, logicalW, logicalH){
+    var dpr = window.devicePixelRatio || 1;
+    cv.width  = logicalW * dpr;
+    cv.height = logicalH * dpr;
+    cv.style.width  = '100%';
+    cv.style.maxWidth = logicalW + 'px';
+    cv.style.height = 'auto';
+    cv.style.aspectRatio = logicalW + ' / ' + logicalH;
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // reset + scale — does NOT accumulate
+    cv._logicalW = logicalW;
+    cv._logicalH = logicalH;
+  }
+
+  canvasDefs.forEach(function(d){
+    var cv = document.getElementById(d.id);
+    if (!cv) return;
+    applyDPI(cv, d.W, d.H);
+    logicalDims[d.id] = {W: d.W, H: d.H};
+  });
+
+  // Helper: get logical W,H for canvas
+  function getLW(cv){ return cv._logicalW || 320; }
+  function getLH(cv){ return cv._logicalH || 240; }
+
+  // ── Tab switcher ──
+  window.nnTab = function(idx) {
+    panels.forEach(function(i){
+      document.getElementById('nn-panel-'+i).style.display = i===idx?'block':'none';
+      var btn = document.getElementById('nn-tab-'+i);
+      btn.style.background = i===idx?'var(--accent-glow)':'transparent';
+      btn.style.color = i===idx?'var(--accent)':'var(--text3)';
+    });
+    if(idx===0) drawLine();
+    if(idx===1) drawNeuron();
+    if(idx===2) drawAct();
+    if(idx===3) drawNet();
+  };
+
+  // ── Panel 0: Line ──
+  function drawLine(){
+    var cv = document.getElementById('nn-canvas-line'); if(!cv) return;
+    var ctx = cv.getContext('2d'), W=cv._logicalW, H=cv._logicalH;
+    var w = parseFloat(document.getElementById('nn-w').value);
+    var b = parseFloat(document.getElementById('nn-b').value);
+    document.getElementById('nn-w-val').textContent = w.toFixed(1);
+    document.getElementById('nn-b-val').textContent = b.toFixed(1);
+    document.getElementById('nn-eq-line').textContent = 'y = '+w.toFixed(1)+'·x + '+b.toFixed(1);
+
+    ctx.clearRect(0,0,W,H);
+    // grid
+    ctx.strokeStyle = C.grid; ctx.lineWidth=1;
+    for(var gx=0;gx<=W;gx+=40){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+    for(var gy=0;gy<=H;gy+=40){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+    // axes
+    ctx.strokeStyle=C.axis; ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();
+    // axis labels
+    ctx.fillStyle=C.text;ctx.font='10px IBM Plex Mono,monospace';
+    ctx.fillText('x',W-14,H/2-6);ctx.fillText('y',W/2+6,12);
+    // scale: canvas coord → math coord [-4,4]
+    var sc=W/8;
+    function toCV(mx,my){return{x:W/2+mx*sc, y:H/2-my*sc};}
+    // line
+    ctx.strokeStyle=C.line; ctx.lineWidth=2.5;
+    ctx.beginPath();
+    var p0=toCV(-4, w*-4+b), p1=toCV(4, w*4+b);
+    ctx.moveTo(p0.x,p0.y); ctx.lineTo(p1.x,p1.y); ctx.stroke();
+    // dot at x=1
+    var dotX=1, dotY=w*dotX+b, dp=toCV(dotX,dotY);
+    ctx.fillStyle=C.teal;ctx.beginPath();ctx.arc(dp.x,dp.y,5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=C.text;ctx.font='10px IBM Plex Mono,monospace';
+    ctx.fillText('(1, '+dotY.toFixed(1)+')',dp.x+8,dp.y-6);
+  }
+  document.getElementById('nn-w').addEventListener('input', drawLine);
+  document.getElementById('nn-b').addEventListener('input', drawLine);
+  drawLine();
+
+  // ── Panel 1: Neuron ──
+  function drawNeuron(){
+    var cv=document.getElementById('nn-canvas-neuron'); if(!cv) return;
+    var ctx=cv.getContext('2d'),W=cv._logicalW,H=cv._logicalH;
+    var x1=parseFloat(document.getElementById('nn-x1').value);
+    var x2=parseFloat(document.getElementById('nn-x2').value);
+    var w1=0.8,w2=0.5,bias=0.2;
+    var z=w1*x1+w2*x2+bias;
+    document.getElementById('nn-x1-val').textContent=x1.toFixed(1);
+    document.getElementById('nn-x2-val').textContent=x2.toFixed(1);
+    document.getElementById('nn-z-out').textContent=z.toFixed(2);
+    document.getElementById('nn-eq-neuron').textContent='z = '+w1+'·('+x1.toFixed(1)+') + '+w2+'·('+x2.toFixed(1)+') + '+bias+'\n  = '+z.toFixed(2);
+
+    ctx.clearRect(0,0,W,H);
+    var iNodes=[{x:70,y:80,label:'x₁='+x1.toFixed(1),w:w1},
+                {x:70,y:160,label:'x₂='+x2.toFixed(1),w:w2}];
+    var oNode={x:250,y:H/2};
+    var bNode={x:70,y:220};
+
+    // edges from inputs
+    iNodes.forEach(function(n){
+      var alpha=Math.min(1,Math.abs(n.w)*0.8+0.2);
+      ctx.strokeStyle='rgba(196,167,255,'+alpha.toFixed(2)+')';
+      ctx.lineWidth=Math.abs(n.w)*3+1;
+      ctx.beginPath();ctx.moveTo(n.x+18,n.y);ctx.lineTo(oNode.x-18,oNode.y);ctx.stroke();
+      // weight label
+      ctx.fillStyle='rgba(196,167,255,0.8)';ctx.font='10px IBM Plex Mono,monospace';
+      ctx.fillText('w='+n.w, (n.x+oNode.x)/2-14, (n.y+oNode.y)/2-6);
+    });
+    // bias edge
+    ctx.strokeStyle='rgba(245,158,11,0.4)';ctx.lineWidth=1;ctx.setLineDash([3,3]);
+    ctx.beginPath();ctx.moveTo(bNode.x+18,bNode.y);ctx.lineTo(oNode.x-18,oNode.y);ctx.stroke();
+    ctx.setLineDash([]);
+
+    // input nodes
+    iNodes.forEach(function(n){
+      ctx.fillStyle='rgba(45,212,191,0.15)';ctx.strokeStyle='rgba(45,212,191,0.6)';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(n.x,n.y,18,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle=C.teal;ctx.font='10px IBM Plex Mono,monospace';ctx.textAlign='center';
+      ctx.fillText(n.label,n.x,n.y+4);
+    });
+    // bias node
+    ctx.fillStyle='rgba(245,158,11,0.1)';ctx.strokeStyle='rgba(245,158,11,0.5)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(bNode.x,bNode.y,16,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle=C.amber;ctx.font='10px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('b='+bias,bNode.x,bNode.y+4);
+    // output node
+    var intensity=Math.min(1,Math.max(0,(z+3)/6));
+    ctx.fillStyle='rgba(196,167,255,'+(0.1+intensity*0.4)+')';
+    ctx.strokeStyle='rgba(196,167,255,'+(0.4+intensity*0.6)+')';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(oNode.x,oNode.y,24,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#a78bfa';ctx.font='bold 12px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('z='+z.toFixed(2),oNode.x,oNode.y+5);
+    // Σ label
+    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='18px sans-serif';
+    ctx.fillText('Σ',oNode.x,oNode.y-8);
+    ctx.textAlign='left';
+  }
+  document.getElementById('nn-x1').addEventListener('input',drawNeuron);
+  document.getElementById('nn-x2').addEventListener('input',drawNeuron);
+
+  // ── Panel 2: Activation ──
+  var actDescs = {
+    relu:    '<strong style="color:var(--text2)">ReLU:</strong> max(0, x)<br>Negative output → 0<br>Positive output → identity<br><br>Simple, fast, most common',
+    sigmoid: '<strong style="color:var(--text2)">Sigmoid:</strong> 1/(1+e⁻ˣ)<br>Output always between 0–1<br>Saturation → vanishing gradient<br><br>Good for binary outputs',
+    tanh:    '<strong style="color:var(--text2)">Tanh:</strong> (eˣ−e⁻ˣ)/(eˣ+e⁻ˣ)<br>Output between −1 and 1<br>Zero-centered (better than sigmoid)<br><br>Common in RNNs',
+    gelu:    '<strong style="color:var(--text2)">GELU:</strong> x·Φ(x)<br>Smooth, probabilistic<br>Outperforms ReLU in Transformers<br><br>Used in BERT, GPT, all modern LLMs',
+  };
+  window.setAct = function(name){
+    currentAct=name;
+    ['relu','sigmoid','tanh','gelu'].forEach(function(a){
+      var btn=document.getElementById('act-'+a);
+      btn.style.background = a===name?'var(--accent-glow)':'transparent';
+      btn.style.color = a===name?'var(--accent)':'var(--text3)';
+      btn.style.borderColor = a===name?'var(--accent)':'var(--border)';
+    });
+    document.getElementById('act-desc').innerHTML=actDescs[name];
+    drawAct();
+  };
+  function actFn(name,x){
+    if(name==='relu') return Math.max(0,x);
+    if(name==='sigmoid') return 1/(1+Math.exp(-x));
+    if(name==='tanh') return Math.tanh(x);
+    if(name==='gelu'){var c=0.7978845608;return 0.5*x*(1+Math.tanh(c*(x+0.044715*x*x*x)));}
+    return x;
+  }
+  function drawAct(){
+    var cv=document.getElementById('nn-canvas-act'); if(!cv) return;
+    var ctx=cv.getContext('2d'),W=cv._logicalW,H=cv._logicalH;
+    ctx.clearRect(0,0,W,H);
+    // grid
+    ctx.strokeStyle=C.grid;ctx.lineWidth=1;
+    for(var gx=0;gx<=W;gx+=40){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+    for(var gy=0;gy<=H;gy+=40){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+    // axes
+    ctx.strokeStyle=C.axis;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();
+    ctx.fillStyle=C.text;ctx.font='10px IBM Plex Mono,monospace';
+    ctx.fillText('x',W-14,H/2-6);ctx.fillText('y',W/2+6,12);
+    // linear reference
+    ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+    ctx.beginPath();
+    for(var px=0;px<W;px++){var mx=(px-W/2)/40,my=mx,cy2=H/2-my*40;if(px===0)ctx.moveTo(px,cy2);else ctx.lineTo(px,cy2);}
+    ctx.stroke();ctx.setLineDash([]);
+    // activation curve
+    var colors={relu:C.line,sigmoid:C.teal,tanh:'#f472b6',gelu:C.amber};
+    ctx.strokeStyle=colors[currentAct]||C.line;ctx.lineWidth=2.5;
+    ctx.beginPath();
+    for(var px2=0;px2<W;px2++){
+      var mx2=(px2-W/2)/40, ay=actFn(currentAct,mx2), cy3=H/2-ay*40;
+      if(px2===0) ctx.moveTo(px2,cy3); else ctx.lineTo(px2,cy3);
+    }
+    ctx.stroke();
+    // dot at x=1
+    var dotA=actFn(currentAct,1);
+    ctx.fillStyle=colors[currentAct]||C.line;
+    ctx.beginPath();ctx.arc(W/2+40,H/2-dotA*40,5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=C.text;ctx.font='10px IBM Plex Mono,monospace';
+    ctx.fillText('f(1)='+dotA.toFixed(2),W/2+46,H/2-dotA*40-8);
+  }
+
+  // ── Panel 3: Mini Network ──
+  var NW = {
+    // w[layer][to][from]
+    w1: [[0.7,-0.4],[0.5,0.8],[-0.3,0.6]],  // hidden (3 nodes, 2 inputs)
+    w2: [[0.6,-0.3,0.7]],                    // output (1 node, 3 hidden)
+    b1: [0.1,-0.2,0.3],
+    b2: [0.1],
+  };
+  function relu(x){return Math.max(0,x);}
+  function forwardNet(x1,x2){
+    var h=NW.w1.map(function(ws,i){return relu(ws[0]*x1+ws[1]*x2+NW.b1[i]);});
+    var o=NW.w2.map(function(ws,i){return ws[0]*h[0]+ws[1]*h[1]+ws[2]*h[2]+NW.b2[i];});
+    return {h:h,o:o};
+  }
+  function drawNet(){
+    var cv=document.getElementById('nn-canvas-net'); if(!cv) return;
+    var ctx=cv.getContext('2d'),W=cv._logicalW,H=cv._logicalH;
+    var x1=parseFloat(document.getElementById('nn-net-x1-sl').value);
+    var x2=parseFloat(document.getElementById('nn-net-x2-sl').value);
+    document.getElementById('nn-net-x1').textContent=x1.toFixed(2);
+    document.getElementById('nn-net-x2').textContent=x2.toFixed(2);
+    var fwd=forwardNet(x1,x2);
+    document.getElementById('nn-net-out').textContent=fwd.o[0].toFixed(3);
+
+    ctx.clearRect(0,0,W,H);
+    var iNodes=[{x:60,y:90,v:x1,lbl:'x₁'},{x:60,y:170,v:x2,lbl:'x₂'}];
+    var hNodes=[{x:180,y:60},{x:180,y:130},{x:180,y:200}];
+    var oNode={x:300,y:130};
+
+    function nodeColor(v,alpha){
+      var t=Math.min(1,Math.max(0,v));
+      return 'rgba(196,167,255,'+(0.08+t*0.5)+')';
+    }
+    function edgeAlpha(w){return Math.min(1,Math.abs(w)*0.7+0.15);}
+
+    // draw edges input→hidden
+    iNodes.forEach(function(n,ni){
+      hNodes.forEach(function(h,hi){
+        var w=NW.w1[hi][ni];
+        ctx.strokeStyle=w>0?'rgba(45,212,191,'+edgeAlpha(w)+')':'rgba(248,113,113,'+edgeAlpha(w)+')';
+        ctx.lineWidth=Math.abs(w)*2.5+0.5;
+        ctx.beginPath();ctx.moveTo(n.x+16,n.y);ctx.lineTo(h.x-16,h.y);ctx.stroke();
+      });
+    });
+    // edges hidden→output
+    hNodes.forEach(function(h,hi){
+      var w=NW.w2[0][hi];
+      ctx.strokeStyle=w>0?'rgba(45,212,191,'+edgeAlpha(w)+')':'rgba(248,113,113,'+edgeAlpha(w)+')';
+      ctx.lineWidth=Math.abs(w)*2.5+0.5;
+      ctx.beginPath();ctx.moveTo(h.x+16,h.y);ctx.lineTo(oNode.x-16,oNode.y);ctx.stroke();
+    });
+
+    // draw input nodes
+    iNodes.forEach(function(n){
+      ctx.fillStyle='rgba(45,212,191,0.15)';ctx.strokeStyle='rgba(45,212,191,0.6)';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(n.x,n.y,16,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle=C.teal;ctx.font='10px IBM Plex Mono,monospace';ctx.textAlign='center';
+      ctx.fillText(n.lbl,n.x,n.y-4);ctx.fillText(n.v.toFixed(2),n.x,n.y+8);
+    });
+    // hidden nodes
+    hNodes.forEach(function(h,i){
+      var act=fwd.h[i];
+      ctx.fillStyle=nodeColor(act);ctx.strokeStyle='rgba(196,167,255,'+(0.3+act*0.5)+')';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(h.x,h.y,16,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#a78bfa';ctx.font='10px IBM Plex Mono,monospace';ctx.textAlign='center';
+      ctx.fillText(act.toFixed(2),h.x,h.y+4);
+    });
+    // output node
+    var outV=fwd.o[0];
+    ctx.fillStyle='rgba(245,158,11,0.15)';ctx.strokeStyle='rgba(245,158,11,0.7)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(oNode.x,oNode.y,20,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle=C.amber;ctx.font='bold 11px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(outV.toFixed(2),oNode.x,oNode.y+4);
+
+    // labels
+    ctx.fillStyle=C.text;ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('Input',60,240);ctx.fillText('Hidden (ReLU)',180,240);ctx.fillText('Output',300,240);
+    ctx.textAlign='left';
+
+    // legend
+    ctx.fillStyle='rgba(45,212,191,0.7)';ctx.fillRect(10,10,16,2);
+    ctx.fillStyle=C.text;ctx.font='9px IBM Plex Mono,monospace';ctx.fillText('weight +',28,14);
+    ctx.fillStyle='rgba(248,113,113,0.7)';ctx.fillRect(90,10,16,2);
+    ctx.fillStyle=C.text;ctx.fillText('weight −',108,14);
+  }
+  document.getElementById('nn-net-x1-sl').addEventListener('input',drawNet);
+  document.getElementById('nn-net-x2-sl').addEventListener('input',drawNet);
+  drawNet();
+
+  // ── ResizeObserver ──
+  function resizeCanvas(cv, drawFn) {
+    if (!cv || cv.offsetParent === null) return;
+    var base = logicalDims[cv.id];
+    var maxW = base ? base.W : 340;
+    var maxH = base ? base.H : 260;
+    var pw = cv.parentElement ? cv.parentElement.clientWidth : maxW;
+    if (pw < 10) return;
+    var lw = Math.max(240, Math.min(pw, maxW));
+    var lh = Math.round(lw * (maxH / maxW));
+    if (cv._logicalW === lw && cv._logicalH === lh) return;
+    applyDPI(cv, lw, lh);
+    drawFn();
+  }
+  if (window.ResizeObserver) {
+    var canvasDrawMap = [
+      ['nn-canvas-line', drawLine],
+      ['nn-canvas-neuron', drawNeuron],
+      ['nn-canvas-act', drawAct],
+      ['nn-canvas-net', drawNet],
+    ];
+    canvasDrawMap.forEach(function(pair) {
+      var cv = document.getElementById(pair[0]);
+      if (!cv || !cv.parentElement) return;
+      new ResizeObserver(function() {
+        requestAnimationFrame(function() { resizeCanvas(cv, pair[1]); });
+      }).observe(cv.parentElement);
+    });
+  }
+
+  // init tab 0
+  nnTab(0);
+})();
+</script>
+
+<div class="viz-wrap">
+<div class="viz-title">Forward Pass — From Input to Prediction</div>
+<div class="viz-body">
+  <div class="aloop">
+    <div class="ln"><div class="lni" style="background:rgba(196,167,255,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div><div><div class="lnn">Input x</div><div class="lnd">Text → token IDs → embedding vectors [batch, seq_len, d_model]</div></div></div>
+    <div class="lar"></div>
+    <div class="ln"><div class="lni" style="background:rgba(45,212,191,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg></div><div><div class="lnn">Linear Transform</div><div class="lnd">z = W·x + b — weighted sum of inputs</div></div></div>
+    <div class="lar"></div>
+    <div class="ln"><div class="lni" style="background:rgba(245,158,11,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div><div class="lnn">Activation Function</div><div class="lnd">a = ReLU(z) or σ(z) — add non-linearity</div></div></div>
+    <div class="lar"></div>
+    <div class="ln"><div class="lni" style="background:rgba(74,222,128,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div><div class="lnn">Loss Computation</div><div class="lnd">L = CrossEntropy(output, target) — how wrong is the prediction?</div></div></div>
+    <div class="lar"></div>
+    <div class="ln" style="border-color:rgba(196,167,255,.3)"><div class="lni" style="background:rgba(196,167,255,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></div><div><div class="lnn">Backpropagation</div><div class="lnd">∂L/∂W — chain rule, update W -= lr × gradient</div></div></div>
+    <div class="lret">↺ Repeat for every batch until loss converges</div>
+  </div>
+</div>
+</div>
+
+<div class="prose">
+<h4>Activation functions commonly used in NLP</h4>
+<ul>
+<li><strong>ReLU (Rectified Linear Unit)</strong> — <code>max(0, x)</code>. Reduces the risk of vanishing gradients for positive activations (<code>x &gt; 0</code>) and is fast to compute. Downside: "dying ReLU" if a neuron stays negative (its gradient becomes permanently zero).</li>
+<li><strong>GELU (Gaussian Error Linear Unit)</strong> — used in BERT and GPT. A smooth approximation of ReLU that empirically performs better in Transformers.</li>
+<li><strong>Sigmoid</strong> — <code>1/(1+e^-x)</code>, outputs 0–1. Suited for binary classification output layers. Rarely used in hidden layers due to saturation and vanishing gradients.</li>
+<li><strong>Softmax</strong> — normalizes a vector into a probability distribution (sum=1). Used in LM output layers to distribute probability across the vocabulary.</li>
+</ul>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">neural_net_basics.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+<span class="kw">import</span> torch.optim <span class="kw">as</span> optim
+
+<span class="cm"># Simple feedforward network for text classification</span>
+<span class="kw">class</span> <span class="fn">TextClassifier</span>(nn.<span class="fn">Module</span>):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, vocab_size: <span class="tp">int</span>, embed_dim: <span class="tp">int</span>, num_classes: <span class="tp">int</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        <span class="cm"># Embedding: vocab_size × embed_dim</span>
+        self.embedding = nn.<span class="fn">Embedding</span>(vocab_size, embed_dim, padding_idx=<span class="nm">0</span>)
+        self.network = nn.<span class="fn">Sequential</span>(
+            nn.<span class="fn">Linear</span>(embed_dim, <span class="nm">256</span>),
+            nn.<span class="fn">GELU</span>(),           <span class="cm"># smooth, modern activation</span>
+            nn.<span class="fn">Dropout</span>(<span class="nm">0.3</span>),   <span class="cm"># regularization</span>
+            nn.<span class="fn">Linear</span>(<span class="nm">256</span>, <span class="nm">64</span>),
+            nn.<span class="fn">GELU</span>(),
+            nn.<span class="fn">Linear</span>(<span class="nm">64</span>, num_classes)
+        )
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, token_ids: torch.<span class="fn">Tensor</span>) -> torch.<span class="fn">Tensor</span>:
+        <span class="cm"># token_ids: [batch, seq_len]</span>
+        embedded = self.<span class="fn">embedding</span>(token_ids)      <span class="cm"># [batch, seq_len, embed_dim]</span>
+        pooled = embedded.<span class="fn">mean</span>(dim=<span class="nm">1</span>)              <span class="cm"># [batch, embed_dim] — mean pooling</span>
+        logits = self.<span class="fn">network</span>(pooled)             <span class="cm"># [batch, num_classes]</span>
+        <span class="kw">return</span> logits
+
+<span class="cm"># Minimal training loop</span>
+model = <span class="fn">TextClassifier</span>(vocab_size=<span class="nm">10000</span>, embed_dim=<span class="nm">128</span>, num_classes=<span class="nm">5</span>)
+optimizer = optim.<span class="fn">AdamW</span>(model.<span class="fn">parameters</span>(), lr=<span class="nm">3e-4</span>, weight_decay=<span class="nm">0.01</span>)
+criterion = nn.<span class="fn">CrossEntropyLoss</span>()
+
+<span class="kw">for</span> epoch <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">10</span>):
+    model.<span class="fn">train</span>()
+    <span class="kw">for</span> batch_tokens, batch_labels <span class="kw">in</span> dataloader:
+        optimizer.<span class="fn">zero_grad</span>()
+        logits = <span class="fn">model</span>(batch_tokens)           <span class="cm"># forward pass</span>
+        loss = <span class="fn">criterion</span>(logits, batch_labels) <span class="cm"># compute loss</span>
+        loss.<span class="fn">backward</span>()                        <span class="cm"># backprop — compute gradients</span>
+        nn.utils.<span class="fn">clip_grad_norm_</span>(model.<span class="fn">parameters</span>(), max_norm=<span class="nm">1.0</span>)  <span class="cm"># gradient clipping</span>
+        optimizer.<span class="fn">step</span>()                       <span class="cm"># update weights</span>
+    <span class="fn">print</span>(<span class="st">f"Epoch {epoch}: loss={loss.item():.4f}"</span>)</pre></div>
+</div>
+
+<div class="callout tip">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+<div class="ctxt"><strong>AdamW, not Adam</strong>For modern NLP tasks, always use <code>AdamW</code> (Adam with decoupled weight decay) instead of <code>Adam</code>. In AdamW, weight decay is applied directly to the weights rather than to the gradients — which is mathematically cleaner and yields better generalization. Also: <code>zero_grad(set_to_none=True)</code> is more efficient than <code>zero_grad()</code>.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Why is a 100-layer neural network without non-linear activation functions still equivalent to a 1-layer network? What does non-linearity "unlock"?</li>
+<li><strong>[Code]</strong> Implement the <code>TextClassifier</code> above and train it for sentiment classification (positive/negative) using the IMDB dataset from HuggingFace's <code>datasets</code> library. Compare its accuracy with TF-IDF + Logistic Regression.</li>
+<li><strong>[Exploration]</strong> Swap the activation function from GELU to ReLU, Tanh, and ELU. Are there differences in convergence speed and final accuracy? Plot the learning curves for all of them.</li>
+</ul></div>
+
+</div><!-- /lm2a -->
+
+<div class="divider"></div>
+
+<!-- 2B -->
+<div class="sub" id="lm2b">
+<div class="subtit"><span class="ac">2.2</span> CNNs for Text <span class="subid">// local patterns as features</span></div>
+<div class="prose">
+<p>Convolutional Neural Networks (CNNs) are best known from computer vision, yet 1D CNNs are remarkably effective for text — especially classification. The intuition is appealing: a convolutional filter on text acts as an automatically learned n-gram detector. A filter of width 3 detects trigram features, width 4 detects 4-grams, and so on.</p>
+<p>The main strength of CNNs for text is <strong>parallelism and efficiency</strong>. Unlike RNNs that process tokens sequentially, CNNs process all positions simultaneously — making training much faster. For text classification (sentiment, topic, spam detection), CNNs frequently match or even outperform RNNs with far shorter training times.</p>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">text_cnn.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+<span class="kw">class</span> <span class="fn">TextCNN</span>(nn.<span class="fn">Module</span>):
+    <span class="st">"""TextCNN — Kim (2014): multiple filter sizes as n-gram detectors."""</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, vocab_size, embed_dim=<span class="nm">128</span>, num_filters=<span class="nm">100</span>, num_classes=<span class="nm">2</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.embedding = nn.<span class="fn">Embedding</span>(vocab_size, embed_dim)
+
+        <span class="cm"># Filters with multiple kernel sizes — detect different n-grams</span>
+        self.convs = nn.<span class="fn">ModuleList</span>([
+            nn.<span class="fn">Conv1d</span>(
+                in_channels=embed_dim,
+                out_channels=num_filters,
+                kernel_size=k  <span class="cm"># k=2: bigram, k=3: trigram, k=4: 4-gram</span>
+            )
+            <span class="kw">for</span> k <span class="kw">in</span> [<span class="nm">2</span>, <span class="nm">3</span>, <span class="nm">4</span>]
+        ])
+
+        self.dropout = nn.<span class="fn">Dropout</span>(<span class="nm">0.5</span>)
+        self.fc = nn.<span class="fn">Linear</span>(num_filters * <span class="nm">3</span>, num_classes)  <span class="cm"># 3 filter sizes</span>
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x):
+        <span class="cm"># x: [batch, seq_len]</span>
+        embedded = self.<span class="fn">embedding</span>(x)          <span class="cm"># [batch, seq_len, embed_dim]</span>
+        embedded = embedded.<span class="fn">permute</span>(<span class="nm">0</span>, <span class="nm">2</span>, <span class="nm">1</span>) <span class="cm"># [batch, embed_dim, seq_len] — Conv1d format</span>
+
+        pooled_outputs = []
+        <span class="kw">for</span> conv <span class="kw">in</span> self.convs:
+            activated = torch.nn.functional.<span class="fn">relu</span>(<span class="fn">conv</span>(embedded))  <span class="cm"># [batch, filters, seq-k+1]</span>
+            pooled = activated.<span class="fn">max</span>(dim=<span class="nm">2</span>).<span class="fn">values</span>                   <span class="cm"># max-over-time pooling</span>
+            pooled_outputs.<span class="fn">append</span>(pooled)
+
+        <span class="cm"># Concatenate features from all filter sizes</span>
+        features = torch.<span class="fn">cat</span>(pooled_outputs, dim=<span class="nm">1</span>)  <span class="cm"># [batch, num_filters*3]</span>
+        features = self.<span class="fn">dropout</span>(features)
+        <span class="kw">return</span> self.<span class="fn">fc</span>(features)                       <span class="cm"># [batch, num_classes]</span>
+
+<span class="cm"># Key insight: max-over-time pooling selects the strongest feature from each filter</span>
+<span class="cm"># — as if asking "did this trigram EVER appear in this document?"</span>
+<span class="cm"># Document length does not affect the size of the final representation.</span></pre></div>
+</div>
+
+<div class="callout info">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>When to use CNN vs RNN for text</strong>Choose CNN when: the task is classification (not generation), you need fast training, and document lengths vary widely. Choose RNN/LSTM when: token order is critical, the task requires sequential context understanding (time series, speech), or you need to generate text token by token. In 2024+, both have largely been replaced by Transformers — but for edge deployment or resource-constrained environments, CNNs remain relevant.</div>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">Max-Over-Time Pooling — Feature Extraction from a Filter</div>
+<div class="viz-body">
+  <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text2);">
+    <div style="margin-bottom:12px;color:var(--text3);">Size-3 filter (trigram detector) sliding across the sequence:</div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+      <span style="background:var(--bg3);border:1px solid var(--border2);padding:6px 10px;border-radius:6px;">the</span>
+      <span style="background:var(--bg3);border:1px solid var(--border2);padding:6px 10px;border-radius:6px;">movie</span>
+      <span style="background:var(--accent-glow);border:1px solid var(--accent);padding:6px 10px;border-radius:6px;color:var(--accent);">was</span>
+      <span style="background:var(--accent-glow);border:1px solid var(--accent);padding:6px 10px;border-radius:6px;color:var(--accent);">really</span>
+      <span style="background:var(--accent-glow);border:1px solid var(--accent);padding:6px 10px;border-radius:6px;color:var(--accent);">great</span>
+      <span style="background:var(--bg3);border:1px solid var(--border2);padding:6px 10px;border-radius:6px;">!</span>
+    </div>
+    <div style="color:var(--text3);font-size:11px;">→ Filter outputs a score at every position → Max pooling picks the highest score → the "really great" trigram is detected as a positive feature</div>
+  </div>
+</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Explain why "max-over-time pooling" is better suited for text classification than "average pooling." In what context might average pooling be better?</li>
+<li><strong>[Code]</strong> Train TextCNN on SST-2 (Stanford Sentiment Treebank) from HuggingFace datasets. Compare training time and accuracy with the simple RNN implemented in the next topic.</li>
+<li><strong>[Exploration]</strong> Add a filter of size 1 (unigram detector) to TextCNN. Does accuracy improve? Visualize the trained filter weights — can you identify which words specific filters detect?</li>
+</ul></div>
+
+</div><!-- /lm2b -->
+
+<div class="divider"></div>
+
+<!-- 2C -->
+<div class="sub" id="lm2c">
+<div class="subtit"><span class="ac">2.3</span> RNNs &amp; Sequence Modeling <span class="subid">// memory in sequences</span></div>
+<div class="prose">
+<p>Recurrent Neural Networks (RNNs) are designed for sequential data: the hidden state from the previous step is fed into the next step, so the network theoretically "remembers" past context. This is a major conceptual leap from feedforward networks that treat each input independently.</p>
+<p>The biggest problem with RNNs — and what motivated LSTM, GRU, and eventually Attention — is the <strong>vanishing gradient</strong>. During training with backpropagation through time (BPTT), gradients must propagate across hundreds of steps. Because the gradient is multiplied by the weight matrix (and the activation derivative ≤ 1) at every step, if the weight matrix's spectral norm (largest singular value) is &lt; 1, gradients shrink exponentially and long-range dependencies cannot be learned. This is why basic RNNs are only effective over short context windows.</p>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">rnn_language_model.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+<span class="kw">class</span> <span class="fn">VanillaRNN</span>(nn.<span class="fn">Module</span>):
+    <span class="st">"""Manual RNN for understanding the underlying mechanism."""</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, input_size: <span class="tp">int</span>, hidden_size: <span class="tp">int</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.hidden_size = hidden_size
+        <span class="cm"># Weights for input and hidden state</span>
+        self.W_xh = nn.<span class="fn">Linear</span>(input_size, hidden_size, bias=<span class="kw">False</span>)
+        self.W_hh = nn.<span class="fn">Linear</span>(hidden_size, hidden_size)  <span class="cm"># recurrent connection</span>
+        self.W_hy = nn.<span class="fn">Linear</span>(hidden_size, input_size)   <span class="cm"># output projection</span>
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x: torch.<span class="fn">Tensor</span>, h: torch.<span class="fn">Tensor</span> = <span class="kw">None</span>):
+        <span class="cm"># x: [batch, seq_len, input_size]</span>
+        batch_size, seq_len, _ = x.<span class="fn">shape</span>
+        <span class="kw">if</span> h <span class="kw">is</span> <span class="kw">None</span>:
+            h = torch.<span class="fn">zeros</span>(batch_size, self.hidden_size, device=x.device, dtype=x.dtype)
+
+        outputs = []
+        <span class="kw">for</span> t <span class="kw">in</span> <span class="fn">range</span>(seq_len):
+            <span class="cm"># Core RNN equation: h_t = tanh(W_xh·x_t + W_hh·h_{t-1})</span>
+            h = torch.<span class="fn">tanh</span>(self.<span class="fn">W_xh</span>(x[:, t, :]) + self.<span class="fn">W_hh</span>(h))
+            outputs.<span class="fn">append</span>(h)
+
+        outputs = torch.<span class="fn">stack</span>(outputs, dim=<span class="nm">1</span>)  <span class="cm"># [batch, seq_len, hidden]</span>
+        logits = self.<span class="fn">W_hy</span>(outputs)            <span class="cm"># predict next token at every position</span>
+        <span class="kw">return</span> logits, h  <span class="cm"># return final hidden state for carry-over</span>
+
+<span class="cm"># Using nn.RNN (PyTorch built-in, more efficient)</span>
+<span class="kw">class</span> <span class="fn">RNNLanguageModel</span>(nn.<span class="fn">Module</span>):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, vocab_size, embed_dim=<span class="nm">256</span>, hidden_size=<span class="nm">512</span>, num_layers=<span class="nm">2</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.embedding = nn.<span class="fn">Embedding</span>(vocab_size, embed_dim)
+        self.rnn = nn.<span class="fn">RNN</span>(
+            input_size=embed_dim,
+            hidden_size=hidden_size,
+            num_layers=num_layers,
+            dropout=<span class="nm">0.3</span>,          <span class="cm"># dropout between RNN layers</span>
+            batch_first=<span class="kw">True</span>,
+        )
+        self.fc = nn.<span class="fn">Linear</span>(hidden_size, vocab_size)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, token_ids, hidden=<span class="kw">None</span>):
+        embedded = self.<span class="fn">embedding</span>(token_ids)     <span class="cm"># [batch, seq, embed]</span>
+        output, hidden = self.<span class="fn">rnn</span>(embedded, hidden)
+        logits = self.<span class="fn">fc</span>(output)                  <span class="cm"># [batch, seq, vocab_size]</span>
+        <span class="kw">return</span> logits, hidden</pre></div>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">Vanishing Gradient — Why RNNs Struggle with Long Context</div>
+<div class="viz-body">
+  <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;">
+    <div style="color:var(--text3);margin-bottom:12px;">Gradient flow from token 100 back to token 1 (BPTT):</div>
+    <div class="cbar-row"><div class="cbar-label">Gradient at t=100</div><div class="cbar-track"><div class="cbar-fill" style="--tw:95%;background:var(--green);"></div></div><div class="cbar-val">1.00</div></div>
+    <div class="cbar-row"><div class="cbar-label">Gradient at t=90</div><div class="cbar-track"><div class="cbar-fill" style="--tw:60%;background:var(--amber);"></div></div><div class="cbar-val">0.35</div></div>
+    <div class="cbar-row"><div class="cbar-label">Gradient at t=70</div><div class="cbar-track"><div class="cbar-fill" style="--tw:20%;background:var(--coral);"></div></div><div class="cbar-val">0.04</div></div>
+    <div class="cbar-row"><div class="cbar-label">Gradient at t=50</div><div class="cbar-track"><div class="cbar-fill" style="--tw:5%;background:var(--coral);"></div></div><div class="cbar-val">~0</div></div>
+    <div class="cbar-row"><div class="cbar-label">Gradient at t=1</div><div class="cbar-track"><div class="cbar-fill" style="--tw:1%;background:var(--coral);"></div></div><div class="cbar-val">≈0</div></div>
+    <p style="margin-top:14px;color:var(--text3);">↑ Information from early tokens cannot influence the weight updates — the model fails to learn long-range dependencies.</p>
+  </div>
+</div>
+</div>
+
+<div class="callout warn">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+<div class="ctxt"><strong>Truncated BPTT</strong>In practice, BPTT is truncated after K steps (typically 35–200) for compute and memory efficiency. This means the model cannot even theoretically learn dependencies longer than K — vanishing gradients are compounded by truncation. LSTMs and GRUs mitigate vanishing gradients but do not eliminate them completely.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Explain the difference between vanishing gradients and exploding gradients in RNNs. How does gradient clipping address one of them? Why can't it solve both at once?</li>
+<li><strong>[Code]</strong> Implement <code>RNNLanguageModel</code> and train it on a poetry or lyrics dataset. Generate text character by character. Compare the quality of the generated text against the bigram model from Phase 1.</li>
+<li><strong>[Exploration]</strong> Plot the gradient norm at every timestep during training (use PyTorch's <code>register_hook</code>). Visually observe how vanishing gradients behave in an RNN vs. an LSTM (next topic).</li>
+</ul></div>
+
+</div><!-- /lm2c -->
+
+<div class="divider"></div>
+
+<!-- 2D -->
+<div class="sub" id="lm2d">
+<div class="subtit"><span class="ac">2.4</span> LSTM &amp; GRU <span class="subid">// gating as a solution</span></div>
+<div class="prose">
+<p>Long Short-Term Memory (LSTM) and Gated Recurrent Unit (GRU) networks stem from one fundamental insight: the vanishing gradient problem can be overcome with a <strong>direct gradient path</strong> (gradient highway) that is insulated from repeated matrix multiplications. Gating mechanisms selectively create that path: "doors" that the network itself learns to open or close based on context.</p>
+<p>The LSTM cell state is the key to this architecture. Unlike an ordinary hidden state, the cell state updates linearly (rather than through a saturating non-linearity like tanh) — allowing gradients to flow much more smoothly across time. The three gates (input, forget, output) control what information enters, what is "forgotten," and what becomes the output.</p>
+</div>
+
+<div class="prose">
+<h4>LSTM anatomy — four components</h4>
+<ul>
+<li><strong>Forget Gate</strong> (<code>f_t = σ(W_f·[h_{t-1}, x_t] + b_f)</code>) — decides how much of the old cell state to keep. Values near 0 = "forget," near 1 = "remember."</li>
+<li><strong>Input Gate</strong> (<code>i_t = σ(W_i·[h_{t-1}, x_t] + b_i)</code>) — decides which new values to add to the cell state.</li>
+<li><strong>Cell Update</strong> (<code>C̃_t = tanh(W_C·[h_{t-1}, x_t] + b_C)</code>, then <code>C_t = f_t⊙C_{t-1} + i_t⊙C̃_t</code>) — candidate new values and additive cell state update.</li>
+<li><strong>Output Gate</strong> (<code>o_t = σ(W_o·[h_{t-1}, x_t] + b_o)</code>, then <code>h_t = o_t⊙tanh(C_t)</code>) — decides which part of the cell state becomes the hidden output.</li>
+</ul>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">lstm_gru_comparison.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+<span class="kw">class</span> <span class="fn">LSTMModel</span>(nn.<span class="fn">Module</span>):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, vocab_size, embed_dim=<span class="nm">256</span>, hidden_size=<span class="nm">512</span>, num_layers=<span class="nm">2</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.embedding = nn.<span class="fn">Embedding</span>(vocab_size, embed_dim)
+        self.lstm = nn.<span class="fn">LSTM</span>(
+            input_size=embed_dim,
+            hidden_size=hidden_size,
+            num_layers=num_layers,
+            dropout=<span class="nm">0.3</span>,
+            batch_first=<span class="kw">True</span>,
+            bidirectional=<span class="kw">False</span>,  <span class="cm"># True for classification (not generation)</span>
+        )
+
+        self.fc = nn.<span class="fn">Linear</span>(hidden_size, vocab_size)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x, hidden=<span class="kw">None</span>):
+        embedded = self.<span class="fn">embedding</span>(x)
+        <span class="cm"># LSTM returns (output, (h_n, c_n)) — unlike RNN which only returns (output, h_n)</span>
+        output, (h_n, c_n) = self.<span class="fn">lstm</span>(embedded, hidden)
+        <span class="kw">return</span> self.<span class="fn">fc</span>(output), (h_n, c_n)
+
+<span class="kw">class</span> <span class="fn">GRUModel</span>(nn.<span class="fn">Module</span>):
+    <span class="st">"""GRU: simpler architecture than LSTM, often with comparable performance."""</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, vocab_size, embed_dim=<span class="nm">256</span>, hidden_size=<span class="nm">512</span>, num_layers=<span class="nm">2</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.embedding = nn.<span class="fn">Embedding</span>(vocab_size, embed_dim)
+        self.gru = nn.<span class="fn">GRU</span>(embed_dim, hidden_size, num_layers, dropout=<span class="nm">0.3</span>, batch_first=<span class="kw">True</span>)
+        self.fc = nn.<span class="fn">Linear</span>(hidden_size, vocab_size)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x, hidden=<span class="kw">None</span>):
+        embedded = self.<span class="fn">embedding</span>(x)
+        output, h_n = self.<span class="fn">gru</span>(embedded, hidden)  <span class="cm"># GRU has no cell state</span>
+        <span class="kw">return</span> self.<span class="fn">fc</span>(output), h_n
+
+<span class="cm"># GRU vs LSTM comparison:</span>
+<span class="cm"># GRU: 2 gates (reset, update) vs LSTM: 3 gates + cell state</span>
+<span class="cm"># GRU: fewer parameters → faster to train</span>
+<span class="cm"># GRU: performance often matches LSTM on short-to-medium sequences</span>
+<span class="cm"># LSTM: better for very long sequences thanks to the cell state</span>
+
+<span class="cm"># Example: bidirectional LSTM for classification</span>
+<span class="kw">class</span> <span class="fn">BiLSTMClassifier</span>(nn.<span class="fn">Module</span>):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, vocab_size, embed_dim=<span class="nm">128</span>, hidden=<span class="nm">256</span>, num_classes=<span class="nm">3</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.emb = nn.<span class="fn">Embedding</span>(vocab_size, embed_dim)
+        self.lstm = nn.<span class="fn">LSTM</span>(embed_dim, hidden, bidirectional=<span class="kw">True</span>, batch_first=<span class="kw">True</span>)
+        self.fc = nn.<span class="fn">Linear</span>(hidden * <span class="nm">2</span>, num_classes)  <span class="cm"># *2 because bidirectional</span>
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x):
+        embedded = self.<span class="fn">emb</span>(x)
+        output, (h_n, _) = self.<span class="fn">lstm</span>(embedded)
+        <span class="cm"># Concatenate forward & backward final hidden states</span>
+        h = torch.<span class="fn">cat</span>([h_n[-<span class="nm">2</span>], h_n[-<span class="nm">1</span>]], dim=<span class="nm">1</span>)
+        <span class="kw">return</span> self.<span class="fn">fc</span>(h)</pre></div>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">LSTM vs GRU — Architecture Comparison</div>
+<div class="viz-body">
+  <div class="cmp">
+    <div class="cmpc good">
+      <div class="cmph">LSTM — more powerful</div>
+      <div class="cmpb"><pre>Total parameters: 4 × h × (input + h + 1)
+  (PyTorch uses 2 biases/gate: +4×h)
+Gates: forget, input, output + cell state
+Memory: explicit cell state (long-term)
+Sequences: very long (1000+ tokens)
+Parameter count: higher → slower</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">GRU — more efficient</div>
+      <div class="cmpb"><pre>Total parameters: 3 × h × (input + h + 1)
+  (PyTorch uses 2 biases/gate: +3×h)
+Gates: reset, update (no cell state)
+Memory: implicit in hidden state
+Sequences: short-to-medium (&lt;500 tokens)
+Parameter count: lower → faster</pre></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="callout tip">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+<div class="ctxt"><strong>When are LSTMs/GRUs still used in 2026?</strong>For most large-scale NLP tasks, Transformers (and linear/SSM architectures like Mamba or hybrid attention) are the default choice. Yet LSTMs and GRUs remain relevant for: deployment on embedded systems with tightly constrained memory, time-series forecasting with long sequences where quadratic attention becomes a bottleneck, and online learning where the model processes streaming data one token at a time.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Explain in simple terms what the LSTM forget gate does. Give a concrete example of information that gets "forgotten" while processing a long document (e.g., a multi-paragraph news article).</li>
+<li><strong>[Code]</strong> Compare RNN, GRU, and LSTM on character-level generation: train all three on Shakespeare text, and measure perplexity and generated text quality. How big is the training time difference?</li>
+<li><strong>[Exploration]</strong> Implement a bidirectional LSTM for NER (Named Entity Recognition) using the CoNLL-2003 dataset. Compare results with a unidirectional LSTM — why does bidirectionality perform better on this task?</li>
+</ul></div>
+
+</div><!-- /lm2d -->
+
+<div class="divider"></div>
+
+<!-- 2E -->
+<div class="sub" id="lm2e">
+<div class="subtit"><span class="ac">2.5</span> Seq2Seq &amp; Encoder-Decoder <span class="subid">// bridging two sequences</span></div>
+<div class="prose">
+<p>The Seq2Seq (Sequence-to-Sequence) architecture was the breakthrough that enabled end-to-end neural machine translation. The core idea is elegant: one RNN (the encoder) reads the input sequence and compresses it into a fixed-size vector (the context vector), and a second RNN (the decoder) generates the output sequence from that context vector.</p>
+<p>However, a single context vector is a fundamental bottleneck: all information from an input sequence of arbitrary length must be squeezed into one fixed-dimension vector. That limitation motivated the attention mechanism — instead of forcing the encoder to summarize everything into one vector, let the decoder "look" directly across all encoder outputs and select whichever positions are relevant at each decoding step.</p>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">seq2seq.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+<span class="kw">class</span> <span class="fn">Encoder</span>(nn.<span class="fn">Module</span>):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, src_vocab, embed_dim, hidden_size, num_layers=<span class="nm">2</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.embedding = nn.<span class="fn">Embedding</span>(src_vocab, embed_dim)
+        self.lstm = nn.<span class="fn">LSTM</span>(embed_dim, hidden_size, num_layers, batch_first=<span class="kw">True</span>)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, src):
+        embedded = self.<span class="fn">embedding</span>(src)
+        outputs, (h_n, c_n) = self.<span class="fn">lstm</span>(embedded)
+        <span class="cm"># outputs: [batch, src_len, hidden] — all hidden states</span>
+        <span class="cm"># h_n, c_n: final state — "summary" of the entire input</span>
+        <span class="kw">return</span> outputs, h_n, c_n
+
+<span class="kw">class</span> <span class="fn">Decoder</span>(nn.<span class="fn">Module</span>):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, tgt_vocab, embed_dim, hidden_size, num_layers=<span class="nm">2</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.embedding = nn.<span class="fn">Embedding</span>(tgt_vocab, embed_dim)
+        self.lstm = nn.<span class="fn">LSTM</span>(embed_dim, hidden_size, num_layers, batch_first=<span class="kw">True</span>)
+        self.fc = nn.<span class="fn">Linear</span>(hidden_size, tgt_vocab)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, tgt_token, h, c):
+        <span class="cm"># tgt_token: [batch, 1] — one token per step</span>
+        embedded = self.<span class="fn">embedding</span>(tgt_token)
+        output, (h, c) = self.<span class="fn">lstm</span>(embedded, (h, c))
+        prediction = self.<span class="fn">fc</span>(output.<span class="fn">squeeze</span>(<span class="nm">1</span>))  <span class="cm"># [batch, tgt_vocab]</span>
+        <span class="kw">return</span> prediction, h, c
+
+<span class="kw">class</span> <span class="fn">Seq2Seq</span>(nn.<span class="fn">Module</span>):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, encoder, decoder):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.encoder = encoder
+        self.decoder = decoder
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, src, tgt, teacher_forcing_ratio=<span class="nm">0.5</span>):
+        <span class="cm"># teacher_forcing: sometimes feed ground truth as decoder input</span>
+        <span class="cm"># (instead of predicted output) for more stable training</span>
+        enc_outputs, h, c = self.<span class="fn">encoder</span>(src)
+
+        tgt_len = tgt.<span class="fn">shape</span>[<span class="nm">1</span>]
+        predictions = []
+        input_token = tgt[:, :<span class="nm">1</span>]  <span class="cm"># BOS token</span>
+
+        <span class="kw">for</span> t <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">1</span>, tgt_len):
+            pred, h, c = self.<span class="fn">decoder</span>(input_token, h, c)
+            predictions.<span class="fn">append</span>(pred)
+            <span class="cm"># Teacher forcing: use ground truth or previous prediction?</span>
+            use_gt = torch.<span class="fn">rand</span>(<span class="nm">1</span>).<span class="fn">item</span>() < teacher_forcing_ratio
+            input_token = tgt[:, t:<span class="nm">t</span>+<span class="nm">1</span>] <span class="kw">if</span> use_gt <span class="kw">else</span> pred.<span class="fn">argmax</span>(<span class="nm">1</span>, keepdim=<span class="kw">True</span>)
+
+        <span class="kw">return</span> torch.<span class="fn">stack</span>(predictions, dim=<span class="nm">1</span>)  <span class="cm"># [batch, tgt_len-1, vocab]</span></pre></div>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">Context Vector Bottleneck — The Problem That Motivated Attention</div>
+<div class="viz-body">
+  <div class="tok-flow">
+    <div class="tok-node">"The cat<br>sat on<br>the mat"<br><span style="color:var(--text3);font-size:10px">input (6 tokens)</span></div>
+    <div class="tok-arrow">→</div>
+    <div class="tok-node">LSTM<br>Encoder<br><span style="color:var(--text3);font-size:10px">process</span></div>
+    <div class="tok-arrow">→</div>
+    <div class="tok-node highlight">Context<br>Vector<br><span style="font-size:10px">[512 dims]</span></div>
+    <div class="tok-arrow">→</div>
+    <div class="tok-node">LSTM<br>Decoder<br><span style="color:var(--text3);font-size:10px">generate</span></div>
+    <div class="tok-arrow">→</div>
+    <div class="tok-node">"Le chat<br>était sur<br>le tapis"<br><span style="color:var(--text3);font-size:10px">output (French)</span></div>
+  </div>
+  <div style="margin-top:16px;padding:10px 14px;background:var(--coral-dim);border-left:3px solid var(--coral);border-radius:4px;font-size:12px;color:var(--text2);">
+    Bottleneck: all of "The cat sat on the mat" must be compressed into 512 numbers. For long sentences (50+ words), information from the beginning of the sentence gets lost. Attention (Phase 3) solves this.
+  </div>
+</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Explain the trade-off in the teacher forcing ratio. What problems do ratios of 1.0 vs. 0.0 cause during training and inference respectively? What is scheduled sampling?</li>
+<li><strong>[Code]</strong> Implement a simple Seq2Seq model for a sequence-reversal task (input: [1,2,3,4,5] → output: [5,4,3,2,1]). It is simple enough to train quickly and verify correctness.</li>
+<li><strong>[Exploration]</strong> Read section 2 of "Neural Machine Translation by Jointly Learning to Align and Translate" (Bahdanau et al., 2014). What exactly is meant by "alignment," and how does the paper tie it to attention?</li>
+</ul></div>
+
+<div class="viz-wrap">
+<div class="viz-title">Teacher Forcing — Training vs Inference in Seq2Seq</div>
+<div class="viz-body">
+<svg class="arch-svg" viewBox="0 0 680 310" xmlns="http://www.w3.org/2000/svg" style="max-height:330px;">
+  <defs>
+    <marker id="tfarr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="rgba(196,167,255,0.5)"/>
+    </marker>
+    <marker id="tfarr2" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="rgba(74,222,128,0.5)"/>
+    </marker>
+    <marker id="tfarr3" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="rgba(248,113,113,0.5)"/>
+    </marker>
+  </defs>
+
+  <!-- TRAINING section -->
+  <circle cx="158" cy="18" r="4" fill="rgba(74,222,128,0.9)"/>
+  <text x="170" y="22" font-family="IBM Plex Mono" font-size="10" fill="rgba(74,222,128,0.9)">TRAINING (teacher forcing)</text>
+
+  <rect x="15" y="38" width="80" height="30" rx="6" fill="rgba(45,212,191,0.08)" stroke="rgba(45,212,191,0.3)"/>
+  <text x="55" y="52" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--text2)">Encoder</text>
+  <text x="55" y="64" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#9da5b4">"Ich liebe"</text>
+
+  <line x1="95" y1="53" x2="127" y2="53" stroke="rgba(74,222,128,0.4)" stroke-width="1" marker-end="url(#tfarr2)"/>
+
+  <rect x="130" y="38" width="90" height="30" rx="6" fill="rgba(45,212,191,0.08)" stroke="rgba(45,212,191,0.3)"/>
+  <text x="175" y="52" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--text2)">Decoder</text>
+  <text x="175" y="64" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#9da5b4">step 1: &lt;SOS&gt;</text>
+
+  <!-- Teacher forcing: ground truth fed as input -->
+  <rect x="330" y="30" width="175" height="44" rx="6" fill="rgba(74,222,128,0.06)" stroke="rgba(74,222,128,0.25)" stroke-dasharray="3,2"/>
+  <polyline points="354,46 357,49 363,42" fill="none" stroke="rgba(74,222,128,0.9)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="422" y="48" text-anchor="middle" font-family="IBM Plex Mono" font-size="8.5" fill="rgba(74,222,128,0.85)">Ground Truth Input</text>
+  <text x="417" y="64" text-anchor="middle" font-family="IBM Plex Mono" font-size="7.5" fill="#7a7a8a">"I" → "love" → "&lt;EOS&gt;"</text>
+
+  <line x1="220" y1="53" x2="327" y2="53" stroke="rgba(74,222,128,0.4)" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#tfarr2)"/>
+  <text x="274" y="45" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="rgba(74,222,128,0.7)">correct token</text>
+
+  <!-- INFERENCE section -->
+  <polygon points="135,102 143,106.5 135,111" fill="rgba(248,113,113,0.9)"/>
+  <text x="150" y="110" font-family="IBM Plex Mono" font-size="10" fill="rgba(248,113,113,0.9)">INFERENCE (autoregressive)</text>
+
+  <rect x="15" y="126" width="80" height="30" rx="6" fill="rgba(248,113,113,0.06)" stroke="rgba(248,113,113,0.25)"/>
+  <text x="55" y="140" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--text2)">Encoder</text>
+  <text x="55" y="152" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#9da5b4">"Ich liebe"</text>
+
+  <line x1="95" y1="141" x2="127" y2="141" stroke="rgba(248,113,113,0.3)" stroke-width="1" marker-end="url(#tfarr3)"/>
+
+  <rect x="130" y="126" width="90" height="30" rx="6" fill="rgba(248,113,113,0.06)" stroke="rgba(248,113,113,0.25)"/>
+  <text x="175" y="140" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--text2)">Decoder</text>
+  <text x="175" y="152" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#9da5b4">step 1: &lt;SOS&gt;</text>
+
+  <!-- Feedback loop -->
+  <rect x="330" y="120" width="175" height="42" rx="6" fill="rgba(248,113,113,0.06)" stroke="rgba(248,113,113,0.25)" stroke-dasharray="3,2"/>
+  <polygon points="354,130 348,140 360,140" fill="none" stroke="rgba(248,113,113,0.9)" stroke-width="1.3" stroke-linejoin="round"/>
+  <text x="422" y="138" text-anchor="middle" font-family="IBM Plex Mono" font-size="8.5" fill="rgba(248,113,113,0.85)">Own Prediction Input</text>
+  <text x="417" y="153" text-anchor="middle" font-family="IBM Plex Mono" font-size="7.5" fill="#7a7a8a">pred₁ → pred₂ → ... → &lt;EOS&gt;</text>
+
+  <line x1="220" y1="141" x2="327" y2="141" stroke="rgba(248,113,113,0.4)" stroke-width="1" marker-end="url(#tfarr3)"/>
+  <!-- Feedback arc -->
+  <path d="M417,162 L417,178 Q417,184 425,184 L502,184 Q512,184 512,174 L512,152" fill="none" stroke="rgba(248,113,113,0.45)" stroke-width="1" stroke-dasharray="3,3" marker-end="url(#tfarr3)"/>
+  <text x="524" y="176" font-family="IBM Plex Mono" font-size="7.5" fill="rgba(248,113,113,0.7)">↺ feedback</text>
+
+  <!-- Error accumulation -->
+  <rect x="15" y="190" width="640" height="44" rx="6" fill="rgba(248,113,113,0.04)" stroke="rgba(248,113,113,0.15)"/>
+  <text x="335" y="208" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="rgba(248,113,113,0.8)">[!] Exposure Bias: Model only sees perfect data during training, but must handle its own errors at inference</text>
+  <text x="335" y="224" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">Solution: Scheduled Sampling — gradually mix ground truth &amp; predictions during training</text>
+
+  <!-- Bottom note -->
+  <text x="335" y="270" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">Teacher forcing = studying with the answer key. Inference = the real exam without cheat sheets.</text>
+</svg>
+</div>
+</div>
+
+</div><!-- /lm2e -->
+
+<div class="divider"></div>
+
+<!-- 2F -->
+<div class="sub" id="lm2f">
+<div class="subtit"><span class="ac">2.6</span> Regularization &amp; Training Tips <span class="subid">// making models generalize</span></div>
+<div class="prose">
+<p>Large neural networks almost always overfit to training data when trained without constraints. Regularization is a set of techniques that forces the model to learn truly general patterns — rather than memorizing training examples. For NLP tasks, proper regularization is often the difference between a model that shines in training but fails in production versus a model that stays robust.</p>
+<p>The learning rate schedule is an underrated yet crucial aspect of training. Models trained with a fixed learning rate are almost never optimal — too large near the end of training (overshooting) or too small at the start (slow convergence). Warmup + decay is the de facto standard for all modern NLP models.</p>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">training_best_practices.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+<span class="kw">from</span> torch.optim.lr_scheduler <span class="kw">import</span> LambdaLR
+<span class="kw">import</span> math
+
+<span class="cm"># === Dropout — most effective regularization technique for NLP ===</span>
+<span class="kw">class</span> <span class="fn">RobustLSTM</span>(nn.<span class="fn">Module</span>):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, vocab_size, embed_dim=<span class="nm">256</span>, hidden=<span class="nm">512</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.emb = nn.<span class="fn">Embedding</span>(vocab_size, embed_dim)
+        self.emb_dropout = nn.<span class="fn">Dropout</span>(<span class="nm">0.2</span>)    <span class="cm"># dropout after embedding</span>
+        self.lstm = nn.<span class="fn">LSTM</span>(embed_dim, hidden, num_layers=<span class="nm">2</span>,
+                             dropout=<span class="nm">0.3</span>,     <span class="cm"># dropout between LSTM layers</span>
+                             batch_first=<span class="kw">True</span>)
+        self.out_dropout = nn.<span class="fn">Dropout</span>(<span class="nm">0.3</span>)   <span class="cm"># dropout before output layer</span>
+        self.fc = nn.<span class="fn">Linear</span>(hidden, vocab_size)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x, hidden=<span class="kw">None</span>):
+        embedded = self.<span class="fn">emb_dropout</span>(self.<span class="fn">emb</span>(x))
+        output, hidden = self.<span class="fn">lstm</span>(embedded, hidden)
+        output = self.<span class="fn">out_dropout</span>(output)
+        <span class="kw">return</span> self.<span class="fn">fc</span>(output), hidden
+
+<span class="cm"># === Warmup + Cosine Decay LR Schedule ===</span>
+<span class="kw">def</span> <span class="fn">get_cosine_schedule_with_warmup</span>(optimizer, warmup_steps: <span class="tp">int</span>, total_steps: <span class="tp">int</span>):
+    <span class="kw">def</span> <span class="fn">lr_lambda</span>(current_step: <span class="tp">int</span>):
+        <span class="kw">if</span> current_step < warmup_steps:
+            <span class="kw">return</span> current_step / <span class="fn">max</span>(<span class="nm">1</span>, warmup_steps)  <span class="cm"># linear warmup</span>
+        progress = <span class="fn">min</span>(<span class="nm">1.0</span>, (current_step - warmup_steps) / <span class="fn">max</span>(<span class="nm">1</span>, total_steps - warmup_steps))
+        <span class="kw">return</span> <span class="fn">max</span>(<span class="nm">0.0</span>, <span class="nm">0.5</span> * (<span class="nm">1.0</span> + math.<span class="fn">cos</span>(math.pi * progress)))  <span class="cm"># cosine decay</span>
+    <span class="kw">return</span> <span class="fn">LambdaLR</span>(optimizer, lr_lambda)
+
+<span class="cm"># === Gradient Clipping — prevents exploding gradients ===</span>
+<span class="kw">def</span> <span class="fn">train_step</span>(model, batch, optimizer, scheduler, max_grad_norm=<span class="nm">1.0</span>):
+    model.<span class="fn">train</span>()
+    optimizer.<span class="fn">zero_grad</span>(set_to_none=<span class="kw">True</span>)  <span class="cm"># more efficient than zero_grad()</span>
+    loss = <span class="fn">compute_loss</span>(model, batch)
+    loss.<span class="fn">backward</span>()
+
+    <span class="cm"># Clip gradients — critical for LSTM/RNN training</span>
+    grad_norm = nn.utils.<span class="fn">clip_grad_norm_</span>(model.<span class="fn">parameters</span>(), max_grad_norm)
+
+    optimizer.<span class="fn">step</span>()
+    scheduler.<span class="fn">step</span>()
+
+    <span class="kw">return</span> loss.<span class="fn">item</span>(), grad_norm.<span class="fn">item</span>()  <span class="cm"># monitor grad_norm — values > 10 indicate trouble</span>
+
+<span class="cm"># === Early Stopping — halt training when val loss stops improving ===</span>
+<span class="kw">class</span> <span class="fn">EarlyStopping</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, patience: <span class="tp">int</span> = <span class="nm">5</span>, min_delta: <span class="tp">float</span> = <span class="nm">1e-4</span>):
+        self.patience = patience
+        self.counter = <span class="nm">0</span>
+        self.best_loss = <span class="kw">float</span>(<span class="st">"inf"</span>)
+
+    <span class="kw">def</span> <span class="fn">__call__</span>(self, val_loss: <span class="tp">float</span>) -> <span class="tp">bool</span>:
+        <span class="kw">if</span> val_loss < self.best_loss - self.min_delta:
+            self.best_loss = val_loss
+            self.counter = <span class="nm">0</span>
+        <span class="kw">else</span>:
+            self.counter += <span class="nm">1</span>
+        <span class="kw">return</span> self.counter >= self.patience  <span class="cm"># True = stop training</span></pre></div>
+</div>
+
+<!-- Interactive Visualization: Regularization Train/Val Loss Canvas 2D -->
+<div class="viz-wrap" id="reg-viz-wrap">
+<div class="viz-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Regularization &amp; Cosine LR — Train vs Val Loss Curves</div>
+<div class="viz-body" style="padding:18px 20px;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">
+    <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">Preset:</span>
+    <button type="button" id="reg-pre-over" class="tnbtn" style="font-size:10px;padding:4px 10px;">Overfitting</button>
+    <button type="button" id="reg-pre-bal" class="tnbtn" style="font-size:10px;padding:4px 10px;">Balanced</button>
+    <button type="button" id="reg-pre-under" class="tnbtn" style="font-size:10px;padding:4px 10px;">Underfitting</button>
+    <label style="margin-left:auto;display:flex;align-items:center;gap:6px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);cursor:pointer;">
+      <input type="checkbox" id="reg-cosine" checked style="accent-color:#f59e0b;"> Warmup + Cosine LR
+    </label>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px;padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;">
+    <div>
+      <label for="reg-dropout" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);margin-bottom:4px;">Dropout = <strong id="reg-dropout-val" style="color:var(--accent);">0.30</strong></label>
+      <input type="range" id="reg-dropout" min="0" max="0.75" step="0.05" value="0.30" style="width:100%;accent-color:var(--accent);">
+    </div>
+    <div>
+      <label for="reg-wd" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);margin-bottom:4px;">Weight Decay = <strong id="reg-wd-val" style="color:var(--teal);">0.010</strong></label>
+      <input type="range" id="reg-wd" min="0" max="0.10" step="0.005" value="0.010" style="width:100%;accent-color:var(--teal);">
+    </div>
+    <div>
+      <label for="reg-lr" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);margin-bottom:4px;">Peak LR = <strong id="reg-lr-val" style="color:var(--amber);">5.0e-4</strong></label>
+      <input type="range" id="reg-lr" min="0.5" max="20" step="0.5" value="5" style="width:100%;accent-color:var(--amber);">
+    </div>
+  </div>
+  <canvas id="reg-loss-canvas" style="display:block;margin:0 auto;border-radius:8px;background:#141416;border:1px solid var(--border);"></canvas>
+  <div id="reg-stats" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);"></div>
+  <div style="font-size:10px;color:var(--text3);margin-top:6px;font-family:'IBM Plex Mono',monospace;">Conceptual 40-epoch simulation (5-epoch warmup) — illustrates the bias vs. variance trade-off and the role of early stopping.</div>
+</div>
+</div>
+<script>
+(function(){
+  var cv = document.getElementById('reg-loss-canvas');
+  if (!cv) return;
+
+  function setupCanvas(el, lw, lh) {
+    if (typeof fixCanvasDPI === 'function') {
+      return fixCanvasDPI(el, lw, lh);
+    }
+    var dpr = window.devicePixelRatio || 1;
+    el.width = Math.round(lw * dpr);
+    el.height = Math.round(lh * dpr);
+    el.style.width = '100%';
+    el.style.maxWidth = lw + 'px';
+    el.style.height = 'auto';
+    el.style.aspectRatio = lw + ' / ' + lh;
+    el._lw = lw;
+    el._lh = lh;
+    var context = el.getContext('2d');
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: context, W: lw, H: lh };
+  }
+
+  var dropoutEl = document.getElementById('reg-dropout');
+  var wdEl = document.getElementById('reg-wd');
+  var lrEl = document.getElementById('reg-lr');
+  var cosEl = document.getElementById('reg-cosine');
+
+  function simulate(dropout, wd, lrScale, useCosine) {
+    var E = 40;
+    var warmup = 5;
+    var regStrength = dropout * 1.15 + wd * 7.5;
+    var lrNorm = lrScale / 5.0;
+    var train = [];
+    var val = [];
+    var lrs = [];
+    var bestVal = 999;
+    var bestEpoch = 1;
+
+    for (var e = 0; e < E; e++) {
+      var t = e / (E - 1);
+      var lrMult;
+      if (useCosine) {
+        if (e < warmup) {
+          lrMult = (e + 1) / warmup;
+        } else {
+          var prog = (e - warmup) / (E - 1 - warmup);
+          lrMult = 0.08 + 0.92 * 0.5 * (1 + Math.cos(Math.PI * prog));
+        }
+      } else {
+        lrMult = 1.0;
+      }
+      var effLr = lrScale * 1e-4 * lrMult;
+      lrs.push(effLr);
+
+      var speed = 0.14 + 0.09 * Math.min(2.4, lrNorm) * (useCosine ? 1.0 : 1.08);
+      var underfitFloor = 0.22 + 0.95 * Math.pow(Math.max(0, regStrength - 0.18), 1.35) + Math.max(0, 0.35 - lrNorm * 0.55) * 0.9;
+      var trainBase = underfitFloor + (2.35 - underfitFloor) * Math.exp(-speed * e);
+      var lrOvershoot = (!useCosine && lrNorm > 1.6) ? (0.12 + 0.07 * Math.sin(e * 1.9)) * (lrNorm - 1.5) : 0;
+      var lrInstab = lrNorm > 2.6 ? 0.08 * Math.sin(e * 2.7 + 0.5) * (lrNorm - 2.5) : 0;
+      var tr = Math.max(0.08, trainBase + lrOvershoot + lrInstab);
+
+      var overfitPower = Math.max(0, 0.62 - regStrength);
+      var overfitStart = 0.16 + 0.55 * regStrength;
+      var overfitRise = t > overfitStart ? overfitPower * 2.35 * Math.pow(t - overfitStart, 1.35) : 0;
+      var valPenalty = (!useCosine && lrNorm > 1.4) ? 0.14 * (lrNorm - 1.3) * t : 0;
+      var valFloor = 0.42 + 0.68 * Math.pow(Math.max(0, regStrength - 0.38), 1.25) + Math.max(0, 0.32 - lrNorm * 0.55) * 0.85;
+      var vlBase = valFloor + (2.40 - valFloor) * Math.exp(-speed * 0.92 * e);
+      var vl = Math.max(tr + 0.03, vlBase + overfitRise + valPenalty + lrOvershoot * 1.15);
+
+      train.push(Math.min(3.2, tr));
+      val.push(Math.min(3.2, vl));
+      if (val[e] < bestVal) {
+        bestVal = val[e];
+        bestEpoch = e + 1;
+      }
+    }
+    return { train: train, val: val, lrs: lrs, bestVal: bestVal, bestEpoch: bestEpoch };
+  }
+
+  function draw() {
+    var dropout = parseFloat(dropoutEl.value);
+    var wd = parseFloat(wdEl.value);
+    var lrScale = parseFloat(lrEl.value);
+    var useCosine = cosEl.checked;
+
+    document.getElementById('reg-dropout-val').textContent = dropout.toFixed(2);
+    document.getElementById('reg-wd-val').textContent = wd.toFixed(3);
+    document.getElementById('reg-lr-val').textContent = lrScale.toFixed(1) + 'e-4';
+
+    var res = simulate(dropout, wd, lrScale, useCosine);
+    var info = setupCanvas(cv, 620, 290);
+    var ctx = info.ctx, W = info.W, H = info.H;
+    var padL = 48, padR = 52, padT = 32, padB = 38;
+    var pw = W - padL - padR, ph = H - padT - padB;
+    var E = res.train.length;
+    var maxLoss = 3.0;
+    var maxLr = Math.max.apply(null, res.lrs) * 1.15 || 1e-3;
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#141416';
+    ctx.fillRect(0, 0, W, H);
+
+    // Grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    for (var g = 0; g <= 6; g++) {
+      var gy = padT + (ph * g) / 6;
+      ctx.beginPath();
+      ctx.moveTo(padL, gy);
+      ctx.lineTo(W - padR, gy);
+      ctx.stroke();
+      ctx.fillStyle = '#7a7a8a';
+      ctx.font = '10px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText((maxLoss * (1 - g / 6)).toFixed(1), padL - 8, gy + 3);
+    }
+    for (var x = 0; x <= 4; x++) {
+      var ep = Math.round(1 + (E - 1) * (x / 4));
+      var gx = padL + (pw * (ep - 1)) / (E - 1);
+      ctx.beginPath();
+      ctx.moveTo(gx, padT);
+      ctx.lineTo(gx, H - padB);
+      ctx.stroke();
+      ctx.fillStyle = '#7a7a8a';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(ep), gx, H - padB + 16);
+    }
+
+    // Axes labels
+    ctx.fillStyle = '#9999aa';
+    ctx.font = '10px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Epoch', padL + pw / 2, H - 8);
+    ctx.save();
+    ctx.translate(14, padT + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Cross-Entropy Loss', 0, 0);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(W - 12, padT + ph / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.fillStyle = 'rgba(245,158,11,0.85)';
+    ctx.fillText('Learning Rate', 0, 0);
+    ctx.restore();
+
+    function xPos(idx) { return padL + (pw * idx) / (E - 1); }
+    function yLoss(v) { return padT + ph * (1 - Math.min(maxLoss, v) / maxLoss); }
+    function yLr(v) { return padT + ph * (1 - v / maxLr); }
+
+    // Generalization gap shaded area
+    ctx.fillStyle = 'rgba(248,113,113,0.09)';
+    ctx.beginPath();
+    for (var i = 0; i < E; i++) {
+      if (i === 0) ctx.moveTo(xPos(i), yLoss(res.val[i]));
+      else ctx.lineTo(xPos(i), yLoss(res.val[i]));
+    }
+    for (var j = E - 1; j >= 0; j--) {
+      ctx.lineTo(xPos(j), yLoss(res.train[j]));
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // LR curve (right axis, dashed amber)
+    ctx.strokeStyle = 'rgba(245,158,11,0.75)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    for (var k = 0; k < E; k++) {
+      if (k === 0) ctx.moveTo(xPos(k), yLr(res.lrs[k]));
+      else ctx.lineTo(xPos(k), yLr(res.lrs[k]));
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Best val epoch vertical marker (Early stopping)
+    var bestX = xPos(res.bestEpoch - 1);
+    var bestY = yLoss(res.bestVal);
+    ctx.strokeStyle = 'rgba(74,222,128,0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(bestX, padT);
+    ctx.lineTo(bestX, H - padB);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Train loss curve
+    ctx.strokeStyle = '#c4a7ff';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (var a = 0; a < E; a++) {
+      if (a === 0) ctx.moveTo(xPos(a), yLoss(res.train[a]));
+      else ctx.lineTo(xPos(a), yLoss(res.train[a]));
+    }
+    ctx.stroke();
+
+    // Val loss curve
+    ctx.strokeStyle = '#2dd4bf';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (var b = 0; b < E; b++) {
+      if (b === 0) ctx.moveTo(xPos(b), yLoss(res.val[b]));
+      else ctx.lineTo(xPos(b), yLoss(res.val[b]));
+    }
+    ctx.stroke();
+
+    // Best epoch dot
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.arc(bestX, bestY, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4ade80';
+    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.textAlign = bestX > W - 135 ? 'right' : 'left';
+    ctx.fillText('Best ep ' + res.bestEpoch + ' (' + res.bestVal.toFixed(2) + ')', bestX + (bestX > W - 135 ? -8 : 8), Math.max(padT + 12, bestY - 8));
+
+    // Top legend
+    var legY = 16;
+    ctx.font = '10px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'left';
+    var items = [
+      { label: 'Train Loss', col: '#c4a7ff', dash: false },
+      { label: 'Val Loss', col: '#2dd4bf', dash: false },
+      { label: 'LR Schedule', col: '#f59e0b', dash: true },
+      { label: 'Early Stop', col: '#4ade80', dot: true }
+    ];
+    var lx = padL;
+    items.forEach(function(it){
+      if (it.dot) {
+        ctx.fillStyle = it.col;
+        ctx.beginPath(); ctx.arc(lx + 5, legY - 3, 3.5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.strokeStyle = it.col;
+        ctx.lineWidth = 2;
+        if (it.dash) ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(lx, legY - 3); ctx.lineTo(lx + 16, legY - 3); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle = '#b4b4c4';
+      ctx.fillText(it.label, lx + 21, legY);
+      lx += 116;
+    });
+
+    // Update KPI bar
+    var fTrain = res.train[E - 1];
+    var fVal = res.val[E - 1];
+    var gap = fVal - fTrain;
+    var regime, regCol;
+    if (gap > 0.55) { regime = 'Overfitting'; regCol = 'var(--coral)'; }
+    else if (res.bestVal > 1.05 || (fTrain > 1.05 && gap < 0.25)) { regime = 'Underfitting'; regCol = 'var(--amber)'; }
+    else { regime = 'Balanced'; regCol = 'var(--green)'; }
+
+    var statsEl = document.getElementById('reg-stats');
+    while (statsEl.firstChild) statsEl.removeChild(statsEl.firstChild);
+    function addKpi(k, v, c) {
+      var sp = document.createElement('span');
+      sp.textContent = k + ': ';
+      var st = document.createElement('strong');
+      st.textContent = v;
+      st.style.color = c;
+      sp.appendChild(st);
+      statsEl.appendChild(sp);
+    }
+    addKpi('Regime', regime, regCol);
+    addKpi('Best Val', res.bestVal.toFixed(2) + ' @ ep ' + res.bestEpoch, 'var(--green)');
+    addKpi('Final Train', fTrain.toFixed(2), 'var(--accent)');
+    addKpi('Final Val', fVal.toFixed(2), 'var(--teal)');
+    addKpi('Gen Gap', '+' + gap.toFixed(2), gap > 0.55 ? 'var(--coral)' : 'var(--text)');
+  }
+
+  function applyPreset(d, w, l, c) {
+    dropoutEl.value = String(d);
+    wdEl.value = String(w);
+    lrEl.value = String(l);
+    cosEl.checked = c;
+    draw();
+  }
+
+  document.getElementById('reg-pre-over').addEventListener('click', function(){ applyPreset(0.0, 0.0, 15, false); });
+  document.getElementById('reg-pre-bal').addEventListener('click', function(){ applyPreset(0.30, 0.010, 5, true); });
+  document.getElementById('reg-pre-under').addEventListener('click', function(){ applyPreset(0.70, 0.085, 1, true); });
+  [dropoutEl, wdEl, lrEl].forEach(function(el){ el.addEventListener('input', draw); });
+  cosEl.addEventListener('change', draw);
+  window.addEventListener('resize', draw);
+  draw();
+})();
+</script>
+
+<div class="callout info">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>Layer Norm vs Batch Norm for NLP</strong>Batch Normalization does not work well for NLP because sequence lengths vary and batch sizes are often small. Layer Normalization (<code>nn.LayerNorm</code>) — and its lighter variant, <strong>RMSNorm</strong> — normalizes across the feature dimension per token without depending on batch size. Modern Transformers generally use LayerNorm or RMSNorm (standard in Llama, Qwen, Mistral, DeepSeek), not Batch Norm.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Why is dropout disabled during inference (<code>model.eval()</code>)? What happens if you forget to call <code>model.eval()</code> during evaluation — will the reported scores look higher or lower than reality?</li>
+<li><strong>[Code]</strong> Implement a complete training loop with a warmup scheduler, early stopping, and gradient clipping. Train an LSTM on the Penn Treebank dataset and plot learning rate, gradient norm, and validation perplexity per epoch.</li>
+<li><strong>[Exploration]</strong> Experiment with different dropout values (0.0, 0.1, 0.3, 0.5, 0.7) and compare training vs. validation perplexity. At which values do underfitting and overfitting occur? Find the sweet spot.</li>
+</ul></div>
+
+<div class="topic-nav">
+  <div class="topic-nav-info">
+    <div class="topic-nav-counter">Phase 2 complete · 12/27 topics</div>
+    <div class="topic-nav-title">Next: Phase 3 — Attention &amp; Transformer</div>
+  </div>
+  <div class="topic-nav-btns">
+    <button class="tnbtn" onclick="goTo(10)">← 2.5 Seq2Seq</button>
+    <button class="tnbtn primary" onclick="goToPage('lmfi3')">Start Phase 3 →</button>
+  </div>
+</div>
+
+</div><!-- /lm2f -->
+
+</section><!-- /lmfase2 -->

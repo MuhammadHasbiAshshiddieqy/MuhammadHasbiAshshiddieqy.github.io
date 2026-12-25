@@ -1,0 +1,1261 @@
+<section class="cs p4" id="cvfase4a">
+<div class="fase-intro" id="cvfi4a">
+  <div class="fhero">
+    <div class="fhero-kicker">Curriculum 01 · Computer Vision · Phase 4A (Vision Systems)</div>
+    <h2>Phase 4 — Specialization</h2>
+    <p>Two specialization tracks: <strong>4A Vision Systems</strong> for deploying and optimizing models for edge/production, and <strong>4B Generative CV</strong> for CLIP, diffusion models, and video generation. Choose the track that matches your career goals.</p>
+    <div class="smeta"><span class="mc">Weeks 9–12</span><span class="mc">PyTorch + TensorRT + Diffusers</span><span class="mc">Prerequisite: Phase 3</span></div>
+  </div>
+  <div class="flist">
+    <button type="button" class="flist-item" onclick="goTo(17)">
+      <span class="flist-num">TOPIC 4A.1 · INDEX 17</span>
+      <span class="flist-title">Model Optimization</span>
+      <span class="flist-desc">faster, lighter, without losing accuracy</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(18)">
+      <span class="flist-num">TOPIC 4A.2 · INDEX 18</span>
+      <span class="flist-title">Quantization &amp; TensorRT</span>
+      <span class="flist-desc">float32 → int8 without losing quality</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(19)">
+      <span class="flist-num">TOPIC 4A.3 · INDEX 19</span>
+      <span class="flist-title">ONNX — Open Neural Network Exchange</span>
+      <span class="flist-desc">cross-framework portability</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(20)">
+      <span class="flist-num">TOPIC 4A.4 · INDEX 20</span>
+      <span class="flist-title">Edge Deployment — Jetson &amp; Raspberry Pi</span>
+      <span class="flist-desc">vision beyond the cloud</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(21)">
+      <span class="flist-num">TOPIC 4A.5 · INDEX 21</span>
+      <span class="flist-title">Real-time Vision Pipeline</span>
+      <span class="flist-desc">camera → inference → action in milliseconds</span>
+    </button>
+  </div>
+
+  <div class="fintro-notes">
+    <div class="cc" style="border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.08);"><h3><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:6px;"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>Track 4A — Vision Systems</h3>
+    <p>Focused on optimizing and deploying vision models to production—from pruning and quantization to real-time inference pipelines on edge devices.</p>
+    <ul>
+    <li><strong>4A.1 Model Optimization</strong> — pruning, knowledge distillation, efficient architectures</li>
+    <li><strong>4A.2 Quantization & TensorRT</strong> — FP32→INT8, NVIDIA inference optimization</li>
+    <li><strong>4A.3 ONNX</strong> — exporting models to a universal format, cross-platform deployment</li>
+    <li><strong>4A.4 Edge Deployment</strong> — Jetson, Raspberry Pi, mobile constraints</li>
+    <li><strong>4A.5 Real-time Pipeline</strong> — batching, preprocessing bottlenecks, throughput optimization</li>
+    </ul></div>
+    <div class="callout info" >
+    <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+    <div class="ctxt"><strong>Prerequisites</strong> — Phase 3 (Detection &amp; Segmentation). Familiarity with PyTorch, basic ONNX, and inference optimization concepts.</div>
+    </div>
+  </div>
+
+  <div class="topic-nav">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">5 topics · Weeks 9–10</div>
+      <div class="topic-nav-title">Start with: 4A.1 Model Optimization</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="goToPage('cvfi3')">← Phase 3</button>
+      <button class="tnbtn primary" onclick="goTo(17)">Start Phase 4 →</button>
+    </div>
+  </div>
+</div><!-- /cvfi4a -->
+<!-- 4A.1 -->
+<div class="sub" id="cv4aa">
+
+
+
+<div class="subtit"><span class="ac">4A.1</span> Model Optimization <span class="subid">// faster, lighter, without losing accuracy</span></div>
+<div class="prose">
+<p>In production, an accurate model that is too slow is useless. Vision model optimization focuses on three dimensions: <em>latency</em> (inference time per input), <em>throughput</em> (requests per second), and <em>memory footprint</em>. The core techniques are pruning, knowledge distillation, and architectural efficiency.</p>
+</div>
+<div class="grid2">
+<div class="gc"><h4>Pruning and sparsity</h4>
+<p><strong>Structured pruning</strong>: remove entire filters/channels with low contribution (measured by magnitude or gradient). Produces a smaller model that still runs efficiently on standard hardware.<br><br><strong>Unstructured pruning</strong>: set individual weights to zero. Achieves a high compression ratio but requires sparse inference support (hardware-specific).<br><br>After pruning: fine-tune for a few epochs to recover accuracy.</p>
+</div>
+<div class="gc"><h4>Knowledge Distillation</h4>
+<p>Train a small <em>student</em> model to mimic a large <em>teacher</em> model. The student learns from "soft labels" (the teacher's probability distribution) rather than hard ground truth—carrying richer information about inter-class similarity. Effective for compressing models 4–10× with minimal accuracy loss. Techniques: response-based (mimic logits), feature-based (mimic intermediate features), and relation-based (mimic feature relationships).</p>
+</div>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">model_optimization.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+<span class="kw">import</span> torch.nn.utils.prune <span class="kw">as</span> prune
+
+<span class="cm"># Structured pruning — remove the smallest 20% of channels in Conv layers</span>
+<span class="kw">def</span> <span class="fn">apply_pruning</span>(model, amount=<span class="nm">0.2</span>):
+    <span class="kw">for</span> name, module <span class="kw">in</span> model.<span class="fn">named_modules</span>():
+        <span class="kw">if</span> <span class="fn">isinstance</span>(module, nn.Conv2d):
+            prune.<span class="fn">ln_structured</span>(module, name=<span class="st">'weight'</span>, amount=amount, n=<span class="nm">2</span>, dim=<span class="nm">0</span>)
+    <span class="kw">return</span> model
+
+<span class="cm"># Knowledge Distillation loss</span>
+<span class="kw">def</span> <span class="fn">distillation_loss</span>(student_logits, teacher_logits, labels, T=<span class="nm">4</span>, alpha=<span class="nm">0.7</span>):
+    soft_loss = nn.functional.<span class="fn">kl_div</span>(
+        nn.functional.<span class="fn">log_softmax</span>(student_logits / T, dim=<span class="nm">-1</span>),
+        nn.functional.<span class="fn">softmax</span>(teacher_logits / T, dim=<span class="nm">-1</span>),
+        reduction=<span class="st">'batchmean'</span>
+    ) * (T**<span class="nm">2</span>)
+    hard_loss = nn.functional.<span class="fn">cross_entropy</span>(student_logits, labels)
+    <span class="kw">return</span> alpha * soft_loss + (<span class="nm">1</span> - alpha) * hard_loss
+
+<span class="cm"># Benchmark latency</span>
+<span class="kw">import</span> time
+<span class="kw">def</span> <span class="fn">benchmark</span>(model, input_size=(<span class="nm">1</span>,<span class="nm">3</span>,<span class="nm">224</span>,<span class="nm">224</span>), n=<span class="nm">100</span>):
+    x = torch.<span class="fn">randn</span>(*input_size).cuda()
+    model = model.cuda().<span class="fn">eval</span>()
+    <span class="cm"># Warmup</span>
+    <span class="kw">with</span> torch.<span class="fn">inference_mode</span>():
+        <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">10</span>): model(x)
+        torch.cuda.<span class="fn">synchronize</span>()
+        t0 = time.<span class="fn">perf_counter</span>()
+        <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(n): model(x)
+        torch.cuda.<span class="fn">synchronize</span>()
+    ms_per_image = (time.<span class="fn">perf_counter</span>() - t0) / n * <span class="nm">1000</span>
+    <span class="fn">print</span>(<span class="st">f"Latency: {ms_per_image:.2f} ms/img ({1000/ms_per_image:.1f} FPS)"</span>)
+</pre></div></div>
+<div class="viz-wrap" id="cv4aa-viz">
+  <div class="viz-title">Interactive — Pruning &amp; Knowledge Distillation Trade-off (Size vs mAP)</div>
+  <div class="viz-body" style="padding:18px;">
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:14px;">
+      <label for="cv4aa-ratio" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);display:flex;align-items:center;gap:10px;flex:1 1 260px;">
+        <span>Pruning / Compression</span>
+        <input id="cv4aa-ratio" type="range" min="0" max="70" step="5" value="35" style="flex:1;accent-color:#c4a7ff;min-width:120px;">
+        <span id="cv4aa-ratio-val" style="color:#e2e8f0;min-width:34px;text-align:right;">35%</span>
+      </label>
+      <div class="cs-ctrl-row" style="margin-bottom:0;">
+        <button type="button" class="cs-pill-btn" data-cv4aa-mode="prune">Pruning Only</button>
+        <button type="button" class="cs-pill-btn active" data-cv4aa-mode="ft">Pruning + FT</button>
+        <button type="button" class="cs-pill-btn" data-cv4aa-mode="kd">KD (Teacher -&gt; Student)</button>
+      </div>
+    </div>
+    <canvas id="cv4aa-canvas" style="width:100%;max-width:720px;height:auto;display:block;margin:0 auto;border-radius:10px;background:#0a0b10;border:1px solid rgba(255,255,255,.07);"></canvas>
+    <div id="cv4aa-stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px;"></div>
+    <div style="margin-top:8px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);text-align:center;">Illustrative model: FP32 baseline ~45.0 MB (11.2M params), 18.0 ms, mAP 52.0%. Fine-tuning and KD soft targets preserve accuracy under aggressive compression.</div>
+  </div>
+</div>
+<script>
+(function(){
+  var cv = document.getElementById('cv4aa-canvas');
+  var slider = document.getElementById('cv4aa-ratio');
+  var ratioVal = document.getElementById('cv4aa-ratio-val');
+  var statsEl = document.getElementById('cv4aa-stats');
+  var btns = document.querySelectorAll('[data-cv4aa-mode]');
+  if (!cv || !slider || !statsEl) return;
+
+  var mode = 'ft';
+  var BASE_MB = 45.0, BASE_MS = 18.0, BASE_MAP = 52.0;
+
+  function ensureCanvas(c, w, h) {
+    if (typeof fixCanvasDPI === 'function') return fixCanvasDPI(c, w, h);
+    var dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+    c.style.width = '100%';
+    c.style.maxWidth = w + 'px';
+    c.style.height = 'auto';
+    c.style.aspectRatio = w + ' / ' + h;
+    c._lw = w; c._lh = h;
+    var ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, W: w, H: h };
+  }
+
+  function sizeMB(p) { return BASE_MB * (1 - p); }
+  function latencyMS(p) { return 3.2 + (BASE_MS - 3.2) * (1 - 0.85 * p); }
+  function mapPrune(p) { return BASE_MAP - 2.2 * p - 38.0 * Math.pow(p, 2.7); }
+  function mapFT(p) { return BASE_MAP - 1.5 * p - 15.5 * Math.pow(p, 2.4); }
+  function mapKD(p) { return BASE_MAP - 0.9 * p - 8.2 * Math.pow(p, 2.2); }
+
+  function renderStatCard(label, val, sub, color) {
+    var box = document.createElement('div');
+    box.style.cssText = 'background:#11131a;border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:10px 12px;';
+    var k = document.createElement('div');
+    k.textContent = label;
+    k.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:10px;color:#9da5b4;text-transform:uppercase;letter-spacing:.04em;';
+    var v = document.createElement('div');
+    v.textContent = val;
+    v.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:16px;font-weight:600;margin-top:3px;color:' + color + ';';
+    var s = document.createElement('div');
+    s.textContent = sub;
+    s.style.cssText = 'font-size:11px;color:#94a3b8;margin-top:2px;';
+    box.appendChild(k); box.appendChild(v); box.appendChild(s);
+    return box;
+  }
+
+  function draw() {
+    var p = parseFloat(slider.value) / 100;
+    ratioVal.textContent = slider.value + '%';
+    var sz = ensureCanvas(cv, 720, 290);
+    var ctx = sz.ctx, W = sz.W, H = sz.H;
+
+    ctx.fillStyle = '#0a0b10';
+    ctx.fillRect(0, 0, W, H);
+
+    var padL = 58, padR = 26, padT = 36, padB = 46;
+    var pW = 420, pH = H - padT - padB;
+    var xMin = 10, xMax = 48, yMin = 30, yMax = 55;
+
+    function tx(mb) { return padL + ((mb - xMin) / (xMax - xMin)) * pW; }
+    function ty(m) { return padT + pH - ((m - yMin) / (yMax - yMin)) * pH; }
+
+    // Grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    for (var y = 30; y <= 55; y += 5) {
+      ctx.beginPath(); ctx.moveTo(padL, ty(y)); ctx.lineTo(padL + pW, ty(y)); ctx.stroke();
+      ctx.fillStyle = '#9da5b4'; ctx.font = '10px IBM Plex Mono, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(y + '%', padL - 8, ty(y) + 3);
+    }
+    for (var x = 10; x <= 45; x += 5) {
+      ctx.beginPath(); ctx.moveTo(tx(x), padT); ctx.lineTo(tx(x), padT + pH); ctx.stroke();
+      ctx.fillStyle = '#9da5b4'; ctx.font = '10px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(x + '', tx(x), padT + pH + 16);
+    }
+
+    // Axes
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + pH); ctx.lineTo(padL + pW, padT + pH);
+    ctx.stroke();
+
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 11px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Size (MB) vs mAP@0.5:0.95 Curve', padL, 20);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '10px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('FP32 Model Size (MB)  [left = more compressed]', padL + pW / 2, H - 10);
+
+    var curMB = sizeMB(p);
+    var curX = tx(curMB);
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(226,232,240,0.28)';
+    ctx.beginPath(); ctx.moveTo(curX, padT); ctx.lineTo(curX, padT + pH); ctx.stroke();
+    ctx.restore();
+
+    var curves = [
+      { id: 'prune', label: 'Pruning Only', fn: mapPrune, color: '#f87171' },
+      { id: 'ft', label: 'Pruning + FT', fn: mapFT, color: '#f59e0b' },
+      { id: 'kd', label: 'KD (Soft Labels)', fn: mapKD, color: '#4ade80' }
+    ];
+
+    curves.forEach(function(curve) {
+      var active = curve.id === mode;
+      ctx.strokeStyle = curve.color;
+      ctx.globalAlpha = active ? 1 : 0.45;
+      ctx.lineWidth = active ? 2.6 : 1.6;
+      ctx.beginPath();
+      for (var i = 0; i <= 70; i++) {
+        var pi = i / 100;
+        var px = tx(sizeMB(pi)), py = ty(curve.fn(pi));
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      var vy = ty(curve.fn(p));
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#0a0b10';
+      ctx.beginPath(); ctx.arc(curX, vy, active ? 6 : 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = curve.color;
+      ctx.beginPath(); ctx.arc(curX, vy, active ? 4.2 : 2.6, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Right comparison bar panel
+    var rx = 508, rw = W - rx - 24;
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 11px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Comparison @ ' + curMB.toFixed(1) + ' MB', rx, 20);
+
+    curves.forEach(function(curve, idx) {
+      var by = padT + 14 + idx * 54;
+      var val = curve.fn(p);
+      var drop = val - BASE_MAP;
+      var active = curve.id === mode;
+
+      ctx.fillStyle = active ? '#e2e8f0' : '#94a3b8';
+      ctx.font = (active ? 'bold ' : '') + '10px IBM Plex Mono, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(curve.label, rx, by);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = curve.color;
+      ctx.fillText(val.toFixed(1) + '% (' + (drop >= 0 ? '+' : '') + drop.toFixed(1) + ')', rx + rw, by);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.beginPath(); ctx.roundRect(rx, by + 7, rw, 12, 4); ctx.fill();
+      var frac = Math.max(0.02, Math.min(1, (val - 25) / 30));
+      ctx.fillStyle = curve.color;
+      ctx.globalAlpha = active ? 0.95 : 0.45;
+      ctx.beginPath(); ctx.roundRect(rx, by + 7, rw * frac, 12, 4); ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+
+    // Latency mini bar
+    var ms = latencyMS(p);
+    var ly = padT + 184;
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 10px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Est. Latency (ms)', rx, ly);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#38bdf8';
+    ctx.fillText(ms.toFixed(1) + ' ms  (' + (BASE_MS / ms).toFixed(2) + 'x)', rx + rw, ly);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.beginPath(); ctx.roundRect(rx, ly + 8, rw, 12, 4); ctx.fill();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.roundRect(rx, ly + 8, rw * (ms / BASE_MS), 12, 4); ctx.fill();
+    ctx.fillStyle = '#9da5b4'; ctx.font = '9px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Includes ~3.2 ms fixed I/O overhead', rx, ly + 34);
+
+    // Stats cards
+    var activeCurve = curves.filter(function(c) { return c.id === mode; })[0];
+    var actMap = activeCurve.fn(p);
+    var compFactor = BASE_MB / Math.max(1, curMB);
+    var nodes = [
+      renderStatCard('Model Size', curMB.toFixed(1) + ' MB', compFactor.toFixed(2) + 'x smaller', '#a78bfa'),
+      renderStatCard('Est. Latency', ms.toFixed(1) + ' ms', (BASE_MS / ms).toFixed(2) + 'x speedup', '#38bdf8'),
+      renderStatCard('mAP (' + activeCurve.label.split(' ')[0] + ')', actMap.toFixed(1) + '%', 'Delta ' + (actMap - BASE_MAP).toFixed(1) + ' pt', activeCurve.color),
+      renderStatCard('Theoretical FPS', (1000 / ms).toFixed(1) + ' FPS', 'Baseline: ' + (1000 / BASE_MS).toFixed(1) + ' FPS', '#2dd4bf')
+    ];
+    statsEl.replaceChildren.apply(statsEl, nodes);
+  }
+
+  btns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      mode = btn.getAttribute('data-cv4aa-mode');
+      btns.forEach(function(b) { b.classList.toggle('active', b === btn); });
+      draw();
+    });
+  });
+  slider.addEventListener('input', draw);
+  window.addEventListener('resize', draw);
+  draw();
+})();
+</script>
+</div><!-- /cv4aa -->
+
+<div class="divider"></div>
+
+<!-- 4A.2 -->
+<div class="sub" id="cv4ab">
+<div class="subtit"><span class="ac">4A.2</span> Quantization &amp; TensorRT <span class="subid">// float32 → int8 without losing quality</span></div>
+<div class="prose">
+<p>Quantization converts model weights from FP32 (4 bytes per value) to INT8 or FP16 (1–2 bytes). Result: 4× smaller model size, 2–4× faster inference, and significantly reduced GPU memory usage. NVIDIA TensorRT optimizes a model specifically for the target hardware and can merge multiple layers into a single operation (layer fusion).</p>
+</div>
+<div class="grid2">
+<div class="gc"><h4>Post-training quantization (PTQ)</h4>
+<p>Quantize an already-trained model without retraining. Requires a small "calibration dataset" (~100–1000 samples) to measure activation distributions per layer. Two modes: <strong>static</strong> (activation scale/zero-point calibrated <em>offline before</em> inference) vs <strong>dynamic</strong> (activation quantization parameters computed at runtime, weights stored in INT8). Static is faster for image models.</p>
+</div>
+<div class="gc"><h4>Quantization-aware training (QAT)</h4>
+<p>Simulate quantization during training—the model learns to tolerate precision loss. Achieves better accuracy than PTQ, especially for small models or difficult datasets. Requires retraining for 10–20% of the full training epochs. Used when PTQ causes an unacceptable accuracy drop.</p>
+</div>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">quantization_tensorrt.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+
+<span class="cm"># Modern PyTorch: torchao (torch.quantization / torch.ao.quantization eager & FX deprecated)</span>
+<span class="kw">from</span> torchao.quantization <span class="kw">import</span> quantize_, int8_dynamic_activation_int8_weight
+
+model.<span class="fn">eval</span>()
+<span class="fn">print</span>(<span class="st">f"FP32 size: {sum(p.numel() for p in model.parameters())*4/1e6:.1f} MB"</span>)
+<span class="fn">quantize_</span>(model, <span class="fn">int8_dynamic_activation_int8_weight</span>())  <span class="cm"># in-place; works with torch.compile</span>
+<span class="cm"># Note: in legacy PyTorch, quantize_dynamic() does not support nn.Conv2d (Linear/RNN only).</span>
+
+<span class="cm"># TensorRT via official torch-tensorrt (replaces unmaintained torch2trt on TRT 10+)</span>
+<span class="kw">import</span> torch_tensorrt
+dummy = torch.<span class="fn">randn</span>(<span class="nm">1</span>, <span class="nm">3</span>, <span class="nm">640</span>, <span class="nm">640</span>, device=<span class="st">"cuda"</span>)
+trt_mod = torch_tensorrt.<span class="fn">compile</span>(
+    model.<span class="fn">cuda</span>().<span class="fn">eval</span>(),
+    ir=<span class="st">"dynamo"</span>,
+    inputs=[dummy],
+    enabled_precisions={torch.float16},
+)
+
+<span class="cm"># YOLO built-in TensorRT export (easiest for Ultralytics models; dual-licensed AGPL-3.0 / commercial)</span>
+<span class="kw">from</span> ultralytics <span class="kw">import</span> YOLO
+yolo = <span class="fn">YOLO</span>(<span class="st">"yolo26n.pt"</span>)  <span class="cm"># alternatives: stable "yolo11n.pt" / legacy "yolov8n.pt"</span>
+yolo.<span class="fn">export</span>(format=<span class="st">"engine"</span>, half=<span class="kw">True</span>, nms=<span class="kw">False</span>, device=<span class="nm">0</span>)  <span class="cm"># FP16 NMS-free TRT</span>
+trt_yolo = <span class="fn">YOLO</span>(<span class="st">"yolo26n.engine"</span>)  <span class="cm"># ready to use immediately</span></pre></div></div>
+<div class="viz-wrap" id="cv4ab-viz">
+  <div class="viz-title">Interactive — Precision Quantization: Exact VRAM &amp; TensorRT Speedup</div>
+  <div class="viz-body" style="padding:18px;">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div class="cs-ctrl-row" style="margin-bottom:0;" id="cv4ab-models">
+        <button type="button" class="cs-pill-btn" data-cv4ab-params="2.6" data-cv4ab-label="YOLO11n (2.6M)">YOLO11n 2.6M</button>
+        <button type="button" class="cs-pill-btn active" data-cv4ab-params="25.6" data-cv4ab-label="ResNet-50 (25.6M)">ResNet-50 25.6M</button>
+        <button type="button" class="cs-pill-btn" data-cv4ab-params="86.6" data-cv4ab-label="ViT-B/16 (86.6M)">ViT-B 86.6M</button>
+        <button type="button" class="cs-pill-btn" data-cv4ab-params="198" data-cv4ab-label="ConvNeXt-L (198M)">ConvNeXt-L 198M</button>
+        <button type="button" class="cs-pill-btn" data-cv4ab-params="860" data-cv4ab-label="SD 1.5 U-Net (860M)">U-Net 860M</button>
+      </div>
+      <button type="button" class="cs-pill-btn" id="cv4ab-overhead">Weights Only (Exact)</button>
+    </div>
+    <canvas id="cv4ab-canvas" style="width:100%;max-width:720px;height:auto;display:block;margin:0 auto;border-radius:10px;background:#0a0b10;border:1px solid rgba(255,255,255,.07);"></canvas>
+    <div class="cs-ctrl-row" style="margin-top:12px;margin-bottom:8px;justify-content:center;" id="cv4ab-precs">
+      <button type="button" class="cs-pill-btn" data-cv4ab-prec="FP32">FP32 (4 B/p)</button>
+      <button type="button" class="cs-pill-btn" data-cv4ab-prec="FP16">FP16 (2 B/p)</button>
+      <button type="button" class="cs-pill-btn active" data-cv4ab-prec="INT8">INT8 (1 B/p)</button>
+      <button type="button" class="cs-pill-btn" data-cv4ab-prec="INT4">INT4 (0.5 B/p)</button>
+    </div>
+    <div id="cv4ab-note" class="cs-console" style="font-size:11px;padding:10px 14px;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var cv = document.getElementById('cv4ab-canvas');
+  var noteEl = document.getElementById('cv4ab-note');
+  var modelBtns = document.querySelectorAll('[data-cv4ab-params]');
+  var precBtns = document.querySelectorAll('[data-cv4ab-prec]');
+  var ovBtn = document.getElementById('cv4ab-overhead');
+  if (!cv || !noteEl || !ovBtn) return;
+
+  var paramsM = 25.6;
+  var modelLabel = 'ResNet-50 (25.6M)';
+  var selectedPrec = 'INT8';
+  var includeOverhead = false;
+
+  var PRECS = [
+    { key: 'FP32', bytes: 4.0, speedup: 1.0, color: '#94a3b8', risk: 'Reference baseline. Full precision with no calibration or accuracy drop.' },
+    { key: 'FP16', bytes: 2.0, speedup: 1.8, color: '#38bdf8', risk: 'Nearly lossless on Tensor Core GPUs. Safe default for most modern CV deployments.' },
+    { key: 'INT8', bytes: 1.0, speedup: 3.4, color: '#4ade80', risk: '4x smaller weight memory. PTQ needs ~100-1000 calibration images; use QAT if mAP drops sharply.' },
+    { key: 'INT4', bytes: 0.5, speedup: 4.2, color: '#a78bfa', risk: 'Weight-only packed (0.5 B/param + small group scale metadata). Common for large models/ViTs; requires strict accuracy testing on small Convs.' }
+  ];
+
+  function ensureCanvas(c, w, h) {
+    if (typeof fixCanvasDPI === 'function') return fixCanvasDPI(c, w, h);
+    var dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+    c.style.width = '100%';
+    c.style.maxWidth = w + 'px';
+    c.style.height = 'auto';
+    c.style.aspectRatio = w + ' / ' + h;
+    c._lw = w; c._lh = h;
+    var ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, W: w, H: h };
+  }
+
+  function fmtMem(mb) {
+    return mb >= 1000 ? (mb / 1000).toFixed(2) + ' GB' : mb.toFixed(1) + ' MB';
+  }
+
+  function calcMem(bytesPerParam) {
+    var base = paramsM * bytesPerParam;
+    return includeOverhead ? base * 1.2 + 48 : base;
+  }
+
+  function draw() {
+    var sz = ensureCanvas(cv, 720, 260);
+    var ctx = sz.ctx, W = sz.W, H = sz.H;
+    ctx.fillStyle = '#0a0b10';
+    ctx.fillRect(0, 0, W, H);
+
+    var maxMem = calcMem(4.0);
+    var maxSpd = 4.6;
+
+    // Left panel: VRAM
+    var lx = 26, lw = 315, topY = 48, barAreaH = 162;
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText(includeOverhead ? 'Weight Memory + Est. Overhead' : 'Exact Weight VRAM (bytes/param)', lx, 24);
+    ctx.fillStyle = '#9da5b4'; ctx.font = '10px IBM Plex Mono, monospace';
+    ctx.fillText(modelLabel, lx, 38);
+
+    var bw = 54, gap = 22;
+    PRECS.forEach(function(p, i) {
+      var mem = calcMem(p.bytes);
+      var h = Math.max(8, (mem / maxMem) * (barAreaH - 22));
+      var x = lx + 12 + i * (bw + gap);
+      var y = topY + barAreaH - h;
+      var active = p.key === selectedPrec;
+
+      ctx.fillStyle = active ? p.color : p.color + '66';
+      ctx.beginPath(); ctx.roundRect(x, y, bw, h, [5, 5, 0, 0]); ctx.fill();
+      if (active) {
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.roundRect(x, y, bw, h, [5, 5, 0, 0]); ctx.stroke();
+      }
+
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(fmtMem(mem), x + bw / 2, y - 6);
+      ctx.fillStyle = active ? p.color : '#94a3b8';
+      ctx.fillText(p.key, x + bw / 2, topY + barAreaH + 15);
+      ctx.fillStyle = '#9da5b4'; ctx.font = '9px IBM Plex Mono, monospace';
+      ctx.fillText(p.bytes + ' B/p', x + bw / 2, topY + barAreaH + 28);
+    });
+
+    // Divider
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(364, 18); ctx.lineTo(364, H - 18); ctx.stroke();
+
+    // Right panel: Illustrative TensorRT throughput speedup
+    var rx = 388, rw = 306;
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Relative Throughput Speedup (Illustrative)', rx, 24);
+    ctx.fillStyle = '#9da5b4'; ctx.font = '10px IBM Plex Mono, monospace';
+    ctx.fillText('TensorRT / GPU Tensor Core', rx, 38);
+
+    PRECS.forEach(function(p, i) {
+      var by = 66 + i * 44;
+      var active = p.key === selectedPrec;
+      var trackX = rx + 52, trackW = rw - 108;
+      ctx.fillStyle = active ? p.color : '#94a3b8';
+      ctx.font = (active ? 'bold ' : '') + '11px IBM Plex Mono, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(p.key, rx, by + 13);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.beginPath(); ctx.roundRect(trackX, by, trackW, 18, 5); ctx.fill();
+      ctx.fillStyle = active ? p.color : p.color + '66';
+      ctx.beginPath(); ctx.roundRect(trackX, by, Math.max(8, trackW * (p.speedup / maxSpd)), 18, 5); ctx.fill();
+
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px IBM Plex Mono, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(p.speedup.toFixed(1) + 'x', rx + rw, by + 13);
+    });
+
+    ctx.fillStyle = '#9da5b4'; ctx.font = '9px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Note: actual speedup depends on memory bandwidth, batch size, and GPU architecture.', rx, H - 14);
+
+    var cur = PRECS.filter(function(p) { return p.key === selectedPrec; })[0];
+    var memVal = calcMem(cur.bytes);
+    noteEl.textContent = cur.key + ' | ' + modelLabel + ' -> ' + fmtMem(memVal) +
+      ' (saves ' + (100 - (cur.bytes / 4) * 100).toFixed(1) + '% weights vs FP32) | ' +
+      'Est. speedup: ' + cur.speedup.toFixed(1) + 'x\nNote: ' + cur.risk;
+  }
+
+  modelBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      paramsM = parseFloat(btn.getAttribute('data-cv4ab-params'));
+      modelLabel = btn.getAttribute('data-cv4ab-label');
+      modelBtns.forEach(function(b) { b.classList.toggle('active', b === btn); });
+      draw();
+    });
+  });
+  precBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      selectedPrec = btn.getAttribute('data-cv4ab-prec');
+      precBtns.forEach(function(b) { b.classList.toggle('active', b === btn); });
+      draw();
+    });
+  });
+  ovBtn.addEventListener('click', function() {
+    includeOverhead = !includeOverhead;
+    ovBtn.classList.toggle('active', includeOverhead);
+    ovBtn.textContent = includeOverhead ? '+ Est. Overhead (1.2x + 48 MB)' : 'Weights Only (Exact)';
+    draw();
+  });
+  window.addEventListener('resize', draw);
+  draw();
+})();
+</script>
+</div><!-- /cv4ab -->
+
+<div class="divider"></div>
+
+<!-- 4A.3 -->
+<div class="sub" id="cv4ac">
+<div class="subtit"><span class="ac">4A.3</span> ONNX — Open Neural Network Exchange <span class="subid">// cross-framework portability</span></div>
+<div class="prose">
+<p>ONNX is an open model format that lets you train models in PyTorch/TensorFlow and deploy them across runtimes (ONNX Runtime, TensorRT, OpenVINO, CoreML). It prevents vendor lock-in and enables deployment on platforms that do not support PyTorch natively.</p>
+</div>
+<div class="grid2">
+<div class="gc"><h4>Exporting to ONNX</h4>
+<p>Modern PyTorch (2.9+) uses the TorchDynamo-based exporter (<code>torch.onnx.export(..., dynamo=True)</code>, the new default replacing legacy TorchScript tracing). For flexible dimensions, use <code>dynamic_shapes</code> with <code>torch.export.Dim</code> (rather than legacy <code>dynamic_axes</code>). Always verify that the ONNX model output matches the original PyTorch output.</p>
+</div>
+<div class="gc"><h4>ONNX Runtime inference</h4>
+<p>ONNX Runtime (ORT) is a highly optimized cross-platform inference engine. It supports CPU, CUDA, TensorRT, OpenVINO, and CoreML as "execution providers". Latency is typically lower than PyTorch eager mode thanks to graph optimization and operator fusion. Used heavily in large-scale production (Azure, Windows, Office).</p>
+</div>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">onnx_export_inference.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+<span class="kw">import</span> onnx
+<span class="kw">import</span> onnxruntime <span class="kw">as</span> ort
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cm"># Export PyTorch model to ONNX (modern TorchDynamo exporter, PyTorch 2.9+)</span>
+model.<span class="fn">eval</span>()
+dummy = torch.<span class="fn">randn</span>(<span class="nm">2</span>, <span class="nm">3</span>, <span class="nm">224</span>, <span class="nm">224</span>)
+batch_dim = torch.export.<span class="fn">Dim</span>(<span class="st">"batch"</span>, min=<span class="nm">1</span>, max=<span class="nm">64</span>)
+onnx_program = torch.onnx.<span class="fn">export</span>(
+    model, (dummy,),
+    input_names=[<span class="st">'image'</span>],
+    output_names=[<span class="st">'logits'</span>],
+    dynamic_shapes={<span class="st">'image'</span>: {<span class="nm">0</span>: batch_dim}},  <span class="cm"># replaces dynamic_axes (legacy dynamo=False)</span>
+    opset_version=<span class="nm">18</span>,
+    dynamo=<span class="kw">True</span>,
+)
+onnx_program.<span class="fn">save</span>(<span class="st">"model.onnx"</span>)
+
+<span class="cm"># Verify graph is valid</span>
+onnx_model = onnx.<span class="fn">load</span>(<span class="st">"model.onnx"</span>)
+onnx.<span class="fn">checker</span>.<span class="fn">check_model</span>(onnx_model)
+<span class="fn">print</span>(<span class="st">"ONNX model valid ✓"</span>)
+
+<span class="cm"># Verify output matches PyTorch</span>
+<span class="kw">with</span> torch.<span class="fn">no_grad</span>(): torch_out = model(dummy).numpy()
+ort_session = ort.<span class="fn">InferenceSession</span>(<span class="st">"model.onnx"</span>)
+ort_out = ort_session.<span class="fn">run</span>(<span class="kw">None</span>, {<span class="st">'image'</span>: dummy.numpy()})[<span class="nm">0</span>]
+np.testing.<span class="fn">assert_allclose</span>(torch_out, ort_out, rtol=<span class="nm">1e-3</span>, atol=<span class="nm">1e-5</span>)
+
+<span class="cm"># Inference with ONNX Runtime (CUDA provider)</span>
+sess_opts = ort.<span class="fn">SessionOptions</span>()
+sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+session = ort.<span class="fn">InferenceSession</span>(
+    <span class="st">"model.onnx"</span>, sess_opts,
+    providers=[<span class="st">'CUDAExecutionProvider'</span>, <span class="st">'CPUExecutionProvider'</span>]
+)
+inputs = {<span class="st">'image'</span>: preprocessed_img.numpy()}
+outputs = session.<span class="fn">run</span>(<span class="kw">None</span>, inputs)
+logits = outputs[<span class="nm">0</span>]</pre></div></div>
+<div class="viz-wrap" id="cv4ac-viz">
+  <div class="viz-title">Interactive — Export Pipeline: PyTorch -&gt; ONNX -&gt; Target Runtime</div>
+  <div class="viz-body" style="padding:18px;">
+    <div style="font-size:12px;color:var(--text2);margin-bottom:10px;">Click any node to inspect graph fusion, opsets, dynamic shapes, and common pitfalls.</div>
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="cv4ac-svg" viewBox="0 0 760 272" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PyTorch to ONNX to TensorRT OpenVINO CoreML export pipeline">
+        <defs>
+          <marker id="cv4ac-arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+          </marker>
+          <marker id="cv4ac-arr-hi" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#38bdf8"/>
+          </marker>
+        </defs>
+        <g id="cv4ac-edges" stroke="#334155" stroke-width="2" fill="none">
+          <path data-edge="pytorch-export" d="M 152 136 L 204 136" marker-end="url(#cv4ac-arr)"/>
+          <path data-edge="export-onnx" d="M 352 136 L 404 136" marker-end="url(#cv4ac-arr)"/>
+          <path data-edge="onnx-trt" d="M 526 116 C 562 116, 560 44, 594 44" marker-end="url(#cv4ac-arr)"/>
+          <path data-edge="onnx-ort" d="M 526 128 C 560 128, 562 106, 594 106" marker-end="url(#cv4ac-arr)"/>
+          <path data-edge="onnx-openvino" d="M 526 144 C 560 144, 562 168, 594 168" marker-end="url(#cv4ac-arr)"/>
+          <path data-edge="onnx-coreml" d="M 526 156 C 562 156, 560 230, 594 230" marker-end="url(#cv4ac-arr)"/>
+        </g>
+        <g class="cv4ac-node" data-node="pytorch" tabindex="0" role="button" aria-label="PyTorch Model" style="cursor:pointer;">
+          <rect x="20" y="98" width="132" height="76" rx="10" fill="#171a26" stroke="#f87171" stroke-width="1.8"/>
+          <text x="86" y="128" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" text-anchor="middle">PyTorch</text>
+          <text x="86" y="146" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">nn.Module.eval()</text>
+          <text x="86" y="161" fill="#fca5a5" font-family="IBM Plex Mono, monospace" font-size="9" text-anchor="middle">training source</text>
+        </g>
+        <g class="cv4ac-node" data-node="export" tabindex="0" role="button" aria-label="TorchDynamo ONNX Export" style="cursor:pointer;">
+          <rect x="206" y="98" width="146" height="76" rx="10" fill="#171a26" stroke="#a78bfa" stroke-width="1.8"/>
+          <text x="279" y="126" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" text-anchor="middle">ONNX Exporter</text>
+          <text x="279" y="144" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">dynamo=True</text>
+          <text x="279" y="159" fill="#c4b5fd" font-family="IBM Plex Mono, monospace" font-size="9" text-anchor="middle">opset 18 + Dim</text>
+        </g>
+        <g class="cv4ac-node" data-node="onnx" tabindex="0" role="button" aria-label="ONNX Graph" style="cursor:pointer;">
+          <rect x="406" y="98" width="120" height="76" rx="10" fill="#171a26" stroke="#38bdf8" stroke-width="2"/>
+          <text x="466" y="128" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" text-anchor="middle">model.onnx</text>
+          <text x="466" y="146" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">IR graph</text>
+          <text x="466" y="161" fill="#7dd3fc" font-family="IBM Plex Mono, monospace" font-size="9" text-anchor="middle">checker verified</text>
+        </g>
+        <g class="cv4ac-node" data-node="trt" tabindex="0" role="button" aria-label="TensorRT" style="cursor:pointer;">
+          <rect x="596" y="18" width="144" height="52" rx="9" fill="#13221a" stroke="#4ade80" stroke-width="1.6"/>
+          <text x="668" y="40" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" text-anchor="middle">TensorRT</text>
+          <text x="668" y="56" fill="#86efac" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">NVIDIA GPU / Jetson</text>
+        </g>
+        <g class="cv4ac-node" data-node="ort" tabindex="0" role="button" aria-label="ONNX Runtime" style="cursor:pointer;">
+          <rect x="596" y="80" width="144" height="52" rx="9" fill="#141e2e" stroke="#60a5fa" stroke-width="1.6"/>
+          <text x="668" y="102" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" text-anchor="middle">ONNX Runtime</text>
+          <text x="668" y="118" fill="#93c5fd" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">CPU / CUDA / DirectML</text>
+        </g>
+        <g class="cv4ac-node" data-node="openvino" tabindex="0" role="button" aria-label="OpenVINO" style="cursor:pointer;">
+          <rect x="596" y="142" width="144" height="52" rx="9" fill="#231c10" stroke="#f59e0b" stroke-width="1.6"/>
+          <text x="668" y="164" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" text-anchor="middle">OpenVINO</text>
+          <text x="668" y="180" fill="#fde68a" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">Intel CPU / iGPU / NPU</text>
+        </g>
+        <g class="cv4ac-node" data-node="coreml" tabindex="0" role="button" aria-label="CoreML" style="cursor:pointer;">
+          <rect x="596" y="204" width="144" height="52" rx="9" fill="#1e1729" stroke="#c084fc" stroke-width="1.6"/>
+          <text x="668" y="226" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" text-anchor="middle">CoreML</text>
+          <text x="668" y="242" fill="#d8b4fe" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">Apple ANE / Metal</text>
+        </g>
+      </svg>
+    </div>
+    <div id="cv4ac-detail" style="margin-top:12px;background:#0d0f16;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:14px 16px;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var svg = document.getElementById('cv4ac-svg');
+  var detail = document.getElementById('cv4ac-detail');
+  if (!svg || !detail) return;
+
+  var nodes = svg.querySelectorAll('.cv4ac-node');
+  var edges = svg.querySelectorAll('[data-edge]');
+
+  var INFO = {
+    pytorch: {
+      title: 'PyTorch Source (nn.Module)',
+      badge: 'Stage 1: Source',
+      fusion: 'Eager mode executes each op separately; no full fusion unless routed through torch.compile.',
+      shapes: 'Ensure the model is in .eval() mode, with no Dropout/BatchNorm training branches.',
+      pitfall: 'In-place tensor slicing or data-dependent control flow (if x.sum() > 0) often fails during graph capture.',
+      cmd: 'model.eval(); dummy = torch.randn(1, 3, 640, 640)',
+      path: []
+    },
+    export: {
+      title: 'TorchDynamo ONNX Exporter',
+      badge: 'Stage 2: Trace / Capture',
+      fusion: 'Captures a clean ATen graph and lowers it to standard ONNX operators (opset 18+).',
+      shapes: 'Use dynamic_shapes={ "image": {0: torch.export.Dim("batch", min=1, max=64)} } instead of legacy dynamic_axes.',
+      pitfall: 'Opset mismatch with the target runtime version, or untraceable custom Python/NumPy ops.',
+      cmd: 'torch.onnx.export(model, (dummy,), opset_version=18, dynamo=True)',
+      path: ['pytorch-export']
+    },
+    onnx: {
+      title: 'ONNX Graph (.onnx)',
+      badge: 'Stage 3: Portable IR',
+      fusion: 'Neutral interchange format; run onnxsim / ORT optimizer only after numerical verification.',
+      shapes: 'Check symbolic dynamic dimensions and verify assert_allclose(torch_out, ort_out, rtol=1e-3, atol=1e-5).',
+      pitfall: 'Storing external weights separately and forgetting to copy the .onnx.data file when deploying containers.',
+      cmd: 'onnx.checker.check_model(onnx.load("model.onnx"))',
+      path: ['pytorch-export', 'export-onnx']
+    },
+    trt: {
+      title: 'NVIDIA TensorRT (.engine / .plan)',
+      badge: 'Target: GPU & Jetson',
+      fusion: 'Aggressive: Conv + BatchNorm + SiLU/ReLU fusion, horizontal fusion, kernel auto-tuning per GPU architecture.',
+      shapes: 'Must define min/opt/max optimization profiles for dynamic inputs when building the engine.',
+      pitfall: '.plan/.engine files are tied to TRT version and GPU compute capability (not portable across GPU generations). FP16 overflow on extreme layer norm/softmax.',
+      cmd: 'trtexec --onnx=model.onnx --saveEngine=model.engine --fp16',
+      path: ['pytorch-export', 'export-onnx', 'onnx-trt']
+    },
+    ort: {
+      title: 'ONNX Runtime (ORT)',
+      badge: 'Target: Cross-Platform',
+      fusion: 'ORT_ENABLE_ALL fuses LayerNorm, GELU, MatMul+Add, and multi-head attention.',
+      shapes: 'Supports dynamic dimensions natively with minimal overhead on CPU & CUDA EPs.',
+      pitfall: 'Silent fallback to CPUExecutionProvider if a single op is unsupported by the GPU EP, causing latency spikes.',
+      cmd: 'ort.InferenceSession("model.onnx", providers=["CUDAExecutionProvider","CPUExecutionProvider"])',
+      path: ['pytorch-export', 'export-onnx', 'onnx-ort']
+    },
+    openvino: {
+      title: 'OpenVINO IR (.xml / .bin)',
+      badge: 'Target: Intel CPU/iGPU/NPU',
+      fusion: 'Optimizes Conv-BN folding, AVX-512/AMX/VNNI kernel dispatch, and NNCF INT8 quantization.',
+      shapes: 'Supports static reshape for peak throughput; NPU inputs often require static shapes.',
+      pitfall: 'BGR/RGB input layout or normalization scale easily gets swapped if the Preprocessing API is not configured explicitly.',
+      cmd: 'ovc model.onnx --output_model model.xml',
+      path: ['pytorch-export', 'export-onnx', 'onnx-openvino']
+    },
+    coreml: {
+      title: 'CoreML (.mlpackage)',
+      badge: 'Target: Apple ANE / Metal',
+      fusion: 'Direct conversion via coremltools targeting the Apple Neural Engine (native FP16).',
+      shapes: 'RangeDim / EnumeratedShapes are more stable on ANE than unconstrained dynamic shapes.',
+      pitfall: 'ANE prefers specific layouts/ops; unsupported ops bounce between CPU and ANE, making them slower than the Metal GPU.',
+      cmd: 'coremltools.convert(model, inputs=[ct.ImageType(shape=(1,3,640,640))])',
+      path: ['pytorch-export', 'export-onnx', 'onnx-coreml']
+    }
+  };
+
+  function makeRow(label, text, color) {
+    var r = document.createElement('div');
+    r.style.cssText = 'font-size:12px;line-height:1.55;margin-top:6px;color:#cbd5e1;';
+    var b = document.createElement('span');
+    b.textContent = label + ': ';
+    b.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:600;color:' + color + ';';
+    var t = document.createElement('span');
+    t.textContent = text;
+    r.appendChild(b); r.appendChild(t);
+    return r;
+  }
+
+  function select(key) {
+    var info = INFO[key] || INFO.trt;
+    nodes.forEach(function(n) {
+      var isSel = n.getAttribute('data-node') === key;
+      n.style.opacity = isSel ? '1' : '0.78';
+      var rect = n.querySelector('rect');
+      if (rect) rect.setAttribute('stroke-width', isSel ? '2.8' : '1.6');
+    });
+    edges.forEach(function(e) {
+      var active = info.path.indexOf(e.getAttribute('data-edge')) !== -1;
+      e.setAttribute('stroke', active ? '#38bdf8' : '#334155');
+      e.setAttribute('stroke-width', active ? '2.8' : '1.8');
+      e.setAttribute('marker-end', active ? 'url(#cv4ac-arr-hi)' : 'url(#cv4ac-arr)');
+    });
+
+    var head = document.createElement('div');
+    head.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;';
+    var title = document.createElement('div');
+    title.textContent = info.title;
+    title.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;color:#f8fafc;';
+    var badge = document.createElement('span');
+    badge.className = 'cs-badge-blue';
+    badge.textContent = info.badge;
+    head.appendChild(title); head.appendChild(badge);
+
+    var cmdBox = document.createElement('div');
+    cmdBox.className = 'cs-console';
+    cmdBox.style.cssText = 'margin-top:8px;padding:8px 12px;font-size:11px;color:#86efac;';
+    cmdBox.textContent = '$ ' + info.cmd;
+
+    detail.replaceChildren(
+      head,
+      makeRow('Graph Fusion / Opt', info.fusion, '#4ade80'),
+      makeRow('Dynamic Shapes / Opset', info.shapes, '#38bdf8'),
+      makeRow('Common Pitfall', info.pitfall, '#f87171'),
+      cmdBox
+    );
+  }
+
+  nodes.forEach(function(n) {
+    n.addEventListener('click', function() { select(n.getAttribute('data-node')); });
+    n.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        select(n.getAttribute('data-node'));
+      }
+    });
+  });
+
+  select('trt');
+})();
+</script>
+</div><!-- /cv4ac -->
+
+<div class="divider"></div>
+
+<!-- 4A.4 -->
+<div class="sub" id="cv4ad">
+<div class="subtit"><span class="ac">4A.4</span> Edge Deployment — Jetson &amp; Raspberry Pi <span class="subid">// vision beyond the cloud</span></div>
+<div class="prose">
+<p>Edge deployment means running CV models directly on the device—not in the cloud. Advantages: low latency (no network round-trip), data privacy (data never leaves for a server), offline operation, and lower cost at scale. The two most popular platforms are NVIDIA Jetson (for high accuracy/performance) and Raspberry Pi (for low cost).</p>
+</div>
+<div class="grid2">
+<div class="gc"><h4>NVIDIA Jetson Orin</h4>
+<p>Embedded GPU with full CUDA, TensorRT, and DeepStream support. The <strong>Jetson Orin Nano Super Developer Kit</strong> (~$249, up to 67 TOPS, JetPack 6+) replaces the old Jetson Nano (dev kit discontinued / EOL, stuck on JetPack 4.6). For heavier production workloads, Orin NX up to AGX Orin are available. Workflow: train on a workstation → export TensorRT engine (on the target Jetson) → run inference with TensorRT or ONNX Runtime.</p>
+</div>
+<div class="gc"><h4>Raspberry Pi + Hailo</h4>
+<p>RPi 5 with the <strong>AI Kit / AI HAT+ (Hailo-8L)</strong> delivers <strong>13 TOPS</strong> (~$70), while the <strong>AI HAT+ (Hailo-8)</strong> delivers <strong>26 TOPS</strong> (~$110). Models are converted to Hailo Executable Format (HEF) using the Dataflow Compiler. Alternative without an accelerator: lightweight models (MobileNet, EfficientNet-Lite) + INT8 quantization (around 5–15 FPS for simple detection).</p>
+</div>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">jetson_inference.py</span></div>
+<div class="cbb"><pre><span class="cm"># Run on Jetson with a TensorRT 10+ engine (single static FP32 I/O)</span>
+<span class="kw">import</span> tensorrt <span class="kw">as</span> trt
+<span class="kw">import</span> pycuda.driver <span class="kw">as</span> cuda
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="kw">class</span> <span class="fn">TRTInference</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, engine_path):
+        logger = trt.<span class="fn">Logger</span>(trt.Logger.WARNING)
+        <span class="kw">with</span> <span class="fn">open</span>(engine_path, <span class="st">'rb'</span>) <span class="kw">as</span> f:
+            self.engine = trt.<span class="fn">Runtime</span>(logger).<span class="fn">deserialize_cuda_engine</span>(f.<span class="fn">read</span>())
+        self.context = self.engine.<span class="fn">create_execution_context</span>()
+        self.stream = cuda.Stream()
+        self.inputs, self.outputs = [], []
+        <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(self.engine.num_io_tensors):
+            name = self.engine.<span class="fn">get_tensor_name</span>(i)
+            size = trt.<span class="fn">volume</span>(self.engine.<span class="fn">get_tensor_shape</span>(name))
+            host_mem   = cuda.pagelocked_empty(size, np.float32)
+            device_mem = cuda.<span class="fn">mem_alloc</span>(host_mem.nbytes)
+            <span class="cm"># TRT 10+: bind memory addresses by tensor name (instead of bindings list)</span>
+            self.context.<span class="fn">set_tensor_address</span>(name, <span class="fn">int</span>(device_mem))
+            entry = {<span class="st">'name'</span>: name, <span class="st">'host'</span>: host_mem, <span class="st">'device'</span>: device_mem}
+            <span class="kw">if</span> self.engine.<span class="fn">get_tensor_mode</span>(name) == trt.TensorIOMode.INPUT:
+                self.inputs.<span class="fn">append</span>(entry)
+            <span class="kw">else</span>:
+                self.outputs.<span class="fn">append</span>(entry)
+
+    <span class="kw">def</span> <span class="fn">infer</span>(self, image_np):
+        np.<span class="fn">copyto</span>(self.inputs[<span class="nm">0</span>][<span class="st">'host'</span>], image_np.ravel())
+        cuda.<span class="fn">memcpy_htod_async</span>(self.inputs[<span class="nm">0</span>][<span class="st">'device'</span>], self.inputs[<span class="nm">0</span>][<span class="st">'host'</span>], self.stream)
+        <span class="cm"># TRT 10+: execute_async_v3 (execute_async_v2 has been removed)</span>
+        self.context.<span class="fn">execute_async_v3</span>(stream_handle=self.stream.<span class="fn">handle</span>)
+        cuda.<span class="fn">memcpy_dtoh_async</span>(self.outputs[<span class="nm">0</span>][<span class="st">'host'</span>], self.outputs[<span class="nm">0</span>][<span class="st">'device'</span>], self.stream)
+        self.stream.<span class="fn">synchronize</span>()
+        <span class="kw">return</span> self.outputs[<span class="nm">0</span>][<span class="st">'host'</span>]</pre></div></div>
+<div class="viz-wrap" id="cv4ad-viz">
+  <div class="viz-title">Interactive — Edge &amp; Cloud Hardware Comparator (Power / TOPS / FPS / Cost)</div>
+  <div class="viz-body" style="padding:18px;">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div class="cs-ctrl-row" style="margin-bottom:0;" id="cv4ad-power">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">POWER BUDGET:</span>
+        <button type="button" class="cs-pill-btn active" data-cv4ad-pwr="all">All</button>
+        <button type="button" class="cs-pill-btn" data-cv4ad-pwr="10">&lt;= 10 W</button>
+        <button type="button" class="cs-pill-btn" data-cv4ad-pwr="25">&lt;= 25 W (Edge)</button>
+        <button type="button" class="cs-pill-btn" data-cv4ad-pwr="cloud">&gt; 25 W (Cloud)</button>
+      </div>
+      <div class="cs-ctrl-row" style="margin-bottom:0;" id="cv4ad-sort">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">SORT BY:</span>
+        <button type="button" class="cs-pill-btn active" data-cv4ad-sort="tops">TOPS</button>
+        <button type="button" class="cs-pill-btn" data-cv4ad-sort="eff">TOPS/W</button>
+        <button type="button" class="cs-pill-btn" data-cv4ad-sort="fps">FPS (est.)</button>
+        <button type="button" class="cs-pill-btn" data-cv4ad-sort="cost">Cost</button>
+      </div>
+    </div>
+    <div id="cv4ad-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+    <div style="margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">Note: FPS values are illustrative estimates for YOLO11n/nano 640x640 INT8/FP16. Orin Nano Super &amp; L4 report peak sparse INT8 TOPS; Hailo &amp; T4 report dense INT8. Edge cost = unit capex, Cloud cost = hourly opex.</div>
+  </div>
+</div>
+<script>
+(function(){
+  var listEl = document.getElementById('cv4ad-list');
+  var pwrBtns = document.querySelectorAll('[data-cv4ad-pwr]');
+  var sortBtns = document.querySelectorAll('[data-cv4ad-sort]');
+  if (!listEl) return;
+
+  var pwrFilter = 'all';
+  var sortKey = 'tops';
+
+  var DEVICES = [
+    { name: 'Jetson Orin Nano Super', form: 'Edge Dev Kit', tops: 67, topsNote: 'sparse', watts: 25, wattsTxt: '7-25 W', fps: 100, fpsTxt: '~80-120', costTxt: '~$249', costVal: 249, costType: 'capex', runtime: 'TensorRT / JetPack 6+', color: '#4ade80', best: 'Multi-camera AI & robotics' },
+    { name: 'RPi 5 + Hailo-8L (AI Kit)', form: 'SBC + NPU HAT', tops: 13, topsNote: 'dense', watts: 10, wattsTxt: '~7-12 W', fps: 38, fpsTxt: '~30-45', costTxt: '~$130', costVal: 130, costType: 'capex', runtime: 'HailoRT / HEF', color: '#38bdf8', best: 'Low-power single/dual stream' },
+    { name: 'RPi 5 + Hailo-8 (AI HAT+)', form: 'SBC + NPU HAT', tops: 26, topsNote: 'dense', watts: 12, wattsTxt: '~8-14 W', fps: 72, fpsTxt: '~60-85', costTxt: '~$170', costVal: 170, costType: 'capex', runtime: 'HailoRT / HEF', color: '#2dd4bf', best: 'Smart retail & compact NVR' },
+    { name: 'Mobile Flagship NPU', form: 'Smartphone / SoC', tops: 40, topsNote: 'INT8', watts: 5, wattsTxt: '~3-6 W', fps: 55, fpsTxt: '~40-70', costTxt: '~$700-1000', costVal: 800, costType: 'capex', runtime: 'CoreML / LiteRT', color: '#a78bfa', best: 'On-device privacy & AR' },
+    { name: 'Cloud NVIDIA T4 (16 GB)', form: 'Cloud GPU', tops: 130, topsNote: 'dense', watts: 70, wattsTxt: '70 W', fps: 270, fpsTxt: '~200-350', costTxt: '~$0.40/hr', costVal: 9000, costType: 'opex', runtime: 'TensorRT / Triton', color: '#f59e0b', best: 'Batch & legacy multi-stream' },
+    { name: 'Cloud NVIDIA L4 (24 GB)', form: 'Cloud GPU', tops: 485, topsNote: 'sparse', watts: 72, wattsTxt: '72 W', fps: 560, fpsTxt: '~450-700', costTxt: '~$0.80/hr', costVal: 12000, costType: 'opex', runtime: 'TensorRT / Triton', color: '#f87171', best: 'High-density video & GenCV' }
+  ];
+
+  function barRow(label, valueTxt, frac, color) {
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'display:grid;grid-template-columns:64px 1fr 78px;gap:8px;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:10px;';
+    var l = document.createElement('span');
+    l.textContent = label; l.style.color = '#64748b';
+    var track = document.createElement('div');
+    track.style.cssText = 'height:7px;background:rgba(255,255,255,0.06);border-radius:100px;overflow:hidden;';
+    var fill = document.createElement('div');
+    fill.style.cssText = 'height:100%;border-radius:100px;background:' + color + ';width:' + Math.max(4, Math.min(100, frac * 100)).toFixed(1) + '%;';
+    track.appendChild(fill);
+    var v = document.createElement('span');
+    v.textContent = valueTxt; v.style.cssText = 'text-align:right;color:#e2e8f0;';
+    wrap.appendChild(l); wrap.appendChild(track); wrap.appendChild(v);
+    return wrap;
+  }
+
+  function render() {
+    var rows = DEVICES.filter(function(d) {
+      if (pwrFilter === '10') return d.watts <= 10;
+      if (pwrFilter === '25') return d.watts <= 25;
+      if (pwrFilter === 'cloud') return d.watts > 25;
+      return true;
+    }).slice();
+
+    rows.sort(function(a, b) {
+      if (sortKey === 'tops') return b.tops - a.tops;
+      if (sortKey === 'eff') return (b.tops / b.watts) - (a.tops / a.watts);
+      if (sortKey === 'fps') return b.fps - a.fps;
+      if (sortKey === 'cost') return a.costVal - b.costVal;
+      return 0;
+    });
+
+    if (!rows.length) {
+      var empty = document.createElement('div');
+      empty.textContent = 'No devices match this power filter.';
+      empty.style.cssText = 'padding:16px;text-align:center;color:#94a3b8;font-size:12px;';
+      listEl.replaceChildren(empty);
+      return;
+    }
+
+    var cards = rows.map(function(d) {
+      var card = document.createElement('div');
+      card.style.cssText = 'background:#0d0f16;border:1px solid rgba(255,255,255,.08);border-left:3px solid ' + d.color + ';border-radius:10px;padding:12px 14px;';
+
+      var top = document.createElement('div');
+      top.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;';
+      var left = document.createElement('div');
+      var nm = document.createElement('span');
+      nm.textContent = d.name;
+      nm.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:600;color:#f8fafc;margin-right:8px;';
+      var fm = document.createElement('span');
+      fm.textContent = d.form;
+      fm.style.cssText = 'font-size:10px;padding:2px 7px;border-radius:4px;background:rgba(255,255,255,.06);color:#94a3b8;font-family:"IBM Plex Mono",monospace;';
+      left.appendChild(nm); left.appendChild(fm);
+
+      var right = document.createElement('div');
+      right.style.cssText = 'display:flex;gap:8px;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:10.5px;';
+      var cost = document.createElement('span');
+      cost.textContent = d.costTxt;
+      cost.style.color = '#fde68a';
+      var eff = document.createElement('span');
+      eff.textContent = (d.tops / d.watts).toFixed(1) + ' TOPS/W';
+      eff.className = 'cs-badge-green';
+      right.appendChild(cost); right.appendChild(eff);
+      top.appendChild(left); top.appendChild(right);
+
+      var bars = document.createElement('div');
+      bars.style.cssText = 'display:flex;flex-direction:column;gap:5px;';
+      bars.appendChild(barRow('TOPS', d.tops + ' (' + d.topsNote + ')', d.tops / 485, d.color));
+      bars.appendChild(barRow('FPS est.', d.fpsTxt, d.fps / 600, '#38bdf8'));
+      bars.appendChild(barRow('Power', d.wattsTxt, d.watts / 75, '#f59e0b'));
+
+      var foot = document.createElement('div');
+      foot.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-top:8px;font-size:11px;color:#94a3b8;';
+      var rt = document.createElement('span');
+      rt.textContent = 'Runtime: ' + d.runtime;
+      var bt = document.createElement('span');
+      bt.textContent = 'Ideal for: ' + d.best;
+      foot.appendChild(rt); foot.appendChild(bt);
+
+      card.appendChild(top); card.appendChild(bars); card.appendChild(foot);
+      return card;
+    });
+    listEl.replaceChildren.apply(listEl, cards);
+  }
+
+  pwrBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      pwrFilter = btn.getAttribute('data-cv4ad-pwr');
+      pwrBtns.forEach(function(b) { b.classList.toggle('active', b === btn); });
+      render();
+    });
+  });
+  sortBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      sortKey = btn.getAttribute('data-cv4ad-sort');
+      sortBtns.forEach(function(b) { b.classList.toggle('active', b === btn); });
+      render();
+    });
+  });
+  render();
+})();
+</script>
+</div><!-- /cv4ad -->
+
+<div class="divider"></div>
+
+<!-- 4A.5 -->
+<div class="sub" id="cv4ae">
+<div class="subtit"><span class="ac">4A.5</span> Real-time Vision Pipeline <span class="subid">// camera → inference → action in milliseconds</span></div>
+<div class="prose">
+<p>A real-time pipeline is not just about having a fast model—it is an end-to-end system: camera capture, preprocessing, batching, inference, post-processing, and output to downstream systems. The bottleneck is often not the model itself, but I/O, preprocessing, or CPU↔GPU data transfers.</p>
+</div>
+<div class="grid2">
+<div class="gc"><h4>Pipeline profiling</h4>
+<p>Measure each stage separately before optimizing. Preprocessing is frequently an overlooked bottleneck: JPEG decoding, resizing, normalization, and tensor conversion. Solution: move it to the GPU with torchvision transforms (CUDA), or use DALI (NVIDIA Data Loading Library) for a full GPU preprocessing pipeline.</p>
+</div>
+<div class="gc"><h4>Asynchronous capture and inference</h4>
+<p>Do not block the inference thread waiting for a new frame. Use the producer-consumer pattern: a dedicated thread captures frames into a queue, and the inference thread pulls from the queue. With GPU stream asynchrony, H2D transfers, inference, and D2H transfers can overlap. Target: the CPU is never idle waiting for the GPU.</p>
+</div>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">realtime_pipeline.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> cv2
+<span class="kw">import</span> threading
+<span class="kw">import</span> queue
+<span class="kw">from</span> ultralytics <span class="kw">import</span> YOLO
+
+<span class="kw">class</span> <span class="fn">RTVisionPipeline</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, source, model_path, max_queue=<span class="nm">4</span>):
+        self.cap   = cv2.<span class="fn">VideoCapture</span>(source)
+        self.model = <span class="fn">YOLO</span>(model_path)
+        self.frame_q  = queue.<span class="fn">Queue</span>(maxsize=max_queue)
+        self.result_q = queue.<span class="fn">Queue</span>(maxsize=max_queue)
+        self.running  = <span class="kw">True</span>
+
+    <span class="kw">def</span> <span class="fn">capture_thread</span>(self):
+        <span class="kw">while</span> self.running:
+            ret, frame = self.cap.<span class="fn">read</span>()
+            <span class="kw">if not</span> ret: <span class="kw">break</span>
+            <span class="kw">if not</span> self.frame_q.<span class="fn">full</span>():
+                self.frame_q.<span class="fn">put_nowait</span>(frame)  <span class="cm"># drop frame if queue full (real-time)</span>
+
+    <span class="kw">def</span> <span class="fn">inference_thread</span>(self):
+        <span class="kw">while</span> self.running:
+            <span class="kw">try</span>:
+                frame = self.frame_q.<span class="fn">get</span>(timeout=<span class="nm">0.1</span>)
+                results = self.model.<span class="fn">predict</span>(frame, verbose=<span class="kw">False</span>)
+                <span class="kw">if not</span> self.result_q.<span class="fn">full</span>():
+                    self.result_q.<span class="fn">put_nowait</span>(results[<span class="nm">0</span>])
+            <span class="kw">except</span> queue.Empty: <span class="kw">continue</span>
+
+    <span class="kw">def</span> <span class="fn">run</span>(self):
+        t_cap = threading.<span class="fn">Thread</span>(target=self.<span class="fn">capture_thread</span>, daemon=<span class="kw">True</span>)
+        t_inf = threading.<span class="fn">Thread</span>(target=self.<span class="fn">inference_thread</span>, daemon=<span class="kw">True</span>)
+        t_cap.<span class="fn">start</span>(); t_inf.<span class="fn">start</span>()
+        <span class="kw">while</span> self.running:
+            <span class="kw">try</span>:
+                r = self.result_q.<span class="fn">get</span>(timeout=<span class="nm">0.1</span>)
+                vis = r.<span class="fn">plot</span>()
+                cv2.<span class="fn">imshow</span>(<span class="st">'Vision'</span>, vis)
+                <span class="kw">if</span> cv2.<span class="fn">waitKey</span>(<span class="nm">1</span>) == <span class="nm">27</span>: self.running = <span class="kw">False</span>
+            <span class="kw">except</span> queue.Empty: <span class="kw">continue</span>
+        self.cap.<span class="fn">release</span>(); cv2.<span class="fn">destroyAllWindows</span>()</pre></div></div>
+<div class="viz-wrap" id="cv4ae-viz">
+  <div class="viz-title">Interactive — Real-Time Vision Pipeline FPS &amp; Bottleneck Simulator</div>
+  <div class="viz-body" style="padding:18px;">
+    <div class="cs-ctrl-row" style="margin-bottom:12px;">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">PRESET:</span>
+      <button type="button" class="cs-pill-btn" data-cv4ae-preset="10,22,6,4">CPU Preprocess Bottleneck</button>
+      <button type="button" class="cs-pill-btn" data-cv4ae-preset="5,4,38,5">Heavy Model Bottleneck</button>
+      <button type="button" class="cs-pill-btn" data-cv4ae-preset="3,2,5,2">DALI + TensorRT Balanced</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px;">
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#38bdf8;display:flex;flex-direction:column;gap:4px;">
+        <span>Decode: <strong id="cv4ae-v0" style="color:#e2e8f0;">8 ms</strong></span>
+        <input id="cv4ae-s0" type="range" min="1" max="40" value="8" style="accent-color:#38bdf8;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#f59e0b;display:flex;flex-direction:column;gap:4px;">
+        <span>Preprocess: <strong id="cv4ae-v1" style="color:#e2e8f0;">12 ms</strong></span>
+        <input id="cv4ae-s1" type="range" min="1" max="40" value="12" style="accent-color:#f59e0b;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#a78bfa;display:flex;flex-direction:column;gap:4px;">
+        <span>Inference: <strong id="cv4ae-v2" style="color:#e2e8f0;">10 ms</strong></span>
+        <input id="cv4ae-s2" type="range" min="2" max="60" value="10" style="accent-color:#a78bfa;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#2dd4bf;display:flex;flex-direction:column;gap:4px;">
+        <span>Postprocess / NMS: <strong id="cv4ae-v3" style="color:#e2e8f0;">6 ms</strong></span>
+        <input id="cv4ae-s3" type="range" min="1" max="30" value="6" style="accent-color:#2dd4bf;">
+      </label>
+    </div>
+    <canvas id="cv4ae-canvas" style="width:100%;max-width:720px;height:auto;display:block;margin:0 auto;border-radius:10px;background:#0a0b10;border:1px solid rgba(255,255,255,.07);"></canvas>
+    <div id="cv4ae-summary" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var cv = document.getElementById('cv4ae-canvas');
+  var summaryEl = document.getElementById('cv4ae-summary');
+  var sliders = [0,1,2,3].map(function(i){ return document.getElementById('cv4ae-s' + i); });
+  var vals = [0,1,2,3].map(function(i){ return document.getElementById('cv4ae-v' + i); });
+  var presetBtns = document.querySelectorAll('[data-cv4ae-preset]');
+  if (!cv || !summaryEl) return;
+
+  var STAGES = [
+    { name: 'Decode', color: '#38bdf8' },
+    { name: 'Preprocess', color: '#f59e0b' },
+    { name: 'Inference', color: '#a78bfa' },
+    { name: 'Post / NMS', color: '#2dd4bf' }
+  ];
+
+  function ensureCanvas(c, w, h) {
+    if (typeof fixCanvasDPI === 'function') return fixCanvasDPI(c, w, h);
+    var dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+    c.style.width = '100%';
+    c.style.maxWidth = w + 'px';
+    c.style.height = 'auto';
+    c.style.aspectRatio = w + ' / ' + h;
+    c._lw = w; c._lh = h;
+    var ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, W: w, H: h };
+  }
+
+  function makeBadge(text, cls) {
+    var s = document.createElement('span');
+    s.className = cls;
+    s.style.cssText = 'font-size:11px;padding:4px 10px;';
+    s.textContent = text;
+    return s;
+  }
+
+  function draw() {
+    var t = sliders.map(function(s, i){
+      var v = parseInt(s.value, 10);
+      vals[i].textContent = v + ' ms';
+      return v;
+    });
+    var sum = t[0] + t[1] + t[2] + t[3];
+    var maxT = Math.max.apply(null, t);
+    var bIdx = t.indexOf(maxT);
+    var fpsSeq = 1000 / sum;
+    var fpsPipe = 1000 / maxT;
+    var speedup = sum / maxT;
+
+    var sz = ensureCanvas(cv, 720, 286);
+    var ctx = sz.ctx, W = sz.W, H = sz.H;
+    ctx.fillStyle = '#0a0b10';
+    ctx.fillRect(0, 0, W, H);
+
+    var lx = 104, rx = W - 26, chartW = rx - lx;
+    var maxTime = Math.max(sum * 2, sum + maxT * 3);
+    function tx(ms) { return lx + (ms / maxTime) * chartW; }
+
+    // Time grid
+    var step = maxTime > 120 ? 30 : maxTime > 60 ? 20 : 10;
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
+    for (var m = 0; m <= maxTime; m += step) {
+      ctx.beginPath(); ctx.moveTo(tx(m), 30); ctx.lineTo(tx(m), H - 30); ctx.stroke();
+      ctx.fillStyle = '#9da5b4'; ctx.font = '9px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(m + ' ms', tx(m), H - 14);
+    }
+
+    // Track 1: Sequential
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('SEQUENTIAL (1 thread)', lx, 22);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '10px IBM Plex Mono, monospace'; ctx.textAlign = 'right';
+    ctx.fillText(fpsSeq.toFixed(1) + ' FPS', rx, 22);
+
+    ctx.fillStyle = '#9da5b4'; ctx.font = '10px IBM Plex Mono, monospace'; ctx.textAlign = 'right';
+    ctx.fillText('Frame 1 & 2', lx - 10, 56);
+
+    for (var f = 0; f < 2; f++) {
+      var cur = f * sum;
+      for (var i = 0; i < 4; i++) {
+        var bx = tx(cur), bw = Math.max(2, tx(cur + t[i]) - bx - 1);
+        var isBN = i === bIdx;
+        ctx.fillStyle = isBN ? '#f87171' : STAGES[i].color + 'cc';
+        ctx.beginPath(); ctx.roundRect(bx, 34, bw, 36, 4); ctx.fill();
+        if (bw > 32) {
+          ctx.fillStyle = '#07080d'; ctx.font = 'bold 9px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+          ctx.fillText('F' + (f + 1) + ' ' + t[i] + 'ms', bx + bw / 2, 55);
+        }
+        cur += t[i];
+      }
+    }
+
+    // Divider
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(20, 90); ctx.lineTo(rx, 90); ctx.stroke();
+
+    // Track 2: Pipelined (async 4-stage lanes, throughput capped by maxT)
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('ASYNC PIPELINED (4 stage overlap, period = ' + maxT + ' ms)', lx, 110);
+    ctx.fillStyle = '#4ade80'; ctx.font = 'bold 10px IBM Plex Mono, monospace'; ctx.textAlign = 'right';
+    ctx.fillText(fpsPipe.toFixed(1) + ' FPS (' + speedup.toFixed(2) + 'x)', rx, 110);
+
+    var frameAlpha = ['ff', 'c4', '99'];
+    for (var s = 0; s < 4; s++) {
+      var ly = 122 + s * 32;
+      var isBN = s === bIdx;
+      ctx.fillStyle = isBN ? '#fca5a5' : '#94a3b8';
+      ctx.font = (isBN ? 'bold ' : '') + '10px IBM Plex Mono, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(STAGES[s].name + (isBN ? ' *' : ''), lx - 10, ly + 17);
+
+      ctx.fillStyle = isBN ? 'rgba(248,113,113,0.08)' : 'rgba(255,255,255,0.025)';
+      ctx.beginPath(); ctx.roundRect(lx, ly, chartW, 24, 4); ctx.fill();
+
+      var stageOffset = 0;
+      for (var k = 0; k < s; k++) stageOffset += t[k];
+      for (var fr = 0; fr < 3; fr++) {
+        // Under steady pipelined throughput, frame fr starts stage s at max(start_prev_stage + t[s-1], end_prev_frame_same_stage)
+        var start = stageOffset + fr * maxT;
+        var sx = tx(start), sw = Math.max(2, tx(start + t[s]) - sx - 1);
+        if (sx < rx) {
+          ctx.fillStyle = (isBN ? '#f87171' : STAGES[s].color) + frameAlpha[fr];
+          ctx.beginPath(); ctx.roundRect(sx, ly + 2, Math.min(sw, rx - sx), 20, 3); ctx.fill();
+          if (sw > 26 && sx + sw <= rx + 4) {
+            ctx.fillStyle = '#07080d'; ctx.font = 'bold 9px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+            ctx.fillText('F' + (fr + 1), sx + sw / 2, ly + 15);
+          }
+        }
+      }
+    }
+
+    var share = (maxT / sum) * 100;
+    var rtStatus = fpsPipe >= 60 ? '60 FPS Ready' : fpsPipe >= 30 ? '30 FPS Ready' : 'Below 30 FPS';
+    var rtCls = fpsPipe >= 60 ? 'cs-badge-green' : fpsPipe >= 30 ? 'cs-badge-amber' : 'cs-badge-red';
+    summaryEl.replaceChildren(
+      makeBadge('Bottleneck: ' + STAGES[bIdx].name + ' (' + maxT + ' ms, ' + share.toFixed(0) + '%)', 'cs-badge-red'),
+      makeBadge('End-to-End Latency: ' + sum + ' ms', 'cs-badge-blue'),
+      makeBadge('Sequential: ' + fpsSeq.toFixed(1) + ' FPS', 'cs-badge-amber'),
+      makeBadge('Pipelined: ' + fpsPipe.toFixed(1) + ' FPS (' + rtStatus + ')', rtCls)
+    );
+  }
+
+  sliders.forEach(function(s){ s.addEventListener('input', draw); });
+  presetBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var nums = btn.getAttribute('data-cv4ae-preset').split(',');
+      nums.forEach(function(n, i){ sliders[i].value = n; });
+      presetBtns.forEach(function(b){ b.classList.toggle('active', b === btn); });
+      draw();
+    });
+  });
+  window.addEventListener('resize', draw);
+  draw();
+})();
+</script>
+</div><!-- /cv4ae -->
+
+</section><!-- /cvfase4a -->

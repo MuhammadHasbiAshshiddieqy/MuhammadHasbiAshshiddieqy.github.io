@@ -1,0 +1,2035 @@
+<section class="cs p2" id="fase2">
+<div class="fase-intro" id="fi2">
+  <div class="fhero">
+    <div class="fhero-kicker">Curriculum 02 · Agentic AI Mastery · Phase 2 of 5</div>
+    <h2>Phase 2 — Agent Architecture &amp; Harness</h2>
+    <p>Here you learn to build every core agent component from scratch: execution loops, memory systems, tool registries, context management, planning, and structured output.</p>
+    <div class="smeta"><span class="mc">Weeks 3–4</span><span class="mc">Engineering heavy</span><span class="mc">Prerequisite: Phase 1</span></div>
+  </div>
+  <div class="flist">
+    <button type="button" class="flist-item" onclick="goTo(10)">
+      <span class="flist-num">TOPIC 2.1 · INDEX 10</span>
+      <span class="flist-title">Agent Harness &amp; Orchestration Loop</span>
+      <span class="flist-desc">the code that brings an agent to life</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(11)">
+      <span class="flist-num">TOPIC 2.2 · INDEX 11</span>
+      <span class="flist-title">Memory Systems</span>
+      <span class="flist-desc">types of agent "memory"</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(12)">
+      <span class="flist-num">TOPIC 2.3 · INDEX 12</span>
+      <span class="flist-title">Tool Registry &amp; Schema Design</span>
+      <span class="flist-desc">building tools that LLMs understand</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(13)">
+      <span class="flist-num">TOPIC 2.4 · INDEX 13</span>
+      <span class="flist-title">Context Management</span>
+      <span class="flist-desc">preventing context overflow</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(14)">
+      <span class="flist-num">TOPIC 2.5 · INDEX 14</span>
+      <span class="flist-title">Planning &amp; Task Decomposition</span>
+      <span class="flist-desc">agents that can think ahead</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(15)">
+      <span class="flist-num">TOPIC 2.6 · INDEX 15</span>
+      <span class="flist-title">Structured Output &amp; Robust Parsing</span>
+      <span class="flist-desc">outputs you can rely on</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(16)">
+      <span class="flist-num">TOPIC 2.7 · INDEX 16</span>
+      <span class="flist-title">RAG &amp; Semantic Retrieval</span>
+      <span class="flist-desc">giving agents access to large knowledge bases</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(17)">
+      <span class="flist-num">TOPIC 2.8 · INDEX 17</span>
+      <span class="flist-title">Agent Checkpointing &amp; Resume</span>
+      <span class="flist-desc">agents that survive crashes</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(18)">
+      <span class="flist-num">TOPIC 2.9 · INDEX 18</span>
+      <span class="flist-title">Streaming Response Handling</span>
+      <span class="flist-desc">don't wait for completion — process in flight</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(19)">
+      <span class="flist-num">TOPIC 2.10 · INDEX 19</span>
+      <span class="flist-title">Session &amp; Conversation Management</span>
+      <span class="flist-desc">agents that retain context across sessions</span>
+    </button>
+  </div>
+
+  <div class="topic-nav">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">10 topics · Weeks 3–4</div>
+      <div class="topic-nav-title">Start with: 2.1 Agent Harness &amp; Orchestration Loop</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="goToPage('fi1')">← Phase 1</button>
+      <button class="tnbtn primary" onclick="goTo(10)">Start Phase 2 →</button>
+    </div>
+  </div>
+</div><!-- /fi2 -->
+
+<!-- 2A -->
+<div class="sub" id="s2a">
+<div class="subtit"><span class="ac">2.1</span> Agent Harness &amp; Orchestration Loop <span class="subid">// the code that brings an agent to life</span></div>
+<div class="prose">
+<p>The harness is the non-LLM code that orchestrates agent execution. It is the most frequently overlooked yet most critical component. A poor harness will make even the best model unreliable.</p>
+<p>Harness responsibilities: routing tool calls to the right functions, injecting results back into context, managing message history, detecting stopping conditions, and handling errors.</p>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">production_agent_harness.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> anthropic
+<span class="kw">import</span> asyncio
+<span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass, field
+<span class="kw">from</span> typing <span class="kw">import</span> <span class="tp">Callable, Any</span>
+<span class="kw">from</span> datetime <span class="kw">import</span> datetime
+<span class="kw">import</span> logging
+
+logger = logging.<span class="fn">getLogger</span>(<span class="st">"agent"</span>)
+
+@dataclass
+<span class="kw">class</span> <span class="fn">AgentConfig</span>:
+    model: <span class="tp">str</span> = <span class="st">"claude-sonnet-4-6"</span>
+    max_tokens: <span class="tp">int</span> = <span class="nm">8192</span>
+    max_iterations: <span class="tp">int</span> = <span class="nm">50</span>
+    system_prompt: <span class="tp">str</span> = <span class="st">""</span>
+    temperature: <span class="tp">float</span> | <span class="kw">None</span> = <span class="kw">None</span>   <span class="cm"># Optional; deprecated in Claude 5.x API</span>
+
+@dataclass
+<span class="kw">class</span> <span class="fn">AgentRun</span>:
+    start_time: datetime = field(default_factory=datetime.now)
+    iterations: <span class="tp">int</span> = <span class="nm">0</span>
+    tool_calls: <span class="tp">list</span> = field(default_factory=list)
+    input_tokens: <span class="tp">int</span> = <span class="nm">0</span>
+    output_tokens: <span class="tp">int</span> = <span class="nm">0</span>
+
+<span class="kw">class</span> <span class="fn">AgentHarness</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, config: <span class="tp">AgentConfig</span>):
+        self.config = config
+        self.client = anthropic.<span class="fn">AsyncAnthropic</span>()
+        self.tools: <span class="tp">dict</span>[<span class="tp">str</span>, <span class="tp">Callable</span>] = {}
+        self.tool_schemas: <span class="tp">list</span> = []
+
+    <span class="kw">def</span> <span class="fn">register_tool</span>(self, schema: <span class="tp">dict</span>, fn: <span class="tp">Callable</span>):
+        self.tools[schema[<span class="st">"name"</span>]] = fn
+        self.tool_schemas.<span class="fn">append</span>(schema)
+
+    <span class="kw">async def</span> <span class="fn">run</span>(self, user_input: <span class="tp">str</span>) -> <span class="tp">tuple</span>[<span class="tp">str</span>, <span class="tp">AgentRun</span>]:
+        messages = [{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: user_input}]
+        run = <span class="fn">AgentRun</span>()
+
+        <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(self.config.max_iterations):
+            run.iterations += <span class="nm">1</span>
+            req = <span class="fn">dict</span>(
+                model=self.config.model,
+                max_tokens=self.config.max_tokens,
+                system=self.config.system_prompt,
+                tools=self.tool_schemas <span class="kw">if</span> self.tool_schemas <span class="kw">else</span> [],
+                messages=messages
+            )
+            <span class="kw">if</span> self.config.temperature <span class="kw">is not None</span>:
+                req[<span class="st">"temperature"</span>] = self.config.temperature
+            response = <span class="kw">await</span> self.client.messages.<span class="fn">create</span>(**req)
+            run.input_tokens += response.usage.input_tokens
+            run.output_tokens += response.usage.output_tokens
+            messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: response.content})
+
+            <span class="kw">if</span> response.stop_reason == <span class="st">"end_turn"</span>:
+                texts = [b <span class="kw">for</span> b <span class="kw">in</span> response.content <span class="kw">if</span> b.type == <span class="st">"text"</span>]
+                <span class="kw">return</span> texts[-<span class="nm">1</span>].text <span class="kw">if</span> texts <span class="kw">else</span> <span class="st">""</span>, run
+
+            <span class="cm"># Execute all tool calls concurrently</span>
+            tool_blocks = [b <span class="kw">for</span> b <span class="kw">in</span> response.content <span class="kw">if</span> b.type == <span class="st">"tool_use"</span>]
+            <span class="kw">if</span> response.stop_reason != <span class="st">"tool_use"</span> <span class="kw">or not</span> tool_blocks:
+                texts = [b <span class="kw">for</span> b <span class="kw">in</span> response.content <span class="kw">if</span> b.type == <span class="st">"text"</span>]
+                <span class="kw">return</span> texts[-<span class="nm">1</span>].text <span class="kw">if</span> texts <span class="kw">else</span> <span class="fn">f</span><span class="st">"Stopped: {response.stop_reason}"</span>, run
+            results = <span class="kw">await</span> asyncio.<span class="fn">gather</span>(
+                *[self.<span class="fn">_run_tool</span>(b) <span class="kw">for</span> b <span class="kw">in</span> tool_blocks],
+                return_exceptions=<span class="kw">True</span>
+            )
+            tool_results = []
+            <span class="kw">for</span> b, r <span class="kw">in</span> <span class="fn">zip</span>(tool_blocks, results):
+                run.tool_calls.<span class="fn">append</span>({<span class="st">"tool"</span>: b.name, <span class="st">"input"</span>: b.input})
+                content = <span class="st">f"Error: {r}"</span> <span class="kw">if</span> <span class="fn">isinstance</span>(r, <span class="tp">Exception</span>) <span class="kw">else</span> <span class="fn">str</span>(r)
+                tool_results.<span class="fn">append</span>({<span class="st">"type"</span>: <span class="st">"tool_result"</span>, <span class="st">"tool_use_id"</span>: b.id, <span class="st">"content"</span>: content})
+            messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: tool_results})
+
+        <span class="kw">return</span> <span class="st">"Max iterations reached"</span>, run
+
+    <span class="kw">async def</span> <span class="fn">_run_tool</span>(self, block) -> <span class="tp">Any</span>:
+        fn = self.tools.<span class="fn">get</span>(block.name)
+        <span class="kw">if not</span> fn: <span class="kw">raise</span> <span class="tp">ValueError</span>(<span class="st">f"Unknown tool: {block.name}"</span>)
+        <span class="kw">if</span> asyncio.<span class="fn">iscoroutinefunction</span>(fn): <span class="kw">return await</span> <span class="fn">fn</span>(**block.input)
+        <span class="kw">return await</span> asyncio.<span class="fn">to_thread</span>(fn, **block.input)</pre></div></div>
+<div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><div class="ctxt"><strong>This pattern is the core of every framework</strong>LangGraph, CrewAI, Microsoft Agent Framework (merging AutoGen &amp; Semantic Kernel, GA April 2026) — all of them are essentially variations of this loop with added state management and abstractions. Once you understand the code above, you understand the fundamentals.</div></div>
+<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/></svg></span><div class="ctxt"><strong>This harness is Anthropic-specific — want another model or free tier?</strong><p style="margin:6px 0 4px">The code above uses Anthropic conventions: <code>stop_reason == "tool_use"</code>, typed blocks in <code>content[]</code>, and the <code>tool_result</code> format. If you want a provider-agnostic harness, add a "normalize response" abstraction layer before the main loop.</p><p style="margin:0">For free exploration, use <strong>OpenRouter</strong> (openrouter.ai) with the OpenAI Python SDK — its conventions are: <code>finish_reason == "tool_calls"</code>, <code>message.tool_calls[]</code>, and <code>role: "tool"</code> for tool results. See the full example in Topic 0.1. Free models supporting tool calling: <code>nousresearch/hermes-3-llama-3.1-405b:free</code>, <code>meta-llama/llama-3.3-70b-instruct:free</code> — check <code>openrouter.ai/models?q=free</code> for the latest list.</p></div></div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:6px;"><path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"/></svg> Exercises</h3><ul>
+<li><strong>[Code]</strong> Add simple logging to <code>AgentHarness.run()</code>: print each time a tool is called (tool name and arguments). Run it and observe the execution order.</li>
+<li><strong>[Experiment]</strong> Lower <code>max_iterations</code> to 2 and give it a task requiring more than 2 tool calls. What happens? How should the harness handle this condition gracefully?</li>
+<li><strong>[Architecture]</strong> <code>AgentHarness</code> uses <code>AsyncAnthropic</code> and <code>async def run()</code>. Why does this matter in production compared to a sync client that blocks the event loop? In what scenarios is a sync client acceptable?</li>
+</ul></div>
+<!-- ═══ Interactive Visualization: Agent Execution Loop Stepper ═══ -->
+<div class="viz-wrap">
+<div class="viz-title">Agent Execution Loop — Click "Next Step" to Simulate</div>
+<div class="viz-body" style="padding:0;">
+  <div style="display:flex;gap:16px;flex-wrap:wrap;padding:16px 20px;align-items:flex-start;">
+    <canvas id="loop-canvas" width="300" height="340" style="border:1px solid var(--border);border-radius:8px;background:var(--bg);flex-shrink:0;max-width:100%;"></canvas>
+    <div style="flex:1;min-width:200px;">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:8px;">
+        Step <span id="loop-step">1</span>/6 &nbsp;|&nbsp; Tokens: <span id="loop-tokens" style="color:var(--accent);">1,250</span>
+      </div>
+      <div id="loop-desc" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);line-height:1.8;padding:10px;background:var(--bg3);border-radius:6px;min-height:100px;">
+        <strong style="color:var(--accent);">User sends:</strong> "Create a README.md file for this project"<br>System prompt + tool schemas are loaded into the context window.
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px;">
+        <button onclick="loopStep(-1)" id="loop-prev" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;">← Prev</button>
+        <button onclick="loopStep(1)" id="loop-next" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent-glow);color:var(--accent);cursor:pointer;">Next Step →</button>
+        <button onclick="loopReset()" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;">↺ Reset</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var cv,ctx,W=300,H=340,step=0;
+  var steps=[
+    {title:'User Input → Context',desc:'<strong style="color:var(--accent);">User sends:</strong> "Create a README.md file"<br>System prompt + tool schemas are loaded into the context window.',tokens:1250,highlight:0},
+    {title:'LLM Call #1 — Reasoning',desc:'<strong style="color:var(--teal);">LLM thinks:</strong> "I need to inspect the project structure first. Use the list_files tool."<br>stop_reason = tool_use → proceed to execution.',tokens:1680,highlight:1},
+    {title:'Tool Execution — list_files',desc:'<strong style="color:var(--amber);">Harness executes:</strong> bash("ls -la")<br>Output: src/  tests/  package.json  .gitignore<br>→ Result is injected into the context window.',tokens:2100,highlight:2},
+    {title:'LLM Call #2 — Reasoning',desc:'<strong style="color:var(--teal);">LLM analyzes:</strong> "Node.js project with src/ and tests/. I will read package.json next."<br>stop_reason = tool_use.',tokens:2850,highlight:1},
+    {title:'Tool Execution — read_file',desc:'<strong style="color:var(--amber);">Harness executes:</strong> read_file("package.json")<br>Output: {"name":"my-app","dependencies":{...}}<br>→ Project context becomes clearer.',tokens:3400,highlight:2},
+    {title:'LLM Call #3 — Final Answer',desc:'<strong style="color:var(--green);">LLM concludes:</strong> "Based on the project structure and package.json, here is the appropriate README..."<br>stop_reason = end_turn → task complete!',tokens:4200,highlight:3}
+  ];
+
+  function initLoop(){cv=document.getElementById('loop-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+
+  function drawLoop(){
+    if(!ctx)return;
+    ctx.clearRect(0,0,W,H);
+    var nodes=[
+      {x:150,y:40,label:'User Input',color:'rgba(196,167,255,0.2)',border:'rgba(196,167,255,0.6)'},
+      {x:150,y:120,label:'LLM Call',color:'rgba(45,212,191,0.2)',border:'rgba(45,212,191,0.6)'},
+      {x:150,y:200,label:'Tool Exec',color:'rgba(245,158,11,0.2)',border:'rgba(245,158,11,0.6)'},
+      {x:150,y:280,label:'Done?',color:'rgba(74,222,128,0.2)',border:'rgba(74,222,128,0.6)'}
+    ];
+
+    // Connections
+    nodes.forEach(function(n,i){
+      if(i<3){
+        ctx.strokeStyle='rgba(255,255,255,0.15)';ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(n.x,n.y+22);ctx.lineTo(nodes[i+1].x,nodes[i+1].y-22);ctx.stroke();
+        // Arrow
+        var midY=(n.y+nodes[i+1].y)/2;
+        ctx.fillStyle='rgba(255,255,255,0.2)';ctx.font='14px sans-serif';ctx.textAlign='center';
+        ctx.fillText('▼',n.x,midY+6);
+      }
+    });
+    // Loop back arrow
+    ctx.strokeStyle='rgba(248,113,113,0.3)';ctx.lineWidth=1;ctx.setLineDash([4,3]);
+    ctx.beginPath();ctx.moveTo(190,280);ctx.lineTo(250,280);ctx.lineTo(250,120);ctx.lineTo(190,120);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='rgba(248,113,113,0.4)';ctx.font='10px IBM Plex Mono,monospace';
+    ctx.fillText('↺ loop',260,200);
+
+    // Nodes
+    nodes.forEach(function(n,i){
+      var isActive=step>=0&&(
+        (i===0&&step===0)||(i===1&&(step===1||step===3))||(i===2&&(step===2||step===4))||(i===3&&step===5)
+      );
+      var alpha=isActive?1:0.35;
+      ctx.fillStyle=n.color.replace('0.2',String(isActive?0.35:0.08));
+      ctx.strokeStyle=n.border.replace('0.6',String(isActive?1:0.2));
+      ctx.lineWidth=isActive?2.5:1;
+      ctx.beginPath();ctx.roundRect(n.x-70,n.y-20,140,40,10);ctx.fill();ctx.stroke();
+      ctx.fillStyle=isActive?'#fff':'rgba(255,255,255,0.4)';
+      ctx.font=(isActive?'bold ':'')+'10px IBM Plex Mono,monospace';ctx.textAlign='center';
+      ctx.fillText(n.label,n.x,n.y+5);
+    });
+
+    // Iteration counter
+    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('Agent Execution Loop — iteration '+Math.ceil((step+1)/2),150,H-6);
+  }
+
+  window.loopStep=function(dir){
+    step=Math.max(0,Math.min(5,step+dir));
+    document.getElementById('loop-step').textContent=step+1;
+    document.getElementById('loop-tokens').textContent=steps[step].tokens.toLocaleString();
+    document.getElementById('loop-desc').innerHTML=steps[step].desc;
+    document.getElementById('loop-prev').style.opacity=step===0?'0.3':'1';
+    document.getElementById('loop-next').style.opacity=step===5?'0.3':'1';
+    drawLoop();
+  };
+  window.loopReset=function(){step=0;loopStep(0);};
+
+  initLoop();loopReset();
+  window.addEventListener('resize',function(){initLoop();drawLoop();});
+})();
+</script>
+
+</div><!-- /s2a -->
+
+<div class="divider"></div>
+
+<!-- 2B -->
+<div class="sub" id="s2b">
+<div class="subtit"><span class="ac">2.2</span> Memory Systems <span class="subid">// types of agent "memory"</span></div>
+<div class="prose"><p>A sophisticated agent needs more than just a context window. Five complementary memory types work together:</p></div>
+<div class="grid2">
+<div class="gc"><h4><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:6px"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/></svg>In-Context Memory</h4><p>Information inside the active context window. <strong>Fast, zero latency</strong>, but volatile (lost after the session) and bounded by the context window size. For most tasks, this alone is sufficient.</p></div>
+<div class="gc"><h4><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:6px"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>External / Episodic Memory</h4><p>History of conversations or task runs stored in a database (PostgreSQL, Redis). Retrieved when relevant. Ideal for session continuity across conversations.</p></div>
+<div class="gc"><h4><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:6px"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Semantic Memory</h4><p>A searchable knowledge base. Usually implemented via vector retrieval (pgvector, Chroma, Qdrant), though it can also be a graph DB or hybrid retrieval. Ideal for large domain knowledge.</p></div>
+<div class="gc"><h4><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--coral)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:6px"><path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z"/><path d="M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/><path d="M12 2v2"/><path d="M12 22v-2"/><path d="m17 20.66-1-1.73"/><path d="M11 10.27 7 3.34"/><path d="m20.66 17-1.73-1"/><path d="m3.34 7 1.73 1"/><path d="M14 12h8"/><path d="M2 12h2"/></svg>Procedural Memory</h4><p>Callable tools and skills — how an agent "remembers" how to perform actions. Includes learned workflows, templates, and best practices encoded as tools.</p></div>
+<div class="gc"><h4><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:6px"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>User / Preference Memory</h4><p>Per-user profiles and preferences: preferred language, work context, habits, and long-term goals. This is what OpenAI Memory and Claude Memory use — it fits neither pure episodic nor pure semantic memory.</p></div>
+</div>
+<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Semantic Memory ≠ Vector Store</strong>A vector store is the most common <em>implementation</em>, not the definition of semantic memory. Semantic memory can also be a graph database, BM25 keyword retrieval, or hybrid retrieval. Choose an implementation based on your data characteristics and query patterns.</div></div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">memory_manager.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass, field
+
+@dataclass
+<span class="kw">class</span> <span class="fn">MemoryEntry</span>:
+    content: <span class="tp">str</span>
+    importance: <span class="tp">float</span>  <span class="cm"># 0.0 - 1.0</span>
+    tags: <span class="tp">list</span>[<span class="tp">str</span>] = field(default_factory=list)
+
+<span class="kw">class</span> <span class="fn">AgentMemory</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, max_working: <span class="tp">int</span> = <span class="nm">20</span>):
+        self.working: <span class="tp">list</span>[<span class="fn">MemoryEntry</span>] = []
+        self.episodic: <span class="tp">list</span>[<span class="fn">MemoryEntry</span>] = []
+        self.max_working = max_working
+
+    <span class="kw">def</span> <span class="fn">add</span>(self, content: <span class="tp">str</span>, importance: <span class="tp">float</span> = <span class="nm">0.5</span>, tags: <span class="tp">list</span> = <span class="kw">None</span>):
+        self.working.<span class="fn">append</span>(<span class="fn">MemoryEntry</span>(content, importance, tags <span class="kw">or</span> []))
+        <span class="kw">if</span> <span class="fn">len</span>(self.working) > self.max_working:
+            <span class="cm"># Sort by importance, evict low-importance entries to episodic</span>
+            self.working.<span class="fn">sort</span>(key=<span class="kw">lambda</span> x: x.importance, reverse=<span class="kw">True</span>)
+            evicted = self.working[self.max_working:]
+            self.working = self.working[:self.max_working]
+            self.episodic.<span class="fn">extend</span>(evicted)
+
+    <span class="kw">def</span> <span class="fn">to_context</span>(self) -> <span class="tp">str</span>:
+        <span class="kw">if not</span> self.working: <span class="kw">return</span> <span class="st">""</span>
+        items = [<span class="st">f"- {m.content}"</span> <span class="kw">for</span> m <span class="kw">in</span> self.working]
+        <span class="kw">return</span> <span class="st">"## Working Memory\n"</span> + <span class="st">"\n"</span>.<span class="fn">join</span>(items)
+
+    <span class="kw">def</span> <span class="fn">search_episodic</span>(self, keyword: <span class="tp">str</span>) -> <span class="tp">list</span>[<span class="fn">MemoryEntry</span>]:
+        <span class="cm"># Simple keyword match; replace with vector search for production</span>
+        kw = keyword.<span class="fn">lower</span>()
+        <span class="kw">return</span> [m <span class="kw">for</span> m <span class="kw">in</span> self.episodic <span class="kw">if</span> kw <span class="kw">in</span> m.content.<span class="fn">lower</span>()]</pre></div></div>
+
+<div class="viz-wrap">
+<div class="viz-title">Memory Systems — Speed vs Capacity</div>
+<div class="viz-body">
+  <div class="quad-wrap">
+    <div class="quad-axis-y">← Smaller capacity &nbsp;&nbsp; Larger capacity →</div>
+    <div>
+      <div class="quad-grid">
+        <div class="quad-cell" style="border-bottom:1px solid var(--border);">
+          <div class="quad-cell-label">Slower · Large Capacity</div>
+          <div class="quad-cell-title">Semantic Memory</div>
+          <div class="quad-cell-desc">Vector store (pgvector, Pinecone). Millions of documents, similarity search. Latency: 50–200ms per query.</div>
+        </div>
+        <div class="quad-cell" style="border-bottom:1px solid var(--border);border-left:1px solid var(--border);">
+          <div class="quad-cell-label">Fast · Large Capacity</div>
+          <div class="quad-cell-title">Episodic Memory</div>
+          <div class="quad-cell-desc">Database (PostgreSQL, Redis). Session history, structured queries. Latency: 5–50ms.</div>
+        </div>
+        <div class="quad-cell">
+          <div class="quad-cell-label">Slower · Small Capacity</div>
+          <div class="quad-cell-title">Procedural Memory</div>
+          <div class="quad-cell-desc">Learned tools &amp; skills. Encoded in tool schemas and system prompts. Updates require re-deployment.</div>
+        </div>
+        <div class="quad-cell" style="border-left:1px solid var(--border);background:var(--accent-glow);">
+          <div class="quad-cell-label" style="color:var(--accent);">Fastest · Limited</div>
+          <div class="quad-cell-title">In-Context Memory</div>
+          <div class="quad-cell-desc">Active context window. Zero latency but volatile &amp; bounded (128K–1M tokens). Top priority.</div>
+        </div>
+      </div>
+      <div class="quad-axis-x">← Slower access &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Faster access →</div>
+    </div>
+  </div>
+</div>
+</div>
+
+</div><!-- /s2b -->
+
+<div class="divider"></div>
+
+<!-- 2C -->
+<div class="sub" id="s2c">
+<div class="subtit"><span class="ac">2.3</span> Tool Registry &amp; Schema Design <span class="subid">// building tools that LLMs understand</span></div>
+<div class="prose"><p>Tool schema quality directly governs agent quality. Poor descriptions = the model picks the wrong tool or fills arguments incorrectly. Clear descriptions = the model uses tools accurately nearly every time.</p></div>
+<div class="cmp">
+<div class="cmpc bad"><div class="cmph">Poor Schema</div>
+<div class="cmpb"><pre>{"name": "execute",
+ "description": "Execute code",
+ "input_schema": {
+   "type": "object",
+   "properties": {
+     "code": {"type": "string"}
+   },
+   "required": ["code"]
+ }}</pre></div></div>
+<div class="cmpc good"><div class="cmph">Good Schema</div>
+<div class="cmpb"><pre>{"name": "run_python",
+ "description": "Execute Python code in
+ isolated sandbox. Returns stdout, stderr,
+ exit code. Timeout: 30s. No internet.
+ Use for: calculations, data processing.
+ NOT for: file ops (use read_file instead).",
+ "input_schema": {
+   "type": "object",
+   "properties": {
+     "code": {
+       "type": "string",
+       "description": "Valid Python 3.11 code"
+     },
+     "timeout": {
+       "type": "integer",
+       "description": "Max seconds (1-30)",
+       "default": 10
+     }
+   },
+   "required": ["code"]
+ }}</pre></div></div>
+</div>
+<div class="prose"><h4>5 principles of good tool design</h4><ul>
+<li><strong>Single responsibility</strong> — one tool, one clear function. Avoid "do everything" tools.</li>
+<li><strong>Actionable descriptions</strong> — explain when to use it, when not to, what it returns, and its limits.</li>
+<li><strong>Self-explanatory arguments</strong> — parameter names and descriptions should be unambiguous on their own.</li>
+<li><strong>Cap tool count</strong> — more than 20 tools makes selection harder for the model. Group related tools or delegate to sub-agents.</li>
+<li><strong>Return informative errors</strong> — when a tool fails, return messages that help the model decide the next step.</li>
+</ul></div>
+
+<div class="viz-wrap" id="ag2c-viz">
+  <div class="viz-title">Tool Registry &amp; JSON Schema Validation Pipeline</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="cs-pill-btn active" data-ag2c-sc="valid">Valid Call</button>
+        <button type="button" class="cs-pill-btn" data-ag2c-sc="schema">Schema Fail</button>
+        <button type="button" class="cs-pill-btn" data-ag2c-sc="allow">Blocked Allowlist</button>
+        <button type="button" class="cs-pill-btn" data-ag2c-sc="timeout">Runtime Timeout</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="cs-pill-btn" id="ag2c-step-btn">Next Stage &rarr;</button>
+        <button type="button" class="cs-pill-btn" id="ag2c-reset-btn">Reset</button>
+      </div>
+    </div>
+
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="ag2c-svg" viewBox="0 0 840 238" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tool registry and JSON schema validation pipeline">
+        <defs>
+          <marker id="ag2c-arr-ok" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#4ade80"/>
+          </marker>
+          <marker id="ag2c-arr-dim" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="rgba(148,163,184,0.35)"/>
+          </marker>
+          <marker id="ag2c-arr-err" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f87171"/>
+          </marker>
+          <marker id="ag2c-arr-rec" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f59e0b"/>
+          </marker>
+        </defs>
+
+        <!-- Main horizontal edges 1 -> 2 -> 3 -> 4 -> 5 -->
+        <line id="ag2c-e0" x1="142" y1="86" x2="168" y2="86" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag2c-arr-dim)"/>
+        <line id="ag2c-e1" x1="296" y1="86" x2="322" y2="86" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag2c-arr-dim)"/>
+        <line id="ag2c-e2" x1="450" y1="86" x2="476" y2="86" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag2c-arr-dim)"/>
+        <line id="ag2c-e3" x1="604" y1="86" x2="630" y2="86" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag2c-arr-dim)"/>
+
+        <!-- Error / Recovery paths into Stage 6 -->
+        <path id="ag2c-err-2" d="M 386 122 L 386 168 L 688 168" fill="none" stroke="rgba(248,113,113,0.22)" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#ag2c-arr-err)"/>
+        <path id="ag2c-err-3" d="M 540 122 L 540 168 L 688 168" fill="none" stroke="rgba(248,113,113,0.22)" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#ag2c-arr-err)"/>
+        <path id="ag2c-err-4" d="M 702 122 L 702 146" fill="none" stroke="rgba(248,113,113,0.22)" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#ag2c-arr-err)"/>
+
+        <!-- Retry loop back from Stage 6 to Stage 2 -->
+        <path id="ag2c-retry-arc" d="M 690 202 L 232 202 L 232 124" fill="none" stroke="rgba(245,158,11,0.32)" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#ag2c-arr-rec)"/>
+        <rect x="372" y="191" width="188" height="22" rx="11" fill="#141418" stroke="rgba(245,158,11,0.35)"/>
+        <text x="466" y="206" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#fde68a">structured error -&gt; LLM retry</text>
+
+        <!-- 6 Stage Nodes -->
+        <g id="ag2c-n0" style="cursor:pointer;">
+          <rect x="16" y="48" width="126" height="74" rx="9" fill="#141418" stroke="rgba(196,167,255,0.45)" stroke-width="1.5"/>
+          <text x="79" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#c4b5fd">STAGE 1</text>
+          <text x="79" y="88" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">Schema Def</text>
+          <text x="79" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">input_schema</text>
+        </g>
+        <g id="ag2c-n1" style="cursor:pointer;">
+          <rect x="170" y="48" width="126" height="74" rx="9" fill="#141418" stroke="rgba(45,212,191,0.45)" stroke-width="1.5"/>
+          <text x="233" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#5eead4">STAGE 2</text>
+          <text x="233" y="88" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">LLM Args</text>
+          <text x="233" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">tool_use JSON</text>
+        </g>
+        <g id="ag2c-n2" style="cursor:pointer;">
+          <rect x="324" y="48" width="126" height="74" rx="9" fill="#141418" stroke="rgba(96,165,250,0.45)" stroke-width="1.5"/>
+          <text x="387" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#93c5fd">STAGE 3</text>
+          <text x="387" y="88" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">Validate</text>
+          <text x="387" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">Pydantic / JSON</text>
+        </g>
+        <g id="ag2c-n3" style="cursor:pointer;">
+          <rect x="478" y="48" width="126" height="74" rx="9" fill="#141418" stroke="rgba(245,158,11,0.45)" stroke-width="1.5"/>
+          <text x="541" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fcd34d">STAGE 4</text>
+          <text x="541" y="88" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">Allowlist</text>
+          <text x="541" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">policy &amp; scope</text>
+        </g>
+        <g id="ag2c-n4" style="cursor:pointer;">
+          <rect x="632" y="48" width="142" height="74" rx="9" fill="#141418" stroke="rgba(74,222,128,0.45)" stroke-width="1.5"/>
+          <text x="703" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#86efac">STAGE 5</text>
+          <text x="703" y="88" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">Execute</text>
+          <text x="703" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">sandbox + timeout</text>
+        </g>
+        <g id="ag2c-n5" style="cursor:pointer;">
+          <rect x="690" y="148" width="134" height="70" rx="9" fill="#1b1510" stroke="rgba(245,158,11,0.45)" stroke-width="1.5"/>
+          <text x="757" y="168" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fcd34d">STAGE 6</text>
+          <text x="757" y="187" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#e8e8ec">Error Recovery</text>
+          <text x="757" y="204" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9999aa">feedback JSON</text>
+        </g>
+      </svg>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 8px;">
+      <span id="ag2c-stage-label" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text);">Stage 1 / 6</span>
+      <span id="ag2c-status-badge" class="cs-badge-green">PASS</span>
+    </div>
+    <div class="cs-console" id="ag2c-console"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag2c-viz');
+  if (!root) return;
+  var scenarios = {
+    valid: {
+      failAt: -1,
+      path: [0, 1, 2, 3, 4],
+      logs: [
+        'Registry loaded: run_python { code: str (req), timeout: int 1..30 (default 10) }',
+        'LLM emitted tool_use:\n{"name": "run_python", "input": {"code": "print(sum([1,2,3]))", "timeout": 15}}',
+        'Schema check OK: "code" is str, "timeout" is int (1 <= 15 <= 30). No extra keys.',
+        'Allowlist OK: "run_python" enabled for role="coder", network=False, fs=read-only.',
+        'Sandbox exit=0 (42ms):\n{"success": true, "stdout": "6\\n", "stderr": "", "exit_code": 0}',
+        'Recovery idle: tool succeeded on first attempt. No retry required.'
+      ]
+    },
+    schema: {
+      failAt: 2,
+      path: [0, 1, 2, 5],
+      logs: [
+        'Registry loaded: run_python { code: str (req), timeout: int 1..30 (default 10) }',
+        'LLM emitted malformed arg type:\n{"name": "run_python", "input": {"code": "print(6)", "timeout": "fast"}}',
+        'VALIDATION ERROR (Stage 3):\ntimeout: Input should be a valid integer (got str "fast"). Blocked before exec!',
+        'Skipped (never reached Allowlist because schema validation failed).',
+        'Skipped (Python sandbox was NOT invoked).',
+        'Error Recovery -> tool_result:\n{"is_error": true, "field": "timeout", "hint": "Pass integer between 1 and 30."}'
+      ]
+    },
+    allow: {
+      failAt: 3,
+      path: [0, 1, 2, 3, 5],
+      logs: [
+        'Registry policy allowlist = ["read_file", "run_python"] (delete_prod_db DENIED).',
+        'LLM requested unauthorized tool:\n{"name": "delete_prod_db", "input": {"table": "users"}}',
+        'JSON syntax valid, but tool name fails policy check in next gate.',
+        'ALLOWLIST DENIED (Stage 4):\n"delete_prod_db" is not authorized for this agent capability scope.',
+        'Skipped (destructive execution prevented by architectural boundary).',
+        'Error Recovery -> tool_result:\n{"is_error": true, "code": "PERMISSION_DENIED", "allowed": ["read_file", "run_python"]}'
+      ]
+    },
+    timeout: {
+      failAt: 4,
+      path: [0, 1, 2, 3, 4, 5],
+      logs: [
+        'Registry loaded: run_python { timeout: max 30s hard limit }',
+        'LLM emitted:\n{"name": "run_python", "input": {"code": "while True: pass", "timeout": 5}}',
+        'Schema check OK: code=str, timeout=5 (valid int).',
+        'Allowlist OK: run_python allowed inside isolated container.',
+        'RUNTIME TIMEOUT (Stage 5): process SIGKILL after 5.0s limit.',
+        'Error Recovery -> tool_result:\n{"is_error": true, "code": "TIMEOUT", "hint": "Optimize loop or break task smaller."}'
+      ]
+    }
+  };
+  var scKey = 'valid', stepIdx = 0;
+  var scBtns = root.querySelectorAll('[data-ag2c-sc]');
+  var stepBtn = document.getElementById('ag2c-step-btn');
+  var resetBtn = document.getElementById('ag2c-reset-btn');
+  var consoleEl = document.getElementById('ag2c-console');
+  var labelEl = document.getElementById('ag2c-stage-label');
+  var badgeEl = document.getElementById('ag2c-status-badge');
+
+  function render() {
+    var sc = scenarios[scKey];
+    var activeNode = sc.path[stepIdx];
+    var names = ['Schema Def', 'LLM Args', 'Validate', 'Allowlist', 'Execute', 'Error Recovery'];
+    for (var i = 0; i < 6; i++) {
+      var g = document.getElementById('ag2c-n' + i);
+      if (!g) continue;
+      var r = g.querySelector('rect');
+      var inPath = sc.path.indexOf(i) !== -1;
+      var isCur = (i === activeNode);
+      var isFail = (sc.failAt === i && sc.path.indexOf(activeNode) >= sc.path.indexOf(i));
+      var stroke = 'rgba(148,163,184,0.25)';
+      var fill = '#141418';
+      if (isFail) { stroke = '#f87171'; fill = 'rgba(248,113,113,0.16)'; }
+      else if (isCur && i === 5) { stroke = '#f59e0b'; fill = 'rgba(245,158,11,0.18)'; }
+      else if (isCur) { stroke = '#2dd4bf'; fill = 'rgba(45,212,191,0.16)'; }
+      else if (inPath && sc.path.indexOf(i) < stepIdx) { stroke = '#4ade80'; fill = 'rgba(74,222,128,0.08)'; }
+      r.setAttribute('stroke', stroke);
+      r.setAttribute('fill', fill);
+      r.setAttribute('stroke-width', isCur ? '2.4' : '1.4');
+      g.setAttribute('opacity', inPath || isCur ? '1' : '0.35');
+    }
+    for (var e = 0; e < 4; e++) {
+      var line = document.getElementById('ag2c-e' + e);
+      var traversed = (sc.path.indexOf(e) !== -1 && sc.path.indexOf(e + 1) !== -1 && sc.path.indexOf(e + 1) <= stepIdx && sc.failAt !== e);
+      line.setAttribute('stroke', traversed ? '#4ade80' : 'rgba(148,163,184,0.25)');
+      line.setAttribute('marker-end', traversed ? 'url(#ag2c-arr-ok)' : 'url(#ag2c-arr-dim)');
+    }
+    [2, 3, 4].forEach(function(fi) {
+      var p = document.getElementById('ag2c-err-' + fi);
+      var activeErr = (sc.failAt === fi && activeNode === 5);
+      p.setAttribute('stroke', activeErr ? '#f87171' : 'rgba(248,113,113,0.18)');
+      p.setAttribute('stroke-width', activeErr ? '2.2' : '1.3');
+    });
+    var arc = document.getElementById('ag2c-retry-arc');
+    arc.setAttribute('stroke', activeNode === 5 ? '#f59e0b' : 'rgba(245,158,11,0.25)');
+    arc.setAttribute('stroke-width', activeNode === 5 ? '2.2' : '1.4');
+
+    scBtns.forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-ag2c-sc') === scKey);
+    });
+    labelEl.textContent = 'Stage ' + (activeNode + 1) + ' (' + names[activeNode] + ')  |  Trace ' + (stepIdx + 1) + '/' + sc.path.length;
+    consoleEl.textContent = sc.logs[activeNode];
+    if (sc.failAt === activeNode) {
+      badgeEl.textContent = 'FAIL -> RECOVERY';
+      badgeEl.className = 'cs-badge-red';
+    } else if (activeNode === 5) {
+      badgeEl.textContent = 'RECOVERABLE';
+      badgeEl.className = 'cs-badge-amber';
+    } else if (activeNode === 4 && sc.failAt === -1) {
+      badgeEl.textContent = 'EXECUTED OK';
+      badgeEl.className = 'cs-badge-green';
+    } else {
+      badgeEl.textContent = 'PASS';
+      badgeEl.className = 'cs-badge-blue';
+    }
+  }
+
+  scBtns.forEach(function(b) {
+    b.addEventListener('click', function() {
+      scKey = b.getAttribute('data-ag2c-sc');
+      stepIdx = scenarios[scKey].path.length - 1;
+      render();
+    });
+  });
+  stepBtn.addEventListener('click', function() {
+    var len = scenarios[scKey].path.length;
+    stepIdx = (stepIdx + 1) % len;
+    render();
+  });
+  resetBtn.addEventListener('click', function() { stepIdx = 0; render(); });
+  for (var n = 0; n < 6; n++) {
+    (function(idx) {
+      var g = document.getElementById('ag2c-n' + idx);
+      if (!g) return;
+      g.addEventListener('click', function() {
+        var pos = scenarios[scKey].path.indexOf(idx);
+        if (pos !== -1) { stepIdx = pos; render(); }
+        else { consoleEl.textContent = scenarios[scKey].logs[idx]; }
+      });
+    })(n);
+  }
+  stepIdx = scenarios[scKey].path.length - 1;
+  render();
+})();
+</script>
+</div><!-- /s2c -->
+
+<div class="divider"></div>
+
+<!-- 2D -->
+<div class="sub" id="s2d">
+<div class="subtit"><span class="ac">2.4</span> Context Management <span class="subid">// preventing context overflow</span></div>
+<div class="prose"><p>Long-running agents fill up the context window quickly — every tool call and result adds tokens. Without proper context management, an agent crashes from overflow or becomes slow and expensive.</p></div>
+<div class="grid2">
+<div class="gc"><h4>Sliding Window</h4><p>Keep only the N most recent messages. Simple and effective for conversational agents. Drawback: important context from early messages can be lost.</p></div>
+<div class="gc"><h4>Summarization</h4><p>When context nears the limit, use an LLM to condense older messages into a brief summary. More informative than a sliding window, though it adds one LLM call.</p></div>
+<div class="gc"><h4>Selective Retention</h4><p>Score each message by relevance to the current task and keep the highest-scoring ones. More complex, but optimal for long-running agents.</p></div>
+<div class="gc"><h4>Hierarchical Context</h4><p>Split context into layers: global (permanent), session (per-task), and ephemeral (per-step). Each layer follows a different lifecycle.</p></div>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">context_manager.py</span></div>
+<div class="cbb"><pre><span class="kw">class</span> <span class="fn">ContextManager</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, max_tokens: <span class="tp">int</span> = <span class="nm">150_000</span>, summarize_at: <span class="tp">float</span> = <span class="nm">0.7</span>):
+        self.max_tokens = max_tokens
+        self.summarize_at = summarize_at   <span class="cm"># Summarize when 70% full</span>
+        self.messages = []
+        self.summary = <span class="kw">None</span>
+
+    <span class="kw">def</span> <span class="fn">should_summarize</span>(self, current_tokens: <span class="tp">int</span>) -> <span class="tp">bool</span>:
+        <span class="kw">return</span> current_tokens > self.max_tokens * self.summarize_at
+
+    <span class="kw">async def</span> <span class="fn">compress</span>(self, client, model: <span class="tp">str</span>):
+        <span class="st">"""Compress message history into a short summary (client = AsyncAnthropic)."""</span>
+        <span class="kw">if</span> <span class="fn">len</span>(self.messages) &lt;= <span class="nm">5</span>:
+            <span class="kw">return</span>
+        history_text = <span class="fn">"\n\n"</span>.<span class="fn">join</span>([
+            <span class="st">f"{m['role'].upper()}: {str(m['content'])[:500]}"</span>
+            <span class="kw">for</span> m <span class="kw">in</span> self.messages[:-<span class="nm">5</span>]  <span class="cm"># Keep the 5 most recent</span>
+        ])
+        r = <span class="kw">await</span> client.messages.<span class="fn">create</span>(
+            model=model, max_tokens=<span class="nm">1000</span>,
+            messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>:
+                <span class="st">f"Summarize this agent conversation concisely, "</span>
+                <span class="st">f"preserving key facts, decisions, findings:\n\n{history_text}"</span>}]
+        )
+        self.summary = r.content[<span class="nm">0</span>].text
+        self.messages = self.messages[-<span class="nm">5</span>:]
+
+    <span class="kw">def</span> <span class="fn">get_system</span>(self, base: <span class="tp">str</span>) -> <span class="tp">str</span>:
+        <span class="kw">if</span> self.summary:
+            <span class="kw">return</span> <span class="st">f"{base}\n\n## Summary (older context)\n{self.summary}"</span>
+        <span class="kw">return</span> base</pre></div></div>
+
+<div class="viz-wrap" id="ag2d-viz">
+  <div class="viz-title">Context Window Budget &amp; Compaction Strategy Simulator (Canvas 2D)</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">WINDOW:</span>
+        <button type="button" class="cs-pill-btn active" data-ag2d-win="128">128K</button>
+        <button type="button" class="cs-pill-btn" data-ag2d-win="200">200K</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">STRATEGY:</span>
+        <button type="button" class="cs-pill-btn" data-ag2d-strat="none">None</button>
+        <button type="button" class="cs-pill-btn" data-ag2d-strat="truncate">Truncate</button>
+        <button type="button" class="cs-pill-btn active" data-ag2d-strat="summarize">Summarize</button>
+        <button type="button" class="cs-pill-btn" data-ag2d-strat="external">External Memory</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:14px;">
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);">
+        System + Tools: <strong id="ag2d-v-sys" style="color:#a78bfa;">14K</strong>
+        <input id="ag2d-s-sys" type="range" min="2" max="40" value="14" style="width:100%;accent-color:#c4a7ff;margin-top:4px;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);">
+        RAG Docs: <strong id="ag2d-v-rag" style="color:#2dd4bf;">42K</strong>
+        <input id="ag2d-s-rag" type="range" min="0" max="100" value="42" style="width:100%;accent-color:#2dd4bf;margin-top:4px;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);">
+        History Turns: <strong id="ag2d-v-hist" style="color:#f59e0b;">58K</strong>
+        <input id="ag2d-s-hist" type="range" min="0" max="120" value="58" style="width:100%;accent-color:#f59e0b;margin-top:4px;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);">
+        Tool Outputs: <strong id="ag2d-v-tool" style="color:#f87171;">36K</strong>
+        <input id="ag2d-s-tool" type="range" min="0" max="100" value="36" style="width:100%;accent-color:#f87171;margin-top:4px;">
+      </label>
+    </div>
+
+    <div style="background:#090b10;border:1px solid var(--border);border-radius:10px;padding:12px;">
+      <canvas id="ag2d-canvas" width="760" height="250" style="display:block;width:100%;max-width:760px;height:auto;margin:0 auto;"></canvas>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px;">
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">AFTER COMPACTION</div>
+        <div id="ag2d-m-used" style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;font-weight:600;color:var(--text);margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">TOKENS SAVED</div>
+        <div id="ag2d-m-saved" style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;font-weight:600;color:#4ade80;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">INFO RETENTION</div>
+        <div id="ag2d-m-ret" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#2dd4bf;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">EXTRA OVERHEAD</div>
+        <div id="ag2d-m-ovh" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#f59e0b;margin-top:2px;">-</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag2d-viz');
+  var cv = document.getElementById('ag2d-canvas');
+  if (!root || !cv) return;
+
+  function ensureCanvasDPI(canvas, W, H) {
+    if (typeof window.fixCanvasDPI === 'function') {
+      return window.fixCanvasDPI(canvas, W, H);
+    }
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width = '100%';
+    canvas.style.maxWidth = W + 'px';
+    canvas.style.height = 'auto';
+    canvas.style.aspectRatio = W + ' / ' + H;
+    canvas._lw = W;
+    canvas._lh = H;
+    var c = canvas.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: c, W: W, H: H };
+  }
+
+  var W = 760, H = 250, winK = 128, strat = 'summarize';
+  var sSys = document.getElementById('ag2d-s-sys');
+  var sRag = document.getElementById('ag2d-s-rag');
+  var sHist = document.getElementById('ag2d-s-hist');
+  var sTool = document.getElementById('ag2d-s-tool');
+  var winBtns = root.querySelectorAll('[data-ag2d-win]');
+  var stratBtns = root.querySelectorAll('[data-ag2d-strat]');
+
+  function compact(raw) {
+    if (strat === 'none') {
+      return { sys: raw.sys, rag: raw.rag, hist: raw.hist, tool: raw.tool, ref: 0, ret: '100% (raw)', retC: '#4ade80', ovh: '0 ms / $0' };
+    }
+    if (strat === 'truncate') {
+      return {
+        sys: raw.sys,
+        rag: raw.rag,
+        hist: Math.round(raw.hist * 0.35),
+        tool: Math.min(raw.tool, 12),
+        ref: 0,
+        ret: '~52% (lossy)', retC: '#f87171',
+        ovh: '~1 ms / $0'
+      };
+    }
+    if (strat === 'summarize') {
+      var histSum = raw.hist > 10 ? Math.round(raw.hist * 0.22) + 2 : raw.hist;
+      var toolSum = Math.round(raw.tool * 0.45);
+      return {
+        sys: raw.sys,
+        rag: Math.round(raw.rag * 0.75),
+        hist: histSum,
+        tool: toolSum,
+        ref: 0,
+        ret: '~80% (summary)', retC: '#2dd4bf',
+        ovh: '+1 LLM call (~800ms)'
+      };
+    }
+    var r2 = Math.min(raw.rag, 14);
+    var h2 = Math.min(raw.hist, 20);
+    var t2 = Math.min(raw.tool, 10);
+    var moved = (raw.rag - r2) + (raw.hist - h2) + (raw.tool - t2);
+    return {
+      sys: raw.sys,
+      rag: r2,
+      hist: h2,
+      tool: t2,
+      ref: moved > 0 ? 3 : 0,
+      ret: '~94% (on-demand)', retC: '#4ade80',
+      ovh: '+retrieval (~60ms)'
+    };
+  }
+
+  function drawBar(ctx, x, y, barW, barH, parts, scaleMax, label, totalK) {
+    ctx.fillStyle = '#9999aa';
+    ctx.font = '600 11px IBM Plex Mono, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, x, y - 9);
+
+    var pct = Math.round((totalK / winK) * 100);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = totalK > winK ? '#f87171' : (pct >= 85 ? '#fb923c' : (pct >= 70 ? '#f59e0b' : '#4ade80'));
+    ctx.fillText(totalK + 'K / ' + winK + 'K (' + pct + '%)', x + barW, y - 9);
+
+    // Track bg
+    ctx.fillStyle = '#18181f';
+    ctx.beginPath();
+    ctx.roundRect(x, y, barW, barH, 7);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Window overflow region if scaleMax > winK
+    var winX = x + (winK / scaleMax) * barW;
+    if (scaleMax > winK) {
+      ctx.fillStyle = 'rgba(248,113,113,0.11)';
+      ctx.fillRect(winX, y, (x + barW) - winX, barH);
+    }
+
+    // Stacked segments
+    var cx = x;
+    parts.forEach(function(p) {
+      if (p.val <= 0) return;
+      var w = (p.val / scaleMax) * barW;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(cx, y + 1, w, barH - 2);
+      if (w >= 34) {
+        ctx.fillStyle = '#0d0d0f';
+        ctx.font = '600 10px IBM Plex Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.val + 'K', cx + w / 2, y + barH / 2 + 4);
+      }
+      cx += w;
+    });
+  }
+
+  function render() {
+    var env = ensureCanvasDPI(cv, W, H);
+    var ctx = env.ctx;
+    ctx.clearRect(0, 0, W, H);
+
+    var raw = {
+      sys: parseInt(sSys.value, 10),
+      rag: parseInt(sRag.value, 10),
+      hist: parseInt(sHist.value, 10),
+      tool: parseInt(sTool.value, 10)
+    };
+    document.getElementById('ag2d-v-sys').textContent = raw.sys + 'K';
+    document.getElementById('ag2d-v-rag').textContent = raw.rag + 'K';
+    document.getElementById('ag2d-v-hist').textContent = raw.hist + 'K';
+    document.getElementById('ag2d-v-tool').textContent = raw.tool + 'K';
+
+    var rawTotal = raw.sys + raw.rag + raw.hist + raw.tool;
+    var cmp = compact(raw);
+    var cmpTotal = cmp.sys + cmp.rag + cmp.hist + cmp.tool + cmp.ref;
+    var saved = Math.max(0, rawTotal - cmpTotal);
+    var scaleMax = Math.max(winK, rawTotal, cmpTotal);
+
+    var padL = 24, padR = 24, barW = W - padL - padR, barH = 38;
+    drawBar(ctx, padL, 48, barW, barH, [
+      { val: raw.sys, color: '#c4a7ff' },
+      { val: raw.rag, color: '#2dd4bf' },
+      { val: raw.hist, color: '#f59e0b' },
+      { val: raw.tool, color: '#f87171' }
+    ], scaleMax, 'BEFORE COMPACTION (RAW)', rawTotal);
+
+    drawBar(ctx, padL, 134, barW, barH, [
+      { val: cmp.sys, color: '#c4a7ff' },
+      { val: cmp.rag, color: '#2dd4bf' },
+      { val: cmp.hist, color: '#f59e0b' },
+      { val: cmp.tool, color: '#f87171' },
+      { val: cmp.ref, color: '#94a3b8' }
+    ], scaleMax, 'AFTER STRATEGY: ' + strat.toUpperCase(), cmpTotal);
+
+    // Threshold lines across both bars
+    var markers = [
+      { f: 0.70, label: '70% WARN', color: 'rgba(245,158,11,0.75)' },
+      { f: 0.85, label: '85% HARD', color: 'rgba(251,146,60,0.8)' },
+      { f: 1.00, label: winK + 'K LIMIT', color: 'rgba(248,113,113,0.9)' }
+    ];
+    markers.forEach(function(m) {
+      var mx = padL + ((winK * m.f) / scaleMax) * barW;
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = m.f === 1 ? 1.8 : 1.1;
+      ctx.setLineDash(m.f === 1 ? [] : [4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(mx, 44);
+      ctx.lineTo(mx, 180);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = m.color;
+      ctx.font = '600 9px IBM Plex Mono, monospace';
+      ctx.textAlign = m.f === 1 ? 'right' : 'center';
+      ctx.fillText(m.label, m.f === 1 ? mx - 3 : mx, 194);
+    });
+
+    // Legend
+    var leg = [
+      { label: 'System+Tools', color: '#c4a7ff' },
+      { label: 'RAG Docs', color: '#2dd4bf' },
+      { label: 'History', color: '#f59e0b' },
+      { label: 'Tool Outputs', color: '#f87171' },
+      { label: 'Mem Pointers', color: '#94a3b8' }
+    ];
+    var lx = padL, ly = 226;
+    leg.forEach(function(it) {
+      ctx.fillStyle = it.color;
+      ctx.fillRect(lx, ly - 8, 10, 10);
+      ctx.fillStyle = '#9999aa';
+      ctx.font = '10px IBM Plex Mono, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(it.label, lx + 15, ly);
+      lx += 136;
+    });
+
+    // Metrics
+    var usedEl = document.getElementById('ag2d-m-used');
+    var pctA = Math.round((cmpTotal / winK) * 100);
+    usedEl.textContent = cmpTotal + 'K (' + pctA + '%)';
+    usedEl.style.color = cmpTotal > winK ? '#f87171' : (pctA >= 85 ? '#fb923c' : (pctA >= 70 ? '#f59e0b' : '#4ade80'));
+    document.getElementById('ag2d-m-saved').textContent = saved + 'K (' + (rawTotal > 0 ? Math.round(saved / rawTotal * 100) : 0) + '%)';
+    var retEl = document.getElementById('ag2d-m-ret');
+    retEl.textContent = cmp.ret;
+    retEl.style.color = cmp.retC;
+    document.getElementById('ag2d-m-ovh').textContent = cmp.ovh;
+
+    winBtns.forEach(function(b) { b.classList.toggle('active', parseInt(b.getAttribute('data-ag2d-win'), 10) === winK); });
+    stratBtns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-ag2d-strat') === strat); });
+  }
+
+  [sSys, sRag, sHist, sTool].forEach(function(el) { el.addEventListener('input', render); });
+  winBtns.forEach(function(b) { b.addEventListener('click', function() { winK = parseInt(b.getAttribute('data-ag2d-win'), 10); render(); }); });
+  stratBtns.forEach(function(b) { b.addEventListener('click', function() { strat = b.getAttribute('data-ag2d-strat'); render(); }); });
+  window.addEventListener('resize', render);
+  render();
+})();
+</script>
+</div><!-- /s2d -->
+
+<div class="divider"></div>
+
+<!-- 2E -->
+<div class="sub" id="s2e">
+<div class="subtit"><span class="ac">2.5</span> Planning &amp; Task Decomposition <span class="subid">// agents that can think ahead</span></div>
+<div class="prose"><p>For complex tasks, an agent needs to build a plan before starting execution. Planning lets the agent identify dependencies, parallelize independent subtasks, and recover more cleanly when failures occur.</p></div>
+<div class="cc"><h3>Two-Phase Approach: Plan then Execute</h3>
+<p><strong>Phase 1 — Planning:</strong> The agent is asked to produce an explicit plan before beginning. Output is a list of steps with dependencies. Humans can review and approve before execution.<br><br>
+<strong>Phase 2 — Execution:</strong> The agent executes the plan step by step, updating the plan if any step fails. With an explicit plan, debugging is far easier.</p></div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">task_planner.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel
+
+<span class="kw">class</span> <span class="fn">Step</span>(BaseModel):
+    id: <span class="tp">str</span>
+    description: <span class="tp">str</span>
+    depends_on: <span class="tp">list</span>[<span class="tp">str</span>] = []   <span class="cm"># step IDs that must finish first</span>
+    estimated_tools: <span class="tp">list</span>[<span class="tp">str</span>] = []
+    status: <span class="tp">str</span> = <span class="st">"pending"</span>       <span class="cm"># pending|running|done|failed</span>
+
+<span class="kw">class</span> <span class="fn">TaskPlan</span>(BaseModel):
+    goal: <span class="tp">str</span>
+    steps: <span class="tp">list</span>[<span class="fn">Step</span>]
+    reasoning: <span class="tp">str</span>
+
+<span class="kw">def</span> <span class="fn">get_ready_steps</span>(plan: <span class="fn">TaskPlan</span>) -> <span class="tp">list</span>[<span class="fn">Step</span>]:
+    <span class="st">"""Steps ready to execute now (dependencies already done)."""</span>
+    done_ids = {s.id <span class="kw">for</span> s <span class="kw">in</span> plan.steps <span class="kw">if</span> s.status == <span class="st">"done"</span>}
+    <span class="kw">return</span> [s <span class="kw">for</span> s <span class="kw">in</span> plan.steps
+            <span class="kw">if</span> s.status == <span class="st">"pending"</span>
+            <span class="kw">and</span> <span class="fn">set</span>(s.depends_on).<span class="fn">issubset</span>(done_ids)]
+    <span class="cm"># Ready steps can run in parallel!</span>
+
+<span class="kw">async def</span> <span class="fn">create_plan</span>(goal: <span class="tp">str</span>, available_tools: <span class="tp">list</span>, client) -> <span class="fn">TaskPlan</span>:
+    r = <span class="kw">await</span> client.messages.<span class="fn">create</span>(  <span class="cm"># client = AsyncAnthropic</span>
+        model=<span class="st">"claude-sonnet-4-6"</span>, max_tokens=<span class="nm">2000</span>,
+        messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">f"""
+Create an execution plan for: {goal}
+Available tools: {available_tools}
+Return ONLY valid JSON matching TaskPlan schema.
+Identify which steps can run in parallel (no dependencies).
+"""</span>}]
+    )
+    <span class="cm"># For production: use tool use or RobustParser (see 2.6)</span>
+    <span class="kw">return</span> <span class="fn">TaskPlan</span>.<span class="fn">model_validate_json</span>(r.content[<span class="nm">0</span>].text)</pre></div></div>
+
+<div class="viz-wrap">
+<div class="viz-title">Task Decomposition — From Goal to Atomic Steps</div>
+<div class="viz-body">
+<svg class="arch-svg" viewBox="0 0 680 280" xmlns="http://www.w3.org/2000/svg" style="max-height:300px;">
+  <defs>
+    <marker id="tdarr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="rgba(196,167,255,0.5)"/>
+    </marker>
+  </defs>
+
+  <!-- Root goal -->
+  <rect x="215" y="14" width="250" height="36" rx="8" fill="rgba(196,167,255,0.12)" stroke="rgba(196,167,255,0.4)" stroke-width="1.5"/>
+  <text x="340" y="29" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="var(--text)">Build REST API for Todo App</text>
+  <text x="340" y="43" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">goal: 1 task completed in 6 hours</text>
+
+  <!-- Decomposition phase label -->
+  <text x="340" y="72" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">▼ DECOMPOSE ▼</text>
+
+  <!-- Level 1: Sub-goals -->
+  <rect x="18" y="88" width="148" height="34" rx="7" fill="var(--bg3)" stroke="rgba(45,212,191,0.4)"/>
+  <text x="92" y="103" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="rgba(45,212,191,0.9)">Data Layer</text>
+  <text x="92" y="116" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">DB schema + ORM</text>
+
+  <rect x="186" y="88" width="148" height="34" rx="7" fill="var(--bg3)" stroke="rgba(45,212,191,0.4)"/>
+  <text x="260" y="103" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="rgba(45,212,191,0.9)">API Endpoints</text>
+  <text x="260" y="116" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">CRUD routes</text>
+
+  <rect x="354" y="88" width="148" height="34" rx="7" fill="var(--bg3)" stroke="rgba(45,212,191,0.4)"/>
+  <text x="428" y="103" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="rgba(45,212,191,0.9)">Auth</text>
+  <text x="428" y="116" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">JWT middleware</text>
+
+  <rect x="522" y="88" width="148" height="34" rx="7" fill="var(--bg3)" stroke="rgba(45,212,191,0.4)"/>
+  <text x="596" y="103" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="rgba(45,212,191,0.9)">Tests</text>
+  <text x="596" y="116" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">integration + unit</text>
+
+  <!-- Lines from root to sub-goals -->
+  <line x1="280" y1="50" x2="92" y2="88" stroke="rgba(196,167,255,0.3)" stroke-width="1" marker-end="url(#tdarr)"/>
+  <line x1="330" y1="50" x2="260" y2="88" stroke="rgba(196,167,255,0.3)" stroke-width="1" marker-end="url(#tdarr)"/>
+  <line x1="380" y1="50" x2="428" y2="88" stroke="rgba(196,167,255,0.3)" stroke-width="1" marker-end="url(#tdarr)"/>
+  <line x1="430" y1="50" x2="596" y2="88" stroke="rgba(196,167,255,0.3)" stroke-width="1" marker-end="url(#tdarr)"/>
+
+  <!-- Level 2: Atomic tasks (sample for API Endpoints) -->
+  <rect x="186" y="144" width="70" height="28" rx="5" fill="rgba(74,222,128,0.08)" stroke="rgba(74,222,128,0.3)"/>
+  <text x="221" y="162" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="rgba(74,222,128,0.9)">GET /</text>
+
+  <rect x="264" y="144" width="70" height="28" rx="5" fill="rgba(74,222,128,0.08)" stroke="rgba(74,222,128,0.3)"/>
+  <text x="299" y="162" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="rgba(74,222,128,0.9)">POST /</text>
+
+  <line x1="228" y1="122" x2="221" y2="144" stroke="rgba(74,222,128,0.3)" stroke-width="1" marker-end="url(#tdarr)"/>
+  <line x1="292" y1="122" x2="299" y2="144" stroke="rgba(74,222,128,0.3)" stroke-width="1" marker-end="url(#tdarr)"/>
+
+  <!-- Dependency: Auth must be done before API -->
+  <line x1="428" y1="122" x2="340" y2="144" stroke="rgba(248,113,113,0.4)" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="375" y="140" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="rgba(248,113,113,0.7)">depends on</text>
+  <text x="375" y="152" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="rgba(248,113,113,0.5)">(Auth must finish first)</text>
+
+  <!-- Parallel annotation -->
+  <rect x="186" y="188" width="148" height="20" rx="4" fill="none" stroke="rgba(74,222,128,0.2)" stroke-dasharray="2,2"/>
+  <text x="260" y="202" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="rgba(74,222,128,0.7)">parallelizable (no deps)</text>
+
+  <!-- Legend -->
+  <rect x="18" y="200" width="10" height="10" rx="2" fill="rgba(196,167,255,0.3)"/>
+  <text x="34" y="209" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">Goal</text>
+  <rect x="72" y="200" width="10" height="10" rx="2" fill="var(--bg3)" stroke="rgba(45,212,191,0.4)"/>
+  <text x="88" y="209" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">Sub-goal</text>
+  <rect x="148" y="200" width="10" height="10" rx="2" fill="rgba(74,222,128,0.15)" stroke="rgba(74,222,128,0.3)"/>
+  <text x="164" y="209" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">Step</text>
+
+  <!-- Bottom note -->
+  <text x="340" y="252" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">Principle: decompose until each step can execute in 1–3 tool calls. Ready steps = parallelizable.</text>
+</svg>
+</div>
+</div>
+
+<!-- ═══ Interactive Visualization: Planning Tree Explorer ═══ -->
+<div class="viz-wrap">
+<div class="viz-title">Planning Tree Explorer — Click a Node to Expand/Collapse</div>
+<div class="viz-body" style="padding:0;">
+  <div style="display:flex;gap:16px;flex-wrap:wrap;padding:16px 20px;align-items:flex-start;">
+    <canvas id="plan-canvas" width="440" height="260" style="border:1px solid var(--border);border-radius:8px;background:var(--bg);flex-shrink:0;max-width:100%;cursor:pointer;"></canvas>
+    <div style="flex:1;min-width:180px;">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:8px;">Click a node to expand/collapse</div>
+      <div id="plan-info" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);line-height:1.8;padding:10px;background:var(--bg3);border-radius:6px;">
+        ← Click a node in the tree
+      </div>
+      <div style="margin-top:8px;font-size:9px;color:var(--text3);">
+        Goal &nbsp; Sub-goal (parallel) &nbsp; Step &nbsp; Dependency
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var cv,ctx,W=440,H=260;
+  var tree={
+    id:'root',label:'Build REST API Todo App',x:220,y:28,type:'goal',children:[
+      {id:'data',label:'Data Layer',x:80,y:110,type:'sub',children:[
+        {id:'schema',label:'DB Schema',x:40,y:200,type:'step',deps:[]},
+        {id:'orm',label:'ORM Models',x:110,y:200,type:'step',deps:['schema']}
+      ]},
+      {id:'api',label:'API Endpoints',x:220,y:110,type:'sub',children:[
+        {id:'get',label:'GET /todos',x:180,y:200,type:'step',deps:['schema']},
+        {id:'post',label:'POST /todos',x:250,y:200,type:'step',deps:['schema','auth']}
+      ]},
+      {id:'auth',label:'Auth (JWT)',x:360,y:110,type:'sub',children:[
+        {id:'jwt',label:'JWT Middleware',x:360,y:200,type:'step',deps:['schema']}
+      ]}
+    ]
+  };
+  var collapsed={},selected=null;
+
+  function initPlan(){cv=document.getElementById('plan-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+    cv.onclick=function(e){
+      var rect=cv.getBoundingClientRect();
+      var mx=(e.clientX-rect.left)*(W/rect.width),my=(e.clientY-rect.top)*(H/rect.height);
+      var found=findNode(tree,mx,my);
+      if(found){
+        if(found.type==='sub'){collapsed[found.id]=!collapsed[found.id];selected=null;}
+        else {selected=selected===found.id?null:found.id;}
+        drawPlan();
+      }
+    };
+  }
+
+  function findNode(node,mx,my){
+    if(Math.abs(mx-node.x)<50&&Math.abs(my-node.y)<14) return node;
+    if(node.children&&!collapsed[node.id]){
+      for(var i=0;i<node.children.length;i++){
+        var f=findNode(node.children[i],mx,my);if(f)return f;
+      }
+    }
+    return null;
+  }
+
+  function drawPlan(){
+    if(!ctx)return;
+    ctx.clearRect(0,0,W,H);
+    drawNode(tree,0);
+    // Info
+    var info=document.getElementById('plan-info');
+    if(selected){
+      var n=findNodeById(tree,selected);
+      if(n){
+        var deps=n.deps&&n.deps.length?n.deps.join(', '):'(none)';
+        info.innerHTML='<strong style="color:var(--accent);">'+n.label+'</strong><br>Type: '+n.type+'<br>Dependencies: '+deps+(n.type==='sub'?'<br>Click to expand/collapse':'');
+      }
+    } else {
+      info.innerHTML='← Click a node in the tree';
+    }
+  }
+
+  function findNodeById(node,id){
+    if(node.id===id)return node;
+    if(node.children){for(var i=0;i<node.children.length;i++){var f=findNodeById(node.children[i],id);if(f)return f;}}
+    return null;
+  }
+
+  function drawNode(node,depth){
+    var colors={goal:'rgba(196,167,255,0.2)',sub:'rgba(45,212,191,0.15)',step:'rgba(74,222,128,0.12)'};
+    var borders={goal:'rgba(196,167,255,0.6)',sub:'rgba(45,212,191,0.5)',step:'rgba(74,222,128,0.4)'};
+    var isSel=selected===node.id;
+    var isGoal=node.type==='goal';
+    ctx.fillStyle=isSel?'rgba(255,255,255,0.1)':(colors[node.type]||colors.step);
+    ctx.strokeStyle=isSel?'rgba(255,255,255,0.6)':(borders[node.type]||borders.step);
+    ctx.lineWidth=isSel?2.5:1.5;
+    var w=isGoal?180:node.type==='sub'?120:100;
+    ctx.beginPath();ctx.roundRect(node.x-w/2,node.y-14,w,28,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=isSel?'#fff':(isGoal?'rgba(255,255,255,0.8)':'rgba(255,255,255,0.6)');
+    ctx.font=(isGoal?'bold ':'')+'9px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(node.label,node.x,node.y+4);
+
+    if(node.children&&!collapsed[node.id]){
+      for(var i=0;i<node.children.length;i++){
+        var c=node.children[i];
+        ctx.strokeStyle='rgba(255,255,255,0.15)';ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(node.x,node.y+14);ctx.lineTo(c.x,c.y-14);ctx.stroke();
+        drawNode(c,depth+1);
+      }
+    }
+    if(node.children&&collapsed[node.id]){
+      ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='10px sans-serif';ctx.textAlign='center';
+      ctx.fillText('+'+(node.children.length),node.x,node.y+30);
+    }
+
+    // Dep lines
+    if(node.deps&&node.deps.length&&!collapsed[node.id]){
+      node.deps.forEach(function(depId){
+        var depNode=findNodeById(tree,depId);
+        if(depNode){
+          ctx.strokeStyle='rgba(248,113,113,0.4)';ctx.lineWidth=1;ctx.setLineDash([3,2]);
+          ctx.beginPath();ctx.moveTo(depNode.x,depNode.y+14);
+          var midX=(depNode.x+node.x)/2,midY=Math.max(depNode.y,node.y)+10;
+          ctx.lineTo(depNode.x,midY);ctx.lineTo(node.x,midY);ctx.lineTo(node.x,node.y-14);
+          ctx.stroke();ctx.setLineDash([]);
+        }
+      });
+    }
+  }
+
+  initPlan();drawPlan();
+  window.addEventListener('resize',function(){initPlan();drawPlan();});
+})();
+</script>
+
+</div><!-- /s2e -->
+
+<div class="divider"></div>
+
+<!-- 2F -->
+<div class="sub" id="s2f">
+<div class="subtit"><span class="ac">2.6</span> Structured Output &amp; Robust Parsing <span class="subid">// outputs you can rely on</span></div>
+<div class="prose"><p>Agents frequently need to produce structured output (JSON) that is then consumed programmatically. The catch: LLMs sometimes emit malformed JSON, wrap it in markdown fences, or omit fields. You need robust parsing.</p></div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">robust_parser.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel, ValidationError
+<span class="kw">import</span> json, re
+
+<span class="kw">class</span> <span class="fn">RobustParser</span>:
+    @staticmethod
+    <span class="kw">def</span> <span class="fn">extract_json</span>(text: <span class="tp">str</span>) -> <span class="tp">str</span>:
+        text = text.<span class="fn">strip</span>()
+        <span class="kw">try</span>: json.<span class="fn">loads</span>(text); <span class="kw">return</span> text
+        <span class="kw">except</span>: <span class="kw">pass</span>
+
+        <span class="cm"># Remove markdown code fences</span>
+        text = re.<span class="fn">sub</span>(<span class="st">r"```(?:json)?\n?"</span>, <span class="st">""</span>, text).<span class="fn">strip</span>()
+        <span class="kw">try</span>: json.<span class="fn">loads</span>(text); <span class="kw">return</span> text
+        <span class="kw">except</span>: <span class="kw">pass</span>
+
+        <span class="cm"># Find JSON object/array in text</span>
+        <span class="kw">for</span> pattern <span class="kw">in</span> [<span class="st">r"\{[\s\S]*\}"</span>, <span class="st">r"\[[\s\S]*\]"</span>]:
+            match = re.<span class="fn">search</span>(pattern, text)
+            <span class="kw">if</span> match:
+                <span class="kw">try</span>: json.<span class="fn">loads</span>(match.<span class="fn">group</span>()); <span class="kw">return</span> match.<span class="fn">group</span>()
+                <span class="kw">except</span>: <span class="kw">continue</span>
+        <span class="kw">raise</span> <span class="tp">ValueError</span>(<span class="st">f"No valid JSON in: {text[:200]}"</span>)
+
+    @classmethod
+    <span class="kw">def</span> <span class="fn">parse</span>(cls, model_cls, text: <span class="tp">str</span>, max_retries: <span class="tp">int</span> = <span class="nm">3</span>):
+        <span class="kw">for</span> attempt <span class="kw">in</span> <span class="fn">range</span>(max_retries):
+            <span class="kw">try</span>:
+                json_str = cls.<span class="fn">extract_json</span>(text)
+                <span class="kw">return</span> model_cls.<span class="fn">model_validate_json</span>(json_str)
+            <span class="kw">except</span> (<span class="tp">ValidationError</span>, <span class="tp">ValueError</span>):
+                <span class="kw">if</span> attempt == max_retries - <span class="nm">1</span>: <span class="kw">raise</span>
+                <span class="cm"># Optional: re-prompt model to fix formatting</span></pre></div></div>
+
+<div class="viz-wrap" id="ag2f-viz">
+  <div class="viz-title">Structured Output &amp; Retry-Repair Loop</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="cs-pill-btn active" data-ag2f-sc="clean">Clean 1st Try</button>
+        <button type="button" class="cs-pill-btn" data-ag2f-sc="fence">Markdown Fence</button>
+        <button type="button" class="cs-pill-btn" data-ag2f-sc="schema">Missing Field</button>
+        <button type="button" class="cs-pill-btn" data-ag2f-sc="fallback">Exhausted -&gt; Fallback</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="cs-pill-btn" id="ag2f-step-btn">Next Trace &rarr;</button>
+        <button type="button" class="cs-pill-btn" id="ag2f-reset-btn">Reset</button>
+      </div>
+    </div>
+
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="ag2f-svg" viewBox="0 0 840 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Structured output parsing and retry-repair loop">
+        <defs>
+          <marker id="ag2f-arr-dim" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="rgba(148,163,184,0.35)"/>
+          </marker>
+          <marker id="ag2f-arr-ok" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#4ade80"/>
+          </marker>
+          <marker id="ag2f-arr-err" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f87171"/>
+          </marker>
+          <marker id="ag2f-arr-am" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f59e0b"/>
+          </marker>
+        </defs>
+
+        <!-- Primary horizontal edges -->
+        <line id="ag2f-e-01" x1="156" y1="80" x2="188" y2="80" stroke="rgba(148,163,184,0.3)" stroke-width="2" marker-end="url(#ag2f-arr-dim)"/>
+        <line id="ag2f-e-12" x1="330" y1="80" x2="362" y2="80" stroke="rgba(148,163,184,0.3)" stroke-width="2" marker-end="url(#ag2f-arr-dim)"/>
+        <line id="ag2f-e-2ok" x1="510" y1="80" x2="646" y2="80" stroke="rgba(148,163,184,0.3)" stroke-width="2" marker-end="url(#ag2f-arr-dim)"/>
+
+        <!-- Fail branches down to Validation Fail -->
+        <path id="ag2f-e-1fail" d="M 260 112 L 260 182 L 362 182" fill="none" stroke="rgba(248,113,113,0.22)" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#ag2f-arr-err)"/>
+        <path id="ag2f-e-2fail" d="M 436 112 L 436 148" fill="none" stroke="rgba(248,113,113,0.22)" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#ag2f-arr-err)"/>
+
+        <!-- Retry loop left to Error Feedback Re-prompt -> Raw LLM Text -->
+        <path id="ag2f-e-repair" d="M 362 196 L 236 196" fill="none" stroke="rgba(245,158,11,0.28)" stroke-width="1.8" marker-end="url(#ag2f-arr-am)"/>
+        <path id="ag2f-e-reloop" d="M 88 182 L 88 114" fill="none" stroke="rgba(245,158,11,0.28)" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#ag2f-arr-am)"/>
+
+        <!-- Exhausted branch to Fallback -->
+        <path id="ag2f-e-fb" d="M 510 182 L 646 182" fill="none" stroke="rgba(248,113,113,0.25)" stroke-width="1.8" marker-end="url(#ag2f-arr-err)"/>
+        <text x="578" y="174" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fca5a5">retries == 3</text>
+
+        <!-- Nodes -->
+        <g id="ag2f-n0">
+          <rect x="18" y="48" width="138" height="64" rx="9" fill="#141418" stroke="rgba(196,167,255,0.45)" stroke-width="1.5"/>
+          <text x="87" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">Raw LLM Text</text>
+          <text x="87" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">prose / JSON / fence</text>
+        </g>
+
+        <g id="ag2f-n1">
+          <rect x="190" y="48" width="140" height="64" rx="9" fill="#141418" stroke="rgba(45,212,191,0.45)" stroke-width="1.5"/>
+          <text x="260" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">Schema Parse</text>
+          <text x="260" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">strip fence + loads</text>
+        </g>
+
+        <g id="ag2f-n2">
+          <rect x="364" y="48" width="146" height="64" rx="9" fill="#141418" stroke="rgba(96,165,250,0.45)" stroke-width="1.5"/>
+          <text x="437" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">Pydantic Check</text>
+          <text x="437" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">types &amp; required</text>
+        </g>
+
+        <g id="ag2f-n3">
+          <rect x="648" y="48" width="174" height="64" rx="9" fill="#141418" stroke="rgba(74,222,128,0.45)" stroke-width="1.5"/>
+          <text x="735" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#86efac">Valid Typed Object</text>
+          <text x="735" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">BugReport(BaseModel)</text>
+        </g>
+
+        <g id="ag2f-n4">
+          <rect x="364" y="150" width="146" height="64" rx="9" fill="#1b1214" stroke="rgba(248,113,113,0.45)" stroke-width="1.5"/>
+          <text x="437" y="176" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#fca5a5">Validation Fail</text>
+          <text x="437" y="194" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">Syntax / Field Error</text>
+        </g>
+
+        <g id="ag2f-n5">
+          <rect x="18" y="150" width="216" height="64" rx="9" fill="#1d1810" stroke="rgba(245,158,11,0.45)" stroke-width="1.5"/>
+          <text x="126" y="176" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#fde68a">Error Feedback Re-Prompt</text>
+          <text x="126" y="194" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">append exact ValidationError</text>
+        </g>
+
+        <g id="ag2f-n6">
+          <rect x="648" y="150" width="174" height="64" rx="9" fill="#1b1214" stroke="rgba(248,113,113,0.4)" stroke-width="1.5"/>
+          <text x="735" y="176" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#fca5a5">Safe Fallback</text>
+          <text x="735" y="194" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">default / human queue</text>
+        </g>
+
+        <text x="420" y="238" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9da5b4">Tip: Use tool_use schema enforcement when supported by the provider to drastically cut retry rates.</text>
+      </svg>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 8px;">
+      <span id="ag2f-meta" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text);">Attempt 1 / 3</span>
+      <span id="ag2f-badge" class="cs-badge-green">VALID</span>
+    </div>
+    <div class="cs-console" id="ag2f-console"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag2f-viz');
+  if (!root) return;
+  var scenarios = {
+    clean: [
+      { n: 0, att: 'Attempt 1 / 3', badge: 'RAW', cls: 'cs-badge-purple', edges: [], txt: '{"title":"Null ptr","severity":"high","file":"auth.py"}' },
+      { n: 1, att: 'Attempt 1 / 3', badge: 'JSON OK', cls: 'cs-badge-blue', edges: ['01'], txt: 'extract_json() -> valid JSON object on direct json.loads().' },
+      { n: 2, att: 'Attempt 1 / 3', badge: 'CHECKING', cls: 'cs-badge-blue', edges: ['01','12'], txt: 'BugReport.model_validate_json() -> title:str, severity:Literal[low|med|high], file:str.' },
+      { n: 3, att: 'Attempt 1 / 3', badge: 'VALID', cls: 'cs-badge-green', edges: ['01','12','2ok'], txt: 'SUCCESS: BugReport(title="Null ptr", severity="high", file="auth.py") — 0 retries!' }
+    ],
+    fence: [
+      { n: 0, att: 'Attempt 1 / 3', badge: 'RAW', cls: 'cs-badge-purple', edges: [], txt: '```json\n{"title":"Timeout","severity":"med","file":"api.py",}\n```' },
+      { n: 1, att: 'Attempt 1 / 3', badge: 'PARSE FAIL', cls: 'cs-badge-red', edges: ['01'], txt: 'json.loads() fails after stripping fence due to trailing comma before "}".' },
+      { n: 4, att: 'Attempt 1 / 3', badge: 'FAIL', cls: 'cs-badge-red', edges: ['01','1fail'], txt: 'JSONDecodeError: Expecting property name enclosed in double quotes (line 2, col 50).' },
+      { n: 5, att: 'Attempt 2 / 3', badge: 'RE-PROMPT', cls: 'cs-badge-amber', edges: ['01','1fail','repair','reloop'], txt: 'Re-prompt model: "Invalid JSON (trailing comma). Return ONLY strict JSON."' },
+      { n: 3, att: 'Attempt 2 / 3', badge: 'VALID', cls: 'cs-badge-green', edges: ['01','12','2ok'], txt: 'SUCCESS on Attempt 2: BugReport(title="Timeout", severity="med", file="api.py").' }
+    ],
+    schema: [
+      { n: 0, att: 'Attempt 1 / 3', badge: 'RAW', cls: 'cs-badge-purple', edges: [], txt: '{"title":"Race condition","file":"worker.py"}' },
+      { n: 1, att: 'Attempt 1 / 3', badge: 'JSON OK', cls: 'cs-badge-blue', edges: ['01'], txt: 'JSON syntax valid — forwarded to Pydantic validator.' },
+      { n: 2, att: 'Attempt 1 / 3', badge: 'SCHEMA FAIL', cls: 'cs-badge-red', edges: ['01','12'], txt: 'ValidationError: field "severity" is required (missing).' },
+      { n: 4, att: 'Attempt 1 / 3', badge: 'FAIL', cls: 'cs-badge-red', edges: ['01','12','2fail'], txt: 'Captured error detail: missing required field "severity" (allowed: low|med|high).' },
+      { n: 5, att: 'Attempt 2 / 3', badge: 'RE-PROMPT', cls: 'cs-badge-amber', edges: ['01','12','2fail','repair','reloop'], txt: 'Re-prompt model with exact Pydantic error payload so it repairs only what failed.' },
+      { n: 3, att: 'Attempt 2 / 3', badge: 'VALID', cls: 'cs-badge-green', edges: ['01','12','2ok'], txt: 'SUCCESS on Attempt 2: BugReport(title="Race condition", severity="high", file="worker.py").' }
+    ],
+    fallback: [
+      { n: 0, att: 'Attempt 1 / 3', badge: 'RAW', cls: 'cs-badge-purple', edges: [], txt: 'Sorry, this bug looks fairly complex so it is difficult to format as JSON.' },
+      { n: 4, att: 'Attempt 2 / 3', badge: 'FAIL', cls: 'cs-badge-red', edges: ['01','1fail'], txt: 'Attempt 2 still returned prose without JSON object.' },
+      { n: 4, att: 'Attempt 3 / 3', badge: 'EXHAUSTED', cls: 'cs-badge-red', edges: ['01','1fail'], txt: 'Attempt 3 reached max_retries=3. Stop looping to protect latency & token budget!' },
+      { n: 6, att: 'Attempt 3 / 3', badge: 'FALLBACK', cls: 'cs-badge-red', edges: ['01','1fail','fb'], txt: 'SAFE FALLBACK: {"status":"needs_human_review","raw_excerpt":"Sorry, this bug..."} + log metric parse_failure.' }
+    ]
+  };
+  var scKey = 'fence', idx = 0;
+  var scBtns = root.querySelectorAll('[data-ag2f-sc]');
+  var stepBtn = document.getElementById('ag2f-step-btn');
+  var resetBtn = document.getElementById('ag2f-reset-btn');
+  var metaEl = document.getElementById('ag2f-meta');
+  var badgeEl = document.getElementById('ag2f-badge');
+  var consEl = document.getElementById('ag2f-console');
+  var edgeIds = ['01', '12', '2ok', '1fail', '2fail', 'repair', 'reloop', 'fb'];
+
+  function render() {
+    var trace = scenarios[scKey];
+    var st = trace[idx];
+    for (var i = 0; i < 7; i++) {
+      var g = document.getElementById('ag2f-n' + i);
+      if (!g) continue;
+      var r = g.querySelector('rect');
+      var isAct = (i === st.n);
+      var col = isAct ? ((i === 3) ? '#4ade80' : (i === 4 || i === 6) ? '#f87171' : (i === 5) ? '#f59e0b' : '#2dd4bf') : 'rgba(148,163,184,0.32)';
+      r.setAttribute('stroke', col);
+      r.setAttribute('stroke-width', isAct ? '2.5' : '1.3');
+      g.setAttribute('opacity', isAct ? '1' : '0.58');
+    }
+    edgeIds.forEach(function(eid) {
+      var el = document.getElementById('ag2f-e-' + eid);
+      if (!el) return;
+      var on = st.edges.indexOf(eid) !== -1;
+      if (eid === '01' || eid === '12' || eid === '2ok') {
+        el.setAttribute('stroke', on ? '#4ade80' : 'rgba(148,163,184,0.22)');
+        el.setAttribute('marker-end', on ? 'url(#ag2f-arr-ok)' : 'url(#ag2f-arr-dim)');
+      } else if (eid === 'repair' || eid === 'reloop') {
+        el.setAttribute('stroke', on ? '#f59e0b' : 'rgba(245,158,11,0.22)');
+      } else {
+        el.setAttribute('stroke', on ? '#f87171' : 'rgba(248,113,113,0.2)');
+      }
+      el.setAttribute('stroke-width', on ? '2.3' : '1.4');
+    });
+    scBtns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-ag2f-sc') === scKey); });
+    metaEl.textContent = st.att + '  |  Step ' + (idx + 1) + '/' + trace.length;
+    badgeEl.textContent = st.badge;
+    badgeEl.className = st.cls;
+    consEl.textContent = st.txt;
+  }
+
+  scBtns.forEach(function(b) {
+    b.addEventListener('click', function() {
+      scKey = b.getAttribute('data-ag2f-sc');
+      idx = scenarios[scKey].length - 1;
+      render();
+    });
+  });
+  stepBtn.addEventListener('click', function() {
+    idx = (idx + 1) % scenarios[scKey].length;
+    render();
+  });
+  resetBtn.addEventListener('click', function() { idx = 0; render(); });
+  idx = scenarios[scKey].length - 1;
+  render();
+})();
+</script>
+<div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Tip: use tool use for structured output</strong>Instead of asking the model to return JSON inside a text response, define a dummy tool with the schema you want. Models populate tool arguments far more reliably than they generate valid JSON in prose.</div></div>
+</div><!-- /s2f -->
+
+<div class="divider"></div>
+
+<!-- 2G -->
+<div class="sub" id="s2g">
+<div class="subtit"><span class="ac">2.7</span> RAG &amp; Semantic Retrieval <span class="subid">// giving agents access to large knowledge bases</span></div>
+<div class="prose">
+<p>RAG (Retrieval-Augmented Generation) is a pattern where an agent pulls relevant information from an external knowledge base before answering — rather than relying solely on what the model "remembers" from training. It solves two problems at once: knowledge cutoffs and bounded context windows.</p>
+<p>Without RAG, an agent facing a 500-file codebase would have to load every file into context — impossible. With RAG, it retrieves only the 5–10 files most relevant to the current query.</p>
+</div>
+<div class="fsteps">
+  <div class="fstep"><div class="fsn">1</div><div class="fst">Chunking</div><div class="fsd">Split large documents into optimally sized chunks (512–1024 tokens). Add overlap between chunks to preserve context.</div></div>
+  <div class="fstep"><div class="fsn">2</div><div class="fst">Embedding</div><div class="fsd">Convert each chunk into a semantic vector representation using an embedding model (text-embedding-3-small, nomic-embed, etc.).</div></div>
+  <div class="fstep"><div class="fsn">3</div><div class="fst">Indexing</div><div class="fsd">Store vectors in a vector store (pgvector, Qdrant, Chroma). Attach metadata: source, date, section.</div></div>
+  <div class="fstep"><div class="fsn">4</div><div class="fst">Retrieval</div><div class="fsd">When a query arrives, embed it → find the most similar chunks (cosine similarity) → take top-k.</div></div>
+  <div class="fstep"><div class="fsn">5</div><div class="fst">Generation</div><div class="fsd">Inject the retrieved chunks into the agent context as "retrieved context", then let the model answer from them.</div></div>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">rag_pipeline.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> anthropic <span class="kw">import</span> Anthropic
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+client = <span class="fn">Anthropic</span>()
+
+<span class="kw">def</span> <span class="fn">embed</span>(text: <span class="tp">str</span>) -> <span class="tp">list</span>[<span class="tp">float</span>]:
+    <span class="cm"># Use your preferred embedding model (OpenAI, Cohere, local, etc.)</span>
+    <span class="kw">from</span> openai <span class="kw">import</span> OpenAI
+    r = <span class="fn">OpenAI</span>().embeddings.<span class="fn">create</span>(input=text, model=<span class="st">"text-embedding-3-small"</span>)
+    <span class="kw">return</span> r.data[<span class="nm">0</span>].embedding
+
+<span class="kw">def</span> <span class="fn">cosine_similarity</span>(a, b) -> <span class="tp">float</span>:
+    <span class="kw">return</span> np.<span class="fn">dot</span>(a, b) / (np.<span class="fn">linalg</span>.<span class="fn">norm</span>(a) * np.<span class="fn">linalg</span>.<span class="fn">norm</span>(b))
+
+<span class="kw">class</span> <span class="fn">SimpleRAG</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.chunks: <span class="tp">list</span>[<span class="tp">dict</span>] = []   <span class="cm"># {"text": ..., "embedding": ..., "source": ...}</span>
+
+    <span class="kw">def</span> <span class="fn">index</span>(self, text: <span class="tp">str</span>, source: <span class="tp">str</span>, chunk_size: <span class="tp">int</span> = <span class="nm">800</span>, overlap: <span class="tp">int</span> = <span class="nm">100</span>):
+        words = text.<span class="fn">split</span>()
+        <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">0</span>, <span class="fn">len</span>(words), chunk_size - overlap):
+            chunk = <span class="st">" "</span>.<span class="fn">join</span>(words[i:i + chunk_size])
+            <span class="kw">if not</span> chunk.<span class="fn">strip</span>(): <span class="kw">continue</span>
+            self.chunks.<span class="fn">append</span>({
+                <span class="st">"text"</span>: chunk,
+                <span class="st">"embedding"</span>: <span class="fn">embed</span>(chunk),
+                <span class="st">"source"</span>: source
+            })
+
+    <span class="kw">def</span> <span class="fn">retrieve</span>(self, query: <span class="tp">str</span>, top_k: <span class="tp">int</span> = <span class="nm">5</span>) -> <span class="tp">list</span>[<span class="tp">dict</span>]:
+        q_emb = <span class="fn">embed</span>(query)
+        scored = [
+            (<span class="fn">cosine_similarity</span>(q_emb, c[<span class="st">"embedding"</span>]), c)
+            <span class="kw">for</span> c <span class="kw">in</span> self.chunks
+        ]
+        scored.<span class="fn">sort</span>(key=<span class="kw">lambda</span> x: x[<span class="nm">0</span>], reverse=<span class="kw">True</span>)
+        <span class="kw">return</span> [c <span class="kw">for</span> _, c <span class="kw">in</span> scored[:top_k]]
+
+    <span class="kw">def</span> <span class="fn">answer</span>(self, query: <span class="tp">str</span>) -> <span class="tp">str</span>:
+        chunks = self.<span class="fn">retrieve</span>(query)
+        context = <span class="st">"\n\n---\n\n"</span>.<span class="fn">join</span>([
+            <span class="st">f"[Source: {c['source']}]\n{c['text']}"</span> <span class="kw">for</span> c <span class="kw">in</span> chunks
+        ])
+        response = client.messages.<span class="fn">create</span>(
+            model=<span class="st">"claude-sonnet-4-6"</span>,
+            max_tokens=<span class="nm">2048</span>,
+            system=<span class="st">"Answer based on the retrieved context. Cite sources. If context is insufficient, say so."</span>,
+            messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">f"Context:\n{context}\n\nQuestion: {query}"</span>}]
+        )
+        <span class="kw">return</span> response.content[<span class="nm">0</span>].text</pre></div></div>
+<div class="cc"><h3>More advanced retrieval strategies</h3><ul>
+<li><strong>Hybrid search</strong> — combine vector search (semantic) with BM25/full-text search (keyword). Vectors excel at paraphrase; BM25 excels at exact function names or error messages. Merge results with Reciprocal Rank Fusion (RRF).</li>
+<li><strong>Re-ranking</strong> — after top-k retrieval, run a cross-encoder model to re-rank by relevance more accurately. Typically fetch top-20 and re-rank down to top-5.</li>
+<li><strong>Query expansion</strong> — ask an LLM to generate query variations before retrieval, then merge results. Effective for ambiguous or terse queries.</li>
+<li><strong>Hierarchical chunking</strong> — store documents at two levels: per-document summaries (for initial retrieval) and detailed chunks (for full context). Retrieve the summary first, then drill down to relevant chunks.</li>
+<li><strong>Index strategies for large scale</strong> — once chunk counts hit the millions, brute-force cosine similarity becomes too slow. Use an approximate nearest neighbor index: <strong>HNSW</strong> (Hierarchical Navigable Small World) for very low latency (&lt;10ms) with higher memory use, or <strong>IVFFlat</strong> for a tighter memory trade-off. PostgreSQL pgvector, Qdrant, and Chroma all support both — enable one early to avoid migrating as data grows.</li>
+</ul></div>
+<div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><div class="ctxt"><strong>Choosing the right chunk size</strong>Chunks that are too small lose context. Chunks that are too large waste tokens on irrelevant content. Start with 512–800 tokens and 10–15% overlap. Measure with precision@k on your eval dataset — optimal size varies by domain.</div></div>
+<div class="callout warn"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div class="ctxt"><strong>The RAG bottleneck isn't the vector DB</strong>Many engineers over-focus on picking a vector database, when the real RAG bottlenecks are: <strong>chunking strategy</strong> (does each chunk preserve enough context?), <strong>document preprocessing</strong> (were PDFs/HTML parsed cleanly?), <strong>metadata filtering</strong> (can retrieval filter on relevant attributes?), and <strong>reranking</strong> (are the top-k results genuinely the most relevant?). Pick a good-enough vector DB, then invest your time in those four areas.</div></div>
+
+<div class="viz-wrap">
+<div class="viz-title">RAG Pipeline — From Documents to Answer</div>
+<div class="viz-body">
+<svg class="arch-svg" viewBox="0 0 680 260" xmlns="http://www.w3.org/2000/svg" style="max-height:280px;">
+  <defs>
+    <marker id="ragarr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="rgba(196,167,255,0.5)"/>
+    </marker>
+    <marker id="ragarr2" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="rgba(74,222,128,0.5)"/>
+    </marker>
+  </defs>
+
+  <!-- OFFLINE: Indexing Phase -->
+  <text x="120" y="22" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">INDEXING (offline)</text>
+
+  <rect x="15" y="36" width="80" height="32" rx="6" fill="var(--bg3)" stroke="var(--border)"/>
+  <text x="55" y="49" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--text2)">Docs</text>
+  <text x="55" y="62" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">PDF/HTML</text>
+
+  <line x1="95" y1="52" x2="127" y2="52" stroke="rgba(196,167,255,0.4)" stroke-width="1" marker-end="url(#ragarr)"/>
+
+  <rect x="130" y="36" width="80" height="32" rx="6" fill="var(--bg3)" stroke="var(--border)"/>
+  <text x="170" y="49" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--text2)">Chunk</text>
+  <text x="170" y="62" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">512-1024 tok</text>
+
+  <line x1="210" y1="52" x2="242" y2="52" stroke="rgba(196,167,255,0.4)" stroke-width="1" marker-end="url(#ragarr)"/>
+
+  <rect x="245" y="36" width="80" height="32" rx="6" fill="var(--bg3)" stroke="var(--border)"/>
+  <text x="285" y="49" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--text2)">Embed</text>
+  <text x="285" y="62" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">→ vectors</text>
+
+  <line x1="325" y1="52" x2="357" y2="52" stroke="rgba(196,167,255,0.4)" stroke-width="1" marker-end="url(#ragarr)"/>
+
+  <rect x="360" y="36" width="90" height="32" rx="6" fill="rgba(196,167,255,0.1)" stroke="rgba(196,167,255,0.3)"/>
+  <text x="405" y="49" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--accent)">Vector DB</text>
+  <text x="405" y="62" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">pgvector</text>
+
+  <!-- ONLINE: Query Phase -->
+  <text x="520" y="22" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">QUERY (online)</text>
+
+  <rect x="475" y="36" width="70" height="32" rx="6" fill="var(--bg3)" stroke="var(--border)"/>
+  <text x="510" y="49" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--text2)">Query</text>
+  <text x="510" y="62" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">user ask</text>
+
+  <line x1="545" y1="52" x2="577" y2="52" stroke="rgba(74,222,128,0.4)" stroke-width="1" marker-end="url(#ragarr2)"/>
+
+  <rect x="580" y="36" width="85" height="32" rx="6" fill="var(--bg3)" stroke="var(--border)"/>
+  <text x="622" y="49" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--text2)">Embed</text>
+  <text x="622" y="62" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">query vector</text>
+
+  <!-- Down arrow from Vector DB to retrieval -->
+  <line x1="405" y1="68" x2="405" y2="100" stroke="rgba(196,167,255,0.3)" stroke-width="1"/>
+  <line x1="622" y1="68" x2="405" y2="100" stroke="rgba(74,222,128,0.3)" stroke-width="1" marker-end="url(#ragarr2)"/>
+
+  <!-- Retrieval -->
+  <rect x="310" y="102" width="190" height="36" rx="6" fill="rgba(245,158,11,0.08)" stroke="rgba(245,158,11,0.3)"/>
+  <text x="405" y="117" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="rgba(245,158,11,0.9)">Similarity Search</text>
+  <text x="405" y="132" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">cosine → top-K chunks</text>
+
+  <line x1="405" y1="138" x2="405" y2="170" stroke="rgba(245,158,11,0.4)" stroke-width="1" marker-end="url(#ragarr)"/>
+
+  <!-- Inject + Generate -->
+  <rect x="265" y="174" width="280" height="42" rx="8" fill="rgba(74,222,128,0.08)" stroke="rgba(74,222,128,0.3)"/>
+  <text x="405" y="192" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="rgba(74,222,128,0.9)">Inject Context + Generate</text>
+  <text x="405" y="208" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">chunks → LLM prompt → final answer</text>
+
+  <!-- Bottom note -->
+  <text x="405" y="245" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">RAG bottleneck: chunking strategy &amp; reranking — not vector DB choice</text>
+</svg>
+</div>
+</div>
+
+</div><!-- /s2g -->
+
+<div class="divider"></div>
+
+<!-- 2H -->
+<div class="sub" id="s2h">
+<div class="subtit"><span class="ac">2.8</span> Agent Checkpointing &amp; Resume <span class="subid">// agents that survive crashes</span></div>
+<div class="prose">
+<p>Long-running agents — a coding agent refactoring hundreds of files, or a research agent running for 2 hours — are vulnerable to mid-run failures: rate limits, network timeouts, server restarts, or even a laptop going to sleep. Without checkpointing, all progress is lost and the run must restart from scratch.</p>
+<p>Checkpointing periodically persists agent state so execution can resume from the last saved point rather than from the beginning.</p>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">agent_checkpoint.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> json, os
+<span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass, asdict
+<span class="kw">from</span> datetime <span class="kw">import</span> datetime
+<span class="kw">from</span> pathlib <span class="kw">import</span> Path
+
+@dataclass
+<span class="kw">class</span> <span class="fn">AgentCheckpoint</span>:
+    run_id: <span class="tp">str</span>
+    iteration: <span class="tp">int</span>
+    messages: <span class="tp">list</span>
+    task: <span class="tp">str</span>
+    metadata: <span class="tp">dict</span>
+    saved_at: <span class="tp">str</span> = <span class="st">""</span>
+
+    <span class="kw">def</span> <span class="fn">save</span>(self, dir: <span class="tp">str</span> = <span class="st">".agent_checkpoints"</span>):
+        self.saved_at = datetime.<span class="fn">now</span>().<span class="fn">isoformat</span>()
+        Path(dir).<span class="fn">mkdir</span>(exist_ok=<span class="kw">True</span>)
+        path = <span class="st">f"{dir}/{self.run_id}.json"</span>
+        <span class="kw">with</span> <span class="fn">open</span>(path, <span class="st">"w"</span>) <span class="kw">as</span> f:
+            json.<span class="fn">dump</span>(<span class="fn">asdict</span>(self), f, indent=<span class="nm">2</span>)
+
+    @classmethod
+    <span class="kw">def</span> <span class="fn">load</span>(cls, run_id: <span class="tp">str</span>, dir: <span class="tp">str</span> = <span class="st">".agent_checkpoints"</span>):
+        path = <span class="st">f"{dir}/{run_id}.json"</span>
+        <span class="kw">if not</span> os.path.<span class="fn">exists</span>(path): <span class="kw">return None</span>
+        <span class="kw">with</span> <span class="fn">open</span>(path) <span class="kw">as</span> f:
+            <span class="kw">return</span> <span class="fn">cls</span>(**json.<span class="fn">load</span>(f))
+
+<span class="kw">class</span> <span class="fn">CheckpointedAgent</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, run_id: <span class="tp">str</span>, checkpoint_every: <span class="tp">int</span> = <span class="nm">5</span>):
+        self.run_id = run_id
+        self.checkpoint_every = checkpoint_every
+
+    <span class="kw">async def</span> <span class="fn">run</span>(self, task: <span class="tp">str</span>, resume: <span class="tp">bool</span> = <span class="kw">True</span>) -> <span class="tp">str</span>:
+        <span class="cm"># Try resuming from an existing checkpoint</span>
+        ckpt = <span class="fn">AgentCheckpoint</span>.<span class="fn">load</span>(self.run_id) <span class="kw">if</span> resume <span class="kw">else None</span>
+        <span class="kw">if</span> ckpt:
+            messages = ckpt.messages
+            start_iter = ckpt.iteration
+            <span class="fn">print</span>(<span class="st">f"Resuming from iteration {start_iter}"</span>)
+        <span class="kw">else</span>:
+            messages = [{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: task}]
+            start_iter = <span class="nm">0</span>
+
+        <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(start_iter, <span class="nm">100</span>):
+            response = <span class="kw">await</span> self.<span class="fn">_call_llm</span>(messages)
+            <span class="cm"># Convert ContentBlock to dict so it is JSON-serializable in checkpoints</span>
+            content = [b.<span class="fn">model_dump</span>() <span class="kw">if</span> <span class="fn">hasattr</span>(b, <span class="st">"model_dump"</span>) <span class="kw">else</span> b <span class="kw">for</span> b <span class="kw">in</span> response.content]
+            messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: content})
+
+            <span class="kw">if</span> response.stop_reason == <span class="st">"end_turn"</span>:
+                <span class="cm"># Remove checkpoint upon completion</span>
+                Path(<span class="st">f".agent_checkpoints/{self.run_id}.json"</span>).<span class="fn">unlink</span>(missing_ok=<span class="kw">True</span>)
+                <span class="kw">return</span> <span class="fn">next</span>((b.text <span class="kw">for</span> b <span class="kw">in</span> response.content <span class="kw">if</span> b.type == <span class="st">"text"</span>), <span class="st">""</span>)
+
+            <span class="cm"># Tool execution...</span>
+            tool_results = <span class="kw">await</span> self.<span class="fn">_execute_tools</span>(response)
+            messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: tool_results})
+
+            <span class="cm"># Save checkpoint every N iterations</span>
+            <span class="kw">if</span> (i + <span class="nm">1</span>) % self.checkpoint_every == <span class="nm">0</span>:
+                <span class="fn">AgentCheckpoint</span>(
+                    run_id=self.run_id, iteration=i+<span class="nm">1</span>,
+                    messages=messages, task=task, metadata={}
+                ).<span class="fn">save</span>()</pre></div></div>
+<div class="grid2">
+<div class="gc"><h4>What to persist</h4><p>Full message history (including tool calls and results), current iteration number, original task, and extra metadata (modified files, tests already executed). The more complete the saved state, the smoother the resume.</p></div>
+<div class="gc"><h4>Storage backend</h4><p>For development: a JSON file on disk is enough. For production: Redis (with TTL) or PostgreSQL. Never store checkpoints only in memory — they must survive process restarts.</p></div>
+<div class="gc"><h4>Checkpoint frequency</h4><p>Every 3–10 iterations is the sweet spot. Too frequent: I/O overhead. Too rare: too many wasted iterations after a crash. For heavy agents (computer use, long coding tasks), checkpoint every 3 iterations.</p></div>
+<div class="gc"><h4>Idempotent tools</h4><p>On resume, some tools may be called again. Design tools to be idempotent: calling twice yields the same result (create_file → overwrite if present instead of raising an error). Avoid unrepeatable side effects.</p></div>
+</div>
+
+<div class="viz-wrap" id="ag2h-viz">
+  <div class="viz-title">Agent Checkpointing &amp; Crash-Resume Timeline</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <button type="button" class="cs-pill-btn active" id="ag2h-crash-btn">Simulate Crash at Step 3</button>
+        <button type="button" class="cs-pill-btn" data-ag2h-step="2">Crash @2</button>
+        <button type="button" class="cs-pill-btn active" data-ag2h-step="3">Crash @3</button>
+        <button type="button" class="cs-pill-btn" data-ag2h-step="4">Crash @4</button>
+        <button type="button" class="cs-pill-btn" data-ag2h-step="5">Crash @5</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">CKPT EVERY:</span>
+        <button type="button" class="cs-pill-btn active" data-ag2h-every="1">1</button>
+        <button type="button" class="cs-pill-btn" data-ag2h-every="2">2</button>
+        <button type="button" class="cs-pill-btn" data-ag2h-every="3">3</button>
+      </div>
+    </div>
+
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="ag2h-svg" viewBox="0 0 820 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="No checkpoint restart vs persisted checkpoint resume timeline"></svg>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px;">
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">NO CHECKPOINT</div>
+        <div id="ag2h-m-no" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#fca5a5;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">PERSISTED CKPT</div>
+        <div id="ag2h-m-ck" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#86efac;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">TIME SAVED</div>
+        <div id="ag2h-m-time" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#2dd4bf;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">COST SAVED</div>
+        <div id="ag2h-m-cost" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#4ade80;margin-top:2px;">-</div>
+      </div>
+    </div>
+    <div id="ag2h-note" style="margin-top:8px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);line-height:1.5;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag2h-viz');
+  var svg = document.getElementById('ag2h-svg');
+  if (!root || !svg) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var TOTAL = 6, STEP_SEC = 12, STEP_COST = 0.04, CKPT_IO = 0.4;
+  var crashOn = true, crashAt = 3, every = 1;
+
+  function el(tag, attrs, text) {
+    var node = document.createElementNS(NS, tag);
+    Object.keys(attrs).forEach(function(k) { node.setAttribute(k, String(attrs[k])); });
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function render() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var padL = 24, trackW = 768;
+    // Build execution lists
+    var noRun = [], ckRun = [], lastCkpt = 0;
+    for (var s = 1; s < (crashOn ? crashAt : TOTAL + 1); s++) {
+      noRun.push({ label: 'S' + s, kind: 'ok' });
+      ckRun.push({ label: 'S' + s, kind: 'ok', ckpt: (s % every === 0) });
+      if (s % every === 0) lastCkpt = s;
+    }
+    var noTotalSteps = TOTAL, ckTotalSteps = TOTAL;
+    if (crashOn) {
+      noRun.push({ label: 'CRASH', kind: 'crash' });
+      for (var r1 = 1; r1 <= TOTAL; r1++) {
+        noRun.push({ label: 'S' + r1, kind: r1 < crashAt ? 'waste' : 'ok' });
+      }
+      noTotalSteps = (crashAt - 1) + TOTAL;
+
+      ckRun.push({ label: 'CRASH', kind: 'crash' });
+      ckRun.push({ label: 'LOAD', kind: 'load' });
+      for (var r2 = lastCkpt + 1; r2 <= TOTAL; r2++) {
+        ckRun.push({ label: 'S' + r2, kind: r2 < crashAt ? 'replay' : 'ok', ckpt: (r2 % every === 0 && r2 < TOTAL) });
+      }
+      ckTotalSteps = (crashAt - 1) + (TOTAL - lastCkpt);
+    }
+
+    var maxSlots = Math.max(noRun.length, ckRun.length, TOTAL);
+    var slotW = Math.min(76, (trackW - 20) / maxSlots);
+    var gap = 5;
+
+    // Titles
+    svg.appendChild(el('text', { x: padL, y: 30, 'font-family': 'IBM Plex Mono, monospace', 'font-size': '11', fill: '#fca5a5', 'font-weight': '600' }, 'A. NO CHECKPOINT (restart from Step 1)'));
+    svg.appendChild(el('text', { x: padL, y: 128, 'font-family': 'IBM Plex Mono, monospace', 'font-size': '11', fill: '#86efac', 'font-weight': '600' }, 'B. PERSISTED CHECKPOINT (every ' + every + ' step, ' + (crashOn ? (lastCkpt > 0 ? 'resume from S' + lastCkpt : 'no snapshot yet — restart S1') : 'periodic save') + ')'));
+
+    function drawTrack(items, y) {
+      var x = padL;
+      items.forEach(function(it) {
+        var fill = 'rgba(74,222,128,0.16)', stroke = '#4ade80', tc = '#86efac';
+        if (it.kind === 'crash') { fill = 'rgba(248,113,113,0.28)'; stroke = '#f87171'; tc = '#fecaca'; }
+        else if (it.kind === 'waste') { fill = 'rgba(248,113,113,0.12)'; stroke = 'rgba(248,113,113,0.7)'; tc = '#fca5a5'; }
+        else if (it.kind === 'replay') { fill = 'rgba(245,158,11,0.16)'; stroke = '#f59e0b'; tc = '#fde68a'; }
+        else if (it.kind === 'load') { fill = 'rgba(196,167,255,0.22)'; stroke = '#c4a7ff'; tc = '#ddd6fe'; }
+        var w = it.kind === 'load' ? Math.max(44, slotW * 0.78) : slotW - gap;
+        svg.appendChild(el('rect', { x: x, y: y, width: w, height: 38, rx: 6, fill: fill, stroke: stroke, 'stroke-width': it.kind === 'crash' ? 2 : 1.2, 'stroke-dasharray': it.kind === 'waste' ? '3,2' : 'none' }));
+        svg.appendChild(el('text', { x: x + w / 2, y: y + 23, 'text-anchor': 'middle', 'font-family': 'IBM Plex Mono, monospace', 'font-size': w < 46 ? '8.5' : '9.5', fill: tc, 'font-weight': '600' }, it.label));
+        if (it.ckpt) {
+          var cx = x + w;
+          svg.appendChild(el('polygon', { points: cx + ',' + (y - 10) + ' ' + (cx + 6) + ',' + (y - 4) + ' ' + cx + ',' + (y + 2) + ' ' + (cx - 6) + ',' + (y - 4), fill: '#2dd4bf', stroke: '#0d0d0f', 'stroke-width': 1 }));
+        }
+        x += w + gap;
+      });
+    }
+
+    drawTrack(noRun, 44);
+    drawTrack(ckRun, 142);
+
+    // Legend
+    var ly = 216;
+    var legend = [
+      { c: '#4ade80', t: 'Done' },
+      { c: '#f87171', t: 'Crash / Wasted Re-run' },
+      { c: '#f59e0b', t: 'Unsaved Replay (idempotent!)' },
+      { c: '#2dd4bf', t: 'Saved Checkpoint' },
+      { c: '#c4a7ff', t: 'Load Snapshot' }
+    ];
+    var lx = padL;
+    legend.forEach(function(item) {
+      svg.appendChild(el('rect', { x: lx, y: ly - 9, width: 10, height: 10, rx: 2, fill: item.c }));
+      svg.appendChild(el('text', { x: lx + 14, y: ly, 'font-family': 'IBM Plex Mono, monospace', 'font-size': '9.5', fill: '#9999aa' }, item.t));
+      lx += item.t.length * 6.2 + 28;
+    });
+
+    var ckWrites = ckRun.filter(function(it) { return !!it.ckpt; }).length;
+    var noSec = noTotalSteps * STEP_SEC;
+    var ckSec = +(ckTotalSteps * STEP_SEC + ckWrites * CKPT_IO + (crashOn ? 0.6 : 0)).toFixed(1);
+    var noCost = noTotalSteps * STEP_COST;
+    var ckCost = ckTotalSteps * STEP_COST;
+    var tSaved = Math.max(0, +(noSec - ckSec).toFixed(1));
+    var cSaved = Math.max(0, +(noCost - ckCost).toFixed(2));
+
+    document.getElementById('ag2h-m-no').textContent = noSec + 's · $' + noCost.toFixed(2) + ' (' + noTotalSteps + ' steps)';
+    document.getElementById('ag2h-m-ck').textContent = ckSec + 's · $' + ckCost.toFixed(2) + ' (' + ckTotalSteps + ' steps)';
+    document.getElementById('ag2h-m-time').textContent = tSaved + 's (' + (noSec > 0 ? Math.round(tSaved / noSec * 100) : 0) + '%)';
+    document.getElementById('ag2h-m-cost').textContent = '$' + cSaved.toFixed(2) + ' (' + (noCost > 0 ? Math.round(cSaved / noCost * 100) : 0) + '%)';
+    document.getElementById('ag2h-note').textContent = crashOn
+      ? ('Crash at S' + crashAt + ': last checkpoint at S' + lastCkpt + '. ' + ((crashAt - 1 - lastCkpt) > 0 ? 'Steps S' + (lastCkpt + 1) + '..S' + (crashAt - 1) + ' replayed — ensure tools are idempotent!' : '0 steps wasted before S' + crashAt + '!'))
+      : 'Normal run with no crash: checkpointing only adds minimal I/O overhead (' + (ckWrites * CKPT_IO).toFixed(1) + 's total).';
+
+    var crashBtn = document.getElementById('ag2h-crash-btn');
+    crashBtn.textContent = crashOn ? ('Simulate Crash at Step ' + crashAt) : 'Normal Run (No Crash)';
+    crashBtn.classList.toggle('active', crashOn);
+    root.querySelectorAll('[data-ag2h-step]').forEach(function(b) {
+      b.classList.toggle('active', crashOn && parseInt(b.getAttribute('data-ag2h-step'), 10) === crashAt);
+    });
+    root.querySelectorAll('[data-ag2h-every]').forEach(function(b) {
+      b.classList.toggle('active', parseInt(b.getAttribute('data-ag2h-every'), 10) === every);
+    });
+  }
+
+  document.getElementById('ag2h-crash-btn').addEventListener('click', function() { crashOn = !crashOn; render(); });
+  root.querySelectorAll('[data-ag2h-step]').forEach(function(b) {
+    b.addEventListener('click', function() { crashOn = true; crashAt = parseInt(b.getAttribute('data-ag2h-step'), 10); render(); });
+  });
+  root.querySelectorAll('[data-ag2h-every]').forEach(function(b) {
+    b.addEventListener('click', function() { every = parseInt(b.getAttribute('data-ag2h-every'), 10); render(); });
+  });
+  render();
+})();
+</script>
+</div><!-- /s2h -->
+
+<div class="divider"></div>
+
+<!-- 2I -->
+<div class="sub" id="s2i">
+<div class="subtit"><span class="ac">2.9</span> Streaming Response Handling <span class="subid">// don't wait for completion — process in flight</span></div>
+<div class="prose">
+<p>Production agents do not wait for a full response before acting. Streaming lets the harness process tokens as they arrive — surfacing output to users faster, detecting tool calls earlier, and cutting perceived latency by 3–5×. However, streaming introduces complexity: partial JSON, mid-stream tool calls, and different error-handling semantics.</p>
+</div>
+<div class="cc"><h3>Three challenges of streaming agents</h3><ul>
+<li><strong>Partial tool call JSON</strong> — tool calls arrive in chunks. You cannot parse the JSON until the final chunk arrives. The harness must buffer and reconstruct it.</li>
+<li><strong>Multiple concurrent tool calls</strong> — the model can emit several tool calls in a single stream. The harness must track each tool call independently.</li>
+<li><strong>Stream interruption</strong> — connections can drop mid-flight. You need a retry strategy that does not duplicate side effects.</li>
+</ul></div>
+
+<div class="viz-wrap">
+<div class="viz-title">Streaming vs Non-Streaming — Latency Perception</div>
+<div class="viz-body">
+  <div style="font-size:12px;margin-bottom:16px;">
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:var(--text2);display:flex;align-items:center;gap:4px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Non-streaming (wait for full response)</span><span style="color:var(--text3);font-family:'IBM Plex Mono',monospace;">~8s TTFT</span></div>
+      <div style="height:28px;background:var(--bg3);border-radius:6px;overflow:hidden;border:1px solid var(--border);">
+        <div style="width:100%;height:100%;background:rgba(239,68,68,.25);display:flex;align-items:center;padding:0 10px;color:var(--text3);font-size:11px;">waiting... waiting... waiting... → full output appears all at once</div>
+      </div>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:var(--text2);display:flex;align-items:center;gap:4px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="rgba(74,222,128,.9)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Streaming (process in flight)</span><span style="color:var(--text3);font-family:'IBM Plex Mono',monospace;">~0.3s TTFT</span></div>
+      <div style="height:28px;background:var(--bg3);border-radius:6px;overflow:hidden;border:1px solid var(--border);display:flex;">
+        <div style="width:4%;height:100%;background:rgba(74,222,128,.5);"></div>
+        <div style="flex:1;height:100%;background:linear-gradient(90deg,rgba(74,222,128,.3),rgba(196,167,255,.2));display:flex;align-items:center;padding:0 10px;color:var(--text3);font-size:11px;">first token arrives → user starts reading immediately while streaming continues...</div>
+      </div>
+    </div>
+  </div>
+  <div style="font-size:11px;color:var(--text3);font-family:'IBM Plex Mono',monospace;">TTFT = Time To First Token — the most important perceived-latency metric for users</div>
+</div>
+</div>
+
+<div class="dblock">
+<div class="dhd"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><div class="dt">Streaming harness with the Anthropic SDK</div></div>
+<div class="dbody"><div class="cbb"><pre><span class="kw">import</span> anthropic, json
+
+client = anthropic.<span class="fn">Anthropic</span>()
+
+<span class="kw">def</span> <span class="fn">run_agent_streaming</span>(messages):
+    tool_calls = {}   <span class="cm"># buffer incoming tool calls</span>
+    text_buffer = <span class="st">""</span>
+
+    <span class="kw">with</span> client.messages.<span class="fn">stream</span>(
+        model=<span class="st">"claude-opus-5-6"</span>,
+        max_tokens=<span class="nm">4096</span>,
+        system=SYSTEM_PROMPT,
+        tools=TOOLS,
+        messages=messages
+    ) <span class="kw">as</span> stream:
+        <span class="kw">for</span> event <span class="kw">in</span> stream:
+            <span class="kw">if</span> event.type == <span class="st">"content_block_start"</span>:
+                <span class="kw">if</span> event.content_block.type == <span class="st">"tool_use"</span>:
+                    <span class="cm"># initialize buffer for this tool call</span>
+                    tool_calls[event.index] = {
+                        <span class="st">"id"</span>: event.content_block.id,
+                        <span class="st">"name"</span>: event.content_block.name,
+                        <span class="st">"input_json"</span>: <span class="st">""</span>
+                    }
+
+            <span class="kw">elif</span> event.type == <span class="st">"content_block_delta"</span>:
+                <span class="kw">if</span> event.delta.type == <span class="st">"text_delta"</span>:
+                    text_buffer += event.delta.text
+                    <span class="fn">print</span>(event.delta.text, end=<span class="st">""</span>, flush=<span class="kw">True</span>)  <span class="cm"># stream to user</span>
+
+                <span class="kw">elif</span> event.delta.type == <span class="st">"input_json_delta"</span>:
+                    <span class="cm"># accumulate partial JSON</span>
+                    tool_calls[event.index][<span class="st">"input_json"</span>] += event.delta.partial_json
+
+            <span class="kw">elif</span> event.type == <span class="st">"message_stop"</span>:
+                <span class="cm"># all tool calls complete; parse and execute</span>
+                <span class="kw">for</span> idx, tc <span class="kw">in</span> tool_calls.<span class="fn">items</span>():
+                    tc[<span class="st">"input"</span>] = json.<span class="fn">loads</span>(tc[<span class="st">"input_json"</span>] <span class="kw">or</span> <span class="st">"{}"</span>)
+                    result = <span class="fn">execute_tool</span>(tc[<span class="st">"name"</span>], tc[<span class="st">"input"</span>])
+                    <span class="cm"># append tool_result to messages and continue loop</span>
+    <span class="kw">return</span> tool_calls, text_buffer</pre></div></div></div>
+<div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><div class="ctxt"><strong>Key pattern</strong>Do not execute a tool call until the stream finishes (<code>message_stop</code>). Models occasionally revise tool-call arguments mid-stream. Buffer first, execute once complete.</div></div>
+<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span><div class="ctxt"><strong>Advanced: streaming JSON parsers for partial execution</strong>The buffer-then-parse approach above is safest and fits most use cases. In advanced production setups — for example, when an agent emits very large JSON arguments and you want to start rendering UI or validating partial fields before <code>message_stop</code> — engineers use a <strong>streaming JSON parser</strong> such as <code>jiter</code> (used internally by the Anthropic SDK) or a state-machine parser. This enables partial execution but adds substantial complexity. Start with buffering; add a streaming parser only when you truly need sub-<code>message_stop</code> latency.</div></div>
+</div><!-- /s2i -->
+
+<div class="divider"></div>
+
+<!-- 2J -->
+<div class="sub" id="s2j">
+<div class="subtit"><span class="ac">2.10</span> Session &amp; Conversation Management <span class="subid">// agents that retain context across sessions</span></div>
+<div class="prose">
+<p>Most agent tutorials stop at a single session. Production agents must continue conversations across HTTP requests, across days, and even across devices. That is not just "saving history" — it requires the <em>right state</em>, strict per-user isolation, and tight context efficiency.</p>
+</div>
+<div class="cc"><h3>Components of session management</h3><ul>
+<li><strong>Session ID</strong> — unique identifier per conversation thread. Always server-generated (never trust client-supplied IDs).</li>
+<li><strong>Message store</strong> — persistent storage for message history. Redis for hot sessions, PostgreSQL for long-term storage.</li>
+<li><strong>Context window budget</strong> — not all history fits. Pick a strategy: sliding window, summarization, or message pruning.</li>
+<li><strong>Thread isolation</strong> — user A must never access user B's session. Enforce authorization at the session layer, not only at the API layer.</li>
+</ul></div>
+
+<div class="viz-wrap">
+<div class="viz-title">Session Lifecycle — from Request to Persisted State</div>
+<div class="viz-body">
+  <div class="aloop">
+    <div class="ln"><div class="lni" style="background:rgba(196,167,255,.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(196,167,255,1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div><div><div class="lnn">Incoming HTTP Request</div><div class="lnd">Header: X-Session-ID or create a new session</div></div></div>
+    <div class="lar"></div>
+    <div class="ln"><div class="lni" style="background:rgba(45,212,191,.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(45,212,191,1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><div><div class="lnn">Auth + Load Session</div><div class="lnd">Verify user owns session_id → load history from Redis</div></div></div>
+    <div class="lar"></div>
+    <div class="ln"><div class="lni" style="background:rgba(245,158,11,.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(245,158,11,1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg></div><div><div class="lnn">Context Trimming</div><div class="lnd">Fit history to context budget: summarize or sliding window</div></div></div>
+    <div class="lar"></div>
+    <div class="ln"><div class="lni" style="background:rgba(196,167,255,.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(196,167,255,1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><line x1="12" y1="15" x2="12" y2="17"/></svg></div><div><div class="lnn">Agent Run</div><div class="lnd">Run agent with the trimmed message history</div></div></div>
+    <div class="lar"></div>
+    <div class="ln" style="border-color:rgba(74,222,128,.3)"><div class="lni" style="background:rgba(74,222,128,.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(74,222,128,1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></div><div><div class="lnn">Persist &amp; Respond</div><div class="lnd">Save new messages to store → return response to client</div></div></div>
+  </div>
+</div>
+</div>
+
+<div class="dblock">
+<div class="dhd"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><div class="dt">Simple session manager</div></div>
+<div class="dbody"><div class="cbb"><pre><span class="kw">import</span> redis, json, uuid
+<span class="kw">from</span> datetime <span class="kw">import</span> timedelta
+
+r = redis.<span class="fn">Redis</span>()
+SESSION_TTL = <span class="fn">timedelta</span>(hours=<span class="nm">24</span>)
+MAX_MESSAGES = <span class="nm">40</span>   <span class="cm"># sliding window</span>
+
+<span class="kw">class</span> <span class="fn">SessionManager</span>:
+    <span class="kw">def</span> <span class="fn">get_or_create</span>(<span class="kw">self</span>, session_id: <span class="tp">str</span>, user_id: <span class="tp">str</span>) -> <span class="tp">dict</span>:
+        key = <span class="st">f"session:{session_id}"</span>
+        raw = r.<span class="fn">get</span>(key)
+        <span class="kw">if not</span> raw:
+            session = {<span class="st">"id"</span>: session_id, <span class="st">"user_id"</span>: user_id, <span class="st">"messages"</span>: []}
+        <span class="kw">else</span>:
+            session = json.<span class="fn">loads</span>(raw)
+            <span class="cm"># security: ensure session belongs to this user</span>
+            <span class="kw">if</span> session[<span class="st">"user_id"</span>] != user_id:
+                <span class="kw">raise</span> <span class="fn">PermissionError</span>(<span class="st">"Session does not belong to this user"</span>)
+        <span class="kw">return</span> session
+
+    <span class="kw">def</span> <span class="fn">append_and_save</span>(<span class="kw">self</span>, session: <span class="tp">dict</span>, role: <span class="tp">str</span>, content: <span class="tp">str</span>):
+        session[<span class="st">"messages"</span>].<span class="fn">append</span>({<span class="st">"role"</span>: role, <span class="st">"content"</span>: content})
+        <span class="cm"># sliding window: drop older messages when history grows too long</span>
+        <span class="kw">if</span> <span class="fn">len</span>(session[<span class="st">"messages"</span>]) > MAX_MESSAGES:
+            <span class="cm"># ensure slice does not split a tool_use/tool_result pair if present</span>
+            session[<span class="st">"messages"</span>] = session[<span class="st">"messages"</span>][-MAX_MESSAGES:]
+        key = <span class="st">f"session:{session['id']}"</span>
+        r.<span class="fn">setex</span>(key, SESSION_TTL, json.<span class="fn">dumps</span>(session))
+
+    <span class="kw">def</span> <span class="fn">get_messages_for_llm</span>(<span class="kw">self</span>, session: <span class="tp">dict</span>) -> <span class="tp">list</span>:
+        <span class="kw">return</span> session[<span class="st">"messages"</span>]  <span class="cm"># already trimmed on append</span></pre></div></div></div>
+<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>TTL is a feature, not a bug</strong>Expiring sessions (when TTL elapses) are good design — users start fresh conversations with clean context. Do not keep sessions alive forever without a clear reason.</div></div>
+</div><!-- /s2j -->
+
+</section><!-- /fase2 -->

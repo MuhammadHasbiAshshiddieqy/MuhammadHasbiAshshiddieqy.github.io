@@ -1,0 +1,1408 @@
+<section class="cs p1" id="cvfase1">
+<div class="fase-intro" id="cvfi1">
+  <div class="fhero">
+    <div class="fhero-kicker">Curriculum 01 · Computer Vision · Phase 1 of 5</div>
+    <h2>Phase 1 — Image Processing &amp; Classical CV</h2>
+    <p>The essential foundation before deep learning: how images are represented as arrays, manual filtering and convolution, edge detection, and geometric transformations. Understanding these concepts makes CNN models far more than just "magic".</p>
+    <div class="smeta"><span class="mc">Weeks 1–2</span><span class="mc">NumPy + OpenCV</span><span class="mc">Prerequisite: Python, basic NumPy</span></div>
+  </div>
+  <div class="flist">
+    <button type="button" class="flist-item" onclick="goTo(1)">
+      <span class="flist-num">TOPIC 1.1 · INDEX 1</span>
+      <span class="flist-title">Image &amp; Pixel Representation</span>
+      <span class="flist-desc">images are arrays of numbers</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(2)">
+      <span class="flist-num">TOPIC 1.2 · INDEX 2</span>
+      <span class="flist-title">Filters &amp; Classical Convolution</span>
+      <span class="flist-desc">the mathematical operations behind CNNs</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(3)">
+      <span class="flist-num">TOPIC 1.3 · INDEX 3</span>
+      <span class="flist-title">Edge Detection</span>
+      <span class="flist-desc">finding boundaries between regions</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(4)">
+      <span class="flist-num">TOPIC 1.4 · INDEX 4</span>
+      <span class="flist-title">Geometric Transformations</span>
+      <span class="flist-desc">resize, rotate, warp</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(5)">
+      <span class="flist-num">TOPIC 1.5 · INDEX 5</span>
+      <span class="flist-title">Color Spaces &amp; Histograms</span>
+      <span class="flist-desc">the right color representation for each task</span>
+    </button>
+  </div>
+
+  <div class="fintro-notes">
+    <div class="cc" style="border-color:rgba(196,167,255,.4);background:rgba(196,167,255,.08);"><h3><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:6px;"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>What You Will Learn</h3>
+    <p>Phase 1 builds the image processing foundation you will rely on in every subsequent phase. Each topic comes with runnable Python code.</p>
+    <ul>
+    <li><strong>1.1 Image &amp; Pixel Representation</strong> — images as NumPy arrays, accessing and manipulating pixels</li>
+    <li><strong>1.2 Filters &amp; Convolution</strong> — manual kernels, Gaussian blur, sharpening, and the intuition behind CNNs</li>
+    <li><strong>1.3 Edge Detection</strong> — Sobel, Canny, Laplacian, and why edges underpin all vision tasks</li>
+    <li><strong>1.4 Geometric Transformations</strong> — resize, rotation, affine, and perspective warp</li>
+    <li><strong>1.5 Color Spaces</strong> — RGB, HSV, LAB, histograms, and when to use each</li>
+    </ul></div>
+    <div class="callout info" >
+    <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+    <div class="ctxt"><strong>Prerequisites</strong> — Python + basic NumPy. Familiarity with multidimensional arrays and simple matrix operations.</div>
+    </div>
+  </div>
+
+  <div class="topic-nav">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">5 topics · Weeks 1–2</div>
+      <div class="topic-nav-title">Start with: 1.1 Image &amp; Pixel Representation</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="goToPage('cvfi0')">← Phase 0</button>
+      <button class="tnbtn primary" onclick="goTo(1)">Start Phase 1 →</button>
+    </div>
+  </div>
+</div><!-- /cvfi1 -->
+<!-- 1A -->
+<div class="sub" id="cv1a">
+
+
+
+<div class="subtit"><span class="ac">1.1</span> Image &amp; Pixel Representation <span class="subid">// images are arrays of numbers</span></div>
+<div class="prose">
+<p>A digital image is a 3-dimensional array: <code>(height, width, channels)</code>. Each pixel stores one or more numbers — a single value from 0–255 for grayscale, or three values for RGB. Understanding this representation is the foundation of every CV operation.</p>
+</div>
+<div class="grid2">
+<div class="gc"><h4>Image format in NumPy</h4>
+<p>OpenCV reads images as NumPy arrays in <strong>BGR</strong> format (not RGB — the channel order is reversed). To convert: <code>cv2.cvtColor(img, cv2.COLOR_BGR2RGB)</code>. Default dtype: uint8 (0–255). Before passing images into a neural network, they are typically normalized to float32 (0.0–1.0).</p>
+</div>
+<div class="gc"><h4>Channels and bit depth</h4>
+<p><strong>Grayscale</strong>: shape (H, W) — 1 value per pixel. <strong>RGB/BGR</strong>: shape (H, W, 3). <strong>RGBA</strong>: shape (H, W, 4) with an alpha channel. <strong>16-bit</strong>: medical imaging often uses uint16 (0–65535) for higher detail. Models typically operate on float32 after normalization.</p>
+</div>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">image_basics.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> cv2
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cm"># Read image</span>
+img_bgr = cv2.<span class="fn">imread</span>(<span class="st">"photo.jpg"</span>)     <span class="cm"># shape: (H, W, 3), dtype: uint8</span>
+img_rgb = cv2.<span class="fn">cvtColor</span>(img_bgr, cv2.COLOR_BGR2RGB)
+img_gray = cv2.<span class="fn">cvtColor</span>(img_bgr, cv2.COLOR_BGR2GRAY)  <span class="cm"># shape: (H, W)</span>
+
+<span class="fn">print</span>(img_rgb.shape)    <span class="cm"># (480, 640, 3)</span>
+<span class="fn">print</span>(img_gray.dtype)   <span class="cm"># uint8</span>
+<span class="fn">print</span>(img_rgb.min(), img_rgb.max())  <span class="cm"># 0 255</span>
+
+<span class="cm"># Access an individual pixel</span>
+r, g, b = img_rgb[<span class="nm">100</span>, <span class="nm">200</span>]   <span class="cm"># pixel at row 100, column 200</span>
+
+<span class="cm"># Crop a region of interest</span>
+roi = img_rgb[<span class="nm">50</span>:<span class="nm">150</span>, <span class="nm">100</span>:<span class="nm">300</span>]   <span class="cm"># [y1:y2, x1:x2]</span>
+
+<span class="cm"># Normalize for neural network input</span>
+img_float = img_rgb.<span class="fn">astype</span>(np.float32) / <span class="nm">255.0</span>  <span class="cm"># range [0, 1]</span>
+
+<span class="cm"># ImageNet normalization (per-channel mean/std)</span>
+mean = np.<span class="fn">array</span>([<span class="nm">0.485</span>, <span class="nm">0.456</span>, <span class="nm">0.406</span>])
+std  = np.<span class="fn">array</span>([<span class="nm">0.229</span>, <span class="nm">0.224</span>, <span class="nm">0.225</span>])
+img_normalized = (img_float - mean) / std</pre></div></div>
+
+<div class="viz-block" id="cv1a_viz">
+  <div class="viz-title">Interactive Visualization — RGB Pixel Matrix &amp; Channel Inspector (8×8)</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;justify-content:center;">
+      <canvas id="cv1a_canvas" style="width:100%;max-width:520px;height:auto;display:block;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:#141416;cursor:crosshair;touch-action:none;"></canvas>
+      <div style="flex:1;min-width:230px;max-width:300px;display:flex;flex-direction:column;gap:10px;">
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#94a3b8;margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;">8×8 Image Presets</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;" id="cv1a_presets"></div>
+        </div>
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#94a3b8;margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;">Channel View</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;" id="cv1a_channels"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="tnbtn" id="cv1a_paintToggle" style="font-size:10px;padding:4px 10px;">Mode: Inspect</button>
+          <div style="display:flex;gap:4px;align-items:center;" id="cv1a_swatches"></div>
+        </div>
+        <div style="background:#07080d;border:1px solid rgba(255,255,255,0.09);border-radius:8px;padding:10px 12px;font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:1.6;color:#cbd5e1;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <span id="cv1a_swatch" style="width:18px;height:18px;border-radius:4px;border:1px solid rgba(255,255,255,0.25);background:#c4a7ff;flex-shrink:0;"></span>
+            <strong id="cv1a_coord" style="color:#e8e8ec;">img[3, 4]</strong>
+            <span id="cv1a_hex" style="color:#94a3b8;margin-left:auto;">#000000</span>
+          </div>
+          <div id="cv1a_uint8">RGB uint8: [0, 0, 0]</div>
+          <div id="cv1a_bgr" style="color:#94a3b8;">BGR (cv2): [0, 0, 0]</div>
+          <div id="cv1a_float" style="color:#2dd4bf;">float32: [0.000, 0.000, 0.000]</div>
+          <div id="cv1a_norm" style="color:#a78bfa;">ImageNet: [0.00, 0.00, 0.00]</div>
+          <div id="cv1a_gray" style="color:#f59e0b;">Grayscale: 0 (0.000)</div>
+          <div id="cv1a_shape" style="border-top:1px solid rgba(255,255,255,0.07);margin-top:6px;padding-top:6px;color:#cbd5e1;">Tensor: (8, 8, 3) · uint8 · 192 B</div>
+        </div>
+      </div>
+    </div>
+    <div style="text-align:center;font-size:11px;color:#94a3b8;margin-top:10px;">Hover or click a pixel to inspect its RGB/BGR/float32 values; enable Paint Mode to edit the pixel matrix directly.</div>
+  </div>
+</div>
+<script>
+(function(){
+  var cv = document.getElementById('cv1a_canvas');
+  if (!cv) return;
+  function dpi(canvas, w, h) {
+    if (typeof window.fixCanvasDPI === 'function') return window.fixCanvasDPI(canvas, w, h);
+    var d = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * d);
+    canvas.height = Math.round(h * d);
+    canvas.style.width = '100%';
+    canvas.style.maxWidth = w + 'px';
+    canvas.style.height = 'auto';
+    canvas.style.aspectRatio = w + ' / ' + h;
+    canvas._lw = w;
+    canvas._lh = h;
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    return { ctx: ctx, W: w, H: h };
+  }
+
+  var N = 8, LW = 520, LH = 330;
+  var GX = 36, GY = 34, CELL = 32; // 8*32 = 256
+  var grid = [];
+  var channel = 'rgb';
+  var paintMode = false;
+  var paintColor = [45, 212, 191];
+  var sel = { r: 3, c: 4 };
+  var hov = null;
+  var painting = false;
+
+  var PAL = {
+    '.': [15, 23, 42],
+    'R': [248, 113, 113],
+    'G': [74, 222, 128],
+    'B': [56, 189, 248],
+    'Y': [250, 204, 21],
+    'V': [124, 109, 250],
+    'T': [45, 212, 191],
+    'W': [241, 245, 249],
+    'D': [51, 65, 85],
+    'O': [245, 158, 11]
+  };
+  var PRESETS = {
+    house: { label: 'House', rows: [
+      '...RR...',
+      '..RRRR..',
+      '.RRRRRR.',
+      'RRRRRRRR',
+      '.WWBBWW.',
+      '.W.OO.W.',
+      '.W.OO.W.',
+      'GGGGGGGG'
+    ]},
+    face: { label: 'Face', rows: [
+      '..YYYY..',
+      '.YYYYYY.',
+      'YYDYYDYY',
+      'YYYYYYYY',
+      'YDYYYYDY',
+      'YYDDDDYY',
+      '.YYYYYY.',
+      '..YYYY..'
+    ]},
+    arrow: { label: 'Arrow', rows: [
+      '...TT...',
+      '..TTTT..',
+      '.TT..TT.',
+      'TT.TT.TT',
+      '...TT...',
+      '...TT...',
+      '...VV...',
+      '...VV...'
+    ]},
+    gradient: { label: 'Gradient', rows: null }
+  };
+
+  function makeGrid(name) {
+    var out = [];
+    var r, c;
+    if (name === 'gradient') {
+      for (r = 0; r < N; r++) {
+        var row = [];
+        for (c = 0; c < N; c++) {
+          row.push([
+            Math.round(c / 7 * 255),
+            Math.round(r / 7 * 255),
+            Math.round((7 - c) / 7 * 255)
+          ]);
+        }
+        out.push(row);
+      }
+      return out;
+    }
+    var rows = PRESETS[name].rows;
+    for (r = 0; r < N; r++) {
+      var arr = [];
+      for (c = 0; c < N; c++) {
+        var p = PAL[rows[r].charAt(c)] || [15, 23, 42];
+        arr.push([p[0], p[1], p[2]]);
+      }
+      out.push(arr);
+    }
+    return out;
+  }
+
+  function toGray(px) {
+    return Math.round(0.299 * px[0] + 0.587 * px[1] + 0.114 * px[2]);
+  }
+  function toHex(px) {
+    function h(v) { var s = v.toString(16); return s.length < 2 ? '0' + s : s; }
+    return '#' + h(px[0]) + h(px[1]) + h(px[2]);
+  }
+  function clearEl(el) {
+    while (el.firstChild) el.removeChild(el.firstChild);
+  }
+
+  var activePreset = 'house';
+  grid = makeGrid(activePreset);
+
+  function updateReadout(r, c) {
+    var px = grid[r][c];
+    var g = toGray(px);
+    var rf = px[0] / 255, gf = px[1] / 255, bf = px[2] / 255;
+    var rn = (rf - 0.485) / 0.229;
+    var gn = (gf - 0.456) / 0.224;
+    var bn = (bf - 0.406) / 0.225;
+    document.getElementById('cv1a_swatch').style.background = 'rgb(' + px[0] + ',' + px[1] + ',' + px[2] + ')';
+    document.getElementById('cv1a_coord').textContent = 'img[' + r + ', ' + c + ']';
+    document.getElementById('cv1a_hex').textContent = toHex(px).toUpperCase();
+    document.getElementById('cv1a_uint8').textContent = 'RGB uint8: [' + px[0] + ', ' + px[1] + ', ' + px[2] + ']';
+    document.getElementById('cv1a_bgr').textContent = 'BGR (cv2): [' + px[2] + ', ' + px[1] + ', ' + px[0] + ']';
+    document.getElementById('cv1a_float').textContent = 'float32: [' + rf.toFixed(3) + ', ' + gf.toFixed(3) + ', ' + bf.toFixed(3) + ']';
+    document.getElementById('cv1a_norm').textContent = 'ImageNet: [' + rn.toFixed(2) + ', ' + gn.toFixed(2) + ', ' + bn.toFixed(2) + ']';
+    document.getElementById('cv1a_gray').textContent = 'Grayscale: ' + g + ' (' + (g / 255).toFixed(3) + ')';
+    var shapeEl = document.getElementById('cv1a_shape');
+    if (channel === 'gray') {
+      shapeEl.textContent = 'Active shape: (8, 8) · uint8: 64 B · float32: 256 B';
+    } else if (channel === 'rgb') {
+      shapeEl.textContent = 'Active shape: (8, 8, 3) · uint8: 192 B · float32: 768 B';
+    } else {
+      shapeEl.textContent = 'Slice ' + channel.toUpperCase() + ': (8, 8) of (8, 8, 3) · 64 B';
+    }
+  }
+
+  function draw() {
+    var sz = dpi(cv, LW, LH);
+    var ctx = sz.ctx;
+    ctx.fillStyle = '#141416';
+    ctx.fillRect(0, 0, LW, LH);
+
+    // Header label
+    ctx.font = '10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#94a3b8';
+    ctx.textAlign = 'left';
+    var chTitle = channel === 'rgb' ? 'RGB FULL (8x8x3)' : channel === 'gray' ? 'GRAYSCALE (8x8)' : 'CHANNEL ' + channel.toUpperCase() + ' (8x8)';
+    ctx.fillText(chTitle, GX, 18);
+
+    // Axis indices
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#9da5b4';
+    ctx.font = '9px "IBM Plex Mono", monospace';
+    for (var i = 0; i < N; i++) {
+      ctx.fillText(String(i), GX + i * CELL + CELL / 2, GY - 9);
+      ctx.fillText(String(i), GX - 12, GY + i * CELL + CELL / 2);
+    }
+
+    // Main 8x8 matrix
+    var r, c;
+    for (r = 0; r < N; r++) {
+      for (c = 0; c < N; c++) {
+        var px = grid[r][c];
+        var x = GX + c * CELL, y = GY + r * CELL;
+        var val = null;
+        if (channel === 'rgb') {
+          ctx.fillStyle = 'rgb(' + px[0] + ',' + px[1] + ',' + px[2] + ')';
+        } else if (channel === 'r') {
+          val = px[0];
+          ctx.fillStyle = 'rgb(' + val + ',0,0)';
+        } else if (channel === 'g') {
+          val = px[1];
+          ctx.fillStyle = 'rgb(0,' + val + ',0)';
+        } else if (channel === 'b') {
+          val = px[2];
+          ctx.fillStyle = 'rgb(0,0,' + val + ')';
+        } else {
+          val = toGray(px);
+          ctx.fillStyle = 'rgb(' + val + ',' + val + ',' + val + ')';
+        }
+        ctx.fillRect(x, y, CELL, CELL);
+        ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 0.5, y + 0.5, CELL - 1, CELL - 1);
+
+        if (val !== null) {
+          ctx.fillStyle = val > 140 ? '#141416' : '#e2e8f0';
+          ctx.font = '9px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(val), x + CELL / 2, y + CELL / 2);
+        }
+      }
+    }
+
+    // Hover & selection highlight
+    if (hov) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(GX + hov.c * CELL + 1, GY + hov.r * CELL + 1, CELL - 2, CELL - 2);
+    }
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(GX + sel.c * CELL + 1, GY + sel.r * CELL + 1, CELL - 2, CELL - 2);
+
+    // Axis captions
+    ctx.fillStyle = '#9da5b4';
+    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('W (col x = 0..7)', GX + N * CELL / 2, GY + N * CELL + 18);
+    ctx.save();
+    ctx.translate(11, GY + N * CELL / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('H (row y = 0..7)', 0, 0);
+    ctx.restore();
+
+    // Right side: 3 split mini channel maps R, G, B
+    var mx = 322;
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('CHANNEL DECOMPOSITION', mx, 18);
+
+    var specs = [
+      { key: 'r', name: 'R (:, :, 0)', color: '#f87171', y: 36 },
+      { key: 'g', name: 'G (:, :, 1)', color: '#4ade80', y: 126 },
+      { key: 'b', name: 'B (:, :, 2)', color: '#38bdf8', y: 216 }
+    ];
+    var mCell = 9;
+    specs.forEach(function(sp) {
+      var isActive = channel === sp.key;
+      ctx.strokeStyle = isActive ? sp.color : 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = isActive ? 2 : 1;
+      ctx.strokeRect(mx - 2, sp.y - 2, N * mCell + 4, N * mCell + 4);
+
+      for (r = 0; r < N; r++) {
+        for (c = 0; c < N; c++) {
+          var p = grid[r][c];
+          if (sp.key === 'r') ctx.fillStyle = 'rgb(' + p[0] + ',0,0)';
+          else if (sp.key === 'g') ctx.fillStyle = 'rgb(0,' + p[1] + ',0)';
+          else ctx.fillStyle = 'rgb(0,0,' + p[2] + ')';
+          ctx.fillRect(mx + c * mCell, sp.y + r * mCell, mCell, mCell);
+        }
+      }
+      // Highlight selected pixel inside mini map
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(mx + sel.c * mCell, sp.y + sel.r * mCell, mCell, mCell);
+
+      // Channel metadata
+      var sVal = grid[sel.r][sel.c][sp.key === 'r' ? 0 : sp.key === 'g' ? 1 : 2];
+      ctx.fillStyle = sp.color;
+      ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(sp.name, mx + N * mCell + 14, sp.y + 8);
+      ctx.fillStyle = '#e8e8ec';
+      ctx.font = '10px "IBM Plex Mono", monospace';
+      ctx.fillText('val = ' + sVal, mx + N * mCell + 14, sp.y + 26);
+      ctx.fillStyle = '#9da5b4';
+      ctx.font = '9px "IBM Plex Mono", monospace';
+      ctx.fillText((sVal / 255).toFixed(3) + ' norm', mx + N * mCell + 14, sp.y + 42);
+    });
+
+    ctx.fillStyle = '#9da5b4';
+    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('np.stack([R,G,B], -1) -> (8,8,3)', mx, 308);
+
+    var cur = hov || sel;
+    updateReadout(cur.r, cur.c);
+  }
+
+  function cellAt(e) {
+    var rect = cv.getBoundingClientRect();
+    var x = (e.clientX - rect.left) * ((cv._lw || LW) / rect.width);
+    var y = (e.clientY - rect.top) * ((cv._lh || LH) / rect.height);
+    var c = Math.floor((x - GX) / CELL);
+    var r = Math.floor((y - GY) / CELL);
+    if (r >= 0 && r < N && c >= 0 && c < N) return { r: r, c: c };
+    return null;
+  }
+
+  cv.addEventListener('pointermove', function(e) {
+    var hit = cellAt(e);
+    hov = hit;
+    if (painting && paintMode && hit) {
+      grid[hit.r][hit.c] = [paintColor[0], paintColor[1], paintColor[2]];
+      sel = { r: hit.r, c: hit.c };
+    }
+    draw();
+  });
+  cv.addEventListener('pointerdown', function(e) {
+    var hit = cellAt(e);
+    if (!hit) return;
+    sel = { r: hit.r, c: hit.c };
+    if (paintMode) {
+      painting = true;
+      grid[hit.r][hit.c] = [paintColor[0], paintColor[1], paintColor[2]];
+    }
+    draw();
+  });
+  window.addEventListener('pointerup', function() { painting = false; });
+  cv.addEventListener('pointerleave', function() { hov = null; draw(); });
+
+  // Build controls cleanly via DOM APIs
+  function buildControls() {
+    var pWrap = document.getElementById('cv1a_presets');
+    clearEl(pWrap);
+    Object.keys(PRESETS).forEach(function(k) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tnbtn';
+      b.textContent = PRESETS[k].label;
+      var active = activePreset === k;
+      b.style.cssText = 'font-size:10px;padding:4px 9px;' + (active ? 'border-color:#c4a7ff;color:#a78bfa;background:rgba(196,167,255,0.14);' : '');
+      b.addEventListener('click', function() {
+        activePreset = k;
+        grid = makeGrid(k);
+        buildControls();
+        draw();
+      });
+      pWrap.appendChild(b);
+    });
+
+    var cWrap = document.getElementById('cv1a_channels');
+    clearEl(cWrap);
+    var chDefs = [
+      { k: 'rgb', l: 'RGB', col: '#a78bfa' },
+      { k: 'r', l: 'R', col: '#f87171' },
+      { k: 'g', l: 'G', col: '#4ade80' },
+      { k: 'b', l: 'B', col: '#38bdf8' },
+      { k: 'gray', l: 'Gray', col: '#cbd5e1' }
+    ];
+    chDefs.forEach(function(cd) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tnbtn';
+      b.textContent = cd.l;
+      var active = channel === cd.k;
+      b.style.cssText = 'font-size:10px;padding:4px 10px;' + (active ? 'border-color:' + cd.col + ';color:' + cd.col + ';background:rgba(255,255,255,0.06);' : '');
+      b.addEventListener('click', function() {
+        channel = cd.k;
+        buildControls();
+        draw();
+      });
+      cWrap.appendChild(b);
+    });
+
+    var swWrap = document.getElementById('cv1a_swatches');
+    clearEl(swWrap);
+    var swatches = [
+      [45, 212, 191], [248, 113, 113], [74, 222, 128],
+      [56, 189, 248], [250, 204, 21], [241, 245, 249], [15, 23, 42]
+    ];
+    swatches.forEach(function(rgb) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Pick color ' + rgb.join(','));
+      var same = rgb[0] === paintColor[0] && rgb[1] === paintColor[1] && rgb[2] === paintColor[2];
+      b.style.cssText = 'width:18px;height:18px;border-radius:4px;cursor:pointer;padding:0;background:rgb(' + rgb.join(',') + ');border:' + (same ? '2px solid #f59e0b' : '1px solid rgba(255,255,255,0.22)') + ';';
+      b.addEventListener('click', function() {
+        paintColor = rgb;
+        paintMode = true;
+        updatePaintBtn();
+        buildControls();
+      });
+      swWrap.appendChild(b);
+    });
+  }
+
+  function updatePaintBtn() {
+    var pt = document.getElementById('cv1a_paintToggle');
+    pt.textContent = paintMode ? 'Mode: Paint' : 'Mode: Inspect';
+    pt.style.borderColor = paintMode ? '#f59e0b' : '';
+    pt.style.color = paintMode ? '#f59e0b' : '';
+  }
+
+  document.getElementById('cv1a_paintToggle').addEventListener('click', function() {
+    paintMode = !paintMode;
+    updatePaintBtn();
+  });
+
+  buildControls();
+  updatePaintBtn();
+  draw();
+  window.addEventListener('resize', draw);
+})();
+</script>
+</div><!-- /cv1a -->
+
+<div class="divider"></div>
+
+<!-- 1B -->
+<div class="sub" id="cv1b">
+<div class="subtit"><span class="ac">1.2</span> Filters &amp; Classical Convolution <span class="subid">// the mathematical operations behind CNNs</span></div>
+<div class="prose">
+<p>Convolution is the exact same core operation used in both CNNs and classical image processing. A <em>kernel</em> (a small matrix) slides across the image to produce specific features. Gaussian blur, sharpening, and emboss are all convolutions with different kernels. CNNs simply learn those kernels automatically from data.</p>
+</div>
+<div class="cc"><h3>How 2D convolution works</h3>
+<p>At each kernel position over the image: perform element-wise multiplication between the kernel and the image patch beneath it, then sum the result — producing a single number per position. Slide the kernel by one pixel (stride=1) and repeat. Output: a <em>feature map</em> of size ≈ input (depending on padding).</p></div>
+<div class="grid2">
+<div class="gc"><h4>Common kernels and their effects</h4>
+<ul style="margin:0;padding-left:16px;font-size:13px;">
+<li><strong>Gaussian blur</strong> (5×5) — smooths noise and blurs fine details</li>
+<li><strong>Laplacian</strong> — detects edges in all directions</li>
+<li><strong>Sobel X/Y</strong> — horizontal / vertical gradients</li>
+<li><strong>Sharpen</strong> — enhances edges</li>
+<li><strong>Identity</strong> — output = input (changes nothing)</li>
+</ul>
+</div>
+<div class="gc"><h4>Padding and stride</h4>
+<p><strong>Valid padding</strong>: no padding, so output is smaller than input. <strong>Same padding</strong>: zero-padding around borders so output keeps the same dimensions as input. <strong>Stride</strong>: how far the kernel moves per step — stride=2 halves the output size (downsampling).</p>
+</div>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">convolution_filters.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> cv2
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+img = cv2.<span class="fn">imread</span>(<span class="st">"photo.jpg"</span>, cv2.IMREAD_GRAYSCALE)
+
+<span class="cm"># Gaussian blur — reduce noise</span>
+blurred = cv2.<span class="fn">GaussianBlur</span>(img, (<span class="nm">5</span>, <span class="nm">5</span>), sigmaX=<span class="nm">0</span>)
+
+<span class="cm"># Manual sharpening kernel</span>
+kernel_sharp = np.<span class="fn">array</span>([[<span class="nm">0</span>,-<span class="nm">1</span>,<span class="nm">0</span>],
+                            [-<span class="nm">1</span>,<span class="nm">5</span>,-<span class="nm">1</span>],
+                            [<span class="nm">0</span>,-<span class="nm">1</span>,<span class="nm">0</span>]], dtype=np.float32)
+sharpened = cv2.<span class="fn">filter2D</span>(img, -<span class="nm">1</span>, kernel_sharp)
+
+<span class="cm"># Median filter — noise removal without blurring edges</span>
+median = cv2.<span class="fn">medianBlur</span>(img, ksize=<span class="nm">5</span>)
+
+<span class="cm"># Manual convolution implementation in NumPy (for intuition)</span>
+<span class="kw">def</span> <span class="fn">convolve2d_manual</span>(img: np.ndarray, kernel: np.ndarray) -> np.ndarray:
+    kh, kw = kernel.shape
+    pad = kh // <span class="nm">2</span>
+    padded = np.<span class="fn">pad</span>(img, pad, mode=<span class="st">'constant'</span>)
+    out = np.<span class="fn">zeros_like</span>(img, dtype=np.float32)
+    <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(img.shape[<span class="nm">0</span>]):
+        <span class="kw">for</span> j <span class="kw">in</span> <span class="fn">range</span>(img.shape[<span class="nm">1</span>]):
+            out[i, j] = (padded[i:i+kh, j:j+kw] * kernel).<span class="fn">sum</span>()
+    <span class="kw">return</span> np.<span class="fn">clip</span>(out, <span class="nm">0</span>, <span class="nm">255</span>).<span class="fn">astype</span>(np.uint8)</pre></div></div>
+
+<div class="viz-block">
+  <div class="viz-title">Interactive Visualization — Live Kernel Convolution</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">
+      <canvas id="cvKernelCanvas" style="width:100%;max-width:480px;height:300px;display:block;border-radius:8px;background:#141416;"></canvas>
+      <div style="flex:1;min-width:180px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:4px;">Select Kernel:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;" id="cvKernelBtns"></div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:4px;">Kernel Matrix:</div>
+        <pre id="cvKernelMatrix" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--teal);background:rgba(45,212,191,.06);padding:10px;border-radius:8px;margin:0;line-height:1.5;"></pre>
+        <div style="font-size:11px;color:var(--text3);margin-top:8px;" id="cvKernelDesc"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+var kernels={
+  identity:{name:'Identity',matrix:[[0,0,0],[0,1,0],[0,0,0]],desc:'Output = Input. Leaves the image unchanged.',color:'var(--text3)'},
+  blur:{name:'Gaussian Blur',matrix:[[1,2,1],[2,4,2],[1,2,1]],desc:'Smooths the image and reduces noise. All values are positive, sum = 16, then divided by 16.',color:'var(--teal)'},
+  sharpen:{name:'Sharpen',matrix:[[0,-1,0],[-1,5,-1],[0,-1,0]],desc:'Sharpens edges. Center weight > 1, surrounding weights are negative.',color:'var(--amber)'},
+  edgeX:{name:'Sobel X',matrix:[[-1,0,1],[-2,0,2],[-1,0,1]],desc:'Detects VERTICAL edges (horizontal gradient).',color:'var(--coral)'},
+  edgeY:{name:'Sobel Y',matrix:[[-1,-2,-1],[0,0,0],[1,2,1]],desc:'Detects HORIZONTAL edges (vertical gradient).',color:'var(--accent)'},
+  emboss:{name:'Emboss',matrix:[[-2,-1,0],[-1,1,1],[0,1,2]],desc:'3D raised relief effect. Element sum = 1 (preserves average brightness).',color:'#e879f9'}
+};
+var activeKernel='blur';
+var c=document.getElementById('cvKernelCanvas');
+if(!c) return;
+function fitC(canvas,defW,defH){
+  var dpr=window.devicePixelRatio||1;
+  var pw=canvas.parentElement?canvas.parentElement.clientWidth:0;
+  var avail=pw>60?(pw-32):defW;
+  var w=Math.min(defW,Math.max(Math.min(defW,260),avail));
+  var h=defH;
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  canvas._lw=w;canvas._lh=h;
+  canvas.style.width='100%';canvas.style.maxWidth=Math.round(w)+'px';canvas.style.height='auto';canvas.style.aspectRatio=w+' / '+h;
+  var ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx:ctx,W:w,H:h};
+}
+function drawTestPattern(ctx,W,H){
+  ctx.fillStyle='#141416';ctx.fillRect(0,0,W,H);
+  // Draw test shapes
+  ctx.fillStyle='#1e293b';ctx.fillRect(20,20,W-40,H-40);
+  // White rectangle (sharp edges)
+  ctx.fillStyle='#e2e8f0';ctx.fillRect(50,40,60,60);
+  // Gray circle
+  ctx.fillStyle='#64748b';ctx.beginPath();ctx.arc(180,70,35,0,Math.PI*2);ctx.fill();
+  // Dark rect
+  ctx.fillStyle='#334155';ctx.fillRect(80,130,80,50);
+  // Light rect with thin lines
+  ctx.fillStyle='#94a3b8';ctx.fillRect(200,120,50,70);
+  ctx.strokeStyle='#475569';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(260,30);ctx.lineTo(290,180);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(30,200);ctx.lineTo(100,60);ctx.stroke();
+}
+function applyKernel(srcData,W,H,kernel){
+  var k=flattenKernel(kernel);var ks=k.length;var kh=3,kw=3;
+  var out=new Uint8ClampedArray(srcData.length);
+  for(var y=1;y<H-1;y++){
+    for(var x=1;x<W-1;x++){
+      var r=0,g=0,b=0;
+      for(var ky=-1;ky<=1;ky++){
+        for(var kx=-1;kx<=1;kx++){
+          var idx=((y+ky)*W+(x+kx))*4;
+          var kv=k[(ky+1)*3+(kx+1)];
+          r+=srcData[idx]*kv;g+=srcData[idx+1]*kv;b+=srcData[idx+2]*kv;
+        }
+      }
+      if(activeKernel==='blur'){r/=16;g/=16;b/=16;}
+      r=Math.max(0,Math.min(255,r));g=Math.max(0,Math.min(255,g));b=Math.max(0,Math.min(255,b));
+      var oi=(y*W+x)*4;out[oi]=r;out[oi+1]=g;out[oi+2]=b;out[oi+3]=255;
+    }
+  }
+  return out;
+}
+function flattenKernel(m){var r=[];for(var i=0;i<3;i++)for(var j=0;j<3;j++)r.push(m[i][j]);return r;}
+function draw(){
+  var sz=fitC(c,480,300);var ctx=sz.ctx,W=sz.W,H=sz.H;
+  drawTestPattern(ctx,W,H);
+  var imgData=ctx.getImageData(0,0,W,H);
+  var filtered=applyKernel(imgData.data,W,H,kernels[activeKernel].matrix);
+  var outData=new ImageData(filtered,W,H);
+  // Show side-by-side: left=original, right=filtered
+  var hw=Math.floor(W/2);
+  ctx.putImageData(imgData,0,0);
+  // Draw filtered half
+  ctx.fillStyle='#141416';ctx.fillRect(hw,0,W-hw,H);
+  // Copy original left half & filtered left half side-by-side
+  for(var y=0;y<H;y++){
+    for(var x=0;x<hw;x++){
+      var si=((y)*W+(x+hw))*4;var di=(y*W+x)*4;
+      outData.data[di]=imgData.data[di];outData.data[di+1]=imgData.data[di+1];outData.data[di+2]=imgData.data[di+2];outData.data[di+3]=255;
+      outData.data[si]=filtered[di];outData.data[si+1]=filtered[di+1];outData.data[si+2]=filtered[di+2];outData.data[si+3]=255;
+    }
+  }
+  ctx.putImageData(outData,0,0);
+  // Divider
+  ctx.strokeStyle='rgba(255,255,255,.2)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(hw,0);ctx.lineTo(hw,H);ctx.stroke();ctx.setLineDash([]);
+  // Labels
+  ctx.fillStyle='#9da5b4';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='center';
+  ctx.fillText('ORIGINAL',hw/2,14);
+  ctx.fillText(kernels[activeKernel].name.toUpperCase(),hw+hw/2,14);
+}
+function updateUI(){
+  var k=kernels[activeKernel];
+  var m=k.matrix;
+  var s='';for(var i=0;i<3;i++){s+='[';for(var j=0;j<3;j++){s+=(m[i][j]>=0?' ':'')+m[i][j].toFixed(0).padStart(3);if(j<2)s+=', ';}s+=']\n';}
+  document.getElementById('cvKernelMatrix').textContent=s;
+  document.getElementById('cvKernelDesc').textContent=k.desc;
+  var btns=document.getElementById('cvKernelBtns');
+  btns.innerHTML='';
+  Object.keys(kernels).forEach(function(key){
+    var b=document.createElement('button');
+    b.textContent=kernels[key].name;b.className='tnbtn';
+    b.style.cssText='font-size:10px;padding:4px 10px;'+(key===activeKernel?'border-color:'+kernels[key].color+';color:'+kernels[key].color:'');
+    b.onclick=function(){activeKernel=key;draw();updateUI();};
+    btns.appendChild(b);
+  });
+  draw();
+}
+updateUI();
+window.addEventListener('resize',draw);
+})();
+</script>
+
+</div><!-- /cv1b -->
+
+<div class="divider"></div>
+
+<!-- 1C -->
+<div class="sub" id="cv1c">
+<div class="subtit"><span class="ac">1.3</span> Edge Detection <span class="subid">// finding boundaries between regions</span></div>
+<div class="prose">
+<p>Edge detection locates pixels where image intensity changes sharply — the boundaries between objects and background, or between light and shadow. It is one of the most fundamental operations in classical CV and remains relevant as preprocessing for modern models.</p>
+</div>
+<div class="grid2">
+<div class="gc"><h4>Sobel operator</h4>
+<p>Computes image gradients separately along X and Y. Gradient magnitude: <code>magnitude = sqrt(Gx² + Gy²)</code>. Detects horizontal edges (Sobel Y) and vertical edges (Sobel X). Sensitive to noise — typically preceded by Gaussian blur.</p>
+</div>
+<div class="gc"><h4>Canny edge detector</h4>
+<p>Complete pipeline: (1) Gaussian blur, (2) Sobel gradient, (3) Non-maximum suppression (thin edges), (4) Double threshold (strong/weak), (5) Edge tracking by hysteresis. Result: thin, accurate edges. <code>cv2.Canny(img, low_thresh, high_thresh)</code> is the industry standard.</p>
+</div>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">edge_detection.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> cv2
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+img = cv2.<span class="fn">imread</span>(<span class="st">"photo.jpg"</span>, cv2.IMREAD_GRAYSCALE)
+
+<span class="cm"># Sobel — X and Y gradients</span>
+sobel_x = cv2.<span class="fn">Sobel</span>(img, cv2.CV_64F, dx=<span class="nm">1</span>, dy=<span class="nm">0</span>, ksize=<span class="nm">3</span>)
+sobel_y = cv2.<span class="fn">Sobel</span>(img, cv2.CV_64F, dx=<span class="nm">0</span>, dy=<span class="nm">1</span>, ksize=<span class="nm">3</span>)
+magnitude = np.<span class="fn">sqrt</span>(sobel_x**<span class="nm">2</span> + sobel_y**<span class="nm">2</span>)
+magnitude = np.<span class="fn">uint8</span>(np.<span class="fn">clip</span>(magnitude, <span class="nm">0</span>, <span class="nm">255</span>))
+
+<span class="cm"># Canny — complete pipeline, recommended</span>
+blur = cv2.<span class="fn">GaussianBlur</span>(img, (<span class="nm">5</span>, <span class="nm">5</span>), <span class="nm">0</span>)
+edges = cv2.<span class="fn">Canny</span>(blur, threshold1=<span class="nm">50</span>, threshold2=<span class="nm">150</span>)
+<span class="cm"># threshold1 = lower, threshold2 = upper for hysteresis</span>
+
+<span class="cm"># Laplacian — detect edges in all directions at once</span>
+laplacian = cv2.<span class="fn">Laplacian</span>(img, cv2.CV_64F)
+laplacian_abs = np.<span class="fn">uint8</span>(np.<span class="fn">clip</span>(np.<span class="fn">absolute</span>(laplacian), <span class="nm">0</span>, <span class="nm">255</span>))
+
+<span class="cm"># Contour detection from edges</span>
+contours, _ = cv2.<span class="fn">findContours</span>(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+img_contours = cv2.<span class="fn">drawContours</span>(cv2.<span class="fn">cvtColor</span>(img, cv2.COLOR_GRAY2BGR),
+                                  contours, -<span class="nm">1</span>, (<span class="nm">0</span>,<span class="nm">255</span>,<span class="nm">0</span>), <span class="nm">2</span>)</pre></div></div>
+
+<div class="viz-block">
+  <div class="viz-title">Interactive Visualization — Edge Detection: Canny Threshold</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:4px;justify-content:center;align-items:flex-start;flex-wrap:wrap;">
+      <div style="text-align:center;">
+        <div style="font-size:10px;color:var(--text3);font-family:'IBM Plex Mono',monospace;margin-bottom:4px;">Original scene</div>
+        <canvas id="cvEdgeSrc" style="width:100%;max-width:320px;height:220px;display:block;border-radius:6px;background:#141416;"></canvas>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:10px;color:var(--text3);font-family:'IBM Plex Mono',monospace;margin-bottom:4px;">Edge detection result</div>
+        <canvas id="cvEdgeDst" style="width:100%;max-width:320px;height:220px;display:block;border-radius:6px;background:#141416;"></canvas>
+      </div>
+    </div>
+    <div style="display:flex;gap:24px;justify-content:center;margin-top:14px;flex-wrap:wrap;align-items:center;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:11px;color:#f59e0b;font-family:'IBM Plex Mono',monospace;">Low</span>
+        <input type="range" id="cvEdgeLow" min="5" max="120" value="30" style="width:110px;">
+        <span id="cvEdgeLowVal" style="font-size:11px;color:#f59e0b;font-family:'IBM Plex Mono',monospace;width:28px;">30</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:11px;color:#4ade80;font-family:'IBM Plex Mono',monospace;">High</span>
+        <input type="range" id="cvEdgeHigh" min="20" max="200" value="90" style="width:110px;">
+        <span id="cvEdgeHighVal" style="font-size:11px;color:#4ade80;font-family:'IBM Plex Mono',monospace;width:28px;">90</span>
+      </div>
+      <button class="tnbtn" id="cvEdgeReset" style="font-size:11px;padding:4px 12px;">Reset</button>
+    </div>
+    <div style="text-align:center;font-size:11px;color:var(--text3);margin-top:8px;" id="cvEdgeInfo"></div>
+  </div>
+</div>
+<script>
+
+(function(){
+var cSrc=document.getElementById('cvEdgeSrc');
+var cDst=document.getElementById('cvEdgeDst');
+if(!cSrc||!cDst) return;
+
+var W=320,H=220;
+// Grayscale scene buffer — built once, independent of canvas DPR
+var scene=new Uint8ClampedArray(W*H);
+
+function buildScene(){
+  // Background gradient
+  for(var y=0;y<H;y++) for(var x=0;x<W;x++){
+    scene[y*W+x]=Math.round(18+y/H*22);
+  }
+  function rect(x0,y0,rw,rh,v){ for(var y=y0;y<y0+rh;y++) for(var x=x0;x<x0+rw;x++) if(x>=0&&x<W&&y>=0&&y<H) scene[y*W+x]=v; }
+  function circle(cx,cy,r,v){ for(var y=cy-r;y<=cy+r;y++) for(var x=cx-r;x<=cx+r;x++) if((x-cx)*(x-cx)+(y-cy)*(y-cy)<=r*r&&x>=0&&x<W&&y>=0&&y<H) scene[y*W+x]=v; }
+  function line(x0,y0,x1,y1,v,t){
+    var dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,e=dx-dy;
+    for(;;){
+      for(var ty=-t;ty<=t;ty++) for(var tx=-t;tx<=t;tx++){var px=x0+tx,py=y0+ty;if(px>=0&&px<W&&py>=0&&py<H) scene[py*W+px]=v;}
+      if(x0===x1&&y0===y1) break;
+      var e2=2*e;if(e2>-dy){e-=dy;x0+=sx;}if(e2<dx){e+=dx;y0+=sy;}
+    }
+  }
+  // Shapes with varying contrast — for a clear threshold demo
+  rect(20,25,60,60,220);    // white square — strong edge
+  circle(165,60,32,160);    // medium circle — moderate edge
+  rect(110,100,80,45,100);  // dark rectangle — weak edge (low contrast vs bg)
+  rect(210,30,40,40,190);   // small bright square
+  line(10,155,250,40,200,2); // diagonal line — strong edge
+  line(60,20,90,160,130,1);  // thin dark line — weak edge
+  // Label annotations in the scene (dark gray areas for captions)
+}
+
+function gaussianBlur(src,w,h){
+  var k=[1,2,1,2,4,2,1,2,1],out=new Float32Array(w*h);
+  for(var y=1;y<h-1;y++) for(var x=1;x<w-1;x++){
+    var s=0;
+    for(var ky=-1;ky<=1;ky++) for(var kx=-1;kx<=1;kx++) s+=src[(y+ky)*w+(x+kx)]*k[(ky+1)*3+(kx+1)];
+    out[y*w+x]=s/16;
+  }
+  // copy border
+  for(var x=0;x<w;x++){out[x]=src[x];out[(h-1)*w+x]=src[(h-1)*w+x];}
+  for(var y=0;y<h;y++){out[y*w]=src[y*w];out[y*w+w-1]=src[y*w+w-1];}
+  return out;
+}
+
+function sobelMag(g,w,h){
+  var mag=new Float32Array(w*h),maxv=0;
+  for(var y=1;y<h-1;y++) for(var x=1;x<w-1;x++){
+    var sx=(-g[(y-1)*w+(x-1)]+g[(y-1)*w+(x+1)]
+            -2*g[y*w+(x-1)]+2*g[y*w+(x+1)]
+            -g[(y+1)*w+(x-1)]+g[(y+1)*w+(x+1)]);
+    var sy=(-g[(y-1)*w+(x-1)]-2*g[(y-1)*w+x]-g[(y-1)*w+(x+1)]
+            +g[(y+1)*w+(x-1)]+2*g[(y+1)*w+x]+g[(y+1)*w+(x+1)]);
+    var m=Math.sqrt(sx*sx+sy*sy);
+    mag[y*w+x]=m; if(m>maxv) maxv=m;
+  }
+  // Normalize to 0-255
+  if(maxv>0) for(var i=0;i<mag.length;i++) mag[i]=mag[i]/maxv*255;
+  return mag;
+}
+
+function setCanvas(canvas,w,h){
+  var dpr=window.devicePixelRatio||1;
+  canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+  canvas._lw=w; canvas._lh=h;
+  canvas.style.width='100%'; canvas.style.maxWidth=Math.round(w)+'px'; canvas.style.height='auto'; canvas.style.aspectRatio=w+' / '+h;
+  var ctx=canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  return ctx;
+}
+
+function drawSrc(){
+  var ctx=setCanvas(cSrc,W,H);
+  var id=ctx.createImageData(W,H);
+  for(var i=0;i<W*H;i++){var v=scene[i];id.data[i*4]=v;id.data[i*4+1]=v;id.data[i*4+2]=v;id.data[i*4+3]=255;}
+  ctx.putImageData(id,0,0);
+  // Label shapes
+  ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='center';
+  ctx.fillStyle='rgba(0,0,0,.6)';
+  ctx.fillRect(18,86,64,13);
+  ctx.fillStyle='#94a3b8'; ctx.fillText('strong edge',50,96);
+  ctx.fillStyle='rgba(0,0,0,.6)';
+  ctx.fillRect(115,146,82,13);
+  ctx.fillStyle='#9da5b4'; ctx.fillText('low contrast',156,156);
+}
+
+buildScene();
+var blurred=gaussianBlur(scene,W,H);
+blurred=gaussianBlur(blurred,W,H); // 2x blur for sufficient smoothing
+var magnitude=sobelMag(blurred,W,H);
+
+function draw(){
+  var low=parseInt(document.getElementById('cvEdgeLow').value);
+  var high=parseInt(document.getElementById('cvEdgeHigh').value);
+  if(high<=low) high=low+1;
+  document.getElementById('cvEdgeLowVal').textContent=low;
+  document.getElementById('cvEdgeHighVal').textContent=high;
+
+  var strong=0,weak=0;
+  var ctx=setCanvas(cDst,W,H);
+  var id=ctx.createImageData(W,H);
+  for(var i=0;i<W*H;i++){
+    var m=magnitude[i];
+    if(m>=high){
+      id.data[i*4]=74; id.data[i*4+1]=222; id.data[i*4+2]=128; id.data[i*4+3]=255; strong++;
+    } else if(m>=low){
+      id.data[i*4]=245; id.data[i*4+1]=158; id.data[i*4+2]=11; id.data[i*4+3]=220; weak++;
+    } else {
+      id.data[i*4]=15; id.data[i*4+1]=15; id.data[i*4+2]=18; id.data[i*4+3]=255;
+    }
+  }
+  ctx.putImageData(id,0,0);
+  // Legend
+  ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='left';
+  ctx.fillStyle='rgba(10,10,13,.75)'; ctx.fillRect(6,H-34,W-12,28);
+  ctx.fillStyle='#4ade80'; ctx.fillRect(10,H-28,8,8); ctx.fillText('Strong (>'+high+')  '+strong+'px',22,H-21);
+  ctx.fillStyle='#f59e0b'; ctx.fillRect(10,H-16,8,8); ctx.fillText('Weak ('+low+'–'+high+')  '+weak+'px',22,H-9);
+
+  var ratio=high>0?Math.round(high/Math.max(low,1)*10)/10:'-';
+  document.getElementById('cvEdgeInfo').textContent='High/low ratio = '+ratio+' (recommended: 2–3×) · drag the sliders to compare strong vs weak edges';
+}
+
+drawSrc();
+draw();
+
+document.getElementById('cvEdgeLow').addEventListener('input',draw);
+document.getElementById('cvEdgeHigh').addEventListener('input',draw);
+document.getElementById('cvEdgeReset').addEventListener('click',function(){
+  document.getElementById('cvEdgeLow').value=30;
+  document.getElementById('cvEdgeHigh').value=90;
+  draw();
+});
+})();
+</script>
+
+</div><!-- /cv1c -->
+
+<div class="divider"></div>
+
+<!-- 1D -->
+<div class="sub" id="cv1d">
+<div class="subtit"><span class="ac">1.4</span> Geometric Transformations <span class="subid">// resize, rotate, warp</span></div>
+<div class="prose">
+<p>Geometric transformations change pixel positions within an image. They are essential for preprocessing (resizing to model input dimensions), data augmentation (rotation, flipping), and perspective correction (document scanners, autonomous vehicle lane detection).</p>
+</div>
+<div class="grid2">
+<div class="gc"><h4>Affine vs perspective transforms</h4>
+<p><strong>Affine</strong>: preserves parallel lines. Operations: translate, rotate, scale, shear. Requires 3 corresponding point pairs to estimate the matrix. <strong>Perspective (homography)</strong>: does not preserve parallelism. Used for bird's-eye view correction or rectifying tilted documents. Requires 4 point pairs.</p>
+</div>
+<div class="gc"><h4>Interpolation when resizing</h4>
+<p><strong>INTER_NEAREST</strong>: fast, blocky — use for segmentation label masks (so interpolated values do not invent new classes). <strong>INTER_LINEAR</strong>: bilinear — a solid default for upscaling. <strong>INTER_AREA</strong>: best for downscaling. <strong>INTER_LANCZOS4</strong>: highest quality, slowest.</p>
+</div>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">geometric_transforms.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> cv2
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+img = cv2.<span class="fn">imread</span>(<span class="st">"photo.jpg"</span>)
+h, w = img.shape[:<span class="nm">2</span>]
+
+<span class="cm"># Resize to a fixed size (for model input)</span>
+resized = cv2.<span class="fn">resize</span>(img, (<span class="nm">224</span>, <span class="nm">224</span>), interpolation=cv2.INTER_LINEAR)
+
+<span class="cm"># Rotate 45 degrees around the center</span>
+M_rot = cv2.<span class="fn">getRotationMatrix2D</span>(center=(w//<span class="nm">2</span>, h//<span class="nm">2</span>), angle=<span class="nm">45</span>, scale=<span class="nm">1.0</span>)
+rotated = cv2.<span class="fn">warpAffine</span>(img, M_rot, (w, h))
+
+<span class="cm"># Horizontal flip (common data augmentation)</span>
+flipped = cv2.<span class="fn">flip</span>(img, flipCode=<span class="nm">1</span>)   <span class="cm"># 1=horizontal, 0=vertical, -1=both</span>
+
+<span class="cm"># Perspective correction — tilted document example</span>
+src_pts = np.<span class="fn">float32</span>([[<span class="nm">50</span>,<span class="nm">50</span>],[<span class="nm">400</span>,<span class="nm">30</span>],[<span class="nm">430</span>,<span class="nm">380</span>],[<span class="nm">20</span>,<span class="nm">400</span>]])
+dst_pts = np.<span class="fn">float32</span>([[<span class="nm">0</span>,<span class="nm">0</span>],[<span class="nm">400</span>,<span class="nm">0</span>],[<span class="nm">400</span>,<span class="nm">400</span>],[<span class="nm">0</span>,<span class="nm">400</span>]])
+M_persp = cv2.<span class="fn">getPerspectiveTransform</span>(src_pts, dst_pts)
+warped = cv2.<span class="fn">warpPerspective</span>(img, M_persp, (<span class="nm">400</span>, <span class="nm">400</span>))
+
+<span class="cm"># Pad image to a target aspect ratio without distortion</span>
+<span class="kw">def</span> <span class="fn">letterbox</span>(img, target_size=<span class="nm">640</span>):
+    h, w = img.shape[:<span class="nm">2</span>]
+    scale = target_size / <span class="fn">max</span>(h, w)
+    nh, nw = <span class="fn">int</span>(h*scale), <span class="fn">int</span>(w*scale)
+    resized = cv2.<span class="fn">resize</span>(img, (nw, nh))
+    top = (target_size - nh) // <span class="nm">2</span>
+    left = (target_size - nw) // <span class="nm">2</span>
+    <span class="kw">return</span> cv2.<span class="fn">copyMakeBorder</span>(resized, top, target_size-nh-top,
+                               left, target_size-nw-left, cv2.BORDER_CONSTANT, value=(<span class="nm">114</span>, <span class="nm">114</span>, <span class="nm">114</span>))</pre></div></div>
+
+<div class="viz-block" id="cv1d_viz">
+  <div class="viz-title">Interactive Visualization — Affine Geometric Transforms &amp; 2×3 Matrix</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;justify-content:center;">
+      <canvas id="cv1d_canvas" style="width:100%;max-width:520px;height:auto;display:block;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:#141416;"></canvas>
+      <div style="flex:1;min-width:230px;max-width:300px;display:flex;flex-direction:column;gap:8px;font-family:'IBM Plex Mono',monospace;font-size:11px;">
+        <label style="display:flex;flex-direction:column;gap:2px;color:#cbd5e1;">
+          <span style="display:flex;justify-content:space-between;"><span>Rotate</span><span id="cv1d_rotVal" style="color:#a78bfa;">0°</span></span>
+          <input type="range" id="cv1d_rot" min="-180" max="180" step="1" value="0">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:2px;color:#cbd5e1;">
+          <span style="display:flex;justify-content:space-between;"><span>Scale</span><span id="cv1d_scaleVal" style="color:#2dd4bf;">1.00×</span></span>
+          <input type="range" id="cv1d_scale" min="0.4" max="1.8" step="0.05" value="1">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:2px;color:#cbd5e1;">
+          <span style="display:flex;justify-content:space-between;"><span>Shear X</span><span id="cv1d_shearVal" style="color:#f59e0b;">0.00</span></span>
+          <input type="range" id="cv1d_shear" min="-1" max="1" step="0.05" value="0">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:2px;color:#cbd5e1;">
+          <span style="display:flex;justify-content:space-between;"><span>Translate X</span><span id="cv1d_txVal" style="color:#38bdf8;">0 px</span></span>
+          <input type="range" id="cv1d_tx" min="-120" max="120" step="2" value="0">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:2px;color:#cbd5e1;">
+          <span style="display:flex;justify-content:space-between;"><span>Translate Y</span><span id="cv1d_tyVal" style="color:#38bdf8;">0 px</span></span>
+          <input type="range" id="cv1d_ty" min="-90" max="90" step="2" value="0">
+        </label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+          <button type="button" class="tnbtn" id="cv1d_flipH" style="font-size:10px;padding:4px 9px;">Flip H: OFF</button>
+          <button type="button" class="tnbtn" id="cv1d_flipV" style="font-size:10px;padding:4px 9px;">Flip V: OFF</button>
+          <button type="button" class="tnbtn" id="cv1d_reset" style="font-size:10px;padding:4px 9px;">Reset</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="tnbtn" id="cv1d_preRot" style="font-size:9px;padding:3px 8px;">Rotate 35°</button>
+          <button type="button" class="tnbtn" id="cv1d_preShear" style="font-size:9px;padding:3px 8px;">Shear 0.45</button>
+          <button type="button" class="tnbtn" id="cv1d_preMirror" style="font-size:9px;padding:3px 8px;">Mirror + Scale</button>
+        </div>
+        <div style="background:#07080d;border:1px solid rgba(255,255,255,0.09);border-radius:8px;padding:10px 12px;margin-top:2px;">
+          <div style="font-size:10px;color:#94a3b8;margin-bottom:4px;">Affine Matrix M (2×3, local center):</div>
+          <pre id="cv1d_matrix" style="margin:0;color:#2dd4bf;font-size:11px;line-height:1.55;">[ 1.000,  0.000,    0.0 ]
+[ 0.000,  1.000,    0.0 ]</pre>
+          <div id="cv1d_det" style="font-size:10px;color:#cbd5e1;margin-top:6px;">det(A) = 1.000 · area preserved</div>
+        </div>
+      </div>
+    </div>
+    <div style="text-align:center;font-size:11px;color:#94a3b8;margin-top:10px;">Parallel lines stay parallel under all affine transformations. Matrix order: <code>M = T · ShearX · Rotate · ScaleFlip</code> (+Y downward axis convention / OpenCV).</div>
+  </div>
+</div>
+<script>
+(function(){
+  var cv = document.getElementById('cv1d_canvas');
+  if (!cv) return;
+  function dpi(canvas, w, h) {
+    if (typeof window.fixCanvasDPI === 'function') return window.fixCanvasDPI(canvas, w, h);
+    var d = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * d);
+    canvas.height = Math.round(h * d);
+    canvas.style.width = '100%';
+    canvas.style.maxWidth = w + 'px';
+    canvas.style.height = 'auto';
+    canvas.style.aspectRatio = w + ' / ' + h;
+    canvas._lw = w;
+    canvas._lh = h;
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    return { ctx: ctx, W: w, H: h };
+  }
+
+  var LW = 520, LH = 330, CX = 260, CY = 165;
+  var flipH = false, flipV = false;
+
+  function el(id) { return document.getElementById(id); }
+
+  function computeMatrix() {
+    var deg = parseFloat(el('cv1d_rot').value);
+    var sc = parseFloat(el('cv1d_scale').value);
+    var sh = parseFloat(el('cv1d_shear').value);
+    var tx = parseFloat(el('cv1d_tx').value);
+    var ty = parseFloat(el('cv1d_ty').value);
+
+    // OpenCV getRotationMatrix2D convention (+deg rotates CCW in screen coords where +Y is down)
+    var rad = deg * Math.PI / 180;
+    var cos = Math.cos(rad), sin = Math.sin(rad);
+    var sx = sc * (flipH ? -1 : 1);
+    var sy = sc * (flipV ? -1 : 1);
+
+    // A = ShearX * Rotate * ScaleFlip
+    // ShearX = [[1, sh],[0, 1]], Rotate = [[cos, sin],[-sin, cos]]
+    var r00 = cos * sx,  r01 = sin * sy;
+    var r10 = -sin * sx, r11 = cos * sy;
+    var m00 = r00 + sh * r10;
+    var m01 = r01 + sh * r11;
+    var m10 = r10;
+    var m11 = r11;
+    return { deg: deg, sc: sc, sh: sh, tx: tx, ty: ty, m00: m00, m01: m01, m10: m10, m11: m11 };
+  }
+
+  function applyPt(m, x, y) {
+    return { x: CX + m.m00 * x + m.m01 * y + m.tx, y: CY + m.m10 * x + m.m11 * y + m.ty };
+  }
+
+  function fmt(v, width) {
+    var s = (Math.abs(v) < 0.0005 ? 0 : v).toFixed(width === 1 ? 1 : 3);
+    if (s.charAt(0) !== '-') s = ' ' + s;
+    return s.padStart(width === 1 ? 6 : 6);
+  }
+
+  function draw() {
+    var sz = dpi(cv, LW, LH);
+    var ctx = sz.ctx;
+    var m = computeMatrix();
+
+    // Update UI readouts
+    el('cv1d_rotVal').textContent = m.deg + '\u00b0';
+    el('cv1d_scaleVal').textContent = m.sc.toFixed(2) + '\u00d7';
+    el('cv1d_shearVal').textContent = m.sh.toFixed(2);
+    el('cv1d_txVal').textContent = m.tx + ' px';
+    el('cv1d_tyVal').textContent = m.ty + ' px';
+    el('cv1d_matrix').textContent =
+      '[ ' + fmt(m.m00, 3) + ', ' + fmt(m.m01, 3) + ', ' + fmt(m.tx, 1) + ' ]\n' +
+      '[ ' + fmt(m.m10, 3) + ', ' + fmt(m.m11, 3) + ', ' + fmt(m.ty, 1) + ' ]';
+    var det = m.m00 * m.m11 - m.m01 * m.m10;
+    var detInfo = Math.abs(Math.abs(det) - 1) < 0.01 ? 'area preserved' : ('area \u00d7' + Math.abs(det).toFixed(2));
+    if (det < 0) detInfo += ' (orientation flipped)';
+    el('cv1d_det').textContent = 'det(A) = ' + det.toFixed(3) + ' \u00b7 ' + detInfo;
+    el('cv1d_det').style.color = det < 0 ? '#f87171' : '#cbd5e1';
+
+    // Background
+    ctx.fillStyle = '#141416';
+    ctx.fillRect(0, 0, LW, LH);
+
+    // Static reference grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+    ctx.lineWidth = 1;
+    var gx, gy;
+    for (gx = CX % 40; gx < LW; gx += 40) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, LH); ctx.stroke();
+    }
+    for (gy = CY % 40; gy < LH; gy += 40) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(LW, gy); ctx.stroke();
+    }
+
+    // Center axes
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.beginPath(); ctx.moveTo(0, CY); ctx.lineTo(LW, CY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(CX, 0); ctx.lineTo(CX, LH); ctx.stroke();
+    ctx.fillStyle = '#9da5b4';
+    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('+x', LW - 8, CY - 5);
+    ctx.textAlign = 'left';
+    ctx.fillText('+y (cv2)', CX + 6, LH - 8);
+
+    // Ghost original frame
+    ctx.save();
+    ctx.translate(CX, CY);
+    ctx.strokeStyle = 'rgba(148,163,184,0.28)';
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(-52, -52, 104, 104);
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(148,163,184,0.35)';
+    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('orig', -50, -56);
+    ctx.restore();
+
+    // Transformed lattice grid lines (visualizing affine parallelism)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(196,167,255,0.18)';
+    ctx.lineWidth = 1;
+    var k;
+    for (k = -3; k <= 3; k++) {
+      var a1 = applyPt(m, k * 40, -120), a2 = applyPt(m, k * 40, 120);
+      ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke();
+      var b1 = applyPt(m, -120, k * 40), b2 = applyPt(m, 120, k * 40);
+      ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Transformed asymmetric image sprite (unmistakable under rotate/flip/shear)
+    ctx.save();
+    ctx.transform(m.m00, m.m10, m.m01, m.m11, CX + m.tx, CY + m.ty);
+    // Card background
+    ctx.fillStyle = 'rgba(20,24,38,0.88)';
+    ctx.fillRect(-52, -52, 104, 104);
+    ctx.strokeStyle = '#c4a7ff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-52, -52, 104, 104);
+    // Mini colored quadrant blocks inside card
+    ctx.fillStyle = 'rgba(248,113,113,0.75)';
+    ctx.fillRect(-44, -44, 34, 34);
+    ctx.fillStyle = 'rgba(45,212,191,0.75)';
+    ctx.fillRect(10, -44, 34, 22);
+    ctx.fillStyle = 'rgba(245,158,11,0.8)';
+    ctx.beginPath(); ctx.arc(28, 22, 16, 0, Math.PI * 2); ctx.fill();
+    // Asymmetric "F" glyph
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(-38, -2, 10, 44);
+    ctx.fillRect(-38, -2, 32, 9);
+    ctx.fillRect(-38, 16, 22, 8);
+    // Top orientation triangle
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.moveTo(0, -48); ctx.lineTo(-8, -34); ctx.lineTo(8, -34); ctx.closePath(); ctx.fill();
+    // Corner markers
+    ctx.fillStyle = '#a78bfa';
+    ctx.beginPath(); ctx.arc(-52, -52, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2dd4bf';
+    ctx.beginPath(); ctx.arc(52, -52, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // Basis vectors i' (coral) and j' (teal)
+    var o = applyPt(m, 0, 0);
+    var ix = applyPt(m, 48, 0);
+    var jy = applyPt(m, 0, 48);
+    function drawVec(p0, p1, col, lbl) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(p1.x, p1.y, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(lbl, p1.x + 6, p1.y + 3);
+    }
+    drawVec(o, ix, '#f87171', "i'");
+    drawVec(o, jy, '#4ade80', "j'");
+
+    // Legend top-left
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('O\' = (' + m.tx + ', ' + m.ty + ')', 12, 16);
+  }
+
+  function syncFlipButtons() {
+    var bh = el('cv1d_flipH'), bv = el('cv1d_flipV');
+    bh.textContent = 'Flip H: ' + (flipH ? 'ON' : 'OFF');
+    bh.style.borderColor = flipH ? '#f87171' : '';
+    bh.style.color = flipH ? '#f87171' : '';
+    bv.textContent = 'Flip V: ' + (flipV ? 'ON' : 'OFF');
+    bv.style.borderColor = flipV ? '#4ade80' : '';
+    bv.style.color = flipV ? '#4ade80' : '';
+  }
+
+  ['cv1d_rot', 'cv1d_scale', 'cv1d_shear', 'cv1d_tx', 'cv1d_ty'].forEach(function(id) {
+    el(id).addEventListener('input', draw);
+  });
+  el('cv1d_flipH').addEventListener('click', function() { flipH = !flipH; syncFlipButtons(); draw(); });
+  el('cv1d_flipV').addEventListener('click', function() { flipV = !flipV; syncFlipButtons(); draw(); });
+  el('cv1d_reset').addEventListener('click', function() {
+    el('cv1d_rot').value = 0; el('cv1d_scale').value = 1; el('cv1d_shear').value = 0;
+    el('cv1d_tx').value = 0; el('cv1d_ty').value = 0;
+    flipH = false; flipV = false; syncFlipButtons(); draw();
+  });
+  el('cv1d_preRot').addEventListener('click', function() {
+    el('cv1d_rot').value = 35; el('cv1d_scale').value = 1; el('cv1d_shear').value = 0;
+    el('cv1d_tx').value = 0; el('cv1d_ty').value = 0;
+    flipH = false; flipV = false; syncFlipButtons(); draw();
+  });
+  el('cv1d_preShear').addEventListener('click', function() {
+    el('cv1d_rot').value = 0; el('cv1d_scale').value = 0.95; el('cv1d_shear').value = 0.45;
+    el('cv1d_tx').value = 0; el('cv1d_ty').value = 0;
+    flipH = false; flipV = false; syncFlipButtons(); draw();
+  });
+  el('cv1d_preMirror').addEventListener('click', function() {
+    el('cv1d_rot').value = 15; el('cv1d_scale').value = 1.15; el('cv1d_shear').value = 0;
+    el('cv1d_tx').value = 30; el('cv1d_ty').value = -10;
+    flipH = true; flipV = false; syncFlipButtons(); draw();
+  });
+
+  syncFlipButtons();
+  draw();
+  window.addEventListener('resize', draw);
+})();
+</script>
+</div><!-- /cv1d -->
+
+<div class="divider"></div>
+
+<!-- 1E -->
+<div class="sub" id="cv1e">
+<div class="subtit"><span class="ac">1.5</span> Color Spaces &amp; Histograms <span class="subid">// the right color representation for each task</span></div>
+<div class="prose">
+<p>RGB is not the only way to represent color. Choosing the right color space makes many tasks far easier: skin segmentation is simpler in HSV, lighting separation is cleaner in LAB, and image compression is more efficient in YCbCr.</p>
+</div>
+<div class="grid2">
+<div class="gc"><h4>Key color spaces</h4>
+<ul style="margin:0;padding-left:16px;font-size:13px;">
+<li><strong>RGB/BGR</strong> — standard, natural for displaying images</li>
+<li><strong>HSV</strong> (Hue, Saturation, Value) — H represents "pure color", making color filtering straightforward (yellow, red, etc.)</li>
+<li><strong>LAB</strong> — perceptually uniform, with L (lightness) separated from chroma — great for color matching</li>
+<li><strong>YCbCr</strong> — Y represents luminance; used in JPEG and video compression</li>
+<li><strong>Grayscale</strong> — single channel, memory-efficient, and sufficient for many texture/edge tasks</li>
+</ul>
+</div>
+<div class="gc"><h4>Image histograms</h4>
+<p>The distribution of pixel intensities per channel. An ideal histogram is spread evenly (good contrast). <strong>Histogram equalization</strong> stretches the distribution to boost contrast — useful for dark or backlit images. <strong>CLAHE</strong> (Contrast Limited AHE) performs local equalization that is much more robust.</p>
+</div>
+</div>
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">color_and_histogram.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> cv2
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+img_bgr = cv2.<span class="fn">imread</span>(<span class="st">"photo.jpg"</span>)
+
+<span class="cm"># Color space conversions</span>
+img_hsv  = cv2.<span class="fn">cvtColor</span>(img_bgr, cv2.COLOR_BGR2HSV)
+img_lab  = cv2.<span class="fn">cvtColor</span>(img_bgr, cv2.COLOR_BGR2Lab)
+img_gray = cv2.<span class="fn">cvtColor</span>(img_bgr, cv2.COLOR_BGR2GRAY)
+
+<span class="cm"># Yellow color segmentation via HSV masking (OpenCV H: 0–179, yellow ≈ 30)</span>
+lower_yellow = np.<span class="fn">array</span>([<span class="nm">20</span>, <span class="nm">100</span>, <span class="nm">100</span>])
+upper_yellow = np.<span class="fn">array</span>([<span class="nm">35</span>, <span class="nm">255</span>, <span class="nm">255</span>])
+mask = cv2.<span class="fn">inRange</span>(img_hsv, lower_yellow, upper_yellow)
+result = cv2.<span class="fn">bitwise_and</span>(img_bgr, img_bgr, mask=mask)
+
+<span class="cm"># Histogram and equalization</span>
+hist = cv2.<span class="fn">calcHist</span>([img_gray], [<span class="nm">0</span>], <span class="kw">None</span>, [<span class="nm">256</span>], [<span class="nm">0</span>,<span class="nm">256</span>])
+equalized = cv2.<span class="fn">equalizeHist</span>(img_gray)
+
+<span class="cm"># CLAHE — better suited for natural images</span>
+clahe = cv2.<span class="fn">createCLAHE</span>(clipLimit=<span class="nm">2.0</span>, tileGridSize=(<span class="nm">8</span>,<span class="nm">8</span>))
+clahe_result = clahe.<span class="fn">apply</span>(img_gray)
+
+<span class="cm"># Per-channel mean & std normalization (used before feeding models)</span>
+mean = img_bgr.<span class="fn">mean</span>(axis=(<span class="nm">0</span>,<span class="nm">1</span>))   <span class="cm"># [B_mean, G_mean, R_mean]</span>
+std  = img_bgr.<span class="fn">std</span>(axis=(<span class="nm">0</span>,<span class="nm">1</span>))</pre></div></div>
+<div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><div class="ctxt"><strong>Phase 1 Exercises</strong><ol style="margin:8px 0 0;padding-left:16px;"><li>Load an image and display its R, G, and B channels separately in grayscale</li><li>Apply Gaussian blur with different kernel sizes and observe the effect</li><li>Detect edges on a face image with Canny and experiment with different thresholds</li><li>Segment a colored object (fruit, clothing) using HSV masking</li><li>Compare <code>INTER_NEAREST</code> vs <code>INTER_LANCZOS4</code> resizing at an 8x scale factor</li></ol></div></div>
+
+<div class="viz-block">
+  <div class="viz-title">Interactive Visualization — Color Channel Splitter</div>
+  <div class="viz-body" style="padding:16px;">
+    <canvas id="cvColorCanvas" style="width:100%;max-width:600px;height:160px;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap;" id="cvColorBtns"></div>
+  </div>
+</div>
+<script>
+(function(){
+var c=document.getElementById('cvColorCanvas');
+if(!c) return;
+var mode='rgb';
+function fitC(canvas,defW,defH){
+  var dpr=window.devicePixelRatio||1;
+  var pw=canvas.parentElement?canvas.parentElement.clientWidth:0;
+  var avail=pw>60?(pw-32):defW;
+  var w=Math.min(defW,Math.max(Math.min(defW,260),avail));
+  var h=defH;
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  canvas._lw=w;canvas._lh=h;
+  canvas.style.width='100%';canvas.style.maxWidth=Math.round(w)+'px';canvas.style.height='auto';canvas.style.aspectRatio=w+' / '+h;
+  var ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx:ctx,W:w,H:h};
+}
+function draw(){
+  var sz=fitC(c,600,160);var ctx=sz.ctx,W=sz.W,H=sz.H;
+  ctx.fillStyle='#141416';ctx.fillRect(0,0,W,H);
+  var sw=Math.floor(W/4);
+  // Create a color gradient strip
+  var stripH=H-40,stripY=20;
+  for(var x=0;x<sw;x++){
+    for(var y=0;y<stripH;y++){
+      var r=Math.floor(255*(x/sw));
+      var g=Math.floor(255*(y/stripH));
+      var b=Math.floor(255*((sw-x)/sw));
+      if(mode==='rgb') ctx.fillStyle='rgb('+r+','+g+','+b+')';
+      else if(mode==='r') ctx.fillStyle='rgb('+r+',0,0)';
+      else if(mode==='g') ctx.fillStyle='rgb(0,'+g+',0)';
+      else ctx.fillStyle='rgb(0,0,'+b+')';
+      ctx.fillRect(10+x,stripY+y,1,1);
+    }
+  }
+  // Label
+  ctx.fillStyle='#9da5b4';ctx.font='10px IBM Plex Mono,monospace';ctx.textAlign='center';
+  ctx.fillText(mode==='rgb'?'RGB FULL':mode.toUpperCase()+' CHANNEL',10+sw/2,stripY-6);
+  // Channel strips
+  var ch=['r','g','b'];
+  var labels=['Red','Green','Blue'];
+  var colors=['#f87171','#4ade80','#c4a7ff'];
+  for(var ci=0;ci<3;ci++){
+    var sx=10+(ci+1)*sw+8;
+    for(var x2=0;x2<sw-16;x2++){
+      for(var y2=0;y2<stripH;y2++){
+        var r2=Math.floor(255*(x2/(sw-16)));
+        var g2=Math.floor(255*(y2/stripH));
+        var b2=Math.floor(255*((sw-16-x2)/(sw-16)));
+        var val=ci===0?r2:ci===1?g2:b2;
+        ctx.fillStyle='rgb('+(ci===0?val:0)+','+(ci===1?val:0)+','+(ci===2?val:0)+')';
+        ctx.fillRect(sx+x2,stripY+y2,1,1);
+      }
+    }
+    ctx.fillStyle=colors[ci];ctx.font='bold 10px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(labels[ci]+' only',sx+(sw-16)/2,stripY-6);
+  }
+  // Info
+  ctx.fillStyle='#9da5b4';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='center';
+  ctx.fillText(mode==='rgb'?'FULL COLOR':mode.toUpperCase()+' ONLY',10+sw/2,H-8);
+  for(var ci2=0;ci2<3;ci2++){ctx.fillText(labels[ci2],10+(ci2+1)*sw+8+(sw-16)/2,H-8);}
+}
+var btns=document.getElementById('cvColorBtns');
+var modes=[{k:'rgb',l:'RGB Full'},{k:'r',l:'Red Channel'},{k:'g',l:'Green Channel'},{k:'b',l:'Blue Channel'}];
+modes.forEach(function(m){
+  var b=document.createElement('button');b.textContent=m.l;b.className='tnbtn';
+  b.style.cssText='font-size:10px;padding:4px 10px;'+(m.k===mode?'border-color:var(--teal);color:var(--teal);':'');
+  b.onclick=function(){mode=m.k;draw();
+    document.querySelectorAll('#cvColorBtns .tnbtn').forEach(function(bb){bb.style.borderColor='';bb.style.color='';});
+    b.style.borderColor='var(--teal)';b.style.color='var(--teal)';
+  };
+  btns.appendChild(b);
+});
+draw();
+window.addEventListener('resize',draw);
+})();
+</script>
+
+</div><!-- /cv1e -->
+
+</section><!-- /cvfase1 -->

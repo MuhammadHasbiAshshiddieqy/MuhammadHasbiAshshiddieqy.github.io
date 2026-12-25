@@ -1,0 +1,1772 @@
+<section class="cs p4" id="mlopsfase4">
+<div class="fase-intro" id="mlopsfi4">
+  <div class="fhero">
+    <div class="fhero-kicker">Curriculum 03 · MLOps &amp; Deployment · Phase 4 of 5</div>
+    <h2>Phase 4 — Monitoring &amp; Observability</h2>
+    <p>Deploying a model does not mean the job is done — in fact, the real work has just begun. This phase covers why ML monitoring differs from traditional software monitoring, how to detect data drift and concept drift before they impact users, and how to build actionable alerting systems for models in production.</p>
+    <div class="smeta"><span class="mc">5 topics</span><span class="mc">Weeks 7–8</span><span class="mc">ML Observability</span></div>
+  </div>
+  <div class="flist">
+    <button type="button" class="flist-item" onclick="goTo(16)">
+      <span class="flist-num">TOPIC 4.1 · INDEX 16</span>
+      <span class="flist-title">ML Monitoring Fundamentals</span>
+      <span class="flist-desc">why traditional APM is not enough for ML</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(17)">
+      <span class="flist-num">TOPIC 4.2 · INDEX 17</span>
+      <span class="flist-title">Evidently AI</span>
+      <span class="flist-desc">practical open-source ML monitoring</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(18)">
+      <span class="flist-num">TOPIC 4.3 · INDEX 18</span>
+      <span class="flist-title">Prometheus &amp; Grafana for ML</span>
+      <span class="flist-desc">custom metrics &amp; real-time visualization</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(19)">
+      <span class="flist-num">TOPIC 4.4 · INDEX 19</span>
+      <span class="flist-title">Alerting &amp; Incident Response</span>
+      <span class="flist-desc">from alert to action within minutes</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(20)">
+      <span class="flist-num">TOPIC 4.5 · INDEX 20</span>
+      <span class="flist-title">Retraining Triggers</span>
+      <span class="flist-desc">when and how to retrain models automatically</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(21)">
+      <span class="flist-num">TOPIC 4.6 · INDEX 21</span>
+      <span class="flist-title">A/B Testing for ML</span>
+      <span class="flist-desc">validating models in production, not in the lab</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(22)">
+      <span class="flist-num">TOPIC 4.7 · INDEX 22</span>
+      <span class="flist-title">Feedback Loops</span>
+      <span class="flist-desc">when model predictions alter future data</span>
+    </button>
+  </div>
+
+  <div class="topic-nav">
+  <div class="topic-nav-info">
+    <div class="topic-nav-counter">5 topics · Weeks 7–8</div>
+    <div class="topic-nav-title">Start with: 4.1 ML Monitoring Fundamentals</div>
+  </div>
+  <div class="topic-nav-btns">
+    <button class="tnbtn" onclick="goToPage('mlopsfi3')">← Phase 3</button>
+    <button class="tnbtn primary" onclick="goToPage('mlops4a')">Start Phase 4 →</button>
+  </div>
+</div>
+</div><!-- /mlopsfi4 -->
+
+<!-- 4A -->
+<div class="sub" id="mlops4a">
+<div class="subtit"><span class="ac">4.1</span> ML Monitoring Fundamentals <span class="subid">// why traditional APM is not enough for ML</span></div>
+<div class="prose">
+<p>Conventional software fails in deterministic ways: there is an exception, a stack trace, a clear error log. Machine learning models fail in a far more dangerous way — silently. A model keeps returning predictions, latency looks normal, there are no errors, yet prediction quality gradually degrades over weeks. Users start getting irrelevant recommendations, fraud goes undetected, prices are wrong — long before the team notices anything is broken.</p>
+<p>That is what makes ML monitoring fundamentally different from traditional Application Performance Monitoring (APM). APM measures metrics like latency, throughput, error rate, and resource utilization — all metrics that track <em>how</em> a system runs, not <em>how good</em> its predictions are. A model can run flawlessly from an infrastructure standpoint while producing useless predictions because the world has changed since it was trained.</p>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">Three Failure Modes of Models in Production</div>
+<div class="viz-body">
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">Data Drift</div>
+      <div class="cmpb"><pre>Input distribution changes,
+but the X→Y relationship stays the same.
+
+Example: a fraud detection model
+was trained when 80% of users were
+on desktop; now 70% are on mobile.
+Feature distributions shift.
+
+Symptoms: prediction confidence
+drops, or output distribution
+diverges from training time.
+
+Solution: retrain on
+recent data.</pre></div>
+    </div>
+    <div class="cmpc bad">
+      <div class="cmph">Concept Drift</div>
+      <div class="cmpb"><pre>The X→Y relationship changes,
+even if the X distribution stays the same.
+
+Example: a sentiment model was
+trained before new slang went viral.
+Same words, different meaning
+in the new context.
+
+Symptoms: accuracy drops
+significantly on new data,
+especially for specific segments.
+
+Solution: retrain + possibly
+add new features.</pre></div>
+    </div>
+    <div class="cmpc bad">
+      <div class="cmph">Model Degradation</div>
+      <div class="cmpb"><pre>Not the input itself changing,
+but the surrounding system.
+
+Example: a preprocessing pipeline
+changes, an upstream service
+starts sending a different format,
+or a feedback loop contaminates
+the training data.
+
+Symptoms: performance drops
+suddenly rather than gradually.
+
+Solution: audit pipelines,
+data validation, feature store.</pre></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="prose">
+<h4>Metrics to monitor at every layer</h4>
+<ul>
+<li><strong>Data/Input metrics</strong> — distribution of each feature (mean, std, min, max, quantiles), null rate, schema violations, out-of-range values. Traditional APM never measures these.</li>
+<li><strong>Model output metrics</strong> — prediction distribution (is the model suddenly predicting class 0 much more often?), prediction confidence/probability distribution, output range violations.</li>
+<li><strong>Business metrics</strong> — conversion rate, click-through rate, accuracy against delayed ground truth (ground truth often arrives hours or days later). This is the ultimate source of truth.</li>
+<li><strong>System metrics</strong> — latency P50/P95/P99, throughput, memory, CPU, GPU utilization. Traditional APM already handles this well.</li>
+</ul>
+</div>
+
+<div class="callout info">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>Ground truth latency is the biggest challenge in ML monitoring</strong>You can measure model predictions in real time, but you cannot measure accuracy in real time because true labels often arrive much later. A churn prediction model needs 30 days to know if its prediction was right. A fraud detection model finds out within hours. A recommendation model learns within minutes from clicks. Your monitoring strategy must be designed around the ground truth latency of each use case.</div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">monitoring_baseline.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> scipy <span class="kw">import</span> stats
+<span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
+<span class="kw">from</span> typing <span class="kw">import</span> Dict, List, Optional
+<span class="kw">import</span> logging
+
+logger = logging.<span class="fn">getLogger</span>(<span class="nm">__name__</span>)
+
+@dataclass
+<span class="kw">class</span> <span class="tp">FeatureStats</span>:
+    <span class="st">"""Baseline statistics for a single feature."""</span>
+    name: <span class="tp">str</span>
+    mean: <span class="tp">float</span>
+    std: <span class="tp">float</span>
+    min_val: <span class="tp">float</span>
+    max_val: <span class="tp">float</span>
+    quantiles: Dict[<span class="tp">str</span>, <span class="tp">float</span>]  <span class="cm"># {"p25": ..., "p50": ..., "p75": ..., "p95": ...}</span>
+    null_rate: <span class="tp">float</span>
+
+<span class="kw">class</span> <span class="tp">FeatureMonitor</span>:
+    <span class="st">"""Monitor feature distributions against training baseline data."""</span>
+
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, psi_threshold: <span class="tp">float</span> = <span class="nm">0.2</span>, ks_alpha: <span class="tp">float</span> = <span class="nm">0.05</span>):
+        self.baseline_stats: Dict[<span class="tp">str</span>, FeatureStats] = {}
+        self.psi_threshold = psi_threshold  <span class="cm"># PSI > 0.2 = significant drift</span>
+        self.ks_alpha = ks_alpha            <span class="cm"># KS test p-value threshold</span>
+        self.baseline_samples: Dict[<span class="tp">str</span>, np.ndarray] = {}
+
+    <span class="kw">def</span> <span class="fn">fit_baseline</span>(self, df: pd.DataFrame, numerical_cols: List[<span class="tp">str</span>]) -> <span class="kw">None</span>:
+        <span class="st">"""Record baseline statistics from training data."""</span>
+        <span class="kw">for</span> col <span class="kw">in</span> numerical_cols:
+            values = df[col].<span class="fn">dropna</span>().<span class="fn">values</span>
+            self.baseline_samples[col] = values
+            self.baseline_stats[col] = <span class="fn">FeatureStats</span>(
+                name=col,
+                mean=<span class="tp">float</span>(values.<span class="fn">mean</span>()),
+                std=<span class="tp">float</span>(values.<span class="fn">std</span>()),
+                min_val=<span class="tp">float</span>(values.<span class="fn">min</span>()),
+                max_val=<span class="tp">float</span>(values.<span class="fn">max</span>()),
+                quantiles={
+                    <span class="st">"p25"</span>: <span class="tp">float</span>(np.<span class="fn">percentile</span>(values, <span class="nm">25</span>)),
+                    <span class="st">"p50"</span>: <span class="tp">float</span>(np.<span class="fn">percentile</span>(values, <span class="nm">50</span>)),
+                    <span class="st">"p75"</span>: <span class="tp">float</span>(np.<span class="fn">percentile</span>(values, <span class="nm">75</span>)),
+                    <span class="st">"p95"</span>: <span class="tp">float</span>(np.<span class="fn">percentile</span>(values, <span class="nm">95</span>)),
+                },
+                null_rate=<span class="tp">float</span>(df[col].<span class="fn">isna</span>().<span class="fn">mean</span>()),
+            )
+        logger.<span class="fn">info</span>(<span class="st">f"Baseline fitted for {len(numerical_cols)} features"</span>)
+
+    <span class="kw">def</span> <span class="fn">compute_psi</span>(self, baseline: np.ndarray, current: np.ndarray,
+                    n_bins: <span class="tp">int</span> = <span class="nm">10</span>) -> <span class="tp">float</span>:
+        <span class="st">"""Population Stability Index: PSI &lt; 0.1 = stable, 0.1-0.2 = investigate, &gt; 0.2 = significant drift."""</span>
+        bins = np.<span class="fn">unique</span>(np.<span class="fn">percentile</span>(baseline, np.<span class="fn">linspace</span>(<span class="nm">0</span>, <span class="nm">100</span>, n_bins + <span class="nm">1</span>)))
+        <span class="kw">if</span> <span class="tp">len</span>(bins) &lt; <span class="nm">2</span>:
+            <span class="kw">return</span> <span class="nm">0.0</span>
+        bins[<span class="nm">0</span>] = -np.inf; bins[-<span class="nm">1</span>] = np.inf  <span class="cm"># include current values outside baseline range</span>
+
+        base_dist, _ = np.<span class="fn">histogram</span>(baseline, bins=bins)
+        curr_dist, _ = np.<span class="fn">histogram</span>(current, bins=bins)
+
+        <span class="cm"># Laplace smoothing &amp; normalize so proportions sum to 1.0</span>
+        base_smooth = base_dist + <span class="nm">1e-8</span>
+        curr_smooth = curr_dist + <span class="nm">1e-8</span>
+        base_pct = base_smooth / base_smooth.<span class="fn">sum</span>()
+        curr_pct = curr_smooth / curr_smooth.<span class="fn">sum</span>()
+
+        psi = np.<span class="fn">sum</span>((curr_pct - base_pct) * np.<span class="fn">log</span>(curr_pct / base_pct))
+        <span class="kw">return</span> <span class="tp">float</span>(psi)
+
+    <span class="kw">def</span> <span class="fn">check_drift</span>(self, current_df: pd.DataFrame) -> Dict[<span class="tp">str</span>, dict]:
+        <span class="st">"""Check drift across all monitored features."""</span>
+        results = {}
+        <span class="kw">for</span> col, baseline_vals <span class="kw">in</span> self.baseline_samples.<span class="fn">items</span>():
+            <span class="kw">if</span> col <span class="kw">not in</span> current_df.columns:
+                logger.<span class="fn">warning</span>(<span class="st">f"Feature {col!r} missing from current data!"</span>)
+                <span class="kw">continue</span>
+            current_vals = current_df[col].<span class="fn">dropna</span>().<span class="fn">values</span>
+            psi = self.<span class="fn">compute_psi</span>(baseline_vals, current_vals)
+            ks_stat, ks_pval = stats.<span class="fn">ks_2samp</span>(baseline_vals, current_vals)
+            results[col] = {
+                <span class="st">"psi"</span>: psi,
+                <span class="st">"psi_status"</span>: <span class="st">"drift"</span> <span class="kw">if</span> psi > self.psi_threshold <span class="kw">else</span> (<span class="st">"warning"</span> <span class="kw">if</span> psi > <span class="nm">0.1</span> <span class="kw">else</span> <span class="st">"ok"</span>),
+                <span class="st">"ks_statistic"</span>: ks_stat,
+                <span class="st">"ks_pvalue"</span>: ks_pval,
+                <span class="st">"ks_drift"</span>: ks_pval < self.ks_alpha,
+                <span class="st">"null_rate_current"</span>: <span class="tp">float</span>(current_df[col].<span class="fn">isna</span>().<span class="fn">mean</span>()),
+            }
+        <span class="kw">return</span> results</pre></div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">prediction_monitor.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> time
+<span class="kw">import</span> structlog
+<span class="kw">from</span> collections <span class="kw">import</span> defaultdict
+<span class="kw">from</span> typing <span class="kw">import</span> Any, Dict, Optional
+
+log = structlog.<span class="fn">get_logger</span>()
+
+<span class="kw">class</span> <span class="tp">PredictionLogger</span>:
+    <span class="st">"""Log every prediction with full context for observability.</span>
+<span class="st">    Structured logging is essential so logs can be queried in ELK/Loki.</span>
+<span class="st">    """</span>
+
+    <span class="kw">def</span> <span class="fn">log_prediction</span>(
+        self,
+        request_id: <span class="tp">str</span>,
+        model_name: <span class="tp">str</span>,
+        model_version: <span class="tp">str</span>,
+        features: Dict[<span class="tp">str</span>, Any],
+        prediction: Any,
+        probability: <span class="tp">float</span>,
+        latency_ms: <span class="tp">float</span>,
+        metadata: Optional[Dict] = <span class="kw">None</span>,
+    ) -> <span class="kw">None</span>:
+        log.<span class="fn">info</span>(
+            <span class="st">"prediction"</span>,
+            request_id=request_id,
+            model_name=model_name,
+            model_version=model_version,
+            prediction=prediction,
+            probability=probability,
+            latency_ms=latency_ms,
+            <span class="cm"># IMPORTANT: log feature values to enable replay and drift detection</span>
+            feature_age_days=features.<span class="fn">get</span>(<span class="st">"age_days"</span>),
+            feature_amount=features.<span class="fn">get</span>(<span class="st">"amount"</span>),
+            feature_country=features.<span class="fn">get</span>(<span class="st">"country"</span>),
+            <span class="cm"># optional metadata: A/B test group, user segment, etc.</span>
+            **(metadata <span class="kw">or</span> {}),
+        )
+
+    <span class="kw">def</span> <span class="fn">log_ground_truth</span>(
+        self,
+        request_id: <span class="tp">str</span>,
+        actual_label: Any,
+        feedback_delay_hours: <span class="tp">float</span>,
+    ) -> <span class="kw">None</span>:
+        <span class="st">"""Log ground truth once available — for computing delayed accuracy."""</span>
+        log.<span class="fn">info</span>(
+            <span class="st">"ground_truth"</span>,
+            request_id=request_id,  <span class="cm"># join key back to the prediction log</span>
+            actual_label=actual_label,
+            feedback_delay_hours=feedback_delay_hours,
+        )
+        <span class="cm"># Downstream: JOIN prediction + ground_truth by request_id</span>
+        <span class="cm"># → compute time-windowed accuracy, precision, and recall</span></pre></div>
+</div>
+
+<div class="callout warn">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+<div class="ctxt"><strong>Training-serving skew is the #1 source of silent failures</strong>A model is trained on one data distribution and served on another. Common causes: preprocessing logic differs between the training and serving pipelines (for example, an imputation strategy changes), feature engineering differs between offline training and online serving, or an upstream data source changes format without notice. Solution: use the same feature store for both training and serving, and enforce data validation on both sides using Great Expectations or Pydantic.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> An e-commerce recommendation model was trained on June 2024 data. In December, there is a major sale. Is this data drift, concept drift, or both? How would you distinguish them empirically?</li>
+<li><strong>[Code]</strong> Implement the PSI calculation above and test it on two distributions: normal(0,1) vs normal(1,1). What PSI value do you get? Now try normal(3,1) — is PSI &gt; 0.2?</li>
+<li><strong>[Exploration]</strong> Compare PSI vs KS-test vs Wasserstein distance for drift detection. Which distributions make each metric most sensitive? When can false positives occur?</li>
+</ul></div>
+
+<!-- ═══ Interactive Visualization: Drift Detection Simulator ═══ -->
+<div class="viz-wrap">
+<div class="viz-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>Drift Detection Simulator — Shift the Distribution, Watch PSI Rise</div>
+<div class="viz-body" style="padding:0;">
+  <div style="display:flex;gap:16px;flex-wrap:wrap;padding:16px 20px;align-items:flex-start;">
+    <canvas id="drift-canvas" width="420" height="240" style="border:1px solid var(--border);border-radius:8px;background:var(--bg);flex-shrink:0;max-width:100%;"></canvas>
+    <div style="flex:1;min-width:200px;">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Mean Shift: <span id="dr-mean-val" style="color:var(--accent);">0.0σ</span></label>
+      <input type="range" id="dr-mean" min="0" max="30" value="0" style="width:100%;margin:4px 0 8px;accent-color:var(--accent);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Std Change: <span id="dr-std-val" style="color:var(--teal);">1.0×</span></label>
+      <input type="range" id="dr-std" min="5" max="30" value="10" style="width:100%;margin:4px 0 12px;accent-color:var(--teal);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Sample Size: <span id="dr-n-val" style="color:var(--amber);">1000</span></label>
+      <input type="range" id="dr-n" min="1" max="5" value="3" style="width:100%;margin:4px 0 12px;accent-color:var(--amber);">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;line-height:2;padding:10px;background:var(--bg3);border-radius:8px;">
+        <div>PSI: <strong id="dr-psi" style="color:var(--accent);">0.000</strong></div>
+        <div>KS p-value: <strong id="dr-ks" style="color:var(--teal);">1.00</strong></div>
+        <div style="margin-top:2px;">Status: <strong id="dr-status" style="color:var(--green);">Stable</strong></div>
+        <div style="font-size:8px;color:var(--text3);margin-top:4px;">PSI &lt;0.1 = stable | 0.1-0.2 = warning | &gt;0.2 = drift</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var cv,ctx,W=420,H=240,nSizes=[100,500,1000,5000,10000];
+  function initDr(){cv=document.getElementById('drift-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function drawDr(){
+    if(!ctx)return;
+    var meanShift=parseInt(document.getElementById('dr-mean').value)/10;
+    var stdChange=parseInt(document.getElementById('dr-std').value)/10;
+    var n=nSizes[parseInt(document.getElementById('dr-n').value)-1];
+    document.getElementById('dr-mean-val').textContent=meanShift.toFixed(1)+'σ';
+    document.getElementById('dr-std-val').textContent=stdChange.toFixed(1)+'×';
+    document.getElementById('dr-n-val').textContent=n.toLocaleString();
+    // Analytical Gaussian Jeffreys divergence (continuous limit of PSI) &amp; two-sample KS p-value
+    var s2 = stdChange * stdChange;
+    var psi = ((s2 - 1) * (s2 - 1) + meanShift * meanShift * (s2 + 1)) / (2 * s2);
+    function erf(z){
+      var sign = z >= 0 ? 1 : -1; z = Math.abs(z);
+      var a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+      var t = 1/(1+p*z);
+      return sign*(1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-z*z));
+    }
+    var maxD = 0;
+    for(var gx_i=-6; gx_i<=6; gx_i+=0.1){
+      var c0 = 0.5*(1+erf(gx_i/Math.SQRT2));
+      var c1 = 0.5*(1+erf((gx_i-meanShift)/(stdChange*Math.SQRT2)));
+      maxD = Math.max(maxD, Math.abs(c0-c1));
+    }
+    var lam = (Math.sqrt(n/2) + 0.12 + 0.11/Math.sqrt(n/2)) * maxD;
+    var ksP = 0;
+    if(lam < 0.05) ksP = 1;
+    else {
+      for(var k=1; k<=10; k++) ksP += 2 * Math.pow(-1, k-1) * Math.exp(-2*k*k*lam*lam);
+      ksP = Math.max(0.0001, Math.min(1, ksP));
+    }
+    document.getElementById('dr-psi').textContent=psi.toFixed(3);
+    document.getElementById('dr-ks').textContent=ksP<0.001?'<0.001':ksP.toFixed(2);
+    var status=document.getElementById('dr-status');
+    if(psi>0.2){status.textContent='Drift Detected!';status.style.color='var(--coral)';}
+    else if(psi>0.1){status.textContent='Warning';status.style.color='var(--amber)';}
+    else {status.textContent='Stable';status.style.color='var(--green)';}
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;
+    for(var gx=0;gx<W;gx+=40){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+    for(var gy=0;gy<H;gy+=30){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+    // Baseline distribution (grey)
+    ctx.fillStyle='rgba(255,255,255,0.1)';ctx.strokeStyle='rgba(255,255,255,0.3)';ctx.lineWidth=1.5;
+    for(var x=0;x<W;x++){
+      var baseY=Math.exp(-Math.pow((x-W/2)/40,2)/2)*180;
+      ctx.fillRect(x,H-30-baseY,1,baseY);
+    }
+    // Current distribution (accent)
+    var curMean=W/2+meanShift*40,curStd=40*stdChange;
+    ctx.fillStyle='rgba(196,167,255,0.25)';ctx.strokeStyle='#c4a7ff';ctx.lineWidth=2;
+    ctx.beginPath();
+    for(var x=0;x<W;x++){
+      var curY=Math.exp(-Math.pow((x-curMean)/curStd,2)/2)*180*40/curStd;
+      if(x===0)ctx.moveTo(x,H-30);else ctx.lineTo(x,H-30-curY);
+    }
+    ctx.lineTo(W,H-30);ctx.closePath();ctx.fill();ctx.stroke();
+    // Legend
+    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='left';
+    ctx.fillText('━ Baseline (training)',W-150,16);
+    ctx.fillStyle='#c4a7ff';ctx.fillText('━ Current (production)',W-150,30);
+    // PSI threshold bar (bottom=0.0, top=0.4)
+    var psiBarX=W-54,psiBarW=18,psiBarH=H-60,psiTop=30;
+    ctx.fillStyle='rgba(248,113,113,0.35)';ctx.fillRect(psiBarX,psiTop,psiBarW,psiBarH*0.5);            // 0.2 - 0.4
+    ctx.fillStyle='rgba(245,158,11,0.35)';ctx.fillRect(psiBarX,psiTop+psiBarH*0.5,psiBarW,psiBarH*0.25); // 0.1 - 0.2
+    ctx.fillStyle='rgba(74,222,128,0.35)';ctx.fillRect(psiBarX,psiTop+psiBarH*0.75,psiBarW,psiBarH*0.25); // 0.0 - 0.1
+    var psiY=psiTop+psiBarH-Math.min(psi/0.4,1)*psiBarH;
+    ctx.fillStyle='#ffffff';ctx.fillRect(psiBarX-2,psiY-1,psiBarW+4,3);
+    ctx.fillStyle='rgba(255,255,255,0.6)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('PSI',psiBarX+psiBarW/2,20);
+    ctx.textAlign='left';
+    ctx.fillText('0.4',psiBarX+psiBarW+4,psiTop+4);
+    ctx.fillText('0.2',psiBarX+psiBarW+4,psiTop+psiBarH*0.5+3);
+    ctx.fillText('0.1',psiBarX+psiBarW+4,psiTop+psiBarH*0.75+3);
+    ctx.fillText('0',psiBarX+psiBarW+4,psiTop+psiBarH+3);
+  }
+  initDr();drawDr();
+  ['dr-mean','dr-std','dr-n'].forEach(function(id){document.getElementById(id).addEventListener('input',drawDr);});
+  window.addEventListener('resize',function(){initDr();drawDr();});
+})();
+</script>
+
+</div><!-- /mlops4a -->
+
+<div class="divider"></div>
+
+<!-- 4B -->
+<div class="sub" id="mlops4b">
+<div class="subtit"><span class="ac">4.2</span> Evidently AI <span class="subid">// practical open-source ML monitoring</span></div>
+<div class="prose">
+<p>Evidently AI is an open-source Python library that streamlines creating data drift reports, model quality reports, and data quality checks. Rather than implementing PSI or KS-tests from scratch, Evidently gives you a consistent framework, built-in visualizations, and easy integration into monitoring pipelines. It is not a full monitoring system on its own — Evidently is an analysis library that generates reports, which you then wire into a larger monitoring stack.</p>
+<p>Evidently's core concept: you maintain a <strong>reference dataset</strong> (typically training data or data from a known "healthy" period) and a <strong>current dataset</strong> (production data you want to inspect). Evidently compares them using statistical tests and outputs reports as HTML, JSON, or payloads sent to a monitoring dashboard.</p>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">Evidently 0.7/0.8+ Architecture — Report vs Report with include_tests=True</div>
+<div class="viz-body">
+  <div class="cmp">
+    <div class="cmpc good">
+      <div class="cmph">Report — Exploratory Analysis</div>
+      <div class="cmpb"><pre>For: exploration, investigation,
+debugging, one-off analysis.
+
+Output: rich visual HTML with
+charts and detailed breakdowns.
+Easy to share with non-technical
+stakeholders.
+
+Example use cases:
+- Weekly drift review
+- Post-incident analysis
+- New data cohort exploration
+
+from evidently import (
+  Report, Dataset, DataDefinition
+)
+from evidently.presets import (
+  DataDriftPreset,
+  DataSummaryPreset,
+)
+
+report = Report(metrics=[
+  DataDriftPreset(),
+  DataSummaryPreset(),
+])
+snapshot = report.run(curr_ds, ref_ds)
+snapshot.save_html("report.html")</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">Report(include_tests=True) — Automated Checks</div>
+      <div class="cmpb"><pre>For: CI/CD, automated
+pipelines, alerting triggers.
+
+Output: PASS/FAIL per test
+in snapshot.dict()["tests"].
+Replaces the legacy TestSuite
+in Evidently 0.7/0.8+.
+
+Example use cases:
+- Pre-deployment validation
+- Nightly health check
+- Retraining trigger logic
+
+from evidently import Report
+from evidently.presets import (
+  DataDriftPreset,
+  DataSummaryPreset,
+)
+
+report = Report(
+  metrics=[
+    DataDriftPreset(),
+    DataSummaryPreset(),
+  ],
+  include_tests=True,
+)
+snapshot = report.run(curr_ds, ref_ds)
+result = snapshot.dict()
+failed = [t for t in result["tests"]
+          if t["status"] == "FAIL"]</pre></div>
+    </div>
+  </div>
+  <p style="font-size:11px;color:var(--text3);margin-top:12px;font-family:'IBM Plex Mono',monospace;">Note: Legacy <code>evidently&lt;=0.6.7</code> used <code>evidently.report.Report</code>, <code>evidently.metric_preset</code>, <code>evidently.test_suite.TestSuite</code>, and <code>ColumnMapping</code> (breaking changes in 0.7/0.8+).</p>
+</div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">evidently_drift_report.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> evidently <span class="kw">import</span> Report, Dataset, DataDefinition, BinaryClassification
+<span class="kw">from</span> evidently.presets <span class="kw">import</span> DataDriftPreset, DataSummaryPreset
+<span class="kw">from</span> evidently.metrics <span class="kw">import</span> (
+    DriftedColumnsCount,
+    MissingValueCount,
+    ValueDrift,
+)
+
+<span class="cm"># === Set up DataDefinition (Evidently 0.7/0.8+ — replaces ColumnMapping) ===</span>
+data_definition = <span class="fn">DataDefinition</span>(
+    numerical_columns=[
+        <span class="st">"tenure_days"</span>, <span class="st">"monthly_spend"</span>,
+        <span class="st">"support_tickets"</span>, <span class="st">"login_frequency"</span>,
+    ],
+    categorical_columns=[<span class="st">"plan_type"</span>, <span class="st">"country"</span>, <span class="st">"device_type"</span>],
+    classification=[
+        <span class="fn">BinaryClassification</span>(
+            target=<span class="st">"churn"</span>,
+            prediction_probas=<span class="st">"churn_probability"</span>,
+        )
+    ],
+)
+
+<span class="cm"># === Reference: training data or last month's data ===</span>
+reference_df = pd.<span class="fn">read_parquet</span>(<span class="st">"data/reference_june.parquet"</span>)
+<span class="cm"># === Current: this week's production data ===</span>
+current_df = pd.<span class="fn">read_parquet</span>(<span class="st">"data/current_week.parquet"</span>)
+
+<span class="cm"># Wrap DataFrames into Evidently Datasets with DataDefinition</span>
+reference_data = Dataset.<span class="fn">from_pandas</span>(reference_df, data_definition=data_definition)
+current_data = Dataset.<span class="fn">from_pandas</span>(current_df, data_definition=data_definition)
+
+<span class="cm"># === Full report — for manual investigation ===</span>
+<span class="cm"># Note: legacy evidently&lt;=0.6.7 used DatasetDriftMetric, ColumnDriftMetric, report.as_dict()</span>
+report = <span class="fn">Report</span>(metrics=[
+    <span class="fn">DriftedColumnsCount</span>(),                    <span class="cm"># count &amp; ratio of drifted columns</span>
+    <span class="fn">MissingValueCount</span>(column=<span class="st">"monthly_spend"</span>), <span class="cm"># check null rate of a critical column</span>
+    <span class="fn">DataDriftPreset</span>(),                        <span class="cm"># per-column drift report</span>
+    <span class="fn">DataSummaryPreset</span>(),                      <span class="cm"># summary stats for all columns</span>
+    <span class="fn">ValueDrift</span>(column=<span class="st">"monthly_spend"</span>),       <span class="cm"># deep dive into a single column</span>
+])
+
+<span class="cm"># Argument order in 0.7/0.8+: current_data first, reference_data second</span>
+snapshot = report.<span class="fn">run</span>(
+    current_data=current_data,
+    reference_data=reference_data,
+)
+
+<span class="cm"># Save as HTML for team review</span>
+snapshot.<span class="fn">save_html</span>(<span class="st">"reports/drift_report_w27.html"</span>)
+
+<span class="cm"># Or extract as a dict for programmatic processing</span>
+report_dict = snapshot.<span class="fn">dict</span>()
+drift_metric = <span class="fn">next</span>(
+    m <span class="kw">for</span> m <span class="kw">in</span> report_dict[<span class="st">"metrics"</span>]
+    <span class="kw">if</span> <span class="st">"DriftedColumnsCount"</span> <span class="kw">in</span> m.get(<span class="st">"metric_name"</span>, <span class="st">""</span>)
+)
+<span class="fn">print</span>(<span class="st">"DriftedColumnsCount:"</span>, drift_metric.get(<span class="st">"value"</span>))</pre></div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">evidently_automated_checks.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> evidently <span class="kw">import</span> Report
+<span class="kw">from</span> evidently.presets <span class="kw">import</span> DataDriftPreset, DataSummaryPreset
+<span class="kw">from</span> evidently.metrics <span class="kw">import</span> (
+    DriftedColumnsCount,
+    MissingValueCount,
+    ValueDrift,
+    MeanValue,
+)
+<span class="kw">from</span> evidently.tests <span class="kw">import</span> eq
+
+<span class="cm"># === Automated checks in Evidently 0.7/0.8+: Report(include_tests=True) ===</span>
+<span class="cm"># Replaces legacy TestSuite (evidently&lt;=0.6.7 used TestSuite + Test*)</span>
+report = <span class="fn">Report</span>(
+    metrics=[
+        <span class="fn">DataDriftPreset</span>(drift_share=<span class="nm">0.3</span>),               <span class="cm"># auto-test: fail if &gt;30% of columns drift</span>
+        <span class="fn">DataSummaryPreset</span>(),                             <span class="cm"># auto-test data quality vs reference</span>
+        <span class="fn">DriftedColumnsCount</span>(),                           <span class="cm"># check drifted column count &amp; ratio</span>
+        <span class="fn">ValueDrift</span>(column=<span class="st">"monthly_spend"</span>, method=<span class="st">"psi"</span>, threshold=<span class="nm">0.2</span>),
+        <span class="fn">ValueDrift</span>(column=<span class="st">"tenure_days"</span>, method=<span class="st">"psi"</span>, threshold=<span class="nm">0.2</span>),
+        <span class="fn">MeanValue</span>(column=<span class="st">"login_frequency"</span>),             <span class="cm"># auto-test ±10% of reference mean</span>
+        <span class="fn">MissingValueCount</span>(column=<span class="st">"monthly_spend"</span>, tests=[<span class="fn">eq</span>(<span class="nm">0</span>)]),  <span class="cm"># zero nulls allowed</span>
+    ],
+    include_tests=<span class="kw">True</span>,
+)
+
+snapshot = report.<span class="fn">run</span>(current_data=current_data, reference_data=reference_data)
+
+result = snapshot.<span class="fn">dict</span>()
+failed_tests = [
+    t <span class="kw">for</span> t <span class="kw">in</span> result.get(<span class="st">"tests"</span>, [])
+    <span class="kw">if</span> t.get(<span class="st">"status"</span>) == <span class="st">"FAIL"</span>
+]
+
+<span class="kw">if</span> failed_tests:
+    <span class="fn">print</span>(<span class="st">f"ALERT: {len(failed_tests)} test(s) failed!"</span>)
+    <span class="kw">for</span> t <span class="kw">in</span> failed_tests:
+        <span class="fn">print</span>(<span class="st">f"  - {t.get('name')}: {t.get('description')}"</span>)
+    <span class="cm"># In production: send to alerting system, trigger retraining pipeline, etc.</span>
+    <span class="kw">raise</span> <span class="fn">RuntimeError</span>(<span class="st">"Data quality check failed — aborting deployment"</span>)
+
+<span class="fn">print</span>(<span class="st">"All tests passed — data distribution looks healthy"</span>)</pre></div>
+</div>
+
+<div class="callout tip">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+<div class="ctxt"><strong>Choose your reference dataset carefully</strong>A poor reference dataset renders every drift metric meaningless. The best choice is data from the last 30–90 days before the model was deployed, not year-old training data. When you retrain the model regularly, update the reference dataset alongside it. Some teams use a rolling window (for example, two weeks ago vs. this past two weeks) to catch gradual shifts as they emerge.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> What is the difference between using training data vs. recent production data as your reference in Evidently? Under what conditions is each one more appropriate?</li>
+<li><strong>[Code]</strong> Create a synthetic dataset with 5 numerical features and one target. Inject drift into 2 features (shift their mean by ±2 sigma). Run an Evidently Report and verify that only those 2 columns are flagged as drifted.</li>
+<li><strong>[Exploration]</strong> Explore Evidently's Monitoring UI (Evidently Cloud or self-hosted). How would you schedule a nightly drift check and send a Slack notification if any column drifts?</li>
+</ul></div>
+
+</div><!-- /mlops4b -->
+
+<div class="divider"></div>
+
+<!-- 4C -->
+<div class="sub" id="mlops4c">
+<div class="subtit"><span class="ac">4.3</span> Prometheus &amp; Grafana for ML <span class="subid">// custom metrics &amp; real-time visualization</span></div>
+<div class="prose">
+<p>Evidently excels at batch drift analysis, yet you also need real-time metrics: how many predictions per second? What is the P99 latency of the model endpoint? What percentage of requests receive low-confidence predictions? For these needs, Prometheus and Grafana are the industry standard — Prometheus as the time-series metrics database, Grafana as the visualization layer.</p>
+<p>Prometheus follows a <strong>pull-based</strong> philosophy: it actively scrapes metrics from each service over an HTTP <code>/metrics</code> endpoint. Your service uses the <code>prometheus_client</code> library to define and expose metrics, and Prometheus polls that endpoint every N seconds to store time-series data. Grafana then queries Prometheus with PromQL to build real-time dashboards.</p>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">ml_metrics.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> prometheus_client <span class="kw">import</span> (
+    Counter, Histogram, Gauge, Summary,
+    start_http_server, REGISTRY,
+)
+<span class="kw">import</span> time
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> functools <span class="kw">import</span> wraps
+<span class="kw">from</span> typing <span class="kw">import</span> Callable, Any
+
+<span class="cm"># === Metric definitions — CREATE ONCE, reuse everywhere ===</span>
+
+<span class="cm"># Counter: only increases, never decreases. Ideal for request counts and error counts.</span>
+PREDICTION_COUNTER = <span class="fn">Counter</span>(
+    <span class="st">"ml_predictions_total"</span>,
+    <span class="st">"Total number of predictions made"</span>,
+    labelnames=[<span class="st">"model_name"</span>, <span class="st">"model_version"</span>, <span class="st">"prediction_class"</span>],
+)
+
+REQUEST_ERRORS = <span class="fn">Counter</span>(
+    <span class="st">"ml_prediction_errors_total"</span>,
+    <span class="st">"Total number of prediction errors"</span>,
+    labelnames=[<span class="st">"model_name"</span>, <span class="st">"error_type"</span>],
+)
+
+<span class="cm"># Histogram: value distribution across buckets. Ideal for latency.</span>
+<span class="cm"># Buckets defined in seconds: 1ms, 5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s</span>
+PREDICTION_LATENCY = <span class="fn">Histogram</span>(
+    <span class="st">"ml_prediction_latency_seconds"</span>,
+    <span class="st">"Prediction latency in seconds"</span>,
+    labelnames=[<span class="st">"model_name"</span>, <span class="st">"model_version"</span>],
+    buckets=[<span class="nm">0.001</span>, <span class="nm">0.005</span>, <span class="nm">0.01</span>, <span class="nm">0.025</span>,
+             <span class="nm">0.05</span>, <span class="nm">0.1</span>, <span class="nm">0.25</span>, <span class="nm">0.5</span>, <span class="nm">1.0</span>, <span class="nm">2.5</span>],
+)
+
+<span class="cm"># Gauge: can go up and down. Ideal for current-state values.</span>
+MODEL_CONFIDENCE_GAUGE = <span class="fn">Gauge</span>(
+    <span class="st">"ml_prediction_confidence_avg"</span>,
+    <span class="st">"Rolling average prediction confidence (probability) — last 1000 predictions"</span>,
+    labelnames=[<span class="st">"model_name"</span>],
+)
+
+DRIFT_SCORE_GAUGE = <span class="fn">Gauge</span>(
+    <span class="st">"ml_feature_drift_score"</span>,
+    <span class="st">"Current PSI drift score per feature"</span>,
+    labelnames=[<span class="st">"model_name"</span>, <span class="st">"feature_name"</span>],
+)
+
+DATA_FRESHNESS_GAUGE = <span class="fn">Gauge</span>(
+    <span class="st">"ml_training_data_age_days"</span>,
+    <span class="st">"Days since model was last trained"</span>,
+    labelnames=[<span class="st">"model_name"</span>],
+)
+
+<span class="cm"># === Decorator to instrument prediction functions ===</span>
+<span class="kw">def</span> <span class="fn">monitor_prediction</span>(model_name: <span class="tp">str</span>, model_version: <span class="tp">str</span>) -> Callable:
+    <span class="kw">def</span> <span class="fn">decorator</span>(func: Callable) -> Callable:
+        @<span class="fn">wraps</span>(func)
+        <span class="kw">def</span> <span class="fn">wrapper</span>(*args, **kwargs) -> Any:
+            start = time.<span class="fn">perf_counter</span>()
+            <span class="kw">try</span>:
+                result = <span class="fn">func</span>(*args, **kwargs)
+                elapsed = time.<span class="fn">perf_counter</span>() - start
+
+                PREDICTION_LATENCY.<span class="fn">labels</span>(
+                    model_name=model_name,
+                    model_version=model_version,
+                ).<span class="fn">observe</span>(elapsed)
+
+                <span class="cm"># Assumes result is (prediction_class, probability)</span>
+                pred_class, prob = result
+                PREDICTION_COUNTER.<span class="fn">labels</span>(
+                    model_name=model_name,
+                    model_version=model_version,
+                    prediction_class=<span class="tp">str</span>(pred_class),
+                ).<span class="fn">inc</span>()
+
+                <span class="kw">return</span> result
+            <span class="kw">except</span> <span class="tp">Exception</span> <span class="kw">as</span> e:
+                REQUEST_ERRORS.<span class="fn">labels</span>(
+                    model_name=model_name,
+                    error_type=<span class="tp">type</span>(e).<span class="nm">__name__</span>,
+                ).<span class="fn">inc</span>()
+                <span class="kw">raise</span>
+        <span class="kw">return</span> wrapper
+    <span class="kw">return</span> decorator
+
+<span class="cm"># === Usage example ===</span>
+@<span class="fn">monitor_prediction</span>(model_name=<span class="st">"churn_model"</span>, model_version=<span class="st">"v2.1.0"</span>)
+<span class="kw">def</span> <span class="fn">predict_churn</span>(features: dict) -> tuple:
+    <span class="cm"># model.predict(features) → return (class, probability)</span>
+    <span class="kw">return</span> (<span class="nm">1</span>, <span class="nm">0.87</span>)  <span class="cm"># placeholder</span>
+
+<span class="cm"># Start metrics server on port 8000 — Prometheus scrapes from here</span>
+<span class="fn">start_http_server</span>(<span class="nm">8000</span>)  <span class="cm"># → curl http://localhost:8000/metrics</span></pre></div>
+</div>
+
+<div class="prose">
+<h4>Essential PromQL queries for ML monitoring</h4>
+<ul>
+<li><strong>Request rate</strong>: <code>rate(ml_predictions_total[5m])</code> — predictions per second over the last 5 minutes</li>
+<li><strong>Error rate</strong>: <code>rate(ml_prediction_errors_total[5m]) / rate(ml_predictions_total[5m])</code> — fraction of requests that errored</li>
+<li><strong>Latency P95</strong>: <code>histogram_quantile(0.95, rate(ml_prediction_latency_seconds_bucket[5m]))</code></li>
+<li><strong>Prediction distribution</strong>: <code>sum by (prediction_class)(rate(ml_predictions_total[1h]))</code> — is the model predicting class 0 or 1 more often?</li>
+<li><strong>Drift alert</strong>: <code>ml_feature_drift_score{feature_name="monthly_spend"} > 0.2</code></li>
+</ul>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">drift_exporter.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> schedule
+<span class="kw">import</span> time
+<span class="cm"># (Optional if using Evidently 0.7/0.8+: from evidently import Report; from evidently.metrics import ValueDrift)</span>
+
+<span class="kw">class</span> <span class="tp">DriftExporter</span>:
+    <span class="st">"""Run scheduled Evidently drift checks,</span>
+<span class="st">    and export the results to Prometheus as Gauge metrics.</span>
+<span class="st">    """</span>
+
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, model_name: <span class="tp">str</span>, feature_cols: list, monitor: <span class="tp">FeatureMonitor</span>):
+        self.model_name = model_name
+        self.feature_cols = feature_cols
+        self.monitor = monitor
+
+    <span class="kw">def</span> <span class="fn">run_and_export</span>(self, current_df) -> <span class="kw">None</span>:
+        <span class="st">"""Compute drift and update Prometheus Gauges."""</span>
+        drift_results = self.monitor.<span class="fn">check_drift</span>(current_df)
+        <span class="kw">for</span> feature, metrics <span class="kw">in</span> drift_results.<span class="fn">items</span>():
+            DRIFT_SCORE_GAUGE.<span class="fn">labels</span>(
+                model_name=self.model_name,
+                feature_name=feature,
+            ).<span class="fn">set</span>(metrics[<span class="st">"psi"</span>])
+
+            <span class="kw">if</span> metrics[<span class="st">"psi_status"</span>] == <span class="st">"drift"</span>:
+                <span class="fn">print</span>(
+                    <span class="st">f"[DRIFT ALERT] Feature '{feature}' PSI = {metrics['psi']:.3f}"</span>
+                    <span class="st">f" (threshold: 0.2) — consider retraining!"</span>
+                )
+
+<span class="cm"># === Schedule: run hourly, not on every request ===</span>
+<span class="cm"># Drift detection is computationally expensive — run in batch, not per-request</span>
+exporter = <span class="fn">DriftExporter</span>(<span class="st">"churn_model"</span>, feature_cols, monitor)
+schedule.<span class="fn">every</span>(<span class="nm">1</span>).<span class="fn">hour</span>.<span class="fn">do</span>(exporter.run_and_export, current_df=<span class="fn">get_hourly_batch</span>())
+
+<span class="kw">while</span> <span class="kw">True</span>:
+    schedule.<span class="fn">run_pending</span>()
+    time.<span class="fn">sleep</span>(<span class="nm">60</span>)</pre></div>
+</div>
+
+<!-- Interactive Visualization: Drift Detector Simulator -->
+<div class="viz-wrap">
+<div class="viz-title">Drift Detector Simulator — Drag the Sliders to See When an Alert Triggers</div>
+<div class="viz-body" style="padding:0;">
+  <div class="viz-canvas-wrap" style="padding:16px 20px;">
+    <canvas id="drift-sim-canvas" width="400" height="240"></canvas>
+    <div class="viz-canvas-controls">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Distribution Shift (sigma) = <span id="drift-shift-val" style="color:var(--accent);">0.0</span></label>
+      <input type="range" id="drift-shift" min="0" max="4" step="0.1" value="0" style="width:100%;margin:4px 0 10px;accent-color:var(--accent);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Distribution Scale = <span id="drift-scale-val" style="color:var(--teal);">1.0</span></label>
+      <input type="range" id="drift-scale" min="0.5" max="3" step="0.1" value="1" style="width:100%;margin:4px 0 10px;accent-color:var(--teal);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">PSI Threshold = <span id="drift-thr-val" style="color:var(--amber);">0.20</span></label>
+      <input type="range" id="drift-thr" min="0.05" max="0.5" step="0.05" value="0.2" style="width:100%;margin:4px 0 16px;accent-color:var(--amber);">
+      <div id="drift-status" style="font-size:12px;font-family:'IBM Plex Mono',monospace;padding:6px 10px;border-radius:6px;background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.3);color:rgba(74,222,128,0.9);">PSI: 0.00 — No Drift</div>
+      <div style="font-size:9px;color:var(--text3);margin-top:8px;font-family:'IBM Plex Mono',monospace;">
+        <div>PSI &lt; 0.1 = Stable</div>
+        <div>0.1–0.2 = Investigate</div>
+        <div>PSI &gt; 0.2 = Drift Alert</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var cv, ctx, W, H;
+
+  function gaussianRandom(mean, std) {
+    var u = 0, v = 0;
+    while(u === 0) u = Math.random();
+    while(v === 0) v = Math.random();
+    return mean + std * Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+
+  function generateSamples(n, mean, std) {
+    var s = [];
+    for(var i = 0; i < n; i++) s.push(gaussianRandom(mean, std));
+    return s;
+  }
+
+  function computePSI(base, curr, nBins) {
+    nBins = nBins || 10;
+    var allVals = base.concat(curr);
+    allVals.sort(function(a,b){return a-b;});
+    var mn = allVals[0], mx = allVals[allVals.length-1];
+    var binW = (mx - mn) / nBins;
+    if(binW === 0) return 0;
+    var baseCts = new Array(nBins).fill(0);
+    var currCts = new Array(nBins).fill(0);
+    base.forEach(function(v){ var b = Math.min(Math.floor((v-mn)/binW), nBins-1); baseCts[b]++; });
+    curr.forEach(function(v){ var b = Math.min(Math.floor((v-mn)/binW), nBins-1); currCts[b]++; });
+    var psi = 0;
+    var baseSum = base.length + nBins * 1e-6;
+    var currSum = curr.length + nBins * 1e-6;
+    for(var i = 0; i < nBins; i++){
+      var bp = (baseCts[i] + 1e-6) / baseSum;
+      var cp = (currCts[i] + 1e-6) / currSum;
+      psi += (cp - bp) * Math.log(cp / bp);
+    }
+    return psi;
+  }
+
+  function initDrift(){
+    cv = document.getElementById('drift-sim-canvas');
+    if(!cv) return;
+    var cw = cv.parentElement.clientWidth || 400;
+    var lw = Math.max(240, Math.min(cw > 40 ? cw : 400, 400));
+    var lh = Math.round(lw * (240/400));
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = lw*dpr; cv.height = lh*dpr;
+    cv.style.width = '100%'; cv.style.maxWidth = lw+'px'; cv.style.height = 'auto'; cv.style.aspectRatio = lw+' / '+lh;
+    cv._lw = lw; cv._lh = lh;
+    ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    W = lw; H = lh;
+  }
+
+  function drawDrift(){
+    if(!ctx) return;
+    var shift = parseFloat(document.getElementById('drift-shift').value);
+    var scale = parseFloat(document.getElementById('drift-scale').value);
+    var threshold = parseFloat(document.getElementById('drift-thr').value);
+    document.getElementById('drift-shift-val').textContent = shift.toFixed(1);
+    document.getElementById('drift-scale-val').textContent = scale.toFixed(1);
+    document.getElementById('drift-thr-val').textContent = threshold.toFixed(2);
+
+    var base = generateSamples(500, 0, 1);
+    var curr = generateSamples(500, shift, scale);
+    var psi = computePSI(base, curr, 12);
+
+    var statusEl = document.getElementById('drift-status');
+    var statusColor, statusText;
+    if(psi < 0.1){
+      statusColor = 'rgba(74,222,128,'; statusText = 'Stable — No Action Needed';
+    } else if(psi < threshold){
+      statusColor = 'rgba(245,158,11,'; statusText = 'Warning — Investigate';
+    } else {
+      statusColor = 'rgba(248,113,113,'; statusText = 'DRIFT ALERT — Retrain Triggered!';
+    }
+    statusEl.style.background = statusColor+'0.1)';
+    statusEl.style.borderColor = statusColor+'0.4)';
+    statusEl.style.color = statusColor+'0.9)';
+    statusEl.textContent = 'PSI: ' + psi.toFixed(3) + ' — ' + statusText;
+
+    ctx.clearRect(0, 0, W, H);
+    var nBins = 20;
+    var allVals = base.concat(curr);
+    var mn = Math.min.apply(null, allVals) - 0.2;
+    var mx = Math.max.apply(null, allVals) + 0.2;
+    var binW = (mx - mn) / nBins;
+    var baseCts = new Array(nBins).fill(0);
+    var currCts = new Array(nBins).fill(0);
+    base.forEach(function(v){ var b = Math.min(Math.floor((v-mn)/binW), nBins-1); baseCts[b]++; });
+    curr.forEach(function(v){ var b = Math.min(Math.floor((v-mn)/binW), nBins-1); currCts[b]++; });
+    var maxCt = Math.max.apply(null, baseCts.concat(currCts));
+    var padL = 30, padR = 16, padT = 16, padB = 30;
+    var plotW = W - padL - padR;
+    var plotH = H - padT - padB;
+    var barW = plotW / nBins * 0.45;
+
+    for(var i = 0; i < nBins; i++){
+      var x = padL + (i / nBins) * plotW;
+      var bh = (baseCts[i] / maxCt) * plotH;
+      var ch = (currCts[i] / maxCt) * plotH;
+      ctx.fillStyle = 'rgba(196,167,255,0.5)';
+      ctx.fillRect(x, padT + plotH - bh, barW, bh);
+      ctx.fillStyle = psi >= threshold ? 'rgba(248,113,113,0.5)' : psi >= 0.1 ? 'rgba(245,158,11,0.5)' : 'rgba(74,222,128,0.5)';
+      ctx.fillRect(x + barW + 2, padT + plotH - ch, barW, ch);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+    ctx.strokeRect(padL, padT, plotW, plotH);
+
+    ctx.fillStyle = 'rgba(196,167,255,0.8)'; ctx.fillRect(padL, H-padB+8, 14, 8);
+    ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.font = '8px IBM Plex Mono,monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Reference', padL+18, H-padB+16);
+    ctx.fillStyle = psi >= threshold ? 'rgba(248,113,113,0.8)' : 'rgba(74,222,128,0.8)';
+    ctx.fillRect(padL+90, H-padB+8, 14, 8);
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillText('Current', padL+108, H-padB+16);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.textAlign = 'center';
+    ctx.fillText('Feature distribution — adjust shift to simulate data drift', W/2, padT-4);
+  }
+
+  initDrift();
+  drawDrift();
+  document.getElementById('drift-shift').addEventListener('input', drawDrift);
+  document.getElementById('drift-scale').addEventListener('input', drawDrift);
+  document.getElementById('drift-thr').addEventListener('input', drawDrift);
+  window.addEventListener('resize', function(){ initDrift(); drawDrift(); });
+})();
+</script>
+
+<div class="callout info">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>Do not monitor every feature at the same cadence</strong>Tier metrics by criticality. Features that directly affect revenue (price, fraud score) need real-time, per-minute monitoring. Secondary features only need hourly drift checks. This prevents alert fatigue and keeps monitoring infrastructure costs reasonable. Build a "critical feature" list with the product owner when onboarding any new model.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Explain the difference between Counter, Gauge, and Histogram in Prometheus. Give an appropriate ML metric example for each type. Why can't every metric just be a Gauge?</li>
+<li><strong>[Code]</strong> Implement the <code>monitor_prediction</code> decorator above and attach it to a simple model inference function. Run <code>start_http_server(8000)</code>, make 100 predictions, then open <code>http://localhost:8000/metrics</code> and verify that the counter and histogram are populated.</li>
+<li><strong>[Exploration]</strong> Install Grafana and Prometheus via Docker Compose. Build a 4-panel dashboard: prediction rate, error rate, P95 latency, and drift score. Screenshot the result. What did you learn from building this dashboard?</li>
+</ul></div>
+
+</div><!-- /mlops4c -->
+
+<div class="divider"></div>
+
+<!-- 4D -->
+<div class="sub" id="mlops4d">
+<div class="subtit"><span class="ac">4.4</span> Alerting &amp; Incident Response <span class="subid">// from alert to action within minutes</span></div>
+<div class="prose">
+<p>Monitoring without alerting is like a smoke detector without a siren — you know there is smoke, yet nobody gets woken up. Conversely, overly aggressive alerting creates alert fatigue: the team stops responding because there is too much noise. Good alert design is its own discipline, and its golden rule is: <strong>every alert that pages a human must be actionable and require an immediate response</strong>. If nobody can act on it, it is not an alert — it is a log entry.</p>
+<p>For ML systems, alerting is more complex than for conventional software because there are two layers: infrastructure alerting (latency, error rate), which is urgent and relatively straightforward to threshold, and model quality alerting (drift, accuracy degradation), which is more nuanced — thresholds often depend on business context and there is no single universal "right" number.</p>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">Alert Hierarchy for an ML System</div>
+<div class="viz-body">
+  <div class="aloop">
+    <div class="ln" style="border-color:rgba(248,113,113,.4)"><div class="lni" style="background:rgba(248,113,113,.2)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(248,113,113,0.9)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></div><div><div class="lnn">P1 — Critical (Page Immediately, 24/7)</div><div class="lnd">Error rate &gt; 5%, model endpoint down, P99 latency &gt; 5s, all predictions outputting a constant value (model stuck)</div></div></div>
+    <div class="lar"></div>
+    <div class="ln" style="border-color:rgba(245,158,11,.4)"><div class="lni" style="background:rgba(245,158,11,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div><div><div class="lnn">P2 — High (Page During Business Hours)</div><div class="lnd">P95 latency &gt; 1s, PSI &gt; 0.3 on critical features, prediction distribution shift &gt; 20%, null rate increases &gt; 5%</div></div></div>
+    <div class="lar"></div>
+    <div class="ln" style="border-color:rgba(196,167,255,.4)"><div class="lni" style="background:rgba(196,167,255,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div><div class="lnn">P3 — Medium (Slack/Email, Investigate Next Day)</div><div class="lnd">PSI 0.1–0.3, accuracy degradation &lt; 5%, model training data age &gt; 30 days, non-critical feature missing</div></div></div>
+    <div class="lar"></div>
+    <div class="ln" style="border-color:rgba(74,222,128,.3)"><div class="lni" style="background:rgba(74,222,128,.1)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div><div class="lnn">P4 — Low (Dashboard Only, Weekly Review)</div><div class="lnd">PSI 0.05–0.1, minor metric fluctuations within normal bounds, non-urgent data quality issues</div></div></div>
+  </div>
+</div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">YAML</span><span class="cf">alertmanager_rules.yml</span></div>
+<div class="cbb"><pre><span class="cm"># Prometheus Alerting Rules for ML Models</span>
+groups:
+  - name: ml_model_alerts
+    rules:
+      <span class="cm"># P1 — Model endpoint down</span>
+      - alert: MLModelEndpointDown
+        expr: up{job="ml-model"} == 0
+        <span class="kw">for</span>: <span class="nm">1m</span>
+        labels:
+          severity: critical
+          team: ml-platform
+        annotations:
+          summary: <span class="st">"ML Model endpoint down: {{ $labels.instance }}"</span>
+          description: <span class="st">"Model endpoint has been down for >1 minute. Prediction requests are failing."</span>
+          runbook_url: <span class="st">"https://wiki.company.com/runbooks/ml-endpoint-down"</span>
+
+      <span class="cm"># P1 — Error rate spike</span>
+      - alert: MLHighErrorRate
+        expr: |
+          (rate(ml_prediction_errors_total[5m]) /
+           rate(ml_predictions_total[5m])) > 0.05
+        <span class="kw">for</span>: <span class="nm">2m</span>
+        labels:
+          severity: critical
+        annotations:
+          summary: <span class="st">"High prediction error rate: {{ $value | humanizePercentage }}"</span>
+          runbook_url: <span class="st">"https://wiki.company.com/runbooks/ml-high-error-rate"</span>
+
+      <span class="cm"># P1 — Latency too high</span>
+      - alert: MLHighLatency
+        expr: |
+          histogram_quantile(0.99,
+            rate(ml_prediction_latency_seconds_bucket[5m])
+          ) > 5.0
+        <span class="kw">for</span>: <span class="nm">3m</span>
+        labels:
+          severity: critical
+        annotations:
+          summary: <span class="st">"P99 latency > 5s: {{ $value }}s for {{ $labels.model_name }}"</span>
+
+      <span class="cm"># P2 — Data drift detected</span>
+      - alert: MLDataDrift
+        expr: ml_feature_drift_score > 0.3
+        <span class="kw">for</span>: <span class="nm">10m</span>
+        labels:
+          severity: warning
+        annotations:
+          summary: <span class="st">"Data drift on {{ $labels.feature_name }}: PSI={{ $value | humanize }}"</span>
+          description: <span class="st">"Feature {{ $labels.feature_name }} shows significant distribution shift. Consider retraining."</span>
+
+      <span class="cm"># P3 — Model has not been retrained recently</span>
+      - alert: MLModelStale
+        expr: ml_training_data_age_days > 30
+        <span class="kw">for</span>: <span class="nm">1h</span>
+        labels:
+          severity: info
+        annotations:
+          summary: <span class="st">"Model {{ $labels.model_name }} trained {{ $value }} days ago"</span></pre></div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">incident_response.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> httpx
+<span class="kw">import</span> json
+<span class="kw">from</span> enum <span class="kw">import</span> Enum
+<span class="kw">from</span> datetime <span class="kw">import</span> datetime, timezone
+<span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass, field
+<span class="kw">from</span> typing <span class="kw">import</span> List, Optional
+
+<span class="kw">class</span> <span class="tp">Severity</span>(Enum):
+    CRITICAL = <span class="st">"P1"</span>
+    HIGH     = <span class="st">"P2"</span>
+    MEDIUM   = <span class="st">"P3"</span>
+    LOW      = <span class="st">"P4"</span>
+
+@dataclass
+<span class="kw">class</span> <span class="tp">MLIncident</span>:
+    title: <span class="tp">str</span>
+    severity: Severity
+    model_name: <span class="tp">str</span>
+    model_version: <span class="tp">str</span>
+    description: <span class="tp">str</span>
+    runbook_steps: List[<span class="tp">str</span>]
+    metrics_snapshot: dict = field(default_factory=dict)
+    created_at: <span class="tp">str</span> = field(default_factory=<span class="kw">lambda</span>: datetime.<span class="fn">now</span>(timezone.utc).<span class="fn">isoformat</span>())
+
+<span class="kw">class</span> <span class="tp">PagerDutyNotifier</span>:
+    <span class="st">"""Send alerts to PagerDuty Events API v2."""</span>
+
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, integration_key: <span class="tp">str</span>):
+        self.integration_key = integration_key
+        self.api_url = <span class="st">"https://events.pagerduty.com/v2/enqueue"</span>
+
+    <span class="kw">def</span> <span class="fn">trigger</span>(self, incident: MLIncident) -> <span class="tp">str</span>:
+        <span class="st">"""Trigger a PagerDuty incident. Returns dedup_key for later resolution."""</span>
+        dedup_key = <span class="st">f"{incident.model_name}-{incident.title}-{incident.created_at[:10]}"</span>
+
+        payload = {
+            <span class="st">"routing_key"</span>: self.integration_key,
+            <span class="st">"event_action"</span>: <span class="st">"trigger"</span>,
+            <span class="st">"dedup_key"</span>: dedup_key,
+            <span class="st">"payload"</span>: {
+                <span class="st">"summary"</span>: <span class="st">f"[{incident.severity.value}] {incident.title}"</span>,
+                <span class="st">"severity"</span>: <span class="st">"critical"</span> <span class="kw">if</span> incident.severity == Severity.CRITICAL <span class="kw">else</span> <span class="st">"warning"</span>,
+                <span class="st">"source"</span>: <span class="st">f"ml-monitoring/{incident.model_name}/{incident.model_version}"</span>,
+                <span class="st">"component"</span>: incident.model_name,
+                <span class="st">"custom_details"</span>: {
+                    <span class="st">"model_version"</span>: incident.model_version,
+                    <span class="st">"description"</span>: incident.description,
+                    <span class="st">"runbook"</span>: <span class="st">"\n"</span>.<span class="fn">join</span>(<span class="st">f"{i+1}. {s}"</span> <span class="kw">for</span> i,s <span class="kw">in</span> <span class="fn">enumerate</span>(incident.runbook_steps)),
+                    <span class="st">"metrics_at_incident"</span>: incident.metrics_snapshot,
+                },
+            },
+        }
+
+        resp = httpx.<span class="fn">post</span>(self.api_url, json=payload, timeout=<span class="nm">10.0</span>)
+        resp.<span class="fn">raise_for_status</span>()
+        <span class="kw">return</span> dedup_key
+
+    <span class="kw">def</span> <span class="fn">resolve</span>(self, dedup_key: <span class="tp">str</span>) -> <span class="kw">None</span>:
+        <span class="st">"""Resolve a PagerDuty incident once the issue clears."""</span>
+        payload = {
+            <span class="st">"routing_key"</span>: self.integration_key,
+            <span class="st">"event_action"</span>: <span class="st">"resolve"</span>,
+            <span class="st">"dedup_key"</span>: dedup_key,
+        }
+        httpx.<span class="fn">post</span>(self.api_url, json=payload, timeout=<span class="nm">10.0</span>).<span class="fn">raise_for_status</span>()
+
+<span class="cm"># === Runbook template for drift incidents ===</span>
+DRIFT_RUNBOOK = [
+    <span class="st">"Check the Grafana dashboard: 'Feature Drift Score' panel — which feature has the highest PSI?"</span>,
+    <span class="st">"Compare the current feature distribution against baseline in the Evidently Report"</span>,
+    <span class="st">"Identify any upstream changes: data source, ETL pipeline, or schema?"</span>,
+    <span class="st">"If drift comes from an external event (promo, seasonality): log as expected, no retrain needed"</span>,
+    <span class="st">"If drift is genuine: trigger the retraining pipeline in MLflow Projects"</span>,
+    <span class="st">"Monitor the new model in staging for 2 hours before promoting to production"</span>,
+    <span class="st">"Update the reference dataset after retraining completes"</span>,
+]</pre></div>
+</div>
+
+<div class="prose">
+<h4>SLOs and SLAs for ML systems</h4>
+<ul>
+<li><strong>SLO (Service Level Objective)</strong> — internal target: "model P99 latency &lt; 200ms over a 30-day rolling window." SLOs are stricter than SLAs so they serve as early warnings before an SLA is breached. The platform team is accountable for the SLO.</li>
+<li><strong>SLA (Service Level Agreement)</strong> — external commitment to customers: "99.5% monthly uptime, P99 latency &lt; 500ms." Breaching it carries financial or reputational consequences. SLAs must be looser than SLOs.</li>
+<li><strong>Error Budget</strong> — with a 99.9% monthly uptime SLO, the error budget is 0.1% = ~44 minutes/month. Use it to guide release decisions: when the budget is nearly exhausted, freeze new deployments until the end of the month.</li>
+<li><strong>ML-specific SLOs</strong> — beyond latency and uptime, consider: "model accuracy must not drop &gt; 5% below baseline over a 7-day rolling window" and "no more than 3 critical drift alerts per month without acknowledged retraining."</li>
+</ul>
+</div>
+
+<div class="callout danger">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span>
+<div class="ctxt"><strong>Alert fatigue is a real threat to ML teams</strong>A team receiving 50+ alerts a day will stop taking them seriously. Symptoms: alerts linger unacknowledged, "snooze everything" becomes the norm, and true P1 incidents get treated like P3s. Solution: run quarterly alert audits, remove alerts that are never actionable, ensure every alert links to a clear runbook, and invest in deduplication and intelligent grouping in Alertmanager.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> A fraud detection model alerts because PSI spikes during a major holiday festival. Should that be P1 or P3? How would you design alerting that is aware of seasonality and calendar events?</li>
+<li><strong>[Code]</strong> Implement <code>PagerDutyNotifier</code> above using the PagerDuty free tier or a mock endpoint. Add an <code>auto_resolve_if_healthy()</code> function that calls <code>resolve()</code> when metrics return to normal.</li>
+<li><strong>[Exploration]</strong> Read the Alertmanager documentation on "inhibition rules" and "routing." How would you design routing so P2 alerts from production page the on-call engineer, while P3 alerts from staging only go to a Slack channel?</li>
+</ul></div>
+
+<!-- ═══ Interactive Visualization: Alerting Threshold Simulator ═══ -->
+<div class="viz-wrap">
+<div class="viz-title">Alerting Threshold Simulator — Set Threshold, Compare Precision vs Recall</div>
+<div class="viz-body" style="padding:0;">
+  <div style="display:flex;gap:16px;flex-wrap:wrap;padding:16px 20px;align-items:flex-start;">
+    <canvas id="alert-canvas" width="400" height="240" style="border:1px solid var(--border);border-radius:8px;background:var(--bg);flex-shrink:0;max-width:100%;"></canvas>
+    <div style="flex:1;min-width:180px;">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Alert Threshold: <span id="al-th-val" style="color:var(--accent);">PSI > 0.15</span></label>
+      <input type="range" id="al-th" min="1" max="30" value="15" style="width:100%;margin:4px 0 8px;accent-color:var(--accent);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Drift Frequency: <span id="al-freq-val" style="color:var(--teal);">20% of days</span></label>
+      <input type="range" id="al-freq" min="5" max="80" value="20" style="width:100%;margin:4px 0 12px;accent-color:var(--teal);">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;line-height:2;padding:10px;background:var(--bg3);border-radius:8px;">
+        <div>True Drifts Detected: <strong id="al-tp" style="color:var(--green);">18/20</strong></div>
+        <div>False Alarms: <strong id="al-fp" style="color:var(--coral);">5 days</strong></div>
+        <div>Missed Drifts: <strong id="al-fn" style="color:var(--amber);">2</strong></div>
+        <div>Precision: <strong id="al-prec" style="color:var(--accent);">78%</strong></div>
+        <div style="font-size:9px;color:var(--text3);margin-top:4px;">Low threshold = many alerts, high = many missed</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var cv,ctx,W=400,H=240;
+  function initAl(){cv=document.getElementById('alert-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  // Pre-generate deterministic noise so slider changes evaluate the same 100 days
+  var dayNoise = [];
+  for(var d=0; d<100; d++) dayNoise.push({u: Math.random(), isDriftNoise: Math.random()});
+  function drawAl(){
+    if(!ctx)return;
+    var th=parseInt(document.getElementById('al-th').value)/100;
+    var freq=parseInt(document.getElementById('al-freq').value)/100;
+    document.getElementById('al-th-val').textContent='PSI > '+th.toFixed(2);
+    document.getElementById('al-freq-val').textContent=(freq*100).toFixed(0)+'% of days';
+    // Simulate 100 days consistently for stats and plot
+    var trueDrifts=Math.round(100*freq),tp=0,fp=0,fn=0,samples=[];
+    for(var i=0;i<100;i++){
+      var isDrift=i<trueDrifts;
+      var psi=isDrift?0.1+dayNoise[i].u*0.3:0.01+dayNoise[i].u*0.08;
+      samples.push({isDrift:isDrift,psi:psi});
+      if(isDrift&&psi>th)tp++;else if(!isDrift&&psi>th)fp++;else if(isDrift&&psi<=th)fn++;
+    }
+    document.getElementById('al-tp').textContent=tp+'/'+trueDrifts;
+    document.getElementById('al-fp').textContent=fp+' days';
+    document.getElementById('al-fn').textContent=fn;
+    var prec=tp+fp>0?(tp/(tp+fp)*100):0;
+    document.getElementById('al-prec').textContent=prec.toFixed(0)+'%';
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;
+    for(var gx=0;gx<W;gx+=40){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+    for(var gy=0;gy<H;gy+=30){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+    // 100 day dots (same samples as stats above)
+    for(var i=0;i<100;i++){
+      var x=30+i*(W-50)/100,y=H-30-(samples[i].psi/0.4)*(H-50);
+      ctx.fillStyle=samples[i].isDrift?'rgba(248,113,113,0.5)':'rgba(74,222,128,0.5)';
+      ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill();
+    }
+    // Threshold line
+    var thY=H-30-(th/0.4)*(H-50);
+    ctx.strokeStyle='#c4a7ff';ctx.lineWidth=2;ctx.setLineDash([6,3]);
+    ctx.beginPath();ctx.moveTo(30,thY);ctx.lineTo(W-20,thY);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#c4a7ff';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='left';ctx.fillText('Threshold = '+th.toFixed(2),W-120,thY-4);
+    // Legend
+    ctx.fillStyle='rgba(248,113,113,0.6)';ctx.beginPath();ctx.arc(40,16,3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='8px IBM Plex Mono,monospace';ctx.fillText('Real Drift',48,20);
+    ctx.fillStyle='rgba(74,222,128,0.6)';ctx.beginPath();ctx.arc(110,16,3,0,Math.PI*2);ctx.fill();
+    ctx.fillText('Normal Day',118,20);
+    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('100 production days',W/2,H-8);
+    ctx.save();ctx.translate(12,H/2);ctx.rotate(-Math.PI/2);ctx.fillText('PSI',0,0);ctx.restore();
+  }
+  initAl();drawAl();
+  ['al-th','al-freq'].forEach(function(id){document.getElementById(id).addEventListener('input',drawAl);});
+  window.addEventListener('resize',function(){initAl();drawAl();});
+})();
+</script>
+
+</div><!-- /mlops4d -->
+
+<div class="divider"></div>
+
+<!-- 4E -->
+<div class="sub" id="mlops4e">
+<div class="subtit"><span class="ac">4.5</span> Retraining Triggers <span class="subid">// when and how to retrain models automatically</span></div>
+<div class="prose">
+<p>Retraining is the "medicine" for data drift and concept drift — and like medicine, timing and dosage matter. Retrain too rarely and the model degrades silently. Retrain too often and you waste compute, risk overfitting to recent noise, and potentially erase knowledge from older data that is still valuable. The hardest challenge: how do you know the right moment to retrain?</p>
+<p>There are two primary strategies: <strong>scheduled retraining</strong> (retrain every day/week/month regardless of conditions) and <strong>drift-triggered retraining</strong> (retrain only when monitoring detects degradation). Each carries different trade-offs, and many production systems combine both.</p>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">Scheduled vs Drift-Triggered Retraining — Trade-offs</div>
+<div class="viz-body">
+  <div class="cmp">
+    <div class="cmpc good">
+      <div class="cmph">Scheduled Retraining</div>
+      <div class="cmpb"><pre>When: every N days,
+regardless of drift.
+
+Pros:
++ Predictable, easy to plan
++ Always uses recent data
++ Needs no drift detection
++ Easy to audit for compliance
+
+Cons:
+- Can waste compute when
+  data has not changed
+- May retrain too slowly
+  during sudden major events
+- If N is too large, drift
+  continues to accumulate
+
+When to use:
+Models whose data shifts
+slowly and predictably.
+Example: property pricing model
+(monthly retraining).</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">Drift-Triggered Retraining</div>
+      <div class="cmpb"><pre>When: once monitoring
+detects degradation.
+
+Pros:
++ Responsive to sudden shifts
++ Saves compute while
+  distributions remain stable
++ Alert-driven — clear
+  audit trail
+
+Cons:
+- Requires reliable
+  monitoring
+- False positives can trigger
+  unnecessary retrains
+- False negatives: drift goes
+  undetected until too late
+
+When to use:
+Models whose data rarely shifts
+but can change drastically.
+Example: sentiment model during
+a viral event.</pre></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">retraining_pipeline.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> mlflow
+<span class="kw">import</span> mlflow.sklearn
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> datetime <span class="kw">import</span> datetime, timedelta, timezone
+<span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
+<span class="kw">from</span> typing <span class="kw">import</span> Optional
+<span class="kw">import</span> logging
+
+logger = logging.<span class="fn">getLogger</span>(<span class="nm">__name__</span>)
+
+@dataclass
+<span class="kw">class</span> <span class="tp">RetrainingConfig</span>:
+    model_name: <span class="tp">str</span>
+    <span class="cm"># Scheduled: retrain every N days, even without drift</span>
+    max_age_days: <span class="tp">int</span> = <span class="nm">30</span>
+    <span class="cm"># Drift-triggered: retrain if PSI exceeds threshold</span>
+    psi_threshold: <span class="tp">float</span> = <span class="nm">0.25</span>
+    <span class="cm"># Accuracy: retrain if accuracy drops more than this</span>
+    accuracy_drop_threshold: <span class="tp">float</span> = <span class="nm">0.05</span>
+    <span class="cm"># Minimum data required to retrain (avoid training on too few samples)</span>
+    min_samples_for_retrain: <span class="tp">int</span> = <span class="nm">5000</span>
+
+<span class="kw">class</span> <span class="tp">RetrainingDecider</span>:
+    <span class="st">"""Logic for deciding when retraining is required."""</span>
+
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, config: RetrainingConfig):
+        self.config = config
+
+    <span class="kw">def</span> <span class="fn">should_retrain</span>(
+        self,
+        current_psi_scores: dict,          <span class="cm"># {feature_name: psi_score}</span>
+        current_accuracy: Optional[<span class="tp">float</span>], <span class="cm"># None if ground truth is not yet available</span>
+        baseline_accuracy: <span class="tp">float</span>,
+        model_age_days: <span class="tp">int</span>,
+        available_samples: <span class="tp">int</span>,
+    ) -> tuple[<span class="tp">bool</span>, <span class="tp">str</span>]:
+        <span class="st">"""Returns (should_retrain, reason)."""</span>
+
+        <span class="kw">if</span> available_samples < self.config.min_samples_for_retrain:
+            <span class="kw">return</span> <span class="kw">False</span>, <span class="st">f"Not enough data: {available_samples} < {self.config.min_samples_for_retrain}"</span>
+
+        <span class="cm"># Trigger 1: Model is too old</span>
+        <span class="kw">if</span> model_age_days >= self.config.max_age_days:
+            <span class="kw">return</span> <span class="kw">True</span>, <span class="st">f"Scheduled: model age {model_age_days} days >= {self.config.max_age_days}"</span>
+
+        <span class="cm"># Trigger 2: Feature drift</span>
+        drifted = {f: s <span class="kw">for</span> f, s <span class="kw">in</span> current_psi_scores.<span class="fn">items</span>() <span class="kw">if</span> s > self.config.psi_threshold}
+        <span class="kw">if</span> drifted:
+            top_drifted = <span class="fn">max</span>(drifted, key=<span class="kw">lambda</span> k: drifted[k])
+            <span class="kw">return</span> <span class="kw">True</span>, <span class="st">f"Drift detected: {top_drifted} PSI={drifted[top_drifted]:.3f}"</span>
+
+        <span class="cm"># Trigger 3: Accuracy degradation (only if ground truth is available)</span>
+        <span class="kw">if</span> current_accuracy <span class="kw">is not None</span>:
+            drop = baseline_accuracy - current_accuracy
+            <span class="kw">if</span> drop > self.config.accuracy_drop_threshold:
+                <span class="kw">return</span> <span class="kw">True</span>, <span class="st">f"Accuracy drop: {drop:.3f} > threshold {self.config.accuracy_drop_threshold}"</span>
+
+        <span class="kw">return</span> <span class="kw">False</span>, <span class="st">"No retraining needed"</span>
+
+<span class="kw">def</span> <span class="fn">run_retraining_pipeline</span>(
+    config: RetrainingConfig,
+    train_df: pd.DataFrame,
+    val_df: pd.DataFrame,
+) -> <span class="tp">str</span>:
+    <span class="st">"""Run retraining and register the new model in MLflow Registry."""</span>
+    <span class="kw">with</span> mlflow.<span class="fn">start_run</span>(run_name=<span class="st">f"retrain-{datetime.now(timezone.utc):%Y%m%d-%H%M}"</span>):
+        mlflow.<span class="fn">set_tags</span>({
+            <span class="st">"trigger"</span>: <span class="st">"drift"</span>,
+            <span class="st">"model_name"</span>: config.model_name,
+            <span class="st">"train_samples"</span>: <span class="tp">len</span>(train_df),
+        })
+
+        <span class="cm"># ... train model ...</span>
+        model = <span class="fn">train_model</span>(train_df)
+        metrics = <span class="fn">evaluate_model</span>(model, val_df)
+
+        <span class="cm"># MLflow 3.0+: use name="model" (legacy 2.x: artifact_path="model")</span>
+        mlflow.sklearn.<span class="fn">log_model</span>(model, name=<span class="st">"model"</span>)
+        mlflow.<span class="fn">log_metrics</span>(metrics)
+
+        <span class="cm"># Register in Model Registry to enable staged rollout</span>
+        run_id = mlflow.<span class="fn">active_run</span>().<span class="fn">info</span>.run_id
+        model_uri = <span class="st">f"runs:/{run_id}/model"</span>
+        mlflow.<span class="fn">register_model</span>(model_uri, config.model_name)
+        logger.<span class="fn">info</span>(<span class="st">f"New model registered: {config.model_name}, run_id={run_id}"</span>)
+        <span class="kw">return</span> run_id</pre></div>
+</div>
+
+<div class="prose">
+<h4>Continual Learning and Catastrophic Forgetting</h4>
+<p>The strategy above is full batch retraining — discard the old model and train from scratch on recent data. That is safe and predictable, but there is an alternative: <strong>online learning</strong> or <strong>continual learning</strong>, where the model updates incrementally on new data without forgetting older patterns.</p>
+<ul>
+<li><strong>Catastrophic forgetting</strong> is the core challenge of continual learning: when a model updates only on new data, it "forgets" patterns learned from older data. Neural networks are especially vulnerable — gradient updates for a new task overwrite weights that mattered for older tasks.</li>
+<li><strong>Elastic Weight Consolidation (EWC)</strong> — adds regularization that protects "important" weights learned from older data against large changes. Uses the Fisher Information Matrix to identify critical weights.</li>
+<li><strong>Replay buffer / Experience replay</strong> — mixes in a random subset of older data while training on new data. Simple and effective in many cases. Popularized by deep reinforcement learning (DQN).</li>
+<li><strong>For production systems</strong>: unless you have a strict low-latency requirement or a streaming scenario, scheduled batch retraining over windowed data (for example, the past 6 months) is the most robust and debuggable strategy.</li>
+</ul>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">online_learning.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> river <span class="kw">import</span> linear_model, preprocessing, metrics, stream
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> collections <span class="kw">import</span> deque
+<span class="kw">import</span> random
+
+<span class="cm"># === Online learning with the River library ===</span>
+<span class="cm"># River is purpose-built for streaming/incremental ML</span>
+
+model = preprocessing.<span class="fn">StandardScaler</span>() | linear_model.<span class="fn">LogisticRegression</span>()
+metric = metrics.<span class="fn">Accuracy</span>()
+replay_buffer = <span class="fn">deque</span>(maxlen=<span class="nm">1000</span>)  <span class="cm"># store 1000 older samples for replay</span>
+
+<span class="kw">def</span> <span class="fn">update_model_online</span>(features: dict, label: <span class="tp">int</span>) -> <span class="tp">float</span>:
+    <span class="st">"""Update the model with one new sample plus experience replay.</span>
+<span class="st">    Returns current prediction accuracy.</span>
+<span class="st">    """</span>
+    <span class="cm"># Predict before updating (for fair prequential evaluation)</span>
+    pred = model.<span class="fn">predict_one</span>(features)
+    metric.<span class="fn">update</span>(label, pred)
+
+    <span class="cm"># Update with the new sample</span>
+    model.<span class="fn">learn_one</span>(features, label)
+
+    <span class="cm"># Experience replay: also update on one random older sample</span>
+    <span class="cm"># A simple way to reduce catastrophic forgetting</span>
+    <span class="kw">if</span> <span class="tp">len</span>(replay_buffer) > <span class="nm">50</span>:
+        old_x, old_y = random.<span class="fn">choice</span>(replay_buffer)
+        model.<span class="fn">learn_one</span>(old_x, old_y)
+
+    <span class="cm"># Save to replay buffer</span>
+    replay_buffer.<span class="fn">append</span>((features, label))
+    <span class="kw">return</span> metric.<span class="fn">get</span>()
+
+<span class="cm"># === When NOT to use online learning ===</span>
+<span class="cm"># 1. Your model is a large neural network (catastrophic forgetting is much more severe)</span>
+<span class="cm"># 2. Labels arrive with long delays (cannot update promptly)</span>
+<span class="cm"># 3. You need a reproducible audit trail (online learning is harder to audit)</span>
+<span class="cm"># 4. Distribution shifts are very abrupt (online models can quickly "mislearn")</span>
+<span class="cm">#</span>
+<span class="cm"># Use online learning for:</span>
+<span class="cm"># 1. Simple models (linear models, shallow trees)</span>
+<span class="cm"># 2. High-throughput streaming data (click prediction, ad CTR)</span>
+<span class="cm"># 3. Cases where recency is critical (rapidly changing user behavior)</span>
+
+<span class="cm"># === Windowed batch retraining — best of both worlds ===</span>
+<span class="kw">def</span> <span class="fn">get_training_window</span>(
+    full_history_df: pd.DataFrame,
+    window_days: <span class="tp">int</span> = <span class="nm">90</span>,
+    warmup_days: <span class="tp">int</span> = <span class="nm">30</span>,   <span class="cm"># older data to prevent forgetting</span>
+) -> pd.DataFrame:
+    <span class="st">"""Select a retraining data window: recent data + a sample of older data.</span>
+<span class="st">    Hybrid strategy: batch retraining with temporal diversity.</span>
+<span class="st">    """</span>
+    cutoff = pd.Timestamp.<span class="fn">now</span>() - pd.<span class="fn">Timedelta</span>(days=window_days)
+    recent = full_history_df[full_history_df[<span class="st">"timestamp"</span>] >= cutoff]
+
+    <span class="cm"># Sample older data for regularization — keeps the model stable</span>
+    old_data = full_history_df[full_history_df[<span class="st">"timestamp"</span>] < cutoff]
+    warmup_cutoff = pd.Timestamp.<span class="fn">now</span>() - pd.<span class="fn">Timedelta</span>(days=window_days + warmup_days)
+    warmup_candidates = old_data[old_data[<span class="st">"timestamp"</span>] >= warmup_cutoff]
+    warmup = warmup_candidates.<span class="fn">sample</span>(
+        n=<span class="fn">min</span>(<span class="tp">len</span>(warmup_candidates), <span class="nm">2000</span>), replace=<span class="kw">False</span>
+    )
+
+    <span class="kw">return</span> pd.<span class="fn">concat</span>([recent, warmup]).<span class="fn">reset_index</span>(drop=<span class="kw">True</span>)</pre></div>
+</div>
+
+<div class="callout info">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>Shadow mode before promoting a new model</strong>After retraining, do not immediately promote the new model to 100% of traffic. Use shadow mode: the new model receives every request and generates predictions, yet those predictions are never used for real decisions — they are only logged. Compare output distributions between the old and new models for 2–24 hours. Only once distributions look sound with no anomalies should you start a gradual rollout (5% → 20% → 50% → 100%) via feature flags or an A/B testing framework.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> A demand forecasting model at a logistics startup has to retrain daily because order volume fluctuates drastically. Would you choose full batch retraining or online learning? Justify your choice across compute cost, risk of forgetting seasonal patterns, and interpretability needs.</li>
+<li><strong>[Code]</strong> Implement <code>RetrainingDecider.should_retrain()</code> and write unit tests covering all three triggers: age-based, PSI-based, and accuracy-based. Test the edge case: what happens if PSI is high while <code>available_samples</code> is below the minimum?</li>
+<li><strong>[Exploration]</strong> Read the paper "Three scenarios for continual learning" (van de Ven et al., 2019). Identify which scenario is most relevant for e-commerce ML production systems. What practical mitigation for catastrophic forgetting does the paper recommend?</li>
+</ul></div>
+
+<div class="topic-nav">
+  <div class="topic-nav-info">
+    <div class="topic-nav-counter">Phase 4 complete · 5 topics</div>
+    <div class="topic-nav-title">Next: Phase 5 — Advanced MLOps &amp; Platform</div>
+  </div>
+  <div class="topic-nav-btns">
+    <button class="tnbtn" onclick="goToPage('mlopsfi3')">← Phase 3</button>
+    <button class="tnbtn primary" onclick="goToPage('mlopsfi5')">Start Phase 5 →</button>
+  </div>
+</div>
+
+</div><!-- /mlops4e -->
+
+<div class="divider"></div>
+
+<!-- 4F — A/B Testing for ML -->
+<div class="sub" id="mlops4f">
+<div class="subtit"><span class="ac">4.6</span> A/B Testing for ML <span class="subid">// validating models in production, not in the lab</span></div>
+<div class="prose">
+<p>A/B testing for ML is fundamentally different from A/B testing for UI. In UI tests, you change a button color and measure conversion — results appear within hours, sample sizes are straightforward to calculate, and metrics are deterministic. In ML, you compare two probabilistic predictors — metrics are noisier, effect sizes are smaller, and ground truth is often delayed (you only learn whether a churn model was right 30 days later). That changes nearly the entire statistical methodology.</p>
+<p>Key concept to grasp: <strong>online metrics vs offline metrics</strong>. Offline metrics (accuracy, F1, AUC) are measured on a holdout dataset — those are what you see in MLflow. What actually matters are online metrics (revenue, user retention, click-through rate) measured directly from real user behavior in production. A model with 94% offline accuracy can lose to a 92% model on online metrics — because true business outcomes do not always correlate perfectly with ML metrics.</p>
+</div>
+
+<div class="prose">
+<h4>Components of a rigorous ML A/B test</h4>
+<ul>
+<li><strong>Sample size calculation</strong> — use power analysis (not "let's test for 2 weeks"). You need a minimum detectable effect (MDE), significance level (α = 0.05), and statistical power (1-β = 0.8). Tools: <code>statsmodels.stats.power</code> or Evan Miller's online calculator.</li>
+<li><strong>Randomization unit</strong> — <code>user_id</code> (not <code>session_id</code> or <code>request_id</code>). A single user must always receive the same treatment; otherwise your measurement is invalid.</li>
+<li><strong>Ramp-up strategy</strong> — start at 5% traffic to the new model, monitor for 24 hours, step up to 25%, monitor again, and only then move to 50/50. Never jump straight to 50/50 — if the new model has a bug, half your users are affected.</li>
+<li><strong>Guardrail metrics</strong> — metrics that must not regress: latency, error rate, cost per request. A model may be more accurate yet 3× slower — make that trade-off explicit.</li>
+<li><strong>Peeking problem</strong> — never check results every day and stop the moment p-value &lt; 0.05. That drastically inflates the false positive rate. Fix the test duration up front and run it to completion.</li>
+</ul>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">ab_test_framework.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> statsmodels.stats.proportion <span class="kw">import</span> proportions_ztest
+<span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
+<span class="kw">from</span> enum <span class="kw">import</span> Enum
+
+<span class="kw">class</span> <span class="fn">TestStatus</span>(Enum):
+    RUNNING = <span class="st">"running"</span>
+    WINNER_A = <span class="st">"winner_a"</span>      <span class="cm"># existing model wins</span>
+    WINNER_B = <span class="st">"winner_b"</span>      <span class="cm"># new model wins</span>
+    INCONCLUSIVE = <span class="st">"inconclusive"</span>  <span class="cm"># sample size too small</span>
+
+@dataclass
+<span class="kw">class</span> <span class="fn">ABTestResult</span>:
+    status: <span class="fn">TestStatus</span>
+    p_value: <span class="tp">float</span>
+    relative_lift: <span class="tp">float</span>        <span class="cm"># e.g. 0.03 = new model +3%</span>
+    ci_95: <span class="tp">tuple</span>[<span class="tp">float</span>, <span class="tp">float</span>]   <span class="cm"># 95% confidence interval for lift</span>
+    sample_size_a: <span class="tp">int</span>
+    sample_size_b: <span class="tp">int</span>
+
+<span class="kw">def</span> <span class="fn">analyze_ab_test</span>(
+    conversions_a: <span class="tp">list</span>[<span class="tp">int</span>],  <span class="cm"># 0/1 per user in group A (existing)</span>
+    conversions_b: <span class="tp">list</span>[<span class="tp">int</span>],  <span class="cm"># 0/1 per user in group B (new model)</span>
+    alpha: <span class="tp">float</span> = <span class="nm">0.05</span>,
+    min_lift: <span class="tp">float</span> = <span class="nm">0.01</span>,    <span class="cm"># minimum lift considered meaningful</span>
+) -> <span class="fn">ABTestResult</span>:
+    n_a, n_b = <span class="fn">len</span>(conversions_a), <span class="fn">len</span>(conversions_b)
+    rate_a = <span class="fn">sum</span>(conversions_a) / n_a
+    rate_b = <span class="fn">sum</span>(conversions_b) / n_b
+    lift = (rate_b - rate_a) / rate_a
+
+    <span class="cm"># Two-proportion z-test (from statsmodels, not scipy.stats)</span>
+    count_a, count_b = <span class="fn">sum</span>(conversions_a), <span class="fn">sum</span>(conversions_b)
+    z_stat, p_value = <span class="fn">proportions_ztest</span>(
+        [count_b, count_a], [n_b, n_a],
+        alternative=<span class="st">'two-sided'</span>
+    )
+
+    <span class="cm"># Wald confidence interval (unpooled normal approximation) for difference in proportions</span>
+    se = np.<span class="fn">sqrt</span>(rate_a * (<span class="nm">1</span> - rate_a) / n_a + rate_b * (<span class="nm">1</span> - rate_b) / n_b)
+    ci_low = (rate_b - rate_a) - <span class="nm">1.96</span> * se
+    ci_high = (rate_b - rate_a) + <span class="nm">1.96</span> * se
+
+    <span class="kw">if</span> p_value < alpha <span class="kw">and</span> lift > min_lift:
+        status = <span class="fn">TestStatus</span>.WINNER_B
+    <span class="kw">elif</span> p_value < alpha <span class="kw">and</span> lift < -min_lift:
+        status = <span class="fn">TestStatus</span>.WINNER_A
+    <span class="kw">else</span>:
+        status = <span class="fn">TestStatus</span>.INCONCLUSIVE
+
+    <span class="kw">return</span> <span class="fn">ABTestResult</span>(
+        status=status, p_value=p_value, relative_lift=lift,
+        ci_95=(ci_low / rate_a, ci_high / rate_a),
+        sample_size_a=n_a, sample_size_b=n_b,
+    )
+
+<span class="cm"># === Example: simulated A/B test ===</span>
+np.random.<span class="fn">seed</span>(<span class="nm">42</span>)
+<span class="cm"># Existing model: 10% conversion</span>
+control = np.random.<span class="fn">binomial</span>(<span class="nm">1</span>, <span class="nm">0.10</span>, <span class="nm">5000</span>)
+<span class="cm"># New model: 10.5% conversion (0.5% absolute lift)</span>
+treatment = np.random.<span class="fn">binomial</span>(<span class="nm">1</span>, <span class="nm">0.105</span>, <span class="nm">5000</span>)
+
+result = <span class="fn">analyze_ab_test</span>(control, treatment)
+<span class="fn">print</span>(<span class="st">f"Status: {result.status.value}"</span>)
+<span class="fn">print</span>(<span class="st">f"P-value: {result.p_value:.4f}"</span>)
+<span class="fn">print</span>(<span class="st">f"Lift: {result.relative_lift:.2%}"</span>)
+<span class="fn">print</span>(<span class="st">f"95% CI: [{result.ci_95[0]:.2%}, {result.ci_95[1]:.2%}]"</span>)</pre></div>
+</div>
+
+<div class="callout warn">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+<div class="ctxt"><strong>P-value &lt; 0.05 does not mean "the new model is better"</strong>Statistical significance measures "could this difference happen by random chance," not "is this difference meaningful for the business." A new model can be statistically significant (p=0.01) with a 0.1% lift — commercially insignificant. Conversely, a 5% lift can appear insignificant (p=0.15) simply because the sample size is too small. Both must be evaluated together.</div>
+</div>
+
+<!-- ═══ Interactive Visualization: A/B Test Simulator ═══ -->
+<div class="viz-wrap">
+<div class="viz-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>A/B Test Simulator — Adjust Sample Size &amp; Effect, Check Significance</div>
+<div class="viz-body" style="padding:0;">
+  <div style="display:flex;gap:16px;flex-wrap:wrap;padding:16px 20px;align-items:flex-start;">
+    <canvas id="ab-canvas" width="400" height="200" style="border:1px solid var(--border);border-radius:8px;background:var(--bg);flex-shrink:0;max-width:100%;"></canvas>
+    <div style="flex:1;min-width:180px;">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Baseline Rate: <span id="ab-br-val" style="color:var(--accent);">10%</span></label>
+      <input type="range" id="ab-br" min="2" max="50" value="10" style="width:100%;margin:4px 0 8px;accent-color:var(--accent);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Effect Size (lift): <span id="ab-es-val" style="color:var(--teal);">+2.0%</span></label>
+      <input type="range" id="ab-es" min="1" max="30" value="10" style="width:100%;margin:4px 0 8px;accent-color:var(--teal);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Sample per Group: <span id="ab-n-val" style="color:var(--amber);">1,000</span></label>
+      <input type="range" id="ab-n" min="1" max="5" value="2" style="width:100%;margin:4px 0 12px;accent-color:var(--amber);">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;line-height:2;padding:10px;background:var(--bg3);border-radius:8px;">
+        <div>P-value: <strong id="ab-pv" style="color:var(--accent);">0.15</strong></div>
+        <div>95% CI: <strong id="ab-ci" style="color:var(--teal);">[-1.2%, +5.2%]</strong></div>
+        <div>Status: <strong id="ab-st" style="color:var(--amber);">Inconclusive</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var cv,ctx,W=400,H=200,sizes=[100,500,1000,5000,10000];
+  function initAb(){cv=document.getElementById('ab-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function drawAb(){
+    if(!ctx)return;
+    var br=parseInt(document.getElementById('ab-br').value)/100;
+    var es=parseInt(document.getElementById('ab-es').value)/1000;
+    var n=sizes[parseInt(document.getElementById('ab-n').value)-1];
+    document.getElementById('ab-br-val').textContent=(br*100).toFixed(0)+'%';
+    document.getElementById('ab-es-val').textContent=(es>0?'+':'')+(es*100).toFixed(1)+'%';
+    document.getElementById('ab-n-val').textContent=n.toLocaleString();
+    // Simulate results
+    var p=br+es*br;
+    var seA=Math.sqrt(br*(1-br)/n),seB=Math.sqrt(p*(1-p)/n);
+    var diff=p-br,seDiff=Math.sqrt(seA*seA+seB*seB);
+    var z=diff/seDiff;
+    function erf(x){
+      var sign=x>=0?1:-1; x=Math.abs(x);
+      var a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+      var t=1/(1+p*x);
+      return sign*(1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x));
+    }
+    var pv=2*(1-Math.min(0.9999,Math.abs(z)<6?0.5+0.5*erf(Math.abs(z)/Math.sqrt(2)):1));
+    pv=Math.max(0.0001,Math.min(0.9999,pv));
+    var ciLow=diff-1.96*seDiff,ciHigh=diff+1.96*seDiff;
+    document.getElementById('ab-pv').textContent=pv.toFixed(pv<0.01?4:3);
+    document.getElementById('ab-ci').textContent='['+(ciLow>=0?'+':'')+(ciLow*100).toFixed(1)+'%, '+(ciHigh>=0?'+':'')+(ciHigh*100).toFixed(1)+'%]';
+    var st=document.getElementById('ab-st');
+    if(pv<0.05&&diff>0){st.textContent='Winner: New Model';st.style.color='var(--green)';}
+    else if(pv<0.05&&diff<0){st.textContent='Winner: Existing';st.style.color='var(--coral)';}
+    else {st.textContent='Inconclusive — need more data';st.style.color='var(--amber)';}
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;
+    for(var gx=0;gx<W;gx+=40){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+    // Distributions
+    var xA=W*0.35,xB=W*0.65;
+    for(var x=0;x<W;x++){
+      var distA=Math.exp(-Math.pow((x-xA)/(W*0.08),2)/2)*120;
+      ctx.fillStyle='rgba(196,167,255,0.3)';ctx.fillRect(x,H-30-distA,1,distA);
+      var distB=Math.exp(-Math.pow((x-xB)/(W*0.08),2)/2)*120;
+      ctx.fillStyle='rgba(74,222,128,0.3)';ctx.fillRect(x,H-30-distB,1,distB);
+    }
+    ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('Existing: '+(br*100).toFixed(1)+'%',xA,H-32-125);
+    ctx.fillText('New: '+((br+es*br)*100).toFixed(1)+'%',xB,H-32-125);
+    // P-value gauge
+    var gx=W-30,gy=30,gh=H-70;
+    ctx.fillStyle='rgba(74,222,128,0.3)';ctx.fillRect(gx,gy,14,gh*0.6);
+    ctx.fillStyle='rgba(248,113,113,0.3)';ctx.fillRect(gx,gy+gh*0.6,14,gh*0.4);
+    var pY=gy+Math.min(pv/0.1*gh,gh);
+    ctx.fillStyle='#fff';ctx.fillRect(gx-2,pY-1,18,3);
+    ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('p',gx+7,gy-6);ctx.fillText('.05',gx+7,gy+gh*0.6+10);
+  }
+  initAb();drawAb();
+  ['ab-br','ab-es','ab-n'].forEach(function(id){document.getElementById(id).addEventListener('input',drawAb);});
+  window.addEventListener('resize',function(){initAb();drawAb();});
+})();
+</script>
+
+<div class="cc" style="border-color:rgba(45,212,191,.2);background:rgba(45,212,191,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Explain the "peeking problem" in A/B testing. Why does checking results daily and stopping as soon as p &lt; 0.05 yield a false positive rate far above 5%?</li>
+<li><strong>[Code]</strong> Use <code>statsmodels.stats.power.TTestIndPower</code> to compute the required sample size: 2% effect size, power 0.8, alpha 0.05. How many users per group are needed?</li>
+<li><strong>[Exploration]</strong> Design an A/B test for product recommendations: what are the primary metric, the randomization unit, and how long should the test run? Write a 1-page plan.</li>
+</ul></div>
+</div><!-- /mlops4f -->
+
+<div class="divider"></div>
+
+<!-- 4G — Feedback Loops -->
+<div class="sub" id="mlops4g">
+<div class="subtit"><span class="ac">4.7</span> Feedback Loops <span class="subid">// when model predictions alter future data</span></div>
+<div class="prose">
+<p>One of the most insidious production ML failure modes is the <strong>feedback loop</strong>: a model makes a prediction → that prediction influences system or user behavior → the new data generated reflects the model's earlier prediction → the model retrains on that data → the model grows increasingly biased or detached from reality. It is a vicious cycle that can run undetected for months.</p>
+<p>Classic examples: a recommendation model keeps surfacing popular content → users click popular content → new training data is dominated by popular items → the model becomes even more skewed toward popularity → niche content never gets recommended → diversity collapses. Or an overly aggressive fraud model → blocks legitimate transactions → customers complain → the model learns "transactions from customers who complain" = OK → the model becomes overly permissive.</p>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">Vicious Cycle — How Feedback Loops Contaminate Training Data</div>
+<div class="viz-body">
+  <div class="aloop">
+    <div class="ln"><div class="lni" style="background:rgba(196,167,255,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div><div class="lnn">1. Model makes predictions</div><div class="lnd">Recommendations, fraud scores, rankings — used in production</div></div></div>
+    <div class="lar"></div>
+    <div class="ln"><div class="lni" style="background:rgba(245,158,11,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div><div class="lnn">2. Predictions shape user behavior</div><div class="lnd">Users click recommended items, transactions get blocked, rankings shift exposure</div></div></div>
+    <div class="lar"></div>
+    <div class="ln"><div class="lni" style="background:rgba(248,113,113,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--coral)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div><div class="lnn">3. New data reflects prediction bias</div><div class="lnd">Subsequent training data only contains "what the model chose to show"</div></div></div>
+    <div class="lar"></div>
+    <div class="ln" style="border-color:rgba(74,222,128,.3)"><div class="lni" style="background:rgba(74,222,128,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></div><div><div class="lnn">4. Retrain → model grows more biased</div><div class="lnd">↺ Loop repeats, diversity collapses, model drifts further from reality</div></div></div>
+  </div>
+  <p style="font-size:12px;color:var(--text3);margin-top:16px;font-family:'IBM Plex Mono',monospace;">↑ Feedback loops are the #1 reason a model that was "accurate" at deployment can become useless within 3–6 months unnoticed.</p>
+</div>
+</div>
+
+<div class="prose">
+<h4>Feedback loop mitigation strategies</h4>
+<ul>
+<li><strong>Uncontaminated holdout baseline</strong> — Keep a small group of users who do NOT receive model predictions (or receive random predictions). Compare this group's behavior against the model-served group. This is the most accurate way to measure true model impact.</li>
+<li><strong>Epsilon-greedy exploration</strong> — The model does not always pick its optimal prediction. With a small probability (ε), pick randomly. Exploration keeps the model from getting stuck in a local optimum and collects data on "what happens if we choose other options."</li>
+<li><strong>Counterfactual evaluation</strong> — Use importance sampling or inverse propensity scoring to estimate "what would have happened if we used another model." This technique comes from the contextual bandit literature.</li>
+<li><strong>Monitor diversity metrics</strong> — Beyond accuracy, track whether the model's output distribution shifts: is it recommending fewer categories? Is the fraud score distribution narrowing? Diversity collapse often precedes an accuracy drop.</li>
+</ul>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">feedback_detector.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> collections <span class="kw">import</span> defaultdict
+
+<span class="kw">class</span> <span class="fn">FeedbackLoopDetector</span>:
+    <span class="st">"""Detect whether the model output distribution is starting to collapse (feedback loop)."""</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, window_size: <span class="tp">int</span> = <span class="nm">1000</span>, n_bins: <span class="tp">int</span> = <span class="nm">20</span>):
+        self.window = window_size
+        self.n_bins = n_bins
+        self.history = defaultdict(list)  <span class="cm"># metric_name → [values]</span>
+        self.bin_edges = <span class="kw">None</span>
+        self.baseline_distribution = <span class="kw">None</span>
+
+    <span class="kw">def</span> <span class="fn">_to_probs</span>(self, predictions: np.ndarray) -> np.ndarray:
+        <span class="st">"""Convert histogram counts into discrete probabilities (sum = 1.0)."""</span>
+        counts, _ = np.<span class="fn">histogram</span>(predictions, bins=self.bin_edges)
+        total = counts.<span class="fn">sum</span>()
+        <span class="kw">return</span> counts / total <span class="kw">if</span> total &gt; <span class="nm">0</span> <span class="kw">else</span> np.<span class="fn">zeros_like</span>(counts, dtype=<span class="tp">float</span>)
+
+    <span class="kw">def</span> <span class="fn">set_baseline</span>(self, predictions: np.ndarray):
+        <span class="st">"""Record the baseline output distribution (healthy model) and shared bin edges."""</span>
+        _, edges = np.<span class="fn">histogram</span>(predictions, bins=self.n_bins)
+        edges[<span class="nm">0</span>] = -np.inf; edges[-<span class="nm">1</span>] = np.inf
+        self.bin_edges = edges
+        self.baseline_distribution = self.<span class="fn">_to_probs</span>(predictions)
+
+    <span class="kw">def</span> <span class="fn">record_batch</span>(self, predictions: np.ndarray) -> <span class="fn">dict</span>:
+        <span class="st">"""Record a batch of predictions and return diversity metrics."""</span>
+        <span class="kw">if</span> self.bin_edges <span class="kw">is None</span>:
+            self.<span class="fn">set_baseline</span>(predictions)
+        current_dist = self.<span class="fn">_to_probs</span>(predictions)
+
+        metrics = {
+            <span class="st">"n_unique"</span>: <span class="fn">len</span>(np.<span class="fn">unique</span>(predictions)),
+            <span class="st">"entropy"</span>: self.<span class="fn">_distribution_entropy</span>(current_dist),
+            <span class="st">"mode_frequency"</span>: <span class="fn">float</span>(current_dist.<span class="fn">max</span>()),
+        }
+
+        <span class="kw">if</span> self.baseline_distribution <span class="kw">is not</span> <span class="kw">None</span>:
+            <span class="cm"># Jensen-Shannon divergence (log base 2): 0 = identical, 1 = disjoint</span>
+            metrics[<span class="st">"js_divergence"</span>] = self.<span class="fn">_js_divergence</span>(
+                self.baseline_distribution, current_dist
+            )
+            metrics[<span class="st">"diversity_warning"</span>] = metrics[<span class="st">"js_divergence"</span>] > <span class="nm">0.3</span>
+
+        <span class="kw">for</span> k, v <span class="kw">in</span> metrics.<span class="fn">items</span>():
+            self.history[k].<span class="fn">append</span>(v)
+            <span class="kw">if</span> <span class="fn">len</span>(self.history[k]) > self.window:
+                self.history[k].<span class="fn">pop</span>(<span class="nm">0</span>)
+
+        <span class="kw">return</span> metrics
+
+    <span class="kw">def</span> <span class="fn">_distribution_entropy</span>(self, dist: np.ndarray) -> <span class="tp">float</span>:
+        dist = dist[dist > <span class="nm">0</span>]
+        <span class="kw">return</span> <span class="tp">float</span>(-np.<span class="fn">sum</span>(dist * np.<span class="fn">log2</span>(dist)))
+
+    <span class="kw">def</span> <span class="fn">_js_divergence</span>(self, p: np.ndarray, q: np.ndarray) -> <span class="tp">float</span>:
+        m = <span class="nm">0.5</span> * (p + q)
+        p_mask = p &gt; <span class="nm">0</span>
+        q_mask = q &gt; <span class="nm">0</span>
+        kl_pm = np.<span class="fn">sum</span>(p[p_mask] * np.<span class="fn">log2</span>(p[p_mask] / m[p_mask]))
+        kl_qm = np.<span class="fn">sum</span>(q[q_mask] * np.<span class="fn">log2</span>(q[q_mask] / m[q_mask]))
+        <span class="kw">return</span> <span class="tp">float</span>(<span class="nm">0.5</span> * (kl_pm + kl_qm))</pre></div>
+</div>
+
+<div class="callout tip">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+<div class="ctxt"><strong>Feedback loops are different from data drift</strong>Data drift happens when the input distribution shifts due to external factors (seasonality, market trends, changing user behavior). Feedback loops happen because THE MODEL ITSELF alters future data. The fix for drift is retraining. The fix for feedback loops is exploration strategies plus holdout groups — retraining alone actually makes the problem worse.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(45,212,191,.2);background:rgba(45,212,191,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Explain the difference between data drift and a feedback loop. Why can "just retrain on recent data" make a feedback loop worse?</li>
+<li><strong>[Code]</strong> Implement simple epsilon-greedy exploration: predict with the model 90% of the time and randomly 10% of the time. Log diversity metrics every 1000 predictions. Does diversity stay stable?</li>
+<li><strong>[Exploration]</strong> Read the papers "The Problem of Bias in Training Data" and "Feedback Loop and Echo Chamber Effects." How do platforms like YouTube and TikTok handle feedback loops in their recommendation systems?</li>
+</ul></div>
+</div><!-- /mlops4g -->
+
+</section><!-- /mlopsfase4 -->

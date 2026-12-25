@@ -1,0 +1,1599 @@
+<section class="cs" id="btsec4">
+<style>
+#btsec4 .sbadge { background: rgba(56,189,248,.12); color: #38bdf8; border: 1px solid rgba(56,189,248,.28); }
+#btsec4 .bt4-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+#btsec4 .bt4-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 16px 0; }
+#btsec4 .bt4-card {
+  background: var(--bg2); border: 1px solid var(--border2); border-radius: 10px; padding: 14px 15px;
+}
+#btsec4 .bt4-card h5 {
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #38bdf8;
+  text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px;
+}
+#btsec4 .bt4-card p { font-size: 12.5px; color: var(--text2); line-height: 1.6; margin: 0; }
+#btsec4 .bt4-mini-lbl {
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #94a3b8;
+  text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; display: block;
+}
+#btsec4 .bt4-panel {
+  background: var(--bg); border: 1px solid var(--border2); border-radius: 10px; padding: 15px; margin-top: 12px;
+}
+#btsec4 .bt4-panel-hdr {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+#btsec4 .bt4-panel-title { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; font-weight: 600; color: var(--text); }
+#btsec4 .bt4-code-box {
+  background: #09090b; border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 11.2px; line-height: 1.6; color: #cbd5e1;
+  white-space: pre-wrap; overflow-x: auto; margin: 0;
+}
+
+/* 4.2 ATT&CK Heatmap Matrix */
+#btsec4 .bt4-hm-stats {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px;
+}
+#btsec4 .bt4-stat-box {
+  background: var(--bg); border: 1px solid var(--border2); border-radius: 9px; padding: 10px 12px; text-align: center;
+}
+#btsec4 .bt4-stat-val {
+  font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 700; line-height: 1.1; color: var(--text);
+}
+#btsec4 .bt4-stat-lbl {
+  font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: var(--text3); margin-top: 4px; text-transform: uppercase;
+}
+#btsec4 .bt4-hm-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
+#btsec4 .bt4-hm-grid {
+  display: grid; grid-template-columns: repeat(10, minmax(112px, 1fr)); gap: 6px; min-width: 1160px;
+}
+#btsec4 .bt4-hm-col { display: flex; flex-direction: column; gap: 6px; }
+#btsec4 .bt4-hm-head {
+  background: #0f172a; border: 1px solid #334155; border-radius: 7px; padding: 7px 6px; text-align: center;
+}
+#btsec4 .bt4-hm-tname { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 600; color: #bae6fd; line-height: 1.25; }
+#btsec4 .bt4-hm-tid { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: #9da5b4; margin-top: 2px; }
+#btsec4 .bt4-hm-tbar { height: 4px; background: #1e293b; border-radius: 4px; margin-top: 5px; overflow: hidden; }
+#btsec4 .bt4-hm-tbar-fill { height: 100%; background: #38bdf8; transition: width .2s ease; }
+#btsec4 .bt4-hm-cell {
+  border-radius: 7px; padding: 8px 7px; text-align: left; cursor: pointer; font-family: inherit;
+  border: 1px solid var(--border2); background: var(--bg); color: var(--text2);
+  transition: transform .12s ease, border-color .15s ease, background .15s ease;
+  display: flex; flex-direction: column; gap: 3px; min-height: 70px;
+}
+#btsec4 .bt4-hm-cell:hover { transform: translateY(-1px); border-color: #38bdf8; }
+#btsec4 .bt4-hm-cell.selected { box-shadow: 0 0 0 2px #38bdf8 inset; }
+#btsec4 .bt4-hm-cell.lv0 { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.38); }
+#btsec4 .bt4-hm-cell.lv1 { background: rgba(245,158,11,.13); border-color: rgba(245,158,11,.4); }
+#btsec4 .bt4-hm-cell.lv2 { background: rgba(56,189,248,.14); border-color: rgba(56,189,248,.45); }
+#btsec4 .bt4-hm-cell.lv3 { background: rgba(74,222,128,.15); border-color: rgba(74,222,128,.45); }
+#btsec4 .bt4-hm-cid { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: #94a3b8; font-weight: 600; }
+#btsec4 .bt4-hm-cname { font-size: 10.5px; color: var(--text); font-weight: 500; line-height: 1.28; }
+#btsec4 .bt4-hm-clv { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 700; margin-top: auto; }
+#btsec4 .bt4-hm-cell.lv0 .bt4-hm-clv { color: #fca5a5; }
+#btsec4 .bt4-hm-cell.lv1 .bt4-hm-clv { color: #fde68a; }
+#btsec4 .bt4-hm-cell.lv2 .bt4-hm-clv { color: #7dd3fc; }
+#btsec4 .bt4-hm-cell.lv3 .bt4-hm-clv { color: #86efac; }
+#btsec4 .bt4-legend { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text2); }
+#btsec4 .bt4-leg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+#btsec4 .bt4-blind-list { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 6px; }
+#btsec4 .bt4-blind-list li {
+  background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid #f87171;
+  border-radius: 6px; padding: 8px 11px; font-size: 12px; color: var(--text2); line-height: 1.5;
+}
+
+/* 4.3 Entropy Analyzer */
+#btsec4 .bt4-canvas-frame {
+  background: #09090d; border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+  display: flex; justify-content: center; align-items: center;
+}
+#btsec4 .bt4-canvas-frame canvas { display: block; width: 100%; height: auto; }
+#btsec4 .bt4-kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+#btsec4 .bt4-flag-list { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 5px; }
+#btsec4 .bt4-flag-list li { font-size: 12px; color: var(--text2); padding-left: 14px; position: relative; line-height: 1.5; }
+#btsec4 .bt4-flag-list li::before { content: '›'; position: absolute; left: 0; color: #38bdf8; font-weight: 700; }
+#btsec4 .bt4-calc-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+#btsec4 .bt4-calc-row .cs-input { flex: 1 1 260px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+#btsec4 .bt4-tlp {
+  display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700;
+  padding: 2px 8px; border-radius: 4px; letter-spacing: .04em;
+}
+#btsec4 .bt4-tlp.clear { background: #1e293b; color: #f8fafc; border: 1px solid #94a3b8; }
+#btsec4 .bt4-tlp.green { background: rgba(34,197,94,.16); color: #4ade80; border: 1px solid rgba(34,197,94,.4); }
+#btsec4 .bt4-tlp.amber { background: rgba(245,158,11,.16); color: #fbbf24; border: 1px solid rgba(245,158,11,.45); }
+#btsec4 .bt4-tlp.red { background: rgba(239,68,68,.18); color: #f87171; border: 1px solid rgba(239,68,68,.5); }
+
+@media (max-width: 820px) {
+  #btsec4 .bt4-grid-3 { grid-template-columns: 1fr; }
+  #btsec4 .bt4-hm-stats { grid-template-columns: repeat(3, 1fr); }
+  #btsec4 .bt4-kpi-row { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  #btsec4 .bt4-grid-2 { grid-template-columns: 1fr; }
+  #btsec4 .bt4-hm-stats, #btsec4 .bt4-kpi-row { grid-template-columns: 1fr 1fr; }
+}
+</style>
+
+<div class="fase-intro" id="btfi4">
+  <div class="fhero">
+    <div class="fhero-kicker">CS 01 · Blue Team & SOC · Phase 4 of 6</div>
+    <h2>Phase 4 — Proactive Threat Hunting, Malware Triage &amp; CTI</h2>
+    <p>SIEM alerts alone are not enough: experienced attackers operate quietly using <em>LOLBins</em> and stolen credentials (<em>living-off-the-land</em>). This phase builds discipline in <strong>proactive threat hunting</strong> (TaHiTI &amp; PEAK), mapping blind spots with a <strong>MITRE ATT&amp;CK Heatmap</strong>, safely dissecting malware (<strong>Static Entropy Triage</strong> &amp; <strong>Dynamic Sandboxing</strong>), and turning raw intelligence into action with the <strong>Diamond Model, TLP 2.0 &amp; STIX/TAXII 2.1</strong>.</p>
+    <div class="smeta"><span class="mc">5 topics</span><span class="mc">Hunting &amp; Malware</span><span class="mc">PEAK · TaHiTI · ATT&amp;CK · FLARE-VM/REMnux · STIX 2.1</span></div>
+  </div>
+  <div class="flist">
+    <button type="button" class="flist-item" onclick="goTo(15)">
+      <span class="flist-num">TOPIC 4.1 · INDEX 15</span>
+      <span class="flist-title">Proactive Threat Hunting (TaHiTI &amp; PEAK)</span>
+      <span class="flist-desc">assume breach · stacking · lolbins · beaconing</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(16)">
+      <span class="flist-num">TOPIC 4.2 · INDEX 16</span>
+      <span class="flist-title">MITRE ATT&amp;CK Heatmap &amp; Coverage Gap Analysis</span>
+      <span class="flist-desc">navigator layers · d3fend · scoring rubric</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(17)">
+      <span class="flist-num">TOPIC 4.3 · INDEX 17</span>
+      <span class="flist-title">Static Malware Triage &amp; Shannon Entropy</span>
+      <span class="flist-desc">pe headers · iat · packers · fuzzy hash</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(18)">
+      <span class="flist-num">TOPIC 4.4 · INDEX 18</span>
+      <span class="flist-title">Dynamic Malware Sandboxing &amp; Safe Isolation</span>
+      <span class="flist-desc">flare-vm · remnux · procmon · inetsim · anti-vm</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(19)">
+      <span class="flist-num">TOPIC 4.5 · INDEX 19</span>
+      <span class="flist-title">CTI, Diamond Model, Kill Chain &amp; STIX/TAXII</span>
+      <span class="flist-desc">tlp 2.0 · misp · opencti · stix 2.1</span>
+    </button>
+  </div>
+
+  <div class="topic-nav">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">5 topics · Phase 4 of 6</div>
+      <div class="topic-nav-title">Start with: 4.1 Proactive Threat Hunting (TaHiTI &amp; PEAK)</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="goToPage('btfi3')">← Phase 3</button>
+      <button class="tnbtn primary" onclick="goTo(15)">Start Phase 4 →</button>
+    </div>
+  </div>
+</div><!-- /btfi4 -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     4.1 PROACTIVE THREAT HUNTING
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt4a">
+  <div class="subtit"><span class="ac">4.1</span> Proactive Threat Hunting (TaHiTI &amp; PEAK) <span class="subid">// assume breach · stacking · lolbins · beaconing</span></div>
+
+  <div class="prose">
+    <p><em>Detection Engineering</em> builds rules for threats that are <strong>already known</strong>; <strong>Threat Hunting</strong> is an iterative, human-led process for uncovering attacker traces that <strong>slip past automated alerts</strong> — operating under the assumption that compromise has already occurred (<em>assume breach</em>). Rather than waiting for an alarm to fire, threat hunters test specific hypotheses against EDR, Sysmon, EVTX, DNS, and Zeek telemetry to cut <em>dwell time</em> from weeks or months down to hours.</p>
+    <p>Two industry frameworks form the operational backbone of a mature SOC: <strong>TaHiTI</strong> (<em>Targeted Hunting integrating Threat Intelligence</em>, developed by Betaalvereniging Nederland &amp; the European financial sector) and <strong>PEAK</strong> (<em>Prepare, Execute, Act with Knowledge</em>, developed by David Bianco at Splunk). Both ensure every hunt session has a measurable scope, actionable outputs, and a direct feedback loop into the <strong>Sigma</strong> rule repository.</p>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Closed-Loop Threat Hunting Cycle: TaHiTI × PEAK Integration</div>
+    <div class="viz-body">
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg viewBox="0 0 920 196" role="img" aria-label="Closed-loop Threat Hunting diagram integrating TaHiTI and PEAK">
+          <defs>
+            <marker id="bt4_arr_c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M1 1 L9 5 L1 9 z" fill="#38bdf8"></path>
+            </marker>
+            <marker id="bt4_arr_g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M1 1 L9 5 L1 9 z" fill="#4ade80"></path>
+            </marker>
+          </defs>
+          <!-- Phase Bands -->
+          <rect x="14" y="10" width="286" height="122" rx="10" fill="rgba(56,189,248,.05)" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="5 3"></rect>
+          <text x="157" y="28" text-anchor="middle" fill="#7dd3fc" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">PREPARE (PEAK) / INITIATE (TaHiTI)</text>
+
+          <rect x="316" y="10" width="288" height="122" rx="10" fill="rgba(251,191,36,.05)" stroke="#d97706" stroke-width="1.2" stroke-dasharray="5 3"></rect>
+          <text x="460" y="28" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">EXECUTE (PEAK) / HUNT (TaHiTI)</text>
+
+          <rect x="620" y="10" width="286" height="122" rx="10" fill="rgba(74,222,128,.05)" stroke="#16a34a" stroke-width="1.2" stroke-dasharray="5 3"></rect>
+          <text x="763" y="28" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">ACT (PEAK) / FINALIZE (TaHiTI)</text>
+
+          <!-- Boxes -->
+          <rect x="28" y="42" width="120" height="74" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4"></rect>
+          <text x="88" y="64" text-anchor="middle" fill="#bae6fd" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">1. TRIGGER</text>
+          <text x="88" y="81" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">CTI / CVE Advisory</text>
+          <text x="88" y="96" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.5">ATT&amp;CK Gap / Anomaly</text>
+
+          <line x1="148" y1="79" x2="164" y2="79" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#bt4_arr_c)"></line>
+
+          <rect x="166" y="42" width="120" height="74" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4"></rect>
+          <text x="226" y="64" text-anchor="middle" fill="#bae6fd" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">2. HYPOTHESIS</text>
+          <text x="226" y="81" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">Testable Statement</text>
+          <text x="226" y="96" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.5">Scope · Timebox · Logs</text>
+
+          <line x1="286" y1="79" x2="328" y2="79" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#bt4_arr_c)"></line>
+
+          <rect x="330" y="42" width="122" height="74" rx="8" fill="#17150e" stroke="#f59e0b" stroke-width="1.4"></rect>
+          <text x="391" y="64" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">3. QUERY &amp; DIVE</text>
+          <text x="391" y="81" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">SPL / KQL / EQL</text>
+          <text x="391" y="96" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.5">Join Sysmon + Zeek</text>
+
+          <line x1="452" y1="79" x2="468" y2="79" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#bt4_arr_c)"></line>
+
+          <rect x="470" y="42" width="120" height="74" rx="8" fill="#17150e" stroke="#f59e0b" stroke-width="1.4"></rect>
+          <text x="530" y="64" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">4. ANALYSIS</text>
+          <text x="530" y="81" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">Stacking &amp; Outliers</text>
+          <text x="530" y="96" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.5">Filter Known-Good</text>
+
+          <line x1="590" y1="79" x2="632" y2="79" stroke="#4ade80" stroke-width="1.8" marker-end="url(#bt4_arr_g)"></line>
+
+          <rect x="634" y="42" width="120" height="74" rx="8" fill="#0d1f16" stroke="#22c55e" stroke-width="1.4"></rect>
+          <text x="694" y="64" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">5. DECISION</text>
+          <text x="694" y="81" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">Escalate IR or</text>
+          <text x="694" y="96" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.5">Close Telemetry Gap</text>
+
+          <line x1="754" y1="79" x2="770" y2="79" stroke="#4ade80" stroke-width="1.8" marker-end="url(#bt4_arr_g)"></line>
+
+          <rect x="772" y="42" width="120" height="74" rx="8" fill="#0d1f16" stroke="#22c55e" stroke-width="1.4"></rect>
+          <text x="832" y="64" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">6. AUTOMATE</text>
+          <text x="832" y="81" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">Sigma / YARA Rule</text>
+          <text x="832" y="96" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.5">Archive Hunt Notebook</text>
+
+          <!-- Feedback Arrow -->
+          <path d="M 832 116 L 832 162 L 88 162 L 88 120" fill="none" stroke="#4ade80" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#bt4_arr_g)"></path>
+          <rect x="305" y="150" width="310" height="24" rx="12" fill="#09090b" stroke="#22c55e" stroke-width="1"></rect>
+          <text x="460" y="166" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="9.5">Hunt Output → Detection Backlog · Hardening · New Hypotheses</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="bt4-grid-3">
+    <div class="bt4-card">
+      <h5>1. Hypothesis-Driven Hunt</h5>
+      <p>Starts with a testable statement grounded in TTPs/CTI (e.g., <em>"Adversary uses <code>rundll32.exe</code> to invoke a non-standard export function from the Temp folder"</em>). Most effective against APTs and actively exploited CVEs.</p>
+    </div>
+    <div class="bt4-card">
+      <h5>2. Baseline / EDA Hunt</h5>
+      <p>Measures normal fleet behavior (running processes, browser extensions, outbound connections per subnet) and searches for deviations. Useful when entering a new environment without specific threat intelligence.</p>
+    </div>
+    <div class="bt4-card">
+      <h5>3. Model-Assisted (M-ATH)</h5>
+      <p>Uses ML/UEBA/clustering (e.g., high DNS domain entropy or anomalous login hours) as an initial filter, while <strong>final contextual validation remains mandatory for analysts</strong>.</p>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Core Analytic Techniques for Hunting Without IOCs</h4>
+    <p>Attackers can swap hashes and IP addresses in minutes. As a result, hunters focus on statistical distribution patterns across endpoints and networks:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Analytic Technique</th>
+        <th>Practical Mechanism</th>
+        <th>Real-World SOC Example</th>
+        <th>Pitfall / Bias</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Frequency Analysis</strong></td>
+        <td>Sort attribute occurrences from <em>least frequent</em> to most common.</td>
+        <td>An HTTP User-Agent appearing only 1–2× across 500 laptops (possible C2/custom loader).</td>
+        <td>New legitimate software updates are also rare — check signatures &amp; paths.</td>
+      </tr>
+      <tr>
+        <td><strong>Stacking / Grouping</strong></td>
+        <td>Aggregate unique combinations of 2–3 columns (<code>parent + child + user</code>) to shrink millions of rows.</td>
+        <td>Stacking <code>ParentImage | Image</code> in Sysmon ID 1 to spot execution anomalies in seconds.</td>
+        <td>Random arguments (UUID/temp) split groups; normalize with regex first.</td>
+      </tr>
+      <tr>
+        <td><strong>Baseline Comparison</strong></td>
+        <td>Compare this week's snapshot against a 30-day baseline or golden server image.</td>
+        <td>A single new Windows service (<code>7045</code>) or a new binary in <code>/usr/local/bin</code>.</td>
+        <td>A dirty (already compromised) baseline disguises malware as "normal."</td>
+      </tr>
+      <tr>
+        <td><strong>Beaconing / Jitter</strong></td>
+        <td>Compute time deltas (<code>Δt</code>) between outbound connections to the same destination plus coefficient of variation (<code>σ/μ</code>).</td>
+        <td>Cobalt Strike / Sliver malware calling C2 roughly every ~60s ± 10% jitter to 1 new IP.</td>
+        <td>Browser telemetry, SaaS polling, &amp; NTP are also periodic; exclude verified domains.</td>
+      </tr>
+      <tr>
+        <td><strong>Long-Tail Entropy</strong></td>
+        <td>Measure string length &amp; Shannon entropy of DNS subdomain labels or command lines.</td>
+        <td>DNS tunneling (<code>a8f3e9d2c1b0.exfil.example</code>) or long Base64-encoded PowerShell commands.</td>
+        <td>Modern CDNs &amp; DKIM/TXT records use random strings; filter trusted domains.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">✗ Poor Hunting Hypothesis (Vague &amp; Open-Ended)</div>
+      <div class="cmpb"><pre>"Let's check if there is any malware or hacker on our
+production server network this week."
+
+Problems:
+- Does not cite a MITRE tactic/technique or log source.
+- Has no timebox or success criteria.
+- If nothing turns up, analysts cannot tell whether the
+  host is clean or the logs were never collected.</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">✓ Good Hunting Hypothesis (Measurable &amp; PEAK-Ready)</div>
+      <div class="cmpb"><pre>ID: HUNT-2026-014 | Technique: T1218.011 / T1059.001
+"In the last 14 days, did any LOLBins process
+(rundll32/mshta/certutil) spawned by an Office app
+or browser initiate an outbound connection to a public IP?"
+Data: Sysmon EID 1, 3, 22 + Zeek conn.log (30d retention)
+Exit: Validate every outlier → promote to a Sigma rule or
+      log a visibility gap with Engineering. Timebox: 4 hours.</pre></div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>4 Practical Hunt Notebooks (Ready for Splunk / Elastic / Zeek)</h4>
+    <p>Below are four standard hunting queries you can adapt directly to your environment's ECS/CIM schema:</p>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">kql / spl / jq</span>
+      <span class="cf">hunt-notebooks-lolbins-beaconing-persistence.txt</span>
+    </div>
+    <div class="cbb"><pre><span class="cm"># [1] LOLBins &amp; Suspicious Child Processes (KQL — Elastic / Wazuh ECS)</span>
+event.category: "process" and process.parent.name: ("WINWORD.EXE" or "EXCEL.EXE" or "OUTLOOK.EXE" or "w3wp.exe" or "nginx")
+  and process.name: ("cmd.exe" or "powershell.exe" or "pwsh.exe" or "certutil.exe" or "rundll32.exe" or "mshta.exe" or "bitsadmin.exe" or "sh" or "bash")
+| stats count=count(), hosts=values(host.name) by process.parent.name, process.name, process.command_line
+| sort count asc
+
+<span class="cm"># [2] Rare Parent-Child Stacking — Spot Execution Anomalies (SPL — Splunk Sysmon EID 1)</span>
+index=sysmon EventCode=1 earliest=-7d
+| eval parent_child = lower(ParentImage) + " -&gt; " + lower(Image)
+| stats count dc(ComputerName) as uniq_hosts values(CommandLine) as samples by parent_child
+| where count &lt;= 5 AND uniq_hosts &lt;= 2
+| sort count asc
+
+<span class="cm"># [3] C2 Beaconing Interval Consistency (SPL — Zeek conn.log)</span>
+index=zeek sourcetype=zeek:conn id.resp_p IN (80,443,8080,8443)
+| sort 0 id.orig_h, id.resp_h, _time
+| streamstats current=f window=1 last(_time) as prev_time by id.orig_h, id.resp_h
+| eval delta = _time - prev_time
+| where delta &gt; 5 AND delta &lt; 3600
+| stats count avg(delta) as avg_dt stdev(delta) as sd_dt sum(orig_bytes) as tx_bytes by id.orig_h, id.resp_h
+| eval cv = round(sd_dt / avg_dt, 3)   <span class="cm"># cv &lt; 0.15 = highly periodic (beacon candidate!)</span>
+| where count &gt;= 25 AND cv &lt; 0.18
+| sort cv asc
+
+<span class="cm"># [4] Persistence Audit: Windows Scheduled Task + WMI Subscription + Linux Cron</span>
+<span class="cm"># Windows Event 4698 (Task Created) / 5861 (WMI Binding) / Sysmon 13 (Run Keys)</span>
+event.code: ("4698" or "7045" or "5861" or "13") and not user.name: ("SYSTEM" or "ansible_svc")
+  and (registry.path: (*\\CurrentVersion\\Run* or *\\Winlogon\\Shell*) or winlog.event_data.TaskName: (*\\Temp\\* or *\\Public\\*))</pre></div>
+  </div>
+
+  <div class="callout tip">
+    <div class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></div>
+    <div class="ctxt">
+      <strong>Hunt Found No Attacker? That Is Still a Win!</strong>
+      Under the <strong>PEAK</strong> philosophy, a hunt's success is not measured by how many attackers are caught, but by three tangible outcomes: <strong>(a) A True Positive / new incident</strong>, <strong>(b) A new Sigma/YARA detection rule</strong> so the manual search never needs to be repeated, or <strong>(c) A visibility/hardening finding</strong> (e.g., PowerShell Script Block Logging Event <code>4104</code> turned out to be disabled on 30% of laptops!). Record every session in a <em>Hunt Log</em> so analysts do not duplicate effort.
+    </div>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Maturity Level (HMM)</th>
+        <th>Threat Hunting Characteristics</th>
+        <th>Primary Data Sources</th>
+        <th>Target Cadence</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="cs-badge-amber">HM1 Minimal</span></td>
+        <td>Relies solely on reactive IOC lookups (IPs/hashes) pulled from news reports.</td>
+        <td>SIEM alerts &amp; basic threat feeds</td>
+        <td>Ad-hoc</td>
+      </tr>
+      <tr>
+        <td><span class="cs-badge-blue">HM2 Procedural</span></td>
+        <td>Runs repeatable hunt queries from public playbooks / community Sigma rules.</td>
+        <td>EVTX + Sysmon + Proxy</td>
+        <td>Monthly</td>
+      </tr>
+      <tr>
+        <td><span class="cs-badge-purple">HM3 Innovative</span></td>
+        <td>Develops original hypotheses, statistical stacking, &amp; Zeek beaconing analysis.</td>
+        <td>EDR + Zeek + CloudTrail + DNS</td>
+        <td>Weekly (Sprint)</td>
+      </tr>
+      <tr>
+        <td><span class="cs-badge-green">HM4 Leading</span></td>
+        <td>Fully automates hunts into Detection-as-Code + continuous Purple Team validation.</td>
+        <td>Full ECS/OCSF Data Lake</td>
+        <td>Continuous</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cc">
+    <h3>Summary &amp; Exercise — 4.1 Proactive Threat Hunting</h3>
+    <ul>
+      <li>Combine <strong>TaHiTI</strong> and <strong>PEAK</strong> (<em>Prepare → Execute → Act</em>) so every hunt session is measurable, timeboxed, and ends as either an automated rule or a telemetry improvement.</li>
+      <li>Prioritize behavioral techniques (<strong>Stacking</strong>, <strong>Rare Parent-Child</strong>, <strong>Beaconing CV</strong>, <strong>Long-Tail Entropy</strong>) over chasing short-lived hashes and IPs.</li>
+      <li><strong>Self-Guided Exercise:</strong> Draft a <em>Hunt Card</em> for technique <code>T1053.003</code> (Linux Cron Persistence): write a specific hypothesis, required log sources, <em>known-good</em> filter query, exit criteria, and a Sigma rule plan if anomalies appear.</li>
+    </ul>
+  </div>
+</div><!-- /bt4a -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     4.2 MITRE ATT&CK HEATMAP & COVERAGE GAP ANALYSIS
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt4b">
+  <div class="subtit"><span class="ac">4.2</span> MITRE ATT&amp;CK Heatmap &amp; Coverage Gap Analysis <span class="subid">// navigator layers · d3fend · scoring rubric</span></div>
+
+  <div class="prose">
+    <p>Many security teams fall into a dangerous illusion: <em>"We bought an expensive SIEM, so we are protected."</em> In reality, tool licenses do not automatically translate into attack visibility. <strong>MITRE ATT&amp;CK®</strong> provides a shared language to map real-world adversary behavior into <strong>Tactics</strong> (goals, such as <em>Credential Access</em>), <strong>Techniques</strong> (general methods, <code>T1558</code>), <strong>Sub-techniques</strong> (<code>T1558.003</code> Kerberoasting), and <strong>Procedures</strong> (specific commands used by an APT group).</p>
+    <p>By assigning an honest maturity score to each cell — <strong>Level 0 (None / Blind Spot)</strong>, <strong>Level 1 (Logged Only / Forensic)</strong>, <strong>Level 2 (Automated Alert)</strong>, and <strong>Level 3 (Blocked + Alert)</strong> — SOC leaders can clearly see which tactics offer the highest risk-reduction return on the next detection engineering investment, then map them to <strong>MITRE D3FEND</strong> defensive controls.</p>
+  </div>
+
+  <!-- INTERACTIVE VIZ: MITRE ATT&CK Coverage Heatmap Matrix -->
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive MITRE ATT&amp;CK Coverage Heatmap Matrix (Click Any Cell to Toggle Status)</div>
+    <div class="viz-body">
+      <div class="cs-ctrl-row" id="bt4_hm_presets">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;margin-right:4px;">PRESET POSTURE:</span>
+        <button type="button" class="cs-pill-btn" data-preset="startup">Startup Minimal</button>
+        <button type="button" class="cs-pill-btn active" data-preset="baseline">SOC Baseline</button>
+        <button type="button" class="cs-pill-btn" data-preset="mature">Enterprise Mature</button>
+        <button type="button" class="cs-pill-btn" data-preset="reset">Reset All (None)</button>
+      </div>
+
+      <div class="bt4-hm-stats">
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_hm_score" style="color:#38bdf8;">0%</div>
+          <div class="bt4-stat-lbl">Coverage Score</div>
+        </div>
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_hm_c0" style="color:#f87171;">0</div>
+          <div class="bt4-stat-lbl">None (Blind)</div>
+        </div>
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_hm_c1" style="color:#fbbf24;">0</div>
+          <div class="bt4-stat-lbl">Logged Only</div>
+        </div>
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_hm_c2" style="color:#38bdf8;">0</div>
+          <div class="bt4-stat-lbl">Active Alerts</div>
+        </div>
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_hm_c3" style="color:#4ade80;">0</div>
+          <div class="bt4-stat-lbl">Blocked</div>
+        </div>
+      </div>
+
+      <div class="bt4-legend">
+        <span><span class="bt4-leg-dot" style="background:rgba(239,68,68,.55);border:1px solid #f87171;"></span>0: None (Blind Spot · 0 pts)</span>
+        <span><span class="bt4-leg-dot" style="background:rgba(245,158,11,.55);border:1px solid #fbbf24;"></span>1: Logged Only (1 pt)</span>
+        <span><span class="bt4-leg-dot" style="background:rgba(56,189,248,.55);border:1px solid #38bdf8;"></span>2: Alert (2 pts)</span>
+        <span><span class="bt4-leg-dot" style="background:rgba(74,222,128,.55);border:1px solid #4ade80;"></span>3: Blocked + Alert (3 pts)</span>
+      </div>
+
+      <div class="bt4-hm-scroll">
+        <div class="bt4-hm-grid" id="bt4_hm_grid"></div>
+      </div>
+
+      <div class="cs-split-2" style="margin-top:14px;">
+        <div class="bt4-panel" style="margin-top:0;">
+          <div class="bt4-panel-hdr">
+            <span class="bt4-panel-title" id="bt4_hm_sel_title">Selected Technique Details</span>
+            <span class="cs-badge-blue" id="bt4_hm_sel_badge">—</span>
+          </div>
+          <p id="bt4_hm_sel_desc" style="font-size:12.5px;color:var(--text2);line-height:1.6;margin:0 0 8px;"></p>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;" id="bt4_hm_sel_meta"></div>
+        </div>
+        <div class="bt4-panel" style="margin-top:0;">
+          <div class="bt4-panel-hdr">
+            <span class="bt4-panel-title">Top 3 Blind-Spot Recommendations</span>
+            <span class="cs-badge-red" id="bt4_hm_gap_badge">PRIORITY</span>
+          </div>
+          <ul class="bt4-blind-list" id="bt4_hm_blinds"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>ATT&amp;CK Navigator Layer JSON Format (For Quarterly Reviews)</h4>
+    <p>Store coverage mappings as versioned JSON files in a Git repository (<em>Detection-as-Code</em>) so coverage changes can be audited from quarter to quarter:</p>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">json</span>
+      <span class="cf">attack-navigator-soc-q4-2026.json</span>
+    </div>
+    <div class="cbb"><pre>{
+  <span class="st">"name"</span>: <span class="st">"SOC Enterprise Coverage — Q4 2026 (Verified Atomic)"</span>,
+  <span class="st">"versions"</span>: { <span class="st">"attack"</span>: <span class="st">"16"</span>, <span class="st">"navigator"</span>: <span class="st">"5.1"</span>, <span class="st">"layer"</span>: <span class="st">"4.5"</span> },
+  <span class="st">"domain"</span>: <span class="st">"enterprise-attack"</span>,
+  <span class="st">"techniques"</span>: [
+    { <span class="st">"techniqueID"</span>: <span class="st">"T1558.003"</span>, <span class="st">"tactic"</span>: <span class="st">"credential-access"</span>, <span class="st">"score"</span>: 2, <span class="st">"color"</span>: <span class="st">"#38bdf8"</span>,
+      <span class="st">"comment"</span>: <span class="st">"Sigma Event 4769 RC4 active; Purple Team validated 2026-11-12"</span> },
+    { <span class="st">"techniqueID"</span>: <span class="st">"T1003.001"</span>, <span class="st">"tactic"</span>: <span class="st">"credential-access"</span>, <span class="st">"score"</span>: 3, <span class="st">"color"</span>: <span class="st">"#4ade80"</span>,
+      <span class="st">"comment"</span>: <span class="st">"PPL RunAsPPL + EDR block LSASS read (Sysmon EID 10)"</span> },
+    { <span class="st">"techniqueID"</span>: <span class="st">"T1055.012"</span>, <span class="st">"tactic"</span>: <span class="st">"defense-evasion"</span>, <span class="st">"score"</span>: 0, <span class="st">"color"</span>: <span class="st">"#ef4444"</span>,
+      <span class="st">"comment"</span>: <span class="st">"GAP: No Sysmon EID 8/25 rule for Process Hollowing yet"</span> }
+  ],
+  <span class="st">"legendItems"</span>: [
+    { <span class="st">"label"</span>: <span class="st">"0=None"</span>, <span class="st">"color"</span>: <span class="st">"#ef4444"</span> },
+    { <span class="st">"label"</span>: <span class="st">"1=Logged"</span>, <span class="st">"color"</span>: <span class="st">"#fbbf24"</span> },
+    { <span class="st">"label"</span>: <span class="st">"2=Alert"</span>, <span class="st">"color"</span>: <span class="st">"#38bdf8"</span> },
+    { <span class="st">"label"</span>: <span class="st">"3=Blocked"</span>, <span class="st">"color"</span>: <span class="st">"#4ade80"</span> }
+  ]
+}</pre></div>
+  </div>
+
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">✗ False Coverage Claims (Vanity Heatmap)</div>
+      <div class="cmpb"><pre>Marking all 200+ techniques GREEN simply because
+"the vendor EDR agent claims to support it" or Sigma rules
+were copied in without ever being tested on a real host.
+
+Risk: When a real attack arrives (e.g., Kerberoasting
+or token theft), alerts fail to fire because log fields
+are not indexed or audit policies are disabled.</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">✓ Evidence-Backed Coverage</div>
+      <div class="cmpb"><pre>1. Every score &gt;= 2 must reference a Sigma Rule ID
+   or EDR policy actively deployed in production.
+2. Periodically validated using Atomic Red Team / Caldera
+   in a staging lab (Purple Team Validation).
+3. Prioritize gap closure based on sector Threat Model
+   (e.g., Finance → Ransomware, BEC, AD).</pre></div>
+    </div>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>High-Priority Tactic</th>
+        <th>Key Data Sources (Detections)</th>
+        <th>Preventive Controls (MITRE D3FEND)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Credential Access (TA0006)</td>
+        <td>Windows <code>4768/4769/4662</code>, Sysmon <code>10</code> (LSASS)</td>
+        <td>Credential Hardening (RunAsPPL, FIDO2, LAPS)</td>
+      </tr>
+      <tr>
+        <td>Lateral Movement (TA0008)</td>
+        <td>Event <code>4624</code> Type 3/10, <code>5145</code>, Zeek <code>smb/rdp.log</code></td>
+        <td>Network Isolation, VLAN Micro-Segmentation, ZTNA</td>
+      </tr>
+      <tr>
+        <td>Defense Evasion (TA0005)</td>
+        <td>Event <code>1102</code> (Log cleared), Sysmon <code>7/8/25</code>, AMSI</td>
+        <td>Tamper Protection, Execution Prevention (WDAC/AppLocker)</td>
+      </tr>
+      <tr>
+        <td>Exfiltration (TA0010)</td>
+        <td>Zeek <code>conn.log</code> (<code>orig_bytes</code>), Proxy, CloudTrail S3</td>
+        <td>DLP, Egress Allow-List, Data Encryption</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cc">
+    <h3>Summary &amp; Exercise — 4.2 MITRE ATT&amp;CK Heatmap</h3>
+    <ul>
+      <li>Do not chase 100% green techniques at once — focus scores of <strong>2 (Alert)</strong> and <strong>3 (Blocked)</strong> on the 25–40 techniques most frequently used by threat actors targeting your business profile.</li>
+      <li>Every score must be backed by real evidence (verified logs + Atomic Red Team / Purple Team testing), not vendor brochure claims.</li>
+      <li><strong>Self-Guided Exercise:</strong> Select the <em>Startup Minimal</em> preset in the interactive heatmap above. Raise the 5 most critical cells from <code>None</code> to <code>Alert</code> so the score rises by at least +12%, and list the data source required for each technique.</li>
+    </ul>
+  </div>
+</div><!-- /bt4b -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     4.3 STATIC MALWARE TRIAGE & SHANNON ENTROPY
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt4c">
+  <div class="subtit"><span class="ac">4.3</span> Static Malware Triage &amp; Shannon Entropy <span class="subid">// pe headers · iat · packers · fuzzy hash</span></div>
+
+  <div class="prose">
+    <p>The number-one rule of malware triage is <strong>Static First, Zero Execution</strong>: gather as much information as possible without ever running the suspicious file. Fast static analysis lets Tier 2/3 analysts determine in 5–10 minutes whether a file is a normal document, legitimate installer, <em>packer/dropper</em>, or ransomware variant requiring immediate DFIR escalation.</p>
+    <p>One of the sharpest static indicators is <strong>Shannon Entropy</strong> — a measure of byte randomness within a PE/ELF binary section ranging from <code>0.0</code> (all bytes identical) to <code>8.0</code> bits/byte (perfectly random byte distribution): <code>H(X) = −∑ p(x) · log₂(p(x))</code>. Normal machine code sits around <code>5.8–6.7</code>; compressed or encrypted data (such as <em>UPX</em>, <em>Themida</em>, or an embedded ransomware payload) spikes past the <strong>&gt; 7.2 bits/byte</strong> threshold.</p>
+  </div>
+
+  <!-- INTERACTIVE VIZ: PE Section & Shannon Entropy Canvas 2D Analyzer -->
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive PE Section &amp; Shannon Entropy Analyzer (Canvas 2D)</div>
+    <div class="viz-body">
+      <div class="cs-ctrl-row" id="bt4_ent_presets">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;margin-right:4px;">PE SAMPLE:</span>
+        <button type="button" class="cs-pill-btn active" data-sample="benign">Benign Notepad-like EXE</button>
+        <button type="button" class="cs-pill-btn" data-sample="upx">UPX Packed Dropper</button>
+        <button type="button" class="cs-pill-btn" data-sample="ransom">Ransomware-like Payload</button>
+        <button type="button" class="cs-pill-btn" data-sample="wrapper">Script Wrapper / Stub</button>
+      </div>
+
+      <div class="bt4-canvas-frame">
+        <canvas id="bt4_entropy_cv" width="760" height="310" aria-label="Shannon Entropy chart per PE file section"></canvas>
+      </div>
+
+      <div class="bt4-kpi-row">
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_ent_avg" style="color:#38bdf8;">—</div>
+          <div class="bt4-stat-lbl">Avg Entropy</div>
+        </div>
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_ent_max" style="color:#fbbf24;">—</div>
+          <div class="bt4-stat-lbl">Max Section</div>
+        </div>
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_ent_risk" style="color:#4ade80;">—</div>
+          <div class="bt4-stat-lbl">Risk Score</div>
+        </div>
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_ent_sig" style="font-size:13px;padding-top:4px;color:#cbd5e1;">—</div>
+          <div class="bt4-stat-lbl">Signature</div>
+        </div>
+      </div>
+
+      <div class="cs-split-2" style="margin-top:12px;">
+        <div class="bt4-panel" style="margin-top:0;">
+          <div class="bt4-panel-hdr">
+            <span class="bt4-panel-title" id="bt4_ent_title">—</span>
+            <span class="cs-badge-green" id="bt4_ent_badge">—</span>
+          </div>
+          <span class="bt4-mini-lbl">PE Structure Indicators &amp; Anomalies</span>
+          <ul class="bt4-flag-list" id="bt4_ent_flags"></ul>
+        </div>
+        <div class="bt4-panel" style="margin-top:0;">
+          <span class="bt4-mini-lbl">IAT Imports &amp; Key Strings</span>
+          <pre class="bt4-code-box" id="bt4_ent_iat"></pre>
+        </div>
+      </div>
+
+      <div class="bt4-panel" style="margin-top:12px;">
+        <span class="bt4-mini-lbl">Mini Shannon Entropy Calculator (Type / Paste a String to Test Live)</span>
+        <div class="bt4-calc-row">
+          <input type="text" class="cs-input" id="bt4_ent_input" value="AAAAAAAAAABBBBBBBBBB" placeholder="Example: AAAAAAAA or U2FsdGVkX19z7qK3pL9mN2xR8wQ=" aria-label="Enter text to compute Shannon entropy">
+          <span class="cs-badge-blue" id="bt4_ent_calc_out">H = 1.00 bits/byte</span>
+          <span id="bt4_ent_calc_tag" class="cs-badge-green">UNIFORM / LOW</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Three Types of Hashing &amp; When to Use Them</h4>
+    <ul>
+      <li><strong>Cryptographic Hash (<code>SHA-256</code>):</strong> Exact identity of a single file. Flipping even 1 bit (e.g., appending padding bytes) changes SHA-256 completely — ideal for exact IOCs and <em>Chain of Custody</em>, weak against <em>polymorphic</em> variants.</li>
+      <li><strong>Fuzzy Hashing (<code>ssdeep</code> / <code>TLSH</code>):</strong> Measures structural similarity between files (e.g., 82% similar!). Very effective for clustering malware families slightly modified by attackers.</li>
+      <li><strong>Import Hash (<code>imphash</code>):</strong> MD5 hash of the library &amp; function order inside the <em>Import Address Table (IAT)</em>. Two droppers compiled from the same source code/toolchain often share an identical <code>imphash</code> even when strings and encrypted payloads change!</li>
+    </ul>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Capability Category</th>
+        <th>Example Windows APIs in IAT</th>
+        <th>Practical Meaning During Triage</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Process Injection</strong></td>
+        <td><code>VirtualAllocEx</code>, <code>WriteProcessMemory</code>, <code>CreateRemoteThread</code>, <code>NtUnmapViewOfSection</code></td>
+        <td>Classic pattern for shellcode injection or <em>process hollowing</em> into a legitimate process (e.g., <code>explorer.exe</code>).</td>
+      </tr>
+      <tr>
+        <td><strong>Unpacking / Loader</strong></td>
+        <td><code>LoadLibraryA</code>, <code>GetProcAddress</code>, <code>VirtualProtect</code></td>
+        <td>If the IAT contains only these 3 APIs + high entropy → the binary is almost certainly <em>packed</em> / resolves APIs dynamically!</td>
+      </tr>
+      <tr>
+        <td><strong>Evasion / Anti-Debug</strong></td>
+        <td><code>IsDebuggerPresent</code>, <code>CheckRemoteDebuggerPresent</code>, <code>GetTickCount64</code></td>
+        <td>Attempts to detect whether it is being inspected inside a debugger or sandbox VM.</td>
+      </tr>
+      <tr>
+        <td><strong>Network / C2</strong></td>
+        <td><code>InternetOpenUrlW</code>, <code>WinHttpSendRequest</code>, <code>URLDownloadToFileW</code>, <code>WSAStartup</code></td>
+        <td>Capability to download a stage-2 payload or communicate with an external C2 server.</td>
+      </tr>
+      <tr>
+        <td><strong>Crypto / Ransomware</strong></td>
+        <td><code>CryptAcquireContextW</code>, <code>CryptEncrypt</code>, <code>BCryptEncrypt</code>, <code>FindFirstFileW</code></td>
+        <td>Combination of file enumeration + symmetric/asymmetric encryption — immediately check whether it also invokes <code>vssadmin</code>.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">bash / python</span>
+      <span class="cf">static-triage-pe.sh</span>
+    </div>
+    <div class="cbb"><pre><span class="cm"># 1. Safe identity &amp; hashing without execution (DO NOT upload confidential files to VirusTotal!)</span>
+sha256sum sampel.bin &amp;&amp; file sampel.bin
+ssdeep sampel.bin
+floss -n 6 sampel.bin | head -n 60        <span class="cm"># extract plain + obfuscated strings (stackstrings)</span>
+capa sampel.bin                           <span class="cm"># automatically map binary capabilities to MITRE ATT&amp;CK</span>
+
+<span class="cm"># 2. Python pefile: compute per-section entropy, check RWX, V/R ratio, &amp; imphash</span>
+python3 - &lt;&lt;'EOF'
+import math, pefile
+from collections import Counter
+
+def entropy(data):
+    if not data: return 0.0
+    counts = Counter(data)
+    n = len(data)
+    return -sum((c/n) * math.log2(c/n) for c in counts.values())
+
+pe = pefile.PE("sampel.bin")
+print("imphash:", pe.get_imphash())
+for s in pe.sections:
+    name = s.Name.rstrip(b"\x00").decode(errors="replace")
+    ent  = entropy(s.get_data())
+    rwx  = bool(s.Characteristics &amp; 0x20000000) and bool(s.Characteristics &amp; 0x80000000)
+    ratio = (s.Misc_VirtualSize / s.SizeOfRawData) if s.SizeOfRawData else 999.0
+    print(f"{name:8s} ent={ent:4.2f} raw={s.SizeOfRawData:8d} virt={s.Misc_VirtualSize:8d} V/R={ratio:5.2f} RWX={rwx}")
+EOF</pre></div>
+  </div>
+
+  <div class="callout warn">
+    <div class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
+    <div class="ctxt">
+      <strong>High Entropy Does Not Always Mean Malware!</strong>
+      Legitimate installers (NSIS/Inno Setup), compressed media files (PNG/ZIP), and large-resource Go/Rust binaries frequently exhibit entropy of <code>7.2–7.8</code>. Always correlate entropy with <strong>digital signatures (Authenticode)</strong>, <strong>VirtualSize vs RawSize ratio</strong> (e.g., <code>UPX0</code> raw <code>0</code> but virtual <code>500 KB</code>), <strong>RWX flags</strong>, and a <strong>minimal IAT</strong> before concluding a file is malicious.
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Summary &amp; Exercise — 4.3 Static Malware Triage</h3>
+    <ul>
+      <li>Always begin with hashes (<code>SHA-256</code>, <code>ssdeep</code>, <code>imphash</code>), digital signatures, strings (<code>floss</code>), IAT, and PE/ELF section structure before even considering execution.</li>
+      <li>A practical threshold of <strong>Shannon Entropy &gt; 7.2 bits/byte</strong> paired with <em>RWX sections</em>, <em>V/R mismatch</em>, and a sparse IAT strongly indicates a <em>packer</em> or encrypted payload.</li>
+      <li><strong>Self-Guided Exercise:</strong> Compare the <em>UPX Packed Dropper</em> and <em>Ransomware-like Payload</em> presets in the Canvas analyzer above. Why is the <code>UPX0</code> section with <code>0.00</code> entropy still dangerous? Then test a random Base64 string vs a repeated string in the mini calculator.</li>
+    </ul>
+  </div>
+</div><!-- /bt4c -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     4.4 DYNAMIC MALWARE SANDBOXING & SAFE ISOLATION
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt4d">
+  <div class="subtit"><span class="ac">4.4</span> Dynamic Malware Sandboxing &amp; Safe Isolation <span class="subid">// flare-vm · remnux · procmon · inetsim · anti-vm</span></div>
+
+  <div class="prose">
+    <p>When a binary is multi-packed or loads scripts decrypted solely in memory, static analysis hits its limit. <strong>Dynamic analysis</strong> observes a sample's actual runtime behavior inside a confined environment (<em>sandbox</em>): which files it drops, which registry keys it modifies for persistence, which processes it injects into, and which C2 domains/IPs it attempts to contact.</p>
+    <p>The practitioner gold-standard lab pairs two virtual machines on a single <strong>Host-Only</strong> network completely isolated from the internet and corporate LAN: <strong>FLARE-VM</strong> (Windows 10/11 loaded with DFIR/RE tools) as the victim host, and <strong>REMnux</strong> (a specialized Linux distro for malware analysis) as a simulated gateway running <strong>INetSim</strong> to capture fake DNS/HTTP/SMTP traffic so the malware "believes" it is online without ever sending a single packet to the real world.</p>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Isolated Dynamic Analysis Lab Topology (FLARE-VM × REMnux Host-Only)</div>
+    <div class="viz-body">
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg viewBox="0 0 900 264" role="img" aria-label="FLARE-VM and REMnux Host-Only sandbox isolation diagram">
+          <defs>
+            <marker id="bt4d_arr_a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M1 1 L9 5 L1 9 z" fill="#fbbf24"></path>
+            </marker>
+            <marker id="bt4d_arr_r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M1 1 L9 5 L1 9 z" fill="#f87171"></path>
+            </marker>
+          </defs>
+          <!-- Outer Sandbox Boundary -->
+          <rect x="18" y="18" width="626" height="228" rx="12" fill="rgba(56,189,248,.04)" stroke="#0284c7" stroke-width="1.6" stroke-dasharray="6 4"></rect>
+          <text x="36" y="38" fill="#7dd3fc" font-family="IBM Plex Mono,monospace" font-size="10.5" font-weight="600">HOST-ONLY ISOLATED vSWITCH · 10.99.99.0/24 (NO NAT / NO BRIDGE)</text>
+          <!-- FLARE-VM -->
+          <rect x="38" y="60" width="248" height="148" rx="10" fill="#1b1416" stroke="#f59e0b" stroke-width="1.6"></rect>
+          <text x="162" y="84" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700">FLARE-VM (Windows Sandbox)</text>
+          <text x="162" y="102" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="9.5">IP: 10.99.99.10 · GW: 10.99.99.2</text>
+          <line x1="56" y1="112" x2="268" y2="112" stroke="#334155" stroke-width="1"></line>
+          <text x="162" y="132" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10.5">ProcMon · System Informer</text>
+          <text x="162" y="149" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">Regshot · x64dbg · FakeNet-NG</text>
+          <text x="162" y="168" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="9">Snapshot: CLEAN_BASELINE_v1</text>
+          <text x="162" y="187" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Mono,monospace" font-size="8.8">Clipboard / Shared Folder / USB: OFF</text>
+
+          <!-- Arrow between VMs -->
+          <line x1="286" y1="134" x2="366" y2="134" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#bt4d_arr_a)"></line>
+          <rect x="293" y="106" width="66" height="22" rx="4" fill="#09090b"></rect>
+          <text x="326" y="120" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="8.5">DNS/HTTP</text>
+          <text x="326" y="150" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.2">PCAP capture</text>
+
+          <!-- REMnux -->
+          <rect x="370" y="60" width="252" height="148" rx="10" fill="#0f1d22" stroke="#38bdf8" stroke-width="1.6"></rect>
+          <text x="496" y="84" text-anchor="middle" fill="#bae6fd" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700">REMnux (Fake Internet GW)</text>
+          <text x="496" y="102" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="9.5">IP: 10.99.99.2 · Sinkhole Active</text>
+          <line x1="388" y1="112" x2="604" y2="112" stroke="#334155" stroke-width="1"></line>
+          <text x="496" y="132" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10.5">INetSim (DNS/HTTP/HTTPS/SMTP)</text>
+          <text x="496" y="149" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">Wireshark / tcpdump · Burp/mitm</text>
+          <text x="496" y="168" text-anchor="middle" fill="#7dd3fc" font-family="IBM Plex Mono,monospace" font-size="9">DNS Reply → 10.99.99.2</text>
+          <text x="496" y="187" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="8.8">Extract C2 URL &amp; HTTP Payload</text>
+
+          <!-- Blocked Boundary to Real Internet / Corp LAN -->
+          <line x1="644" y1="134" x2="700" y2="134" stroke="#f87171" stroke-width="2.4" stroke-dasharray="5 4" marker-end="url(#bt4d_arr_r)"></line>
+          <rect x="668" y="114" width="22" height="40" rx="4" fill="#ef4444"></rect>
+          <text x="679" y="139" text-anchor="middle" fill="#ffffff" font-family="IBM Plex Mono,monospace" font-size="14" font-weight="700">✗</text>
+
+          <rect x="708" y="64" width="174" height="140" rx="10" fill="#231215" stroke="#dc2626" stroke-width="1.5"></rect>
+          <text x="795" y="102" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Mono,monospace" font-size="10.5" font-weight="700">INTERNET &amp; LAN</text>
+          <text x="795" y="122" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10">Corporate Production</text>
+          <text x="795" y="140" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="9">AIR-GAPPED / BLOCKED</text>
+          <text x="795" y="168" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Sans,sans-serif" font-size="9.5">Prevent live beacons,</text>
+          <text x="795" y="182" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Sans,sans-serif" font-size="9.5">worms &amp; actor tip-offs</text>
+
+          <!-- Bottom Reminder -->
+          <text x="331" y="232" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="9.2">ALWAYS REVERT TO CLEAN SNAPSHOT AFTER EVERY RUN · DISABLE HOST TIME SYNC</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Sandbox Tool</th>
+        <th>Platform</th>
+        <th>Role in Dynamic Analysis</th>
+        <th>Key Filter / Tip</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>ProcMon</strong></td>
+        <td>Windows</td>
+        <td>Records all filesystem, registry, process/thread, &amp; network events in real time.</td>
+        <td>Drop OS noise, filter <code>Process Name is sampel.exe</code> + <em>Include</em> <code>CreateFile</code>, <code>RegSetValue</code>, <code>Process Create</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>System Informer</strong></td>
+        <td>Windows</td>
+        <td>(formerly Process Hacker) Inspects process trees, loaded DLLs, RWX threads, &amp; decrypted memory strings.</td>
+        <td>Open <em>Memory</em> tab → filter <code>RWX</code> (<code>Private</code>) regions → dump the unpacked payload directly!</td>
+      </tr>
+      <tr>
+        <td><strong>FakeNet-NG</strong></td>
+        <td>Windows</td>
+        <td>Intercepts all DNS/HTTP/HTTPS/FTP/SMTP on localhost without needing a second VM.</td>
+        <td>Saves PCAP output automatically; great for quick single-VM triage (still safer paired with REMnux).</td>
+      </tr>
+      <tr>
+        <td><strong>INetSim</strong></td>
+        <td>Linux (REMnux)</td>
+        <td>Emulates full internet services + serves dummy files (EXE/TXT/HTML) so droppers continue executing.</td>
+        <td>Set <code>dns_default_ip 10.99.99.2</code> &amp; review <code>/var/log/inetsim/service.log</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Regshot</strong></td>
+        <td>Windows</td>
+        <td>Compares registry &amp; directory snapshots before vs after execution (text diff).</td>
+        <td>Take <em>1st shot</em> before running the sample, wait 2–3 minutes, take <em>2nd shot</em>, then click <em>Compare</em>.</td>
+      </tr>
+      <tr>
+        <td><strong>Wireshark / tcpdump</strong></td>
+        <td>Cross-OS</td>
+        <td>Captures full PCAP traffic, HTTP headers, User-Agents, JA3/JA4+ TLS, &amp; DNS queries.</td>
+        <td>Use filter <code>dns or http or tls.handshake.type == 1</code> to quickly isolate C2 beacons.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="prose">
+    <h4>Anti-VM, Anti-Debug &amp; Anti-Analysis Tricks (And How Analysts Counter Them)</h4>
+    <p>Modern malware routinely checks whether it is running inside a sandbox before revealing its true payload. Recognize these common techniques so you are not fooled by a <em>"benign / did nothing"</em> verdict:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Evasion Category</th>
+        <th>Checks Performed by Malware</th>
+        <th>Sandbox Mitigation / Hardening</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Hardware &amp; Hypervisor</strong></td>
+        <td>Checks CPU &lt; 4 cores, RAM &lt; 4 GB, disk &lt; 80 GB, <code>CPUID</code> hypervisor bit, MAC prefix <code>00:0C:29</code> / <code>08:00:27</code>.</td>
+        <td>Allocate ≥4 vCPU, 8 GB RAM, 100 GB disk, randomize MAC to a realistic OUI (Dell/Lenovo).</td>
+      </tr>
+      <tr>
+        <td><strong>Tool &amp; Service Check</strong></td>
+        <td>Enumerates processes looking for <code>procmon.exe</code>, <code>wireshark.exe</code>, <code>x64dbg.exe</code>, <code>VBoxService.exe</code>, <code>vmtoolsd.exe</code>.</td>
+        <td>Rename monitoring binaries, capture network traffic from the REMnux VM (outside the guest!), minimize guest tools.</td>
+      </tr>
+      <tr>
+        <td><strong>Time Bombing / Sleep</strong></td>
+        <td>Calls <code>Sleep(600000)</code> (10 minutes) or checks <code>GetTickCount64()</code> deltas to outlast automated sandbox timeouts.</td>
+        <td>Use API hooks/debugger to fast-forward sleep calls (or let CAPEv2 handle time-skew tracking).</td>
+      </tr>
+      <tr>
+        <td><strong>Human Interaction</strong></td>
+        <td>Waits for continuous mouse movement, file counts in <code>Documents/Downloads</code>, or populated <em>Recent Files</em> lists.</td>
+        <td>Seed the VM with realistic decoy files, simulated browser history, &amp; a lightweight random-cursor script.</td>
+      </tr>
+      <tr>
+        <td><strong>Network / Geo Check</strong></td>
+        <td>Attempts to reach a legitimate domain (e.g., <code>microsoft.com</code>) or aborts if IP geolocation is outside the target country.</td>
+        <td>Configure INetSim to return realistic DNS/HTTP <code>200 OK</code> responses; adjust test Accept-Language/GeoIP headers.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">ini / bash</span>
+      <span class="cf">remnux-inetsim-setup.sh</span>
+    </div>
+    <div class="cbb"><pre><span class="cm"># On REMnux VM (10.99.99.2) — Ensure adapter is Host-Only ONLY!</span>
+ip addr show                                  <span class="cm"># verify no NAT/Bridged interface is active</span>
+
+<span class="cm"># Excerpt from /etc/inetsim/inetsim.conf</span>
+start_service dns
+start_service http
+start_service https
+start_service smtp
+service_bind_address   10.99.99.2
+dns_default_ip         10.99.99.2             <span class="cm"># sinkhole all C2 domains to REMnux</span>
+
+<span class="cm"># Start packet capture + launch INetSim concurrently</span>
+sudo tcpdump -i eth0 -w /cases/sample_01.pcap 'not port 22' &amp;
+sudo inetsim --log-dir /cases/inetsim_logs</pre></div>
+  </div>
+
+  <div class="callout warn">
+    <div class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></div>
+    <div class="ctxt">
+      <strong>Public Sandbox OPSEC (VirusTotal / ANY.RUN / Hybrid Analysis)!</strong>
+      <strong>Never</strong> upload internal corporate documents, phishing attachments containing customer data (PII), scripts containing credentials, or proprietary binaries to public sandboxes — those files can be downloaded by paying subscribers worldwide and also <em>tip off the attacker</em> that their campaign has been spotted! Submit <strong>only SHA-256 hashes</strong> when querying public reputation; for confidential files, always use an <strong>on-premises</strong> sandbox (FLARE-VM/REMnux or <strong>CAPEv2</strong>).
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Summary &amp; Exercise — 4.4 Dynamic Malware Sandboxing</h3>
+    <ul>
+      <li>Enforce strict <strong>Host-Only</strong> isolation (disable shared folders, clipboard, drag-and-drop, USB, and NAT) with <strong>FLARE-VM + REMnux/INetSim</strong>, and <em>revert to a clean snapshot</em> after every run.</li>
+      <li>Watch out for <strong>anti-VM / anti-debug / sleep</strong> evasion — a "quiet" sandbox run does not prove a file is safe.</li>
+      <li><strong>Self-Guided Exercise:</strong> Write an 8-point pre-execution checklist to complete before running any suspicious sample in a local lab (covering network interface checks, snapshots, Regshot, ProcMon filters, and tcpdump).</li>
+    </ul>
+  </div>
+</div><!-- /bt4d -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     4.5 CTI, DIAMOND MODEL, KILL CHAIN & STIX/TAXII
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt4e">
+  <div class="subtit"><span class="ac">4.5</span> CTI, Diamond Model, Kill Chain &amp; STIX/TAXII <span class="subid">// tlp 2.0 · misp · opencti · stix 2.1</span></div>
+
+  <div class="prose">
+    <p>Raw data such as a list of 10,000 bad IP addresses is not intelligence — it is merely a <em>feed</em>. <strong>Cyber Threat Intelligence (CTI)</strong> turns raw data into relevant, timely knowledge that directly informs defensive decisions (tightening firewall rules, authoring hunt notebooks, or guiding executive patching priorities).</p>
+    <p>For an organization, CTI breaks down into three audience tiers: <strong>Strategic</strong> (geopolitical trends, industry sector risk, and quarterly security budgets for CISOs/Executives), <strong>Operational</strong> (active campaigns, adversary infrastructure, and APT group TTPs for SOC Leads &amp; Hunters), and <strong>Tactical</strong> (validated IOCs, hashes, C2 domains, and real-time Sigma/YARA rules for SIEM/SOC Tier 1–2).</p>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Diamond Model of Intrusion Analysis &amp; Intelligence Pivots</div>
+    <div class="viz-body">
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg viewBox="0 0 860 278" role="img" aria-label="Diamond Model of Intrusion Analysis diagram">
+          <defs>
+            <marker id="bt4e_arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M1 1 L9 5 L1 9 z" fill="#38bdf8"></path>
+            </marker>
+          </defs>
+          <!-- Diamond connecting lines -->
+          <polygon points="430,52 720,138 430,224 140,138" fill="rgba(56,189,248,.05)" stroke="#38bdf8" stroke-width="1.8"></polygon>
+          <!-- Cross axes -->
+          <line x1="430" y1="52" x2="430" y2="224" stroke="#475569" stroke-width="1.2" stroke-dasharray="4 4"></line>
+          <line x1="140" y1="138" x2="720" y2="138" stroke="#475569" stroke-width="1.2" stroke-dasharray="4 4"></line>
+
+          <!-- Center meta-features -->
+          <rect x="338" y="114" width="184" height="48" rx="8" fill="#09090b" stroke="#64748b" stroke-width="1.2"></rect>
+          <text x="430" y="133" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="9.5" font-weight="600">META-FEATURES</text>
+          <text x="430" y="149" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="9.2">Timestamp · Kill Chain Phase · Result</text>
+
+          <!-- Adversary (Top) -->
+          <rect x="320" y="14" width="220" height="58" rx="9" fill="#271216" stroke="#f87171" stroke-width="1.6"></rect>
+          <text x="430" y="36" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700">ADVERSARY (ACTOR)</text>
+          <text x="430" y="54" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10">Ransomware Affiliate / UNC-Example</text>
+
+          <!-- Capability (Left) -->
+          <rect x="20" y="108" width="220" height="62" rx="9" fill="#1b1428" stroke="#a78bfa" stroke-width="1.6"></rect>
+          <text x="130" y="130" text-anchor="middle" fill="#ddd6fe" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700">CAPABILITY (WEAPON)</text>
+          <text x="130" y="147" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10">Malware / LOLBin / Exploit T1190</text>
+          <text x="130" y="161" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.6">→ Write Sigma / YARA rules</text>
+
+          <!-- Infrastructure (Right) -->
+          <rect x="620" y="108" width="220" height="62" rx="9" fill="#1d180e" stroke="#fbbf24" stroke-width="1.6"></rect>
+          <text x="730" y="130" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700">INFRASTRUCTURE (PATH)</text>
+          <text x="730" y="147" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10">203.0.113.88 · cdn-update.example</text>
+          <text x="730" y="161" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.6">→ Block FW / DNS / STIX IOC</text>
+
+          <!-- Victim (Bottom) -->
+          <rect x="320" y="206" width="220" height="58" rx="9" fill="#0d1f16" stroke="#4ade80" stroke-width="1.6"></rect>
+          <text x="430" y="228" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700">VICTIM (TARGET)</text>
+          <text x="430" y="246" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10">Financial Sector · Finance Dept / DMZ</text>
+
+          <!-- Labels on edges -->
+          <text x="235" y="76" text-anchor="middle" fill="#7dd3fc" font-family="IBM Plex Mono,monospace" font-size="8.5">Socio-Political / Tech Pivot</text>
+          <text x="625" y="76" text-anchor="middle" fill="#7dd3fc" font-family="IBM Plex Mono,monospace" font-size="8.5">ASN / Cert / Passive DNS</text>
+          <text x="235" y="206" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.5">Targets CVE / Human</text>
+          <text x="625" y="206" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.5">Telemetry &amp; Decoy Hit</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Traffic Light Protocol (TLP 2.0 — FIRST Standard)</h4>
+    <p>Before sharing intelligence or incident artifacts externally (sector CSIRTs, vendors, or MISP communities), apply the official <strong>TLP 2.0</strong> label so recipients know the exact distribution boundaries:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>TLP 2.0 Label</th>
+        <th>Who May Receive It</th>
+        <th>Practical Usage Example</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="bt4-tlp clear">TLP:CLEAR</span></td>
+        <td>Unrestricted public release (freely republishable).</td>
+        <td>Vendor CVE advisories &amp; malware analysis blog posts published post-incident.</td>
+      </tr>
+      <tr>
+        <td><span class="bt4-tlp green">TLP:GREEN</span></td>
+        <td>Relevant community/sector peers (<em>not</em> open public channels).</td>
+        <td>IOC exchange among financial-sector ISAC/CSIRT members.</td>
+      </tr>
+      <tr>
+        <td><span class="bt4-tlp amber">TLP:AMBER</span></td>
+        <td>Limited to your own organization &amp; clients on a <em>need-to-know</em> basis.</td>
+        <td>Active CTI reports with full TTPs and IOCs not cleared for public release.</td>
+      </tr>
+      <tr>
+        <td><span class="bt4-tlp amber">TLP:AMBER+STRICT</span></td>
+        <td><strong>Recipient organization only</strong> (not even clients or subsidiaries).</td>
+        <td>Sensitive forensic evidence, details of unpatched vulnerabilities in production.</td>
+      </tr>
+      <tr>
+        <td><span class="bt4-tlp red">TLP:RED</span></td>
+        <td>Named meeting participants / explicitly designated individuals only.</td>
+        <td>Sensitive attribution details, active legal investigations, or victim identity data.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="bt4-grid-2">
+    <div class="bt4-card">
+      <h5>Lockheed Martin Kill Chain × Defensive CoA</h5>
+      <p>Map the 7 phases (<em>Recon → Weaponization → Delivery → Exploitation → Installation → C2 → Actions</em>) against 6 defensive Courses of Action (<strong>Detect, Deny, Disrupt, Degrade, Deceive, Destroy</strong>). Breaking even one link early prevents exfiltration or encryption!</p>
+    </div>
+    <div class="bt4-card">
+      <h5>MISP, OpenCTI, STIX 2.1 &amp; TAXII 2.1</h5>
+      <p><strong>MISP</strong> excels at rapid IOC event sharing across CSIRTs &amp; warninglists; <strong>OpenCTI</strong> models a full <strong>STIX 2.1</strong> knowledge graph. <strong>STIX 2.1</strong> is the standard JSON format (SDOs + SROs), while <strong>TAXII 2.1</strong> is the HTTPS API transport protocol (<em>Collections / Poll</em>).</p>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">json</span>
+      <span class="cf">cti-bundle-stix-2.1.json</span>
+    </div>
+    <div class="cbb"><pre>{
+  <span class="st">"type"</span>: <span class="st">"bundle"</span>,
+  <span class="st">"id"</span>: <span class="st">"bundle--9a4e1c2b-7f10-4b33-9f2c-100000000001"</span>,
+  <span class="st">"objects"</span>: [
+    {
+      <span class="st">"type"</span>: <span class="st">"malware"</span>,
+      <span class="st">"spec_version"</span>: <span class="st">"2.1"</span>,
+      <span class="st">"id"</span>: <span class="st">"malware--4c9f8e7d-21b0-4a8e-8f1a-200000000002"</span>,
+      <span class="st">"created"</span>: <span class="st">"2026-12-20T04:10:00.000Z"</span>,
+      <span class="st">"modified"</span>: <span class="st">"2026-12-20T04:10:00.000Z"</span>,
+      <span class="st">"name"</span>: <span class="st">"ExampleLoader"</span>,
+      <span class="st">"is_family"</span>: true,
+      <span class="st">"malware_types"</span>: [<span class="st">"loader"</span>, <span class="st">"dropper"</span>],
+      <span class="st">"object_marking_refs"</span>: [<span class="st">"marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"</span>]  <span class="cm">// TLP:AMBER</span>
+    },
+    {
+      <span class="st">"type"</span>: <span class="st">"indicator"</span>,
+      <span class="st">"spec_version"</span>: <span class="st">"2.1"</span>,
+      <span class="st">"id"</span>: <span class="st">"indicator--7b1e2d3c-5a99-4d21-b03e-300000000003"</span>,
+      <span class="st">"created"</span>: <span class="st">"2026-12-20T04:12:00.000Z"</span>,
+      <span class="st">"modified"</span>: <span class="st">"2026-12-20T04:12:00.000Z"</span>,
+      <span class="st">"name"</span>: <span class="st">"C2 Beacon Endpoint (RFC 5737 Example)"</span>,
+      <span class="st">"pattern_type"</span>: <span class="st">"stix"</span>,
+      <span class="st">"pattern"</span>: <span class="st">"[ipv4-addr:value = '203.0.113.88' OR domain-name:value = 'cdn-update.example.com']"</span>,
+      <span class="st">"valid_from"</span>: <span class="st">"2026-12-20T04:00:00Z"</span>,
+      <span class="st">"confidence"</span>: 85,
+      <span class="st">"indicator_types"</span>: [<span class="st">"malicious-activity"</span>]
+    },
+    {
+      <span class="st">"type"</span>: <span class="st">"relationship"</span>,
+      <span class="st">"spec_version"</span>: <span class="st">"2.1"</span>,
+      <span class="st">"id"</span>: <span class="st">"relationship--c1d2e3f4-6789-4abc-9def-400000000004"</span>,
+      <span class="st">"created"</span>: <span class="st">"2026-12-20T04:12:05.000Z"</span>,
+      <span class="st">"modified"</span>: <span class="st">"2026-12-20T04:12:05.000Z"</span>,
+      <span class="st">"relationship_type"</span>: <span class="st">"indicates"</span>,
+      <span class="st">"source_ref"</span>: <span class="st">"indicator--7b1e2d3c-5a99-4d21-b03e-300000000003"</span>,
+      <span class="st">"target_ref"</span>: <span class="st">"malware--4c9f8e7d-21b0-4a8e-8f1a-200000000002"</span>
+    }
+  ]
+}</pre></div>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">bash</span>
+      <span class="cf">taxii-2.1-poll-example.sh</span>
+    </div>
+    <div class="cbb"><pre><span class="cm"># Poll latest STIX 2.1 objects from a TAXII 2.1 collection (load token from vault!)</span>
+curl -sS -H <span class="st">"Accept: application/taxii+json;version=2.1"</span> \
+     -H <span class="st">"Authorization: Bearer ${TAXII_TOKEN}"</span> \
+     <span class="st">"https://cti.example.org/taxii2/soc-root/collections/c2-high-conf/objects/?added_after=2026-12-01T00:00:00Z&amp;limit=100"</span> \
+  | jq -r <span class="st">'.objects[] | select(.type=="indicator") | [.name, .pattern, .confidence] | @tsv'</span></pre></div>
+  </div>
+
+  <div class="cc">
+    <h3>Summary &amp; Phase 4 Capstone Lab — Hunting, Malware &amp; CTI</h3>
+    <ul>
+      <li>Connect <strong>Strategic</strong>, <strong>Operational</strong>, and <strong>Tactical CTI</strong> using the <strong>Diamond Model</strong> and strict <strong>TLP 2.0</strong> distribution labeling (<em>CLEAR / GREEN / AMBER / AMBER+STRICT / RED</em>).</li>
+      <li>Exchange structured IOCs over <strong>STIX 2.1 / TAXII 2.1</strong> atop MISP or OpenCTI — always include <code>confidence</code> and <code>valid_from</code>/expiration fields so feeds never trigger stale blocks.</li>
+      <li><strong>Phase 4 Capstone Lab:</strong> Pick one attack scenario (e.g., macro phishing → loader → beacon): (1) Write 1 PEAK hypothesis, (2) Update the relevant ATT&amp;CK Heatmap scores, (3) Analyze static PE/entropy indicators, (4) Document FLARE-VM/REMnux isolation steps, and (5) Output 1 STIX 2.1 bundle labeled <code>TLP:AMBER</code>.</li>
+    </ul>
+  </div>
+</div><!-- /bt4e -->
+
+<script>
+(function () {
+  'use strict';
+
+  function bt4EnsureCanvasDPI(cv, W, H) {
+    if (typeof window.fixCanvasDPI === 'function') {
+      return window.fixCanvasDPI(cv, W, H);
+    }
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    cv.style.width = '100%';
+    cv.style.maxWidth = W + 'px';
+    cv.style.height = 'auto';
+    cv.style.aspectRatio = W + ' / ' + H;
+    cv._lw = W;
+    cv._lh = H;
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, W: W, H: H };
+  }
+
+  function bt4Clear(el) {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  }
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* 4.2 — Interactive MITRE ATT&CK Coverage Heatmap Matrix             */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function bt4InitHeatmap() {
+    var grid = document.getElementById('bt4_hm_grid');
+    if (!grid) return;
+
+    var LV_LABELS = ['NONE', 'LOGGED', 'ALERT', 'BLOCKED'];
+    var LV_BADGE = ['cs-badge-red', 'cs-badge-amber', 'cs-badge-blue', 'cs-badge-green'];
+
+    var TACTICS = [
+      { id: 'TA0001', name: 'Initial Access', items: [
+        { tid: 'T1566.001', name: 'Spearphishing Attachment', ds: 'Email Gateway, Sysmon 1/11, EDR', rec: 'Enable attachment sandboxing, block Office macros, & deploy a Sigma winword→cmd/ps rule.' },
+        { tid: 'T1190', name: 'Exploit Public App', ds: 'WAF, Nginx Access Log, Suricata', rec: 'Patch CISA KEV CVEs + run WAF OWASP CRS in block mode + Suricata 8.0.9 sensors.' },
+        { tid: 'T1078', name: 'Valid Accounts', ds: 'EVTX 4624/4625, Entra/IdP, CloudTrail', rec: 'Enforce FIDO2 MFA + detect impossible travel & password-spray attempts.' },
+        { tid: 'T1133', name: 'External Remote Svc', ds: 'VPN/RDP Logs, Firewall, Zeek', rec: 'Close public RDP/SSH ports; require ZTNA/WireGuard + MFA.' }
+      ]},
+      { id: 'TA0002', name: 'Execution', items: [
+        { tid: 'T1059.001', name: 'PowerShell', ds: 'EVTX 4104 (Script Block), Sysmon 1', rec: 'Enable Script Block Logging + Constrained Language Mode + AMSI.' },
+        { tid: 'T1059.003', name: 'Cmd Shell', ds: 'Sysmon 1, EVTX 4688 (cmdline)', rec: 'Enable Process Creation CommandLine auditing + hunt Office/Web parent processes.' },
+        { tid: 'T1059.004', name: 'Unix Shell', ds: 'auditd EXECVE, Wazuh, bash history', rec: 'Monitor shell spawns from www-data/nginx/postgres & reverse-shell commands.' },
+        { tid: 'T1204.002', name: 'Malicious File', ds: 'EDR, Sysmon 1/15 (Zone.Identifier)', rec: 'Enforce Mark-of-the-Web + block execution from Downloads/Temp via WDAC.' }
+      ]},
+      { id: 'TA0003', name: 'Persistence', items: [
+        { tid: 'T1053.005', name: 'Scheduled Task', ds: 'EVTX 4698/4702, Sysmon 1', rec: 'Detect schtasks creation outside maintenance windows or targeting Temp/Public paths.' },
+        { tid: 'T1547.001', name: 'Registry Run Keys', ds: 'Sysmon 12/13/14', rec: 'Sigma rule monitoring HKLM/HKCU Run/RunOnce pointing to unsigned binaries.' },
+        { tid: 'T1505.003', name: 'Web Shell', ds: 'Wazuh FIM, YARA 4.x, Web Logs', rec: 'Disable PHP/JSP execution in uploads folders + run automated YARA scans.' },
+        { tid: 'T1136.001', name: 'Local Account', ds: 'EVTX 4720/4732, /var/log/auth.log', rec: 'Alert immediately on every local user creation or Admin/sudo group addition.' }
+      ]},
+      { id: 'TA0004', name: 'Priv Escalation', items: [
+        { tid: 'T1548.002', name: 'Bypass UAC', ds: 'Sysmon 1/13 (fodhelper/eventvwr)', rec: 'Require admin credential prompts + detect auto-elevate registry hijacks.' },
+        { tid: 'T1548.003', name: 'Sudo & SUID Abuse', ds: 'auditd, auth.log, FIM', rec: 'Strictly audit sudoers (NOPASSWD) & hunt unknown SUID binaries (GTFOBins).' },
+        { tid: 'T1068', name: 'Exploit PrivEsc', ds: 'EDR Kernel Telemetry, Patch Inventory', rec: 'Patch kernel/OS promptly & monitor anomalous SYSTEM/root child processes.' },
+        { tid: 'T1055.012', name: 'Process Hollowing', ds: 'Sysmon 8/10/25, EDR ETW-TI', rec: 'Enable Sysmon EID 25 (Process Tampering) detection & inspect RWX memory.' }
+      ]},
+      { id: 'TA0005', name: 'Defense Evasion', items: [
+        { tid: 'T1070.001', name: 'Clear Event Logs', ds: 'EVTX 1102/104, SIEM forwarder', rec: 'Forward logs in real time to a separate SIEM + fire a P0 alert on Event ID 1102!' },
+        { tid: 'T1218.011', name: 'Rundll32 Proxy', ds: 'Sysmon 1/7', rec: 'Hunt rundll32 arguments containing javascript:, http, or User/Temp paths.' },
+        { tid: 'T1027', name: 'Obfuscated Files', ds: 'EVTX 4104, Entropy/YARA', rec: 'Detect long Base64 / Invoke-Expression & deobfuscate offline with CyberChef.' },
+        { tid: 'T1562.001', name: 'Disable Security', ds: 'EDR Tamper Protect, EVTX 7045/5001', rec: 'Lock EDR settings with Tamper Protection + alert when Wazuh agents stop.' }
+      ]},
+      { id: 'TA0006', name: 'Cred Access', items: [
+        { tid: 'T1003.001', name: 'LSASS Memory Dump', ds: 'Sysmon 10 (TargetImage lsass.exe)', rec: 'Enable RunAsPPL + Credential Guard + EDR blocking for LSASS memory reads.' },
+        { tid: 'T1558.003', name: 'Kerberoasting', ds: 'EVTX 4769 (EncType 0x17)', rec: 'Enforce AES-only + service account passwords ≥25 chars / gMSA + decoy SPNs.' },
+        { tid: 'T1110.003', name: 'Password Spraying', ds: 'EVTX 4625/4771, IdP Sign-in Log', rec: 'Detect many accounts failing from 1 IP in a short window + smart lockout.' },
+        { tid: 'T1552.001', name: 'Creds in Files', ds: 'Git Secret Scan, Canarytokens', rec: 'Block secret pushes in CI/CD (Gitleaks) & plant fake AWS key honeytokens.' }
+      ]},
+      { id: 'TA0007', name: 'Discovery', items: [
+        { tid: 'T1087.002', name: 'Domain Account Disc', ds: 'Sysmon 1, LDAP 1644, Zeek LDAP', rec: 'Detect bulk BloodHound/SharpHound queries or net group domain admins.' },
+        { tid: 'T1046', name: 'Network Port Scan', ds: 'Zeek conn.log, Suricata, OpenCanary', rec: 'Count unique ports/hosts per minute + deploy OpenCanary decoys in VLAN 99.' },
+        { tid: 'T1082', name: 'System Info Disc', ds: 'Sysmon 1 (whoami/systeminfo/nltest)', rec: 'Correlate recon command bursts within 60 seconds by non-IT accounts.' },
+        { tid: 'T1135', name: 'Network Share Disc', ds: 'EVTX 5140/5145, SMB Honeypot', rec: 'Detect cross-host IPC$/ADMIN$ enumeration + deploy decoy SMB shares.' }
+      ]},
+      { id: 'TA0008', name: 'Lateral Move', items: [
+        { tid: 'T1021.002', name: 'SMB Admin Shares', ds: 'EVTX 5145/4624 Type 3, Zeek SMB', rec: 'Block workstation-to-workstation SMB (host firewall) & monitor C$/ADMIN$ access.' },
+        { tid: 'T1021.001', name: 'Remote Desktop', ds: 'EVTX 4624 Type 10, 1149, Zeek RDP', rec: 'Restrict RDP behind a bastion/PAM + MFA & disable NTLM.' },
+        { tid: 'T1550.002', name: 'Pass-the-Hash', ds: 'EVTX 4624 Type 9/3, 4776', rec: 'AD tiering + Protected Users group + monitor abnormal NTLM logons.' },
+        { tid: 'T1021.006', name: 'WinRM Remote', ds: 'EVTX 4624/91/168, Zeek HTTP 5985', rec: 'Disable WinRM on user endpoints; allow only from Ansible/SCCM management IPs.' }
+      ]},
+      { id: 'TA0011', name: 'Cmd & Control', items: [
+        { tid: 'T1071.001', name: 'Web Protocols C2', ds: 'Zeek http/ssl.log, JA4+, Proxy', rec: 'Monitor rare JA4+ fingerprints, uncommon User-Agents, & beaconing CV.' },
+        { tid: 'T1071.004', name: 'DNS Tunneling', ds: 'Zeek dns.log, Sysmon 22', rec: 'Alert on long high-entropy subdomains & spikes in TXT/NULL queries.' },
+        { tid: 'T1105', name: 'Ingress Tool Xfer', ds: 'Sysmon 1 (certutil/curl/wget), Proxy', rec: 'Block direct binary downloads from user endpoints via proxy/egress filtering.' },
+        { tid: 'T1572', name: 'Protocol Tunneling', ds: 'Zeek conn.log, Firewall App-ID', rec: 'Catch unauthorized outbound SSH/WireGuard/Chisel/ngrok via egress allow-lists.' }
+      ]},
+      { id: 'TA0010', name: 'Exfiltration', items: [
+        { tid: 'T1048', name: 'Alt Protocol Exfil', ds: 'Zeek conn.log (orig_bytes), FW', rec: 'Alert on outbound uploads >500 MB to new ASNs outside business hours.' },
+        { tid: 'T1567.002', name: 'Exfil to Cloud Stg', ds: 'Proxy/CASB, DNS (rclone/mega/s3)', rec: 'Restrict unapproved cloud storage & detect rclone.exe execution.' },
+        { tid: 'T1041', name: 'Exfil Over C2', ds: 'Proxy byte ratio, NDR/Zeek', rec: 'Correlate high tx/rx ratios to a single external IP over multiple days.' },
+        { tid: 'T1530', name: 'Cloud Storage Data', ds: 'CloudTrail S3 Data Events, GCP Audit', rec: 'Block public buckets (Block Public Access) + detect anonymous bulk GetObject.' }
+      ]}
+    ];
+
+    var PRESETS = {
+      startup: [
+        [1,2,1,0], [0,0,1,0], [0,0,1,1], [0,0,0,0], [0,0,0,0],
+        [0,0,1,0], [0,0,0,0], [0,1,0,0], [0,0,0,0], [0,0,0,0]
+      ],
+      baseline: [
+        [2,3,2,3], [2,1,1,2], [1,1,2,2], [0,1,1,0], [2,1,1,2],
+        [2,2,2,1], [1,2,0,1], [1,2,0,0], [1,0,2,1], [1,0,0,2]
+      ],
+      mature: [
+        [3,3,3,3], [3,2,2,3], [2,2,3,3], [2,2,3,2], [3,2,2,3],
+        [3,3,3,3], [2,3,1,3], [2,3,2,3], [2,2,3,2], [2,2,2,3]
+      ],
+      reset: [
+        [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0],
+        [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0]
+      ]
+    };
+
+    var levels = PRESETS.baseline.map(function (row) { return row.slice(); });
+    var selected = { t: 5, i: 1 };
+
+    function renderStats() {
+      var counts = [0, 0, 0, 0];
+      var totalPts = 0;
+      var totalCells = 0;
+      var gaps = [];
+
+      for (var t = 0; t < TACTICS.length; t++) {
+        var tacSum = 0;
+        for (var i = 0; i < TACTICS[t].items.length; i++) {
+          var lv = levels[t][i];
+          counts[lv]++;
+          totalPts += lv;
+          tacSum += lv;
+          totalCells++;
+          if (lv === 0) {
+            gaps.push({ t: t, i: i, tactic: TACTICS[t].name, item: TACTICS[t].items[i], priority: (t === 4 || t === 5 || t === 7 || t === 9) ? 3 : (t === 3 || t === 8 ? 2 : 1) });
+          }
+        }
+        var fill = grid.querySelector('[data-tbar="' + t + '"]');
+        if (fill) fill.style.width = Math.round((tacSum / (TACTICS[t].items.length * 3)) * 100) + '%';
+      }
+
+      var pct = Math.round((totalPts / (totalCells * 3)) * 100);
+      document.getElementById('bt4_hm_score').textContent = pct + '%';
+      document.getElementById('bt4_hm_c0').textContent = counts[0];
+      document.getElementById('bt4_hm_c1').textContent = counts[1];
+      document.getElementById('bt4_hm_c2').textContent = counts[2];
+      document.getElementById('bt4_hm_c3').textContent = counts[3];
+
+      var blindUl = document.getElementById('bt4_hm_blinds');
+      var gapBadge = document.getElementById('bt4_hm_gap_badge');
+      bt4Clear(blindUl);
+
+      gaps.sort(function (a, b) { return b.priority - a.priority; });
+      if (gaps.length === 0) {
+        gapBadge.className = 'cs-badge-green';
+        gapBadge.textContent = '0 BLIND SPOTS';
+        var liOk = document.createElement('li');
+        liOk.style.borderLeftColor = '#4ade80';
+        liOk.textContent = 'All 40 key techniques are at least Logged/Alert/Blocked. Continue Atomic Red Team validation to ensure rules keep firing!';
+        blindUl.appendChild(liOk);
+      } else {
+        gapBadge.className = 'cs-badge-red';
+        gapBadge.textContent = gaps.length + ' BLIND SPOTS';
+        var maxShow = Math.min(3, gaps.length);
+        for (var g = 0; g < maxShow; g++) {
+          var gp = gaps[g];
+          var li = document.createElement('li');
+          var strong = document.createElement('strong');
+          strong.style.color = '#fca5a5';
+          strong.textContent = gp.item.tid + ' ' + gp.item.name + ' (' + gp.tactic + '): ';
+          li.appendChild(strong);
+          li.appendChild(document.createTextNode(gp.item.rec));
+          blindUl.appendChild(li);
+        }
+      }
+    }
+
+    function renderSelected() {
+      var tac = TACTICS[selected.t];
+      var it = tac.items[selected.i];
+      var lv = levels[selected.t][selected.i];
+      document.getElementById('bt4_hm_sel_title').textContent = it.tid + ' — ' + it.name;
+      var badge = document.getElementById('bt4_hm_sel_badge');
+      badge.className = LV_BADGE[lv];
+      badge.textContent = 'LV ' + lv + ' · ' + LV_LABELS[lv];
+      document.getElementById('bt4_hm_sel_desc').textContent = it.rec;
+      document.getElementById('bt4_hm_sel_meta').textContent = 'Tactic: ' + tac.id + ' ' + tac.name + '  |  Required Data Sources: ' + it.ds;
+
+      var allCells = grid.querySelectorAll('.bt4-hm-cell');
+      for (var c = 0; c < allCells.length; c++) {
+        var el = allCells[c];
+        el.classList.toggle('selected', Number(el.getAttribute('data-t')) === selected.t && Number(el.getAttribute('data-i')) === selected.i);
+      }
+    }
+
+    function buildGrid() {
+      bt4Clear(grid);
+      for (var t = 0; t < TACTICS.length; t++) {
+        var col = document.createElement('div');
+        col.className = 'bt4-hm-col';
+
+        var hd = document.createElement('div');
+        hd.className = 'bt4-hm-head';
+        var tn = document.createElement('div'); tn.className = 'bt4-hm-tname'; tn.textContent = TACTICS[t].name;
+        var tid = document.createElement('div'); tid.className = 'bt4-hm-tid'; tid.textContent = TACTICS[t].id;
+        var tb = document.createElement('div'); tb.className = 'bt4-hm-tbar';
+        var tf = document.createElement('div'); tf.className = 'bt4-hm-tbar-fill'; tf.setAttribute('data-tbar', String(t));
+        tb.appendChild(tf);
+        hd.appendChild(tn); hd.appendChild(tid); hd.appendChild(tb);
+        col.appendChild(hd);
+
+        for (var i = 0; i < TACTICS[t].items.length; i++) {
+          (function (tt, ii) {
+            var it = TACTICS[tt].items[ii];
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('data-t', String(tt));
+            btn.setAttribute('data-i', String(ii));
+            var lv = levels[tt][ii];
+            btn.className = 'bt4-hm-cell lv' + lv;
+
+            var cid = document.createElement('span'); cid.className = 'bt4-hm-cid'; cid.textContent = it.tid;
+            var cname = document.createElement('span'); cname.className = 'bt4-hm-cname'; cname.textContent = it.name;
+            var clv = document.createElement('span'); clv.className = 'bt4-hm-clv'; clv.textContent = LV_LABELS[lv];
+            btn.appendChild(cid); btn.appendChild(cname); btn.appendChild(clv);
+
+            btn.addEventListener('click', function () {
+              selected.t = tt;
+              selected.i = ii;
+              levels[tt][ii] = (levels[tt][ii] + 1) % 4;
+              var nlv = levels[tt][ii];
+              btn.className = 'bt4-hm-cell lv' + nlv + ' selected';
+              clv.textContent = LV_LABELS[nlv];
+              renderStats();
+              renderSelected();
+            });
+            col.appendChild(btn);
+          })(t, i);
+        }
+        grid.appendChild(col);
+      }
+      renderStats();
+      renderSelected();
+    }
+
+    var pBtns = document.querySelectorAll('#bt4_hm_presets .cs-pill-btn');
+    for (var p = 0; p < pBtns.length; p++) {
+      pBtns[p].addEventListener('click', function () {
+        var key = this.getAttribute('data-preset');
+        levels = PRESETS[key].map(function (row) { return row.slice(); });
+        for (var j = 0; j < pBtns.length; j++) pBtns[j].classList.toggle('active', pBtns[j] === this);
+        buildGrid();
+      });
+    }
+
+    buildGrid();
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* 4.3 — Interactive PE Section & Shannon Entropy Canvas 2D Analyzer  */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function bt4InitEntropy() {
+    var cv = document.getElementById('bt4_entropy_cv');
+    if (!cv) return;
+
+    var SAMPLES = {
+      benign: {
+        title: 'notepad_example.exe (PE32+ Utility)',
+        verdict: 'LOW RISK / LIKELY BENIGN',
+        badge: 'cs-badge-green',
+        sig: 'Valid (Signed)',
+        risk: '12 / 100',
+        riskCol: '#4ade80',
+        sections: [
+          { name: '.text',  ent: 6.18, raw: 142, virt: 140, perm: 'R-X' },
+          { name: '.rdata', ent: 4.86, raw: 68,  virt: 67,  perm: 'R--' },
+          { name: '.data',  ent: 3.12, raw: 12,  virt: 18,  perm: 'RW-' },
+          { name: '.pdata', ent: 5.42, raw: 11,  virt: 11,  perm: 'R--' },
+          { name: '.rsrc',  ent: 5.29, raw: 95,  virt: 94,  perm: 'R--' },
+          { name: '.reloc', ent: 5.05, raw: 6,   virt: 5,   perm: 'R--' }
+        ],
+        flags: [
+          'All sections exhibit normal entropy (< 6.5 bits/byte).',
+          'No RWX (Read+Write+Execute) sections or suspicious V/R ratios.',
+          'Valid Authenticode signature; IAT contains standard GUI/File APIs.'
+        ],
+        iat: 'KERNEL32.dll : CreateFileW, ReadFile, GetSystemTime\nUSER32.dll   : CreateWindowExW, MessageBoxW\nGDI32.dll    : CreateFontW, BitBlt\n\nStrings: "Untitled", "Save As...", "Microsoft Sans Serif"'
+      },
+      upx: {
+        title: 'invoice_viewer.exe (UPX Packed Dropper)',
+        verdict: 'SUSPICIOUS / PACKED',
+        badge: 'cs-badge-amber',
+        sig: 'Unsigned',
+        risk: '78 / 100',
+        riskCol: '#fbbf24',
+        sections: [
+          { name: 'UPX0',  ent: 0.00, raw: 0,   virt: 524, perm: 'RWX' },
+          { name: 'UPX1',  ent: 7.91, raw: 218, virt: 220, perm: 'RWX' },
+          { name: '.rsrc', ent: 4.21, raw: 16,  virt: 16,  perm: 'RW-' }
+        ],
+        flags: [
+          'UPX0 section: RawSize = 0 KB yet VirtualSize = 524 KB (in-RAM unpacking buffer!).',
+          'UPX1 section: Entropy 7.91 bits/byte (> 7.2 threshold) + dangerous RWX permissions.',
+          'Extremely sparse IAT (only LoadLibraryA/GetProcAddress/VirtualProtect).'
+        ],
+        iat: 'KERNEL32.dll : LoadLibraryA, GetProcAddress,\n               VirtualProtect, VirtualAlloc, ExitProcess\n\nStrings: "UPX!", "UPX0", "UPX1"\nAction: Unpack in sandbox (upx -d) → re-analyze!'
+      },
+      ransom: {
+        title: 'sync_update.exe (Ransomware-like Payload)',
+        verdict: 'CRITICAL / HIGH ENTROPY',
+        badge: 'cs-badge-red',
+        sig: 'Unsigned',
+        risk: '94 / 100',
+        riskCol: '#f87171',
+        sections: [
+          { name: '.text',  ent: 6.76, raw: 180, virt: 182, perm: 'R-X' },
+          { name: '.rdata', ent: 5.71, raw: 72,  virt: 71,  perm: 'R--' },
+          { name: '.data',  ent: 7.84, raw: 164, virt: 420, perm: 'RWX' },
+          { name: '.rsrc',  ent: 7.96, raw: 310, virt: 310, perm: 'R--' },
+          { name: '.reloc', ent: 5.18, raw: 8,   virt: 8,   perm: 'R--' }
+        ],
+        flags: [
+          'Two extreme-entropy sections (.data 7.84 & .rsrc 7.96 — encrypted/AES blobs!).',
+          '.data section has RWX permissions + V/R ratio 2.56× (stage-2 injection signal).',
+          'Contains destructive shadow-copy strings & bulk cryptography APIs.'
+        ],
+        iat: 'ADVAPI32.dll : CryptEncrypt, CryptGenRandom\nKERNEL32.dll : FindFirstFileW, VirtualAllocEx, WriteProcessMemory\n\nStrings: "vssadmin delete shadows /all /quiet",\n         "HOW_TO_RESTORE_FILES.txt", "ChaCha20"'
+      },
+      wrapper: {
+        title: 'patch_helper.exe (Script Wrapper / Stub)',
+        verdict: 'ELEVATED / FURTHER TRIAGE',
+        badge: 'cs-badge-amber',
+        sig: 'Self-Signed',
+        risk: '66 / 100',
+        riskCol: '#fbbf24',
+        sections: [
+          { name: '.text',  ent: 5.94, raw: 84,  virt: 84,  perm: 'R-X' },
+          { name: '.rdata', ent: 4.82, raw: 36,  virt: 36,  perm: 'R--' },
+          { name: '.data',  ent: 6.32, raw: 24,  virt: 28,  perm: 'RW-' },
+          { name: '.stub',  ent: 7.55, raw: 96,  virt: 190, perm: 'R-X' },
+          { name: '.rsrc',  ent: 5.60, raw: 20,  virt: 20,  perm: 'R--' }
+        ],
+        flags: [
+          'Non-standard ".stub" section with 7.55 bits/byte entropy (compressed embedded script).',
+          'Self-Signed certificate (untrusted CA) — provenance requires verification.',
+          'Imports network download APIs to fetch the next stage.'
+        ],
+        iat: 'WININET.dll  : InternetOpenUrlW, InternetReadFile\nSHELL32.dll  : ShellExecuteExW\nKERNEL32.dll : CreateProcessW, GetTempPathW\n\nStrings: "powershell.exe -NoP -W Hidden -EncodedCommand"'
+      }
+    };
+
+    var current = 'benign';
+
+    function drawChart(key) {
+      var s = SAMPLES[key];
+      var out = bt4EnsureCanvasDPI(cv, 760, 310);
+      var ctx = out.ctx, W = out.W, H = out.H;
+
+      ctx.fillStyle = '#09090d';
+      ctx.fillRect(0, 0, W, H);
+
+      var padL = 56, padR = 26, padT = 48, padB = 58;
+      var plotW = W - padL - padR;
+      var plotH = H - padT - padB;
+
+      // Header text
+      ctx.font = '600 11px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.textAlign = 'left';
+      ctx.fillText('SHANNON ENTROPY PER PE SECTION (0.0 – 8.0 BITS/BYTE)', padL, 24);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(s.title, W - padR, 24);
+
+      // Horizontal grid & Y labels
+      for (var yv = 0; yv <= 8; yv += 2) {
+        var gy = padT + plotH - (yv / 8) * plotH;
+        ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+
+        ctx.font = '500 10px "IBM Plex Mono", monospace';
+        ctx.fillStyle = '#9da5b4';
+        ctx.textAlign = 'right';
+        ctx.fillText(yv.toFixed(1), padL - 10, gy + 3);
+      }
+
+      // Danger zone tint >= 7.2
+      var y72 = padT + plotH - (7.2 / 8) * plotH;
+      ctx.fillStyle = 'rgba(239,68,68,0.10)';
+      ctx.fillRect(padL, padT, plotW, y72 - padT);
+
+      // Warning threshold 6.5
+      var y65 = padT + plotH - (6.5 / 8) * plotH;
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(padL, y65); ctx.lineTo(W - padR, y65); ctx.stroke();
+
+      // Packed/Encrypted threshold 7.2
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(padL, y72); ctx.lineTo(W - padR, y72); ctx.stroke();
+      ctx.restore();
+
+      ctx.font = '600 9px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillText('PACKED / ENCRYPTED THRESHOLD (7.2)', W - padR - 4, y72 - 5);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText('COMPRESSED (6.5)', W - padR - 4, y65 - 5);
+
+      // Bars
+      var n = s.sections.length;
+      var slotW = plotW / n;
+      var barW = Math.min(72, slotW * 0.58);
+      var sumEnt = 0, maxEnt = 0;
+
+      for (var i = 0; i < n; i++) {
+        var sec = s.sections[i];
+        sumEnt += sec.ent;
+        if (sec.ent > maxEnt) maxEnt = sec.ent;
+
+        var bx = padL + i * slotW + (slotW - barW) / 2;
+        var bh = Math.max(sec.ent === 0 ? 4 : 6, (sec.ent / 8) * plotH);
+        var by = padT + plotH - bh;
+
+        var isRwx = sec.perm === 'RWX';
+        var fillCol = sec.ent >= 7.2 ? '#ef4444' : (sec.ent >= 6.5 ? '#f59e0b' : (sec.ent === 0 ? '#64748b' : '#38bdf8'));
+        var topCol  = sec.ent >= 7.2 ? '#fca5a5' : (sec.ent >= 6.5 ? '#fde68a' : (sec.ent === 0 ? '#cbd5e1' : '#bae6fd'));
+
+        ctx.fillStyle = fillCol;
+        ctx.fillRect(bx, by, barW, bh);

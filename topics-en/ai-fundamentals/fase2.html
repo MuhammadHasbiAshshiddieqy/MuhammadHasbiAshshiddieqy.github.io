@@ -1,0 +1,1273 @@
+<section class="cs p2" id="aifsec2">
+<div class="fase-intro" id="aifi2">
+  <div class="fhero">
+    <div class="fhero-kicker">Curriculum 00 · AI Fundamentals · Phase 2 of 5</div>
+    <h2>Neural Networks — Building an Artificial Brain from Scratch</h2>
+    <p>Neural networks are the foundation of Deep Learning. Learn how artificial neurons work, what activation functions do, how backpropagation propagates error across a network, and the real-world pitfalls encountered during training.</p>
+    <div class="smeta"><span class="mc">~75 min</span><span class="mc">5 topics</span><span class="mc">5 visualizations</span></div>
+  </div>
+  <div class="flist">
+    <button type="button" class="flist-item" onclick="goTo(13)">
+      <span class="flist-num">TOPIC 2.1 · INDEX 13</span>
+      <span class="flist-title">Artificial Neuron — The Basic Unit of Computation</span>
+      <span class="flist-desc">inspired by the brain, not a copy of it</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(14)">
+      <span class="flist-num">TOPIC 2.2 · INDEX 14</span>
+      <span class="flist-title">Activation Functions</span>
+      <span class="flist-desc">the on/off switches that let networks learn complex patterns</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(15)">
+      <span class="flist-num">TOPIC 2.3 · INDEX 15</span>
+      <span class="flist-title">Backpropagation</span>
+      <span class="flist-desc">how error flows backward</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(16)">
+      <span class="flist-num">TOPIC 2.4 · INDEX 16</span>
+      <span class="flist-title">Interactive Neural Network — Watch a Network Learn</span>
+      <span class="flist-desc">train directly in the browser and watch the decision boundary take shape</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(17)">
+      <span class="flist-num">TOPIC 2.5 · INDEX 17</span>
+      <span class="flist-title">Neural Network Training Challenges</span>
+      <span class="flist-desc">real-world challenges every practitioner faces</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(18)">
+      <span class="flist-num">MODULE · INDEX 18</span>
+      <span class="flist-title">Try It Yourself — TensorFlow Neural Network Playground</span>
+      <span class="flist-desc">experiment directly in the browser</span>
+    </button>
+  </div>
+
+  <div class="fintro-notes">
+    <div class="cc" style="border-color:rgba(45,212,191,.4);background:rgba(45,212,191,.08);"><h3><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:6px;"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>From a Single Neuron to a Full Network</h3>
+    <p>Phase 2 is the heart of Deep Learning. You will build intuition from the bottom up: starting with a single artificial neuron, then understanding how thousands of neurons work together to learn from data.</p>
+    <ul>
+    <li><strong>2.1 Artificial Neuron</strong> — Adjust weights (w1, w2) and bias in real time. Watch how the output changes — a visual representation of how artificial neurons mirror biological signaling.</li>
+    <li><strong>2.2 Activation Functions</strong> — Visually compare ReLU, Sigmoid, Tanh, and Leaky ReLU. Understand why the choice of activation function matters.</li>
+    <li><strong>2.3 Backpropagation</strong> — Step-by-step animation of the forward pass and backward pass. See how error "flows backward" and the loss curve drops through gradient descent.</li>
+    <li><strong>2.4 Interactive ANN</strong> — Train a network in real time and watch the decision boundary form. Switch datasets (XOR, circle, spiral) and observe the differences.</li>
+    <li><strong>2.5 Training Challenges</strong> — Overfitting, vanishing gradients, saddle points, and learning rate issues — visualizations of real problems every practitioner faces.</li>
+    </ul></div>
+    <div class="callout info" >
+    <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+    <div class="ctxt"><strong>Prerequisites</strong> — Phase 1 (Classical ML) is recommended but not required. Basic concepts like "a model learns from data" and "error/loss" are enough to start this phase.</div>
+    </div>
+  </div>
+
+  <div class="topic-nav">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">5 topics · ~75 min</div>
+      <div class="topic-nav-title">Starting with: 2.1 Artificial Neuron</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="goToPage('aifi1')">← Phase 1</button>
+      <button class="tnbtn primary" onclick="goTo(9)">Start Phase 2 →</button>
+    </div>
+  </div>
+</div><!-- /aifi2 -->
+
+
+
+
+
+<!-- 2A: Neuron -->
+<div class="sub" id="aif2a">
+<div class="subtit"><span class="ac">2.1</span> Artificial Neuron — The Basic Unit of Computation <span class="subid">// inspired by the brain, not a copy of it</span></div>
+<div class="prose">
+<p>The human brain contains ~86 billion neurons. Each neuron receives signals from other neurons, processes them, and decides whether to pass a signal along. Artificial neural networks imitate this principle using straightforward math.</p>
+</div>
+
+<div class="viz-block">
+  <div class="viz-title">Interactive Visualization — Single Neuron: Adjust Weights &amp; Bias</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;">
+      <label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:8px;">x₁: <input type="range" id="n-x1" min="-2" max="2" step="0.1" value="1" style="width:80px;"> <span id="n-x1-v" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--teal);width:28px;">1.0</span></label>
+      <label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:8px;">x₂: <input type="range" id="n-x2" min="-2" max="2" step="0.1" value="0.5" style="width:80px;"> <span id="n-x2-v" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--teal);width:28px;">0.5</span></label>
+      <label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:8px;">w₁: <input type="range" id="n-w1" min="-2" max="2" step="0.1" value="0.8" style="width:80px;"> <span id="n-w1-v" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--amber);width:28px;">0.8</span></label>
+      <label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:8px;">w₂: <input type="range" id="n-w2" min="-2" max="2" step="0.1" value="0.6" style="width:80px;"> <span id="n-w2-v" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--amber);width:28px;">0.6</span></label>
+      <label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:8px;">bias: <input type="range" id="n-b" min="-2" max="2" step="0.1" value="0.1" style="width:80px;"> <span id="n-b-v" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--coral);width:28px;">0.1</span></label>
+    </div>
+    <canvas id="neuronCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <div id="neuron-formula" style="text-align:center;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text2);margin-top:10px;"></div>
+  </div>
+</div>
+
+<div class="prose">
+<h4>The Neuron Formula</h4>
+<p>Every neuron performs two steps:</p>
+<ul>
+  <li><strong>Step 1 — Weighted Sum:</strong> <code>z = w₁x₁ + w₂x₂ + ... + b</code></li>
+  <li><strong>Step 2 — Activation:</strong> <code>a = f(z)</code> — a nonlinear function that decides "how active" this neuron is</li>
+</ul>
+<p><strong>Why do we need bias?</strong> Bias acts like a constant offset that lets the model "shift" — without bias, every decision boundary would have to pass through the origin (0,0), which is severely limiting.</p>
+<p><strong>Why are weights important?</strong> Weights determine how strongly each input influences the output. Training = finding the best weights.</p>
+</div>
+</div>
+
+<!-- 2B: Activation Functions -->
+<div class="sub" id="aif2b">
+<div class="subtit"><span class="ac">2.2</span> Activation Functions <span class="subid">// the on/off switches that let networks learn complex patterns</span></div>
+<div class="prose">
+<p>Imagine every neuron has a "switch" that controls how strongly it responds to its input. Without this switch (<em>activation function</em>), stacking millions of neurons would still only produce a straight-line computation — adding more layers would accomplish nothing. The <em>activation function</em> is what enables a network to learn curved, complex real-world patterns.</p>
+</div>
+
+<div class="viz-block">
+  <div class="viz-title">Interactive Visualization — Compare 4 Activation Functions</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;">
+      <button class="tnbtn active-af" data-af="sigmoid" style="font-size:11px;padding:5px 12px;">Sigmoid</button>
+      <button class="tnbtn active-af" data-af="tanh" style="font-size:11px;padding:5px 12px;">Tanh</button>
+      <button class="tnbtn active-af" data-af="relu" style="font-size:11px;padding:5px 12px;">ReLU</button>
+      <button class="tnbtn active-af" data-af="leaky" style="font-size:11px;padding:5px 12px;">Leaky ReLU</button>
+    </div>
+    <canvas id="afCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <div id="af-info" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-top:12px;font-size:13px;color:var(--text2);line-height:1.6;"></div>
+  </div>
+</div>
+
+<div class="table-wrap">
+<table class="data-table">
+  <thead><tr><th>Function</th><th>Output</th><th>Strengths</th><th>Limitations</th><th>Used in</th></tr></thead>
+  <tbody>
+    <tr><td>Sigmoid</td><td>0 to 1</td><td>Output can be interpreted as a probability</td><td>Gradient shrinks at extreme values — early layers stop learning</td><td>Output layer (binary classification)</td></tr>
+    <tr><td>Tanh</td><td>-1 to 1</td><td>Zero-centered output, more stable</td><td>Still suffers from vanishing gradients</td><td>Hidden layers in RNNs</td></tr>
+    <tr><td>ReLU</td><td>0 or positive</td><td>Very fast, does not saturate for large positive values</td><td>Neurons can "die" and stop learning if inputs stay negative</td><td>Hidden layers in CNNs and deep networks</td></tr>
+    <tr><td>Leaky ReLU</td><td>All values</td><td>Neurons cannot die — negative values still pass through slightly</td><td>Introduces one extra hyperparameter to choose</td><td>Alternative to ReLU</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+<!-- 2C: Backpropagation -->
+<div class="sub" id="aif2c">
+<div class="subtit"><span class="ac">2.3</span> Backpropagation <span class="subid">// how error flows backward</span></div>
+<div class="prose">
+<p>This is the most important algorithm in Deep Learning. After the model makes a wrong prediction, <em>backpropagation</em> traces backward — computing how much each weight contributed to the error, then updating them all at once using <strong>Gradient Descent</strong> (stepping in the direction that reduces error).</p>
+</div>
+
+<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span><div class="ctxt"><strong>Analogy: Who Made the Mistake?</strong><p style="margin:6px 0 0">Imagine a team makes a mistake. Backpropagation is like a manager tracing who contributed to the mistake — from director to manager to employee — and giving proportional "corrections" to each person. The employee most responsible for the error receives the largest correction.</p></div></div>
+
+<div class="viz-block">
+  <div class="viz-title">Visualization — Forward Pass &amp; Backward Pass</div>
+  <div class="viz-body" style="padding:20px;">
+    <canvas id="bpCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap;">
+      <button class="tnbtn primary" id="bp-forward" style="font-size:12px;">→ Forward Pass</button>
+      <button class="tnbtn" id="bp-backward" style="font-size:12px;" disabled>← Backward Pass</button>
+      <button class="tnbtn" id="bp-reset" style="font-size:12px;">↺ Reset</button>
+    </div>
+    <div id="bp-msg" style="text-align:center;font-size:12px;color:var(--text3);margin-top:10px;font-family:'IBM Plex Mono',monospace;"></div>
+  </div>
+</div>
+
+<div class="prose">
+<h4>Steps of Backpropagation</h4>
+<ul>
+  <li><strong>1. Forward Pass</strong> — data enters from the left; each layer computes and passes signals to the next layer until a prediction is produced.</li>
+  <li><strong>2. Compute Error (Loss)</strong> — compare the model's prediction with the true answer. The difference is the "loss" to be minimized.</li>
+  <li><strong>3. Backward Pass</strong> — calculate how much each weight contributed to the error using the calculus chain rule.</li>
+  <li><strong>4. Update Weights</strong> — nudge each weight slightly in the direction that lowers the loss. The step size is controlled by the <em>learning rate</em>.</li>
+</ul>
+<p>This process repeats thousands of times until the model converges to a good solution.</p>
+</div>
+
+<div class="viz-block">
+  <div class="viz-title">Visualization — Gradient Descent: A Ball Rolling Down the Loss Curve</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;align-items:center;">
+      <span style="font-size:12px;color:var(--text2);">Learning Rate:</span>
+      <button class="tnbtn gd-lr active" data-lr="0.02" style="font-size:11px;padding:5px 10px;">Small (0.02)</button>
+      <button class="tnbtn gd-lr" data-lr="0.15" style="font-size:11px;padding:5px 10px;">Medium (0.15)</button>
+      <button class="tnbtn gd-lr" data-lr="0.6" style="font-size:11px;padding:5px 10px;">Large (0.6)</button>
+      <button class="tnbtn primary" id="gd-start" style="font-size:11px;padding:5px 12px;">▶ Start</button>
+      <button class="tnbtn" id="gd-reset" style="font-size:11px;padding:5px 10px;">↺ Reset</button>
+    </div>
+    <canvas id="gdCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <div id="gd-msg" style="text-align:center;font-size:12px;color:var(--text3);margin-top:10px;font-family:'IBM Plex Mono',monospace;min-height:18px;"></div>
+  </div>
+</div>
+</div>
+
+<!-- 2D: ANN Interactive -->
+<div class="sub" id="aif2d">
+<div class="subtit"><span class="ac">2.4</span> Interactive Neural Network — Watch a Network Learn <span class="subid">// train directly in the browser and watch the decision boundary take shape</span></div>
+<div class="prose">
+<p>Now let's put all these concepts together. Below is a mini neural network trying to separate two groups of points on a 2D plane. Add data points, choose the number of neurons, and watch how the <em>decision boundary</em> (the dividing line between the two classes) forms as the network trains.</p>
+</div>
+
+<div class="viz-block">
+  <div class="viz-title">Interactive Visualization — ANN Decision Boundary (2D)</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;align-items:center;">
+      <span style="font-size:12px;color:var(--text2);">Dataset:</span>
+      <button class="tnbtn ann-dataset" data-ds="xor" style="font-size:11px;padding:5px 10px;">XOR</button>
+      <button class="tnbtn ann-dataset" data-ds="circle" style="font-size:11px;padding:5px 10px;">Circle</button>
+      <button class="tnbtn ann-dataset" data-ds="spiral" style="font-size:11px;padding:5px 10px;">Spiral</button>
+      <span style="font-size:12px;color:var(--text2);">Hidden layer:</span>
+      <select id="ann-hidden" style="background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:4px 8px;border-radius:4px;font-size:12px;">
+        <option value="4">4 neurons</option>
+        <option value="8" selected>8 neurons</option>
+        <option value="16">16 neurons</option>
+      </select>
+      <button class="tnbtn primary" id="ann-train-btn" style="font-size:11px;padding:5px 12px;">▶ Train</button>
+      <button class="tnbtn" id="ann-stop-btn" style="font-size:11px;padding:5px 12px;" disabled>Stop</button>
+      <button class="tnbtn" id="ann-reset-btn" style="font-size:11px;padding:5px 12px;">↺ Reset</button>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+      <div>
+        <canvas id="annCanvas" style="width:260px;height:260px;display:block;border-radius:8px;background:#141416;cursor:crosshair;"></canvas>
+        <p style="font-size:10px;color:var(--text3);text-align:center;margin-top:4px;">Data &amp; Decision Boundary<br><span style="color:var(--purple);">Left-click = blue · Right-click = red</span></p>
+      </div>
+      <div>
+        <canvas id="annNetCanvas" style="width:260px;height:260px;display:block;border-radius:8px;background:#141416;"></canvas>
+        <p style="font-size:10px;color:var(--text3);text-align:center;margin-top:4px;">Network Architecture</p>
+      </div>
+    </div>
+    <div style="display:flex;gap:24px;justify-content:center;margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;flex-wrap:wrap;">
+      <span>Epoch: <span id="ann-epoch" style="color:var(--text);">0</span></span>
+      <span>Loss: <span id="ann-loss" style="color:var(--coral);">—</span></span>
+      <span>Accuracy: <span id="ann-acc" style="color:var(--green);">—</span></span>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- 2F: Training Challenges -->
+<div class="sub" id="aif2f">
+<div class="subtit"><span class="ac">2.5</span> Neural Network Training Challenges <span class="subid">// real-world challenges every practitioner faces</span></div>
+<div class="prose">
+<p>Training a neural network is not always smooth sailing. Several classic pitfalls can stop a model from learning or cause it to learn the wrong thing. Understanding these problems is the first step toward avoiding them.</p>
+</div>
+
+<!-- Overfitting / Underfitting -->
+<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span><div class="ctxt"><strong>Analogy: Studying for an Exam</strong><p style="margin:6px 0 0"><strong>Underfitting</strong> is like a student who didn't study at all — unable to answer practice problems or exam questions. <strong>Overfitting</strong> is like a student who memorized every practice problem — acing the practice set, but failing when exam questions differ. A good model <em>understands the pattern</em> rather than memorizing the data.</p></div></div>
+
+<div class="viz-block">
+  <div class="viz-title">Visualization — Overfitting vs Underfitting: Training &amp; Validation Loss Curves</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;">
+      <button class="tnbtn fit-scenario active" data-s="underfit" style="font-size:11px;padding:5px 12px;">Underfitting</button>
+      <button class="tnbtn fit-scenario" data-s="good" style="font-size:11px;padding:5px 12px;">Good Fit</button>
+      <button class="tnbtn fit-scenario" data-s="overfit" style="font-size:11px;padding:5px 12px;">Overfitting</button>
+    </div>
+    <canvas id="fitCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <div id="fit-msg" style="text-align:center;font-size:12px;margin-top:10px;min-height:36px;color:var(--text2);line-height:1.5;"></div>
+  </div>
+</div>
+
+<div class="prose">
+<h4>How to Prevent Overfitting</h4>
+<ul>
+  <li><strong>Dropout</strong> — during training, a subset of neurons is randomly switched off at each step. The model is forced to learn through multiple pathways instead of relying on a single memorized path.</li>
+  <li><strong>Regularization (L1/L2)</strong> — adds a "penalty" for excessively large weights so the model stays simpler.</li>
+  <li><strong>Early Stopping</strong> — stop training as soon as validation performance starts to degrade, even if training performance keeps improving.</li>
+  <li><strong>More Data</strong> — larger datasets are harder to memorize, forcing the model to learn generalizable patterns.</li>
+</ul>
+</div>
+
+<!-- Vanishing / Exploding Gradient -->
+<div class="prose" style="margin-top:28px;">
+<h4>Gradient Problems: Vanishing or Exploding</h4>
+<p>As backpropagation passes updates back to earlier layers, two issues can occur:</p>
+</div>
+
+<div class="viz-block">
+  <div class="viz-title">Visualization — Vanishing vs Exploding Gradient per Layer</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;">
+      <button class="tnbtn grad-scenario active" data-g="vanishing" style="font-size:11px;padding:5px 12px;">Vanishing Gradient</button>
+      <button class="tnbtn grad-scenario" data-g="exploding" style="font-size:11px;padding:5px 12px;">Exploding Gradient</button>
+      <button class="tnbtn grad-scenario" data-g="healthy" style="font-size:11px;padding:5px 12px;">Healthy Gradient</button>
+    </div>
+    <canvas id="gradCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <div id="grad-msg" style="text-align:center;font-size:12px;margin-top:10px;min-height:36px;color:var(--text2);line-height:1.5;"></div>
+  </div>
+</div>
+
+<div class="prose">
+<ul>
+  <li><strong>Vanishing Gradient</strong> — updates shrink as they propagate to earlier layers. Early layers barely learn at all. Common with Sigmoid/Tanh activations in deep networks. Fix: use ReLU, or specialized architectures like LSTM/ResNet.</li>
+  <li><strong>Exploding Gradient</strong> — updates grow uncontrollably. Weights swing wildly and training destabilizes. Fix: <em>gradient clipping</em> (cap maximum gradient magnitude) or proper weight initialization/normalization.</li>
+</ul>
+</div>
+
+<!-- Saddle Point & Local Minima -->
+<div class="prose" style="margin-top:28px;">
+<h4>Loss Landscape Traps: Saddle Points &amp; Local Minima</h4>
+<p>Picture the loss curve as an inverted mountain range — we want to find the deepest valley. However, the path downward is not always smooth.</p>
+</div>
+
+<div class="viz-block">
+  <div class="viz-title">Visualization — Loss Landscape: Local Minima &amp; Saddle Point</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;">
+      <button class="tnbtn trap-scenario active" data-t="localmin" style="font-size:11px;padding:5px 12px;">Local Minima</button>
+      <button class="tnbtn trap-scenario" data-t="saddle" style="font-size:11px;padding:5px 12px;">Saddle Point</button>
+      <button class="tnbtn trap-scenario" data-t="global" style="font-size:11px;padding:5px 12px;">Global Minima</button>
+    </div>
+    <canvas id="trapCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <div id="trap-msg" style="text-align:center;font-size:12px;margin-top:10px;min-height:40px;color:var(--text2);line-height:1.5;"></div>
+  </div>
+</div>
+
+<div class="prose">
+<ul>
+  <li><strong>Local Minima</strong> — a small valley that is not the lowest point overall. The model stops here thinking it is optimal, even though a much better solution exists elsewhere.</li>
+  <li><strong>Saddle Point</strong> — a point where the gradient is 0, yet it is not a valley. From one direction it looks like a peak; from another, a valley. The model can get "stuck" because gradients approach zero. In high-dimensional networks, saddle points are more common than local minima.</li>
+  <li><strong>Common fix</strong> — use optimizers like <em>Adam</em> or <em>SGD with momentum</em>, which give the ball "inertia" so it can roll past small valleys or saddle points.</li>
+</ul>
+</div>
+
+<div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Training Challenges Summary</strong><p style="margin:6px 0 0">Four core problems: <strong>Overfitting</strong> (memorizes data, fails to generalize) — fix with dropout/regularization. <strong>Underfitting</strong> (model too simple) — increase network capacity. <strong>Vanishing/Exploding Gradients</strong> (learning signal dies out or blows up) — pick appropriate activations and weight initialization. <strong>Saddle Points/Local Minima</strong> (stalled at false optima) — use modern optimizers like Adam.</p></div></div>
+</div>
+
+<!-- TENSORFLOW PLAYGROUND -->
+<div class="sub" id="aif2e">
+<div class="subtit"><span class="ac"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span> Try It Yourself — TensorFlow Neural Network Playground <span class="subid">// experiment directly in the browser</span></div>
+<div class="prose">
+<p>Now it's your turn to experiment! Below is the <strong>TensorFlow Playground</strong> — an interactive tool by Google that lets you modify neural network architecture, learning rate, and activation functions, and watch the decision boundary change in <em>real time</em>. No installation required.</p>
+<p><strong>Exploration tips:</strong></p>
+<ul>
+  <li>Try the "Spiral" dataset with 1 hidden layer vs 4 hidden layers — notice the difference</li>
+  <li>Change the learning rate from 0.03 to 0.3 and then to 3 — watch what happens</li>
+  <li>Compare ReLU vs Tanh vs Sigmoid activation functions</li>
+  <li>Add neurons to the hidden layer — is more always better?</li>
+</ul>
+</div>
+
+<div class="viz-block">
+  <div class="viz-title">TensorFlow Playground — Interactive Neural Network</div>
+  <div class="viz-body" style="padding:0;">
+    <iframe 
+      src="https://playground.tensorflow.org/"
+      style="width:100%;height:620px;border:none;border-radius:0 0 12px 12px;"
+      loading="lazy"
+      allow="accelerometer; camera; encrypted-media; geolocation; gyroscope; microphone; midi; payment; usb; vr; xr-spatial-tracking"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+      title="TensorFlow Playground">
+    </iframe>
+  </div>
+</div>
+</div>
+
+<div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Phase 2 Summary — Neural Networks</strong><p style="margin:6px 0 0">You now understand the artificial neuron (weighted sum + activation), four key activation functions (Sigmoid/Tanh/ReLU/Leaky ReLU), the backpropagation mechanism with gradient descent visualization, an interactive ANN in action, and real-world training problems: overfitting, vanishing/exploding gradients, saddle points, and local minima. Next phase: CNNs — how neural networks "see" images.</p></div></div>
+
+<style>
+.viz-block{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;overflow:hidden;margin:20px 0;}
+.viz-title{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--accent);background:rgba(196,167,255,.06);border-bottom:1px solid var(--border);padding:10px 16px;letter-spacing:.04em;}
+.viz-body{padding:20px;}
+</style>
+
+<script>
+(function(){
+
+/* ── Canvas Helper ─────────────────────────── */
+function fitCanvas(c, defW, defH){
+  var dw = defW || 560, dh = defH || 220;
+  if(!c) return [dw, dh, 1];
+  var dpr = window.devicePixelRatio || 1;
+  var parentW = c.parentElement ? c.parentElement.clientWidth : 0;
+  var avail = parentW > 60 ? (parentW - 32) : dw;
+  var w = Math.min(dw, Math.max(Math.min(dw, 260), avail));
+  var h = dh;
+  c.width = Math.round(w * dpr);
+  c.height = Math.round(h * dpr);
+  c._lw = w; c._lh = h;
+  c.style.width = '100%';
+  c.style.maxWidth = Math.round(w) + 'px';
+  c.style.height = 'auto';
+  c.style.aspectRatio = w + ' / ' + h;
+  return [w, h, dpr];
+}
+
+/* ── Neuron Viz ─────────────────────────── */
+function updateNeuron(){
+  var x1=parseFloat(document.getElementById('n-x1').value);
+  var x2=parseFloat(document.getElementById('n-x2').value);
+  var w1=parseFloat(document.getElementById('n-w1').value);
+  var w2=parseFloat(document.getElementById('n-w2').value);
+  var b=parseFloat(document.getElementById('n-b').value);
+  ['x1','x2','w1','w2','b'].forEach(function(id){
+    document.getElementById('n-'+id+'-v').textContent=parseFloat(document.getElementById('n-'+id).value).toFixed(1);
+  });
+  var z=w1*x1+w2*x2+b;
+  var a=1/(1+Math.exp(-z));
+  var c=document.getElementById('neuronCanvas');
+  if(!c) return;
+  var sz=fitCanvas(c,560,220);
+  var lw=sz[0], lh=sz[1], dpr=sz[2];
+  var ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
+  ctx.fillStyle='#141416'; ctx.fillRect(0,0,lw,lh);
+  var cx=lw/2, cy=lh/2;
+  // input nodes
+  var inputs=[{lbl:'x₁='+x1.toFixed(1),y:cy-55,w:w1},{lbl:'x₂='+x2.toFixed(1),y:cy+55,w:w2}];
+  inputs.forEach(function(inp){
+    var alpha=Math.abs(inp.w)/2;
+    ctx.strokeStyle='rgba(96,165,250,'+Math.min(1,alpha+.2)+')'; ctx.lineWidth=Math.max(1,Math.abs(inp.w)*2);
+    ctx.beginPath(); ctx.moveTo(80,inp.y); ctx.lineTo(cx-35,cy); ctx.stroke();
+    ctx.fillStyle='#1e3a5f'; ctx.beginPath(); ctx.arc(80,inp.y,22,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#60a5fa'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='#60a5fa'; ctx.font='11px IBM Plex Mono,monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(inp.lbl,80,inp.y);
+    // weight label
+    ctx.fillStyle='#fbbf24'; ctx.font='10px IBM Plex Mono,monospace';
+    ctx.fillText('w='+inp.w.toFixed(1),(80+cx-35)/2,(inp.y+cy)/2-5);
+  });
+  // neuron body
+  var neuronColor = a > 0.5 ? 'rgba(74,222,128,.9)' : 'rgba(196,167,255,.9)';
+  ctx.fillStyle=a>0.5?'rgba(74,222,128,.12)':'rgba(196,167,255,.12)';
+  ctx.beginPath(); ctx.arc(cx,cy,35,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle=neuronColor; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(cx,cy,35,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle=neuronColor; ctx.font='bold 11px IBM Plex Mono,monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('σ(z)',cx,cy-8);
+  ctx.fillText('a='+a.toFixed(3),cx,cy+8);
+  // output
+  ctx.strokeStyle=neuronColor; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(cx+35,cy); ctx.lineTo(lw-20,cy); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.08)'; ctx.beginPath(); ctx.arc(lw-25,cy,22,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle=neuronColor; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle=neuronColor; ctx.font='11px IBM Plex Mono,monospace';
+  ctx.fillText(a.toFixed(2),lw-25,cy);
+  // bias label
+  ctx.fillStyle='#f87171'; ctx.font='10px IBM Plex Mono,monospace';
+  ctx.fillText('bias='+b.toFixed(1),cx,cy+52);
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  document.getElementById('neuron-formula').innerHTML =
+    'z = ('+w1.toFixed(1)+'×'+x1.toFixed(1)+') + ('+w2.toFixed(1)+'×'+x2.toFixed(1)+') + '+b.toFixed(1)+' = <span style="color:var(--amber)">'+z.toFixed(3)+'</span> &nbsp;→&nbsp; a = σ('+z.toFixed(2)+') = <span style="color:var(--green)">'+a.toFixed(4)+'</span>';
+}
+['n-x1','n-x2','n-w1','n-w2','n-b'].forEach(function(id){document.getElementById(id).addEventListener('input',updateNeuron);});
+updateNeuron();
+
+/* ── Activation Functions ─────────────────────────── */
+var activeAFs=['sigmoid','tanh','relu','leaky'];
+var afInfo={
+  sigmoid:{fn:function(x){return 1/(1+Math.exp(-x));},color:'#c4a7ff',label:'Sigmoid: f(x) = 1/(1+e⁻ˣ)',desc:'Output 0–1, derivative f\'(x) = f(x)(1−f(x)) (max. 0.25 at x=0). Good for probabilities in the output layer. <strong>Problem: Vanishing gradient</strong> — when |x| is large, the derivative approaches 0 so early layers stop learning.'},
+  tanh:{fn:function(x){return Math.tanh(x);},color:'#2dd4bf',label:'Tanh: f(x) = (eˣ-e⁻ˣ)/(eˣ+e⁻ˣ)',desc:'Output −1–1 (zero-centered), derivative f\'(x) = 1−tanh²(x) (max. 1 at x=0). Better than sigmoid, but still suffers from vanishing gradients at the ends of the curve.'},
+  relu:{fn:function(x){return Math.max(0,x);},color:'#4ade80',label:'ReLU: f(x) = max(0, x)',desc:'Most popular. Very simple and fast; derivative f\'(x) = 1 for x&gt;0 and 0 for x&lt;0. <strong>Problem: Dying ReLU</strong> — a neuron can "die" if its input is always negative (output and gradient remain 0).'},
+  leaky:{fn:function(x){return x>0?x:0.01*x;},color:'#f59e0b',label:'Leaky ReLU: f(x) = max(0.01x, x)',desc:'Fix for Dying ReLU: for negative x, output = 0.01x and derivative f\'(x) = 0.01 (not 0). Neurons never completely "die".'}
+};
+function drawAF(){
+  var c=document.getElementById('afCanvas');
+  if(!c) return;
+  var sz=fitCanvas(c,560,220);
+  var lw=sz[0], lh=sz[1], dpr=sz[2];
+  var ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
+  ctx.fillStyle='#141416'; ctx.fillRect(0,0,lw,lh);
+  var pad=35, W=lw-pad*2, H=lh-pad*2;
+  // axes
+  ctx.strokeStyle='#334155'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,pad+H); ctx.lineTo(pad+W,pad+H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad,pad+H/2); ctx.lineTo(pad+W,pad+H/2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad+W/2,pad); ctx.lineTo(pad+W/2,pad+H); ctx.stroke();
+  ctx.fillStyle='#475569'; ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='center';
+  // X-axis labels: xv mapped via (i/W)*10-5, so x=pad → -5, x=pad+W/2 → 0, x=pad+W → +5
+  [-5,-4,-3,-2,-1,0,1,2,3,4,5].forEach(function(v){
+    var sx=pad+(v+5)/10*W;
+    ctx.fillText(v===0?'0':(v>0?'+'+v:''+v), sx, pad+H+12);
+    if(v!==0){ ctx.strokeStyle='rgba(255,255,255,.04)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(sx,pad); ctx.lineTo(sx,pad+H); ctx.stroke(); }
+  });
+  ctx.textAlign='right';
+  // Y-axis labels: cy = pad + H*(0.5 - yv*0.45), so yv=1 → pad+H*0.05, yv=0 → pad+H*0.5, yv=-1 → pad+H*0.95
+  [1, 0.5, 0, -0.5, -1].forEach(function(v){
+    var sy=pad+H*(0.5-v*0.45);
+    ctx.fillText(v===0?'0':v.toFixed(1), pad-4, sy+3);
+    ctx.strokeStyle='rgba(255,255,255,.04)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(pad,sy); ctx.lineTo(pad+W,sy); ctx.stroke();
+  });
+  ctx.textAlign='left';
+  activeAFs.forEach(function(name){
+    var af=afInfo[name];
+    ctx.beginPath(); ctx.strokeStyle=af.color; ctx.lineWidth=2;
+    for(var i=0;i<=W;i++){
+      var xv=(i/W)*10-5;
+      var yv=af.fn(xv);
+      var cx2=pad+i, cy2=pad+H*(0.5-yv*0.45);
+      i===0?ctx.moveTo(cx2,cy2):ctx.lineTo(cx2,cy2);
+    }
+    ctx.stroke();
+    // legend dot
+    ctx.fillStyle=af.color;
+  });
+  // legend
+  var lx=pad+8, ly=pad+8;
+  activeAFs.forEach(function(name,i){
+    var af=afInfo[name];
+    ctx.fillStyle=af.color; ctx.fillRect(lx,ly+i*14,10,3);
+    ctx.fillStyle='#94a3b8'; ctx.font='9px DM Sans,sans-serif';
+    ctx.fillText(name.charAt(0).toUpperCase()+name.slice(1),lx+14,ly+i*14+4);
+  });
+  // update info panel
+  var infoText=activeAFs.map(function(n){return '<strong style="color:'+afInfo[n].color+'">'+afInfo[n].label+'</strong><br>'+afInfo[n].desc;}).join('<hr style="border-color:var(--border);margin:8px 0;">');
+  document.getElementById('af-info').innerHTML=infoText;
+}
+document.querySelectorAll('.active-af').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var af=this.dataset.af;
+    var idx=activeAFs.indexOf(af);
+    if(idx>=0){activeAFs.splice(idx,1);this.style.opacity='.5';}
+    else{activeAFs.push(af);this.style.opacity='1';}
+    drawAF();
+  });
+});
+drawAF();
+
+/* ── Backpropagation viz ─────────────────────────── */
+var bpPhase=0;
+var bpLayers=[[{y:80},{y:140},{y:200}],[{y:80},{y:140},{y:200}],[{y:110},{y:170}],[{y:140}]];
+var bpXs=[60,180,320,440];
+function drawBP(phase){
+  var c=document.getElementById('bpCanvas');
+  if(!c) return;
+  var sz=fitCanvas(c,560,260);
+  var lw=sz[0], lh=sz[1], dpr=sz[2];
+  var ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
+  ctx.fillStyle='#141416'; ctx.fillRect(0,0,lw,lh);
+  var scaleX=lw/560;
+  var layerNames=['Input','Hidden 1','Hidden 2','Output'];
+  layerNames.forEach(function(name,li){
+    ctx.fillStyle='#334155'; ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='center';
+    ctx.fillText(name,bpXs[li]*scaleX,24);
+  });
+  // connections
+  bpLayers.forEach(function(layer,li){
+    if(li>=bpLayers.length-1) return;
+    layer.forEach(function(n1){
+      bpLayers[li+1].forEach(function(n2){
+        var isForward = phase>=1;
+        var isBackward = phase>=2;
+        var fwdAlpha = isForward ? 0.6 : 0.1;
+        var bwdColor = isBackward ? '#f87171' : null;
+        ctx.strokeStyle = bwdColor || ('rgba(196,167,255,'+fwdAlpha+')');
+        ctx.lineWidth = isBackward ? 1.5 : 1;
+        if(isBackward){ ctx.setLineDash([4,3]); } else { ctx.setLineDash([]); }
+        ctx.beginPath(); ctx.moveTo(bpXs[li]*scaleX,n1.y); ctx.lineTo(bpXs[li+1]*scaleX,n2.y); ctx.stroke();
+        ctx.setLineDash([]);
+      });
+    });
+  });
+  // nodes
+  bpLayers.forEach(function(layer,li){
+    layer.forEach(function(n){
+      var isActive = phase>=1;
+      var isBack = phase>=2 && li>0;
+      ctx.fillStyle=isBack?'rgba(248,113,113,.2)':(isActive?'rgba(196,167,255,.2)':'rgba(255,255,255,.04)');
+      ctx.beginPath(); ctx.arc(bpXs[li]*scaleX,n.y,16,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle=isBack?'#f87171':(isActive?'#c4a7ff':'#334155');
+      ctx.lineWidth=1.5; ctx.stroke();
+      ctx.fillStyle=isActive?'#e2e8f0':'#475569'; ctx.font='8px IBM Plex Mono,monospace';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(isActive?(isBack?'∂L':'σ(z)'):'',bpXs[li]*scaleX,n.y);
+      ctx.textBaseline='alphabetic';
+    });
+  });
+  // arrows for flow
+  if(phase>=1){
+    ctx.fillStyle='#c4a7ff'; ctx.font='16px sans-serif';
+    ctx.fillText('→',bpXs[1]*scaleX-8,250);
+    ctx.fillText('→',bpXs[2]*scaleX-8,250);
+  }
+  if(phase>=2){
+    ctx.fillStyle='#f87171'; ctx.font='16px sans-serif';
+    ctx.fillText('←',bpXs[2]*scaleX-16,240);
+    ctx.fillText('←',bpXs[1]*scaleX-16,240);
+  }
+  var msgs=['Network ready. Click Forward Pass to begin.','→ Forward Pass: Inputs flow forward; each neuron computes z and a.','← Backward Pass: Error flows backward; gradients are computed at each layer.','Weight update: w = w - lr × ∂L/∂w. Iteration complete!'];
+  document.getElementById('bp-msg').textContent=msgs[phase]||'';
+}
+document.getElementById('bp-forward').addEventListener('click',function(){bpPhase=1;drawBP(1);this.disabled=true;document.getElementById('bp-backward').disabled=false;});
+document.getElementById('bp-backward').addEventListener('click',function(){bpPhase=2;drawBP(2);this.disabled=true;setTimeout(function(){bpPhase=3;drawBP(3);},800);});
+document.getElementById('bp-reset').addEventListener('click',function(){bpPhase=0;drawBP(0);document.getElementById('bp-forward').disabled=false;document.getElementById('bp-backward').disabled=true;});
+drawBP(0);
+
+/* ── ANN Interactive ─────────────────────────── */
+var annData=[], annDataset='xor', annTraining=false, annTimer=null, annEpoch=0;
+var annW1, annB1, annW2, annB2;
+
+function sigmoid(x){return 1/(1+Math.exp(-x));}
+function relu(x){return Math.max(0,x);}
+
+function genDataset(name){
+  annData=[];
+  var seed=12;
+  function rand(){seed=(seed*1664525+1013904223)&0xffffffff;return(seed>>>0)/0xffffffff;}
+  if(name==='xor'){
+    for(var i=0;i<60;i++){
+      var x=rand()*2-1, y=rand()*2-1;
+      var lbl=(x>0&&y>0)||(x<0&&y<0)?0:1;
+      annData.push([x,y,lbl]);
+    }
+  } else if(name==='circle'){
+    for(var i=0;i<60;i++){
+      var x=rand()*2-1, y=rand()*2-1;
+      var r=Math.sqrt(x*x+y*y);
+      annData.push([x,y,r<0.6?1:0]);
+    }
+  } else {
+    for(var i=0;i<60;i++){
+      var lbl=i%2, t=(i/30)*Math.PI*3;
+      var r=t/(Math.PI*3)*0.9+rand()*.1;
+      var a=t+(lbl*Math.PI);
+      annData.push([Math.cos(a)*r,Math.sin(a)*r,lbl]);
+    }
+  }
+}
+
+function initWeights(){
+  var h=parseInt(document.getElementById('ann-hidden').value);
+  function randn(){return (Math.random()+Math.random()+Math.random()-1.5)*0.8;}
+  annW1=Array.from({length:h},function(){return [randn(),randn()];});
+  annB1=Array.from({length:h},function(){return 0;});
+  annW2=Array.from({length:h},function(){return randn();});
+  annB2=0;
+}
+
+function annForward(x,y){
+  var h=annW1.length, h1=[], h1r=[];
+  for(var i=0;i<h;i++){
+    var z=annW1[i][0]*x+annW1[i][1]*y+annB1[i];
+    h1.push(z); h1r.push(Math.tanh(z));
+  }
+  var z2=0; for(var i=0;i<h;i++) z2+=annW2[i]*h1r[i]; z2+=annB2;
+  return {h1:h1,h1r:h1r,out:sigmoid(z2)};
+}
+
+function annPredict(x,y){ return annForward(x,y).out; }
+
+function annStep(){
+  var lr=0.05, h=annW1.length;
+  var loss=0, correct=0;
+  annData.forEach(function(d){
+    var fwd=annForward(d[0],d[1]);
+    var o=fwd.out, lbl=d[2];
+    loss+=-lbl*Math.log(o+1e-7)-(1-lbl)*Math.log(1-o+1e-7);
+    if((o>0.5?1:0)===lbl) correct++;
+    var dL=o-lbl;
+    var oldW2=annW2.slice();
+    // update W2
+    for(var i=0;i<h;i++){
+      annW2[i]-=lr*dL*fwd.h1r[i];
+    }
+    annB2-=lr*dL;
+    // update W1 (using pre-update W2 for exact chain rule)
+    for(var i=0;i<h;i++){
+      var dh=dL*oldW2[i]*(1-fwd.h1r[i]*fwd.h1r[i]);
+      annW1[i][0]-=lr*dh*d[0];
+      annW1[i][1]-=lr*dh*d[1];
+      annB1[i]-=lr*dh;
+    }
+  });
+  return {loss:loss/annData.length,acc:correct/annData.length};
+}
+
+function drawANN(){
+  var c=document.getElementById('annCanvas');
+  if(!c) return;
+  var dpr=window.devicePixelRatio||1, sz=260;
+  c.width=sz*dpr; c.height=sz*dpr; c.style.width=sz+'px'; c.style.height=sz+'px';
+  var ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
+  // decision boundary heatmap
+  if(annW1){
+    var res=40;
+    for(var ix=0;ix<res;ix++){
+      for(var iy=0;iy<res;iy++){
+        var xv=(ix/res)*2.2-1.1, yv=(iy/res)*2.2-1.1;
+        var p=annPredict(xv,yv);
+        ctx.fillStyle='rgba('+(p>0.5?'96,165,250':'248,113,113')+','+Math.abs(p-0.5)*0.6+')';
+        ctx.fillRect(ix*(sz/res),iy*(sz/res),sz/res+1,sz/res+1);
+      }
+    }
+  } else {
+    ctx.fillStyle='#141416'; ctx.fillRect(0,0,sz,sz);
+  }
+  // data points
+  annData.forEach(function(d){
+    var px=(d[0]+1.1)/2.2*sz, py=(d[1]+1.1)/2.2*sz;
+    ctx.fillStyle=d[2]===1?'#60a5fa':'#f87171';
+    ctx.beginPath(); ctx.arc(px,py,4,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.4)'; ctx.lineWidth=1; ctx.stroke();
+  });
+}
+
+function drawANNNet(){
+  var c=document.getElementById('annNetCanvas');
+  if(!c) return;
+  var dpr=window.devicePixelRatio||1, sz=260;
+  c.width=sz*dpr; c.height=sz*dpr; c.style.width=sz+'px'; c.style.height=sz+'px';
+  var ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
+  ctx.fillStyle='#141416'; ctx.fillRect(0,0,sz,sz);
+  var h=annW1?annW1.length:8;
+  var layers=[2,Math.min(h,8),1];
+  var xs=[40,sz/2,sz-40];
+  var lNames=['Input','Hidden','Output'];
+  layers.forEach(function(n,li){
+    var ys=Array.from({length:n},function(_,i){return sz/(n+1)*(i+1);});
+    ctx.fillStyle='#9da5b4'; ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='center';
+    ctx.fillText(lNames[li],xs[li],16);
+    if(li<layers.length-1){
+      var nys=Array.from({length:layers[li+1]},function(_,i){return sz/(layers[li+1]+1)*(i+1);});
+      ys.forEach(function(y1){nys.forEach(function(y2){
+        var w=1;
+        if(annW1&&li===0) w=Math.abs(annW1[Math.floor(Math.random()*h)][0]);
+        ctx.strokeStyle='rgba(196,167,255,'+Math.min(0.6,w*0.4+0.1)+')';
+        ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(xs[li],y1); ctx.lineTo(xs[li+1],y2); ctx.stroke();
+      });});
+    }
+    ys.forEach(function(y){
+      ctx.fillStyle=li===1?'rgba(45,212,191,.2)':'rgba(196,167,255,.2)';
+      ctx.beginPath(); ctx.arc(xs[li],y,li===1?10:12,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle=li===1?'#2dd4bf':'#c4a7ff'; ctx.lineWidth=1.5; ctx.stroke();
+    });
+  });
+  ctx.textAlign='left';
+}
+
+document.querySelectorAll('.ann-dataset').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    annDataset=this.dataset.ds;
+    genDataset(annDataset);
+    annW1=null; annEpoch=0;
+    document.getElementById('ann-epoch').textContent='0';
+    document.getElementById('ann-loss').textContent='—';
+    document.getElementById('ann-acc').textContent='—';
+    drawANN(); drawANNNet();
+  });
+});
+document.getElementById('ann-train-btn').addEventListener('click',function(){
+  if(annTraining) return;
+  if(!annW1) initWeights();
+  annTraining=true; this.disabled=true; document.getElementById('ann-stop-btn').disabled=false;
+  annTimer=setInterval(function(){
+    var res;
+    for(var i=0;i<5;i++) res=annStep();
+    annEpoch+=5;
+    document.getElementById('ann-epoch').textContent=annEpoch;
+    document.getElementById('ann-loss').textContent=res.loss.toFixed(4);
+    document.getElementById('ann-acc').textContent=(res.acc*100).toFixed(0)+'%';
+    drawANN();
+    if(annEpoch>=500){
+      clearInterval(annTimer); annTraining=false;
+      document.getElementById('ann-train-btn').disabled=false;
+      document.getElementById('ann-stop-btn').disabled=true;
+    }
+  },50);
+});
+document.getElementById('ann-stop-btn').addEventListener('click',function(){
+  clearInterval(annTimer); annTraining=false;
+  document.getElementById('ann-train-btn').disabled=false;
+  this.disabled=true;
+});
+
+document.getElementById('ann-reset-btn').addEventListener('click',function(){
+  clearInterval(annTimer); annTraining=false;
+  annW1=null; annEpoch=0;
+  genDataset(annDataset);
+  document.getElementById('ann-epoch').textContent='0';
+  document.getElementById('ann-loss').textContent='—';
+  document.getElementById('ann-acc').textContent='—';
+  document.getElementById('ann-train-btn').disabled=false;
+  document.getElementById('ann-stop-btn').disabled=true;
+  drawANN(); drawANNNet();
+});
+
+(function(){
+  var c=document.getElementById('annCanvas');
+  function addPoint(evt){
+    if(annTraining) return;
+    evt.preventDefault();
+    var rect=c.getBoundingClientRect();
+    var cx=(evt.clientX-rect.left), cy=(evt.clientY-rect.top);
+    var sz=260;
+    var xv=cx/sz*2.2-1.1, yv=cy/sz*2.2-1.1;
+    var lbl=evt.button===2?0:1;
+    annData.push([xv,yv,lbl]);
+    drawANN();
+  }
+  c.addEventListener('click',function(evt){ addPoint(evt); });
+  c.addEventListener('contextmenu',function(evt){ addPoint(evt); });
+})();
+
+genDataset('xor');
+drawANN();
+drawANNNet();
+
+/* ── Gradient Descent Viz ─────────────────────────── */
+(function(){
+  var gdLR = 0.02;
+  var gdX = 2.8; // starting weight value
+  var gdRunning = false;
+  var gdTimer = null;
+  var gdHistory = [];
+
+  function lossFunc(x){ return 0.5 * x * x + 0.3 * Math.sin(x * 3) * 0.4; }
+  function lossGrad(x){ return x + 0.3 * Math.cos(x * 3) * 1.2; }
+
+  function drawGD(){
+    var c = document.getElementById('gdCanvas');
+    if(!c) return;
+    var sz = fitCanvas(c, 560, 240);
+    var lw = sz[0], lh = sz[1], dpr = sz[2];
+    var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#141416'; ctx.fillRect(0, 0, lw, lh);
+    var pad = 40, W = lw - pad * 2, H = lh - pad * 2;
+    var xMin = -3.2, xMax = 3.2;
+    var yMin = -0.3, yMax = 5.5;
+    function toSX(v){ return pad + (v - xMin) / (xMax - xMin) * W; }
+    function toSY(v){ return pad + H - (v - yMin) / (yMax - yMin) * H; }
+
+    // axes
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad, pad); ctx.lineTo(pad, pad + H); ctx.lineTo(pad + W, pad + H); ctx.stroke();
+    // zero line
+    ctx.strokeStyle = '#334155'; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(pad, toSY(0)); ctx.lineTo(pad + W, toSY(0)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // x axis labels
+    ctx.fillStyle = '#9da5b4'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
+    [-3,-2,-1,0,1,2,3].forEach(function(v){
+      ctx.fillText(v, toSX(v), pad + H + 13);
+    });
+    ctx.textAlign = 'right';
+    [0,1,2,3,4,5].forEach(function(v){
+      ctx.fillText(v, pad - 4, toSY(v) + 3);
+    });
+
+    // axis labels
+    ctx.fillStyle = '#9da5b4'; ctx.font = '10px DM Sans,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Weight Value (w)', pad + W / 2, lh - 4);
+    ctx.save(); ctx.translate(10, pad + H / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Loss', 0, 0); ctx.restore();
+
+    // loss curve
+    ctx.beginPath(); ctx.strokeStyle = '#c4a7ff'; ctx.lineWidth = 2.5;
+    for(var i = 0; i <= W; i++){
+      var xv = xMin + (i / W) * (xMax - xMin);
+      var yv = lossFunc(xv);
+      var sx = pad + i, sy = toSY(yv);
+      i === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+
+    // minimum marker (true global min of 0.5x^2 + 0.12 sin(3x) is at x ≈ -0.258)
+    ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(toSX(-0.258), pad); ctx.lineTo(toSX(-0.258), pad + H); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#2dd4bf'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
+    ctx.fillText('Global Min', toSX(-0.258), pad - 4);
+
+    // history trail
+    if(gdHistory.length > 1){
+      ctx.beginPath(); ctx.strokeStyle = 'rgba(251,191,36,.35)'; ctx.lineWidth = 1.5;
+      gdHistory.forEach(function(hx, i){
+        var sx = toSX(hx), sy = toSY(lossFunc(hx));
+        i === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
+      });
+      ctx.stroke();
+    }
+
+    // current ball
+    var bsx = toSX(gdX), bsy = toSY(lossFunc(gdX));
+    ctx.fillStyle = 'rgba(251,191,36,.2)'; ctx.beginPath(); ctx.arc(bsx, bsy, 12, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(bsx, bsy, 7, 0, Math.PI*2); ctx.fill();
+
+    // tangent line (gradient)
+    if(!gdRunning || gdHistory.length > 0){
+      var g = lossGrad(gdX);
+      var tx1 = gdX - 0.6, tx2 = gdX + 0.6;
+      ctx.strokeStyle = 'rgba(248,113,113,.7)'; ctx.lineWidth = 1.5; ctx.setLineDash([4,3]);
+      ctx.beginPath();
+      ctx.moveTo(toSX(tx1), toSY(lossFunc(gdX) + g*(tx1-gdX)));
+      ctx.lineTo(toSX(tx2), toSY(lossFunc(gdX) + g*(tx2-gdX)));
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    // step count & loss value
+    ctx.fillStyle = '#94a3b8'; ctx.font = '10px IBM Plex Mono,monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Step: ' + gdHistory.length, pad + 4, pad + 14);
+    ctx.fillText('Loss: ' + lossFunc(gdX).toFixed(4), pad + 4, pad + 27);
+    ctx.fillText('w: ' + gdX.toFixed(4), pad + 4, pad + 40);
+    ctx.textAlign = 'left';
+  }
+
+  function gdStep(){
+    var g = lossGrad(gdX);
+    gdX = gdX - gdLR * g;
+    gdHistory.push(gdX);
+    drawGD();
+    var msg = document.getElementById('gd-msg');
+    var loss = lossFunc(gdX);
+    if(loss < 0.01){
+      msg.textContent = 'Converged! Loss is close to 0. The model has found the best weight.';
+      msg.style.color = 'var(--green)';
+      clearInterval(gdTimer); gdRunning = false;
+      document.getElementById('gd-start').disabled = false;
+    } else if(gdHistory.length >= 200){
+      msg.textContent = 'Step limit reached. Learning rate is too small — convergence is slow.';
+      msg.style.color = 'var(--amber)';
+      clearInterval(gdTimer); gdRunning = false;
+      document.getElementById('gd-start').disabled = false;
+    } else if(Math.abs(gdX) > 10){
+      msg.textContent = 'Diverged! Learning rate is too large — the weight exploded off the curve.';
+      msg.style.color = 'var(--coral)';
+      clearInterval(gdTimer); gdRunning = false;
+      document.getElementById('gd-start').disabled = false;
+    } else {
+      var dir = g > 0 ? 'left' : 'right';
+      msg.textContent = 'Step ' + gdHistory.length + ' — gradient=' + g.toFixed(3) + ', moving ' + dir + '. Loss=' + loss.toFixed(4);
+      msg.style.color = 'var(--text3)';
+    }
+  }
+
+  document.querySelectorAll('.gd-lr').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.gd-lr').forEach(function(b){ b.classList.remove('active'); });
+      this.classList.add('active');
+      gdLR = parseFloat(this.dataset.lr);
+      // reset when LR changed
+      gdX = 2.8; gdHistory = []; gdRunning = false;
+      clearInterval(gdTimer);
+      document.getElementById('gd-start').disabled = false;
+      document.getElementById('gd-msg').textContent = 'Learning rate changed to ' + gdLR + '. Click Start.';
+      document.getElementById('gd-msg').style.color = 'var(--text3)';
+      drawGD();
+    });
+  });
+
+  document.getElementById('gd-start').addEventListener('click', function(){
+    if(gdRunning) return;
+    gdRunning = true;
+    this.disabled = true;
+    document.getElementById('gd-msg').textContent = 'Running...';
+    var interval = gdLR <= 0.02 ? 80 : gdLR <= 0.15 ? 120 : 160;
+    gdTimer = setInterval(gdStep, interval);
+  });
+
+  document.getElementById('gd-reset').addEventListener('click', function(){
+    clearInterval(gdTimer); gdRunning = false;
+    gdX = 2.8; gdHistory = [];
+    document.getElementById('gd-start').disabled = false;
+    document.getElementById('gd-msg').textContent = '';
+    drawGD();
+  });
+
+  drawGD();
+})();
+
+/* ── Overfitting / Underfitting Viz ─────────────────────────── */
+(function(){
+  var fitScenario = 'underfit';
+  var scenarios = {
+    underfit: {
+      train: [0.95,0.82,0.75,0.71,0.69,0.68,0.67,0.67,0.66,0.66],
+      val:   [0.97,0.85,0.78,0.74,0.72,0.71,0.70,0.70,0.70,0.70],
+      msg: 'Underfitting — Model is too simple. Both training and validation loss stay high and stagnant. The model cannot learn the data pattern at all.',
+      color: 'var(--amber)'
+    },
+    good: {
+      train: [0.95,0.75,0.58,0.44,0.33,0.25,0.19,0.15,0.12,0.10],
+      val:   [0.97,0.78,0.63,0.51,0.43,0.37,0.33,0.31,0.30,0.29],
+      msg: 'Good Fit — Training loss drops, and validation loss drops alongside it and stabilizes. The model learns general patterns rather than memorizing.',
+      color: 'var(--green)'
+    },
+    overfit: {
+      train: [0.95,0.72,0.52,0.34,0.22,0.13,0.07,0.04,0.02,0.01],
+      val:   [0.97,0.76,0.60,0.56,0.58,0.63,0.71,0.80,0.89,0.98],
+      msg: 'Overfitting — Training loss keeps dropping toward 0, but validation loss starts climbing again after epoch 4. The model memorized the training data and fails on new data.',
+      color: 'var(--coral)'
+    }
+  };
+
+  function drawFit(){
+    var c = document.getElementById('fitCanvas');
+    if(!c) return;
+    var sz = fitCanvas(c, 560, 220);
+    var lw = sz[0], lh = sz[1], dpr = sz[2];
+    var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#141416'; ctx.fillRect(0, 0, lw, lh);
+    var s = scenarios[fitScenario];
+    var pad = 40, W = lw - pad * 2 - 10, H = lh - pad * 2;
+    var n = s.train.length;
+    function toSX(i){ return pad + i * W / (n - 1); }
+    function toSY(v){ return pad + H - (v / 1.1) * H; }
+
+    // grid
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(function(v){
+      ctx.beginPath(); ctx.moveTo(pad, toSY(v)); ctx.lineTo(pad + W, toSY(v)); ctx.stroke();
+      ctx.fillStyle = '#9da5b4'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'right';
+      ctx.fillText(v.toFixed(2), pad - 4, toSY(v) + 3);
+    });
+    // epoch labels
+    ctx.fillStyle = '#9da5b4'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
+    for(var i = 0; i < n; i++){
+      if(i % 2 === 0) ctx.fillText('E' + (i+1), toSX(i), pad + H + 13);
+    }
+    // axis labels
+    ctx.fillStyle = '#9da5b4'; ctx.font = '10px DM Sans,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Epoch', pad + W / 2, lh - 4);
+    ctx.save(); ctx.translate(10, pad + H / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Loss', 0, 0); ctx.restore();
+
+    // draw lines
+    function drawLine(data, color, dash){
+      ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+      if(dash) ctx.setLineDash([5,4]); else ctx.setLineDash([]);
+      data.forEach(function(v, i){
+        i === 0 ? ctx.moveTo(toSX(i), toSY(v)) : ctx.lineTo(toSX(i), toSY(v));
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+      // dots
+      data.forEach(function(v, i){
+        ctx.fillStyle = color; ctx.beginPath(); ctx.arc(toSX(i), toSY(v), 3.5, 0, Math.PI*2); ctx.fill();
+      });
+    }
+    drawLine(s.train, '#c4a7ff', false);
+    drawLine(s.val, '#f87171', true);
+
+    // early stop marker for overfit
+    if(fitScenario === 'overfit'){
+      ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 1.5; ctx.setLineDash([4,3]);
+      ctx.beginPath(); ctx.moveTo(toSX(3), pad); ctx.lineTo(toSX(3), pad + H); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#2dd4bf'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
+      ctx.fillText('Early Stop', toSX(3), pad - 4);
+    }
+
+    // legend
+    ctx.font = '10px DM Sans,sans-serif';
+    ctx.fillStyle = '#c4a7ff'; ctx.fillRect(pad, pad + 4, 16, 3);
+    ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'left'; ctx.fillText('Training Loss', pad + 20, pad + 10);
+    ctx.fillStyle = '#f87171'; ctx.fillRect(pad + 130, pad + 4, 16, 3);
+    ctx.fillStyle = '#94a3b8'; ctx.fillText('Validation Loss', pad + 150, pad + 10);
+
+    var msgEl = document.getElementById('fit-msg');
+    msgEl.textContent = s.msg;
+    msgEl.style.color = s.color;
+  }
+
+  document.querySelectorAll('.fit-scenario').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.fit-scenario').forEach(function(b){ b.classList.remove('active'); });
+      this.classList.add('active');
+      fitScenario = this.dataset.s;
+      drawFit();
+    });
+  });
+  drawFit();
+})();
+
+/* ── Vanishing / Exploding Gradient Viz ─────────────────────────── */
+(function(){
+  var gradScenario = 'vanishing';
+  var gradScenarios = {
+    vanishing: {
+      values: [0.0002, 0.002, 0.015, 0.08, 0.35, 0.80],
+      color: function(i){ return 'rgba(248,113,113,' + (0.3 + i*0.12) + ')'; },
+      msg: 'Vanishing Gradient — Gradients in early layers (left) are nearly zero. Early layers barely learn because the updates are too small to change the weights.',
+      msgColor: 'var(--coral)'
+    },
+    exploding: {
+      values: [42.5, 18.3, 7.8, 3.2, 1.4, 0.6],
+      color: function(i){ return 'rgba(251,191,36,' + (0.9 - i*0.1) + ')'; },
+      msg: 'Exploding Gradient — Gradients in early layers are huge. Weights get updated too drastically, training becomes unstable, and loss can become NaN.',
+      msgColor: 'var(--amber)'
+    },
+    healthy: {
+      values: [0.55, 0.58, 0.62, 0.60, 0.57, 0.53],
+      color: function(){ return 'rgba(74,222,128,0.75)'; },
+      msg: 'Healthy Gradient — Every layer receives a balanced update. All layers learn evenly, which is what we want.',
+      msgColor: 'var(--green)'
+    }
+  };
+
+  function drawGrad(){
+    var c = document.getElementById('gradCanvas');
+    if(!c) return;
+    var sz = fitCanvas(c, 560, 200);
+    var lw = sz[0], lh = sz[1], dpr = sz[2];
+    var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#141416'; ctx.fillRect(0, 0, lw, lh);
+    var s = gradScenarios[gradScenario];
+    var n = s.values.length;
+    var maxV = Math.max.apply(null, s.values);
+    var pad = 40, W = lw - pad * 2, H = lh - pad * 2 - 10;
+    var bw = Math.min(60, W / n - 12);
+
+    ctx.fillStyle = '#9da5b4'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
+    ctx.fillText('← Output (Right to Left = Back to Early Layers)', pad + W/2, lh - 4);
+
+    var layerLabels = ['Layer 1\n(Early)', 'Layer 2', 'Layer 3', 'Layer 4', 'Layer 5', 'Output'];
+    for(var i = 0; i < n; i++){
+      var v = s.values[i];
+      var bh = Math.max(4, (v / maxV) * H);
+      var bx = pad + (i / n) * W + (W / n - bw) / 2;
+      var by = pad + H - bh;
+      ctx.fillStyle = s.color(i);
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 4) : ctx.rect(bx, by, bw, bh);
+      ctx.fill();
+      // value label
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
+      ctx.fillText(v >= 1 ? v.toFixed(1) : v.toFixed(4), bx + bw/2, by - 5);
+      // layer label
+      ctx.fillStyle = '#9da5b4'; ctx.font = '9px DM Sans,sans-serif';
+      ctx.fillText(layerLabels[i].split('\n')[0], bx + bw/2, pad + H + 14);
+      if(layerLabels[i].includes('\n')){
+        ctx.fillText(layerLabels[i].split('\n')[1], bx + bw/2, pad + H + 24);
+      }
+    }
+
+    // y-axis label
+    ctx.fillStyle = '#9da5b4'; ctx.font = '10px DM Sans,sans-serif'; ctx.textAlign = 'center';
+    ctx.save(); ctx.translate(10, pad + H/2); ctx.rotate(-Math.PI/2);
+    ctx.fillText('Gradient Magnitude', 0, 0); ctx.restore();
+
+    var msgEl = document.getElementById('grad-msg');
+    msgEl.textContent = s.msg;
+    msgEl.style.color = s.msgColor;
+  }
+
+  document.querySelectorAll('.grad-scenario').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.grad-scenario').forEach(function(b){ b.classList.remove('active'); });
+      this.classList.add('active');
+      gradScenario = this.dataset.g;
+      drawGrad();
+    });
+  });
+  drawGrad();
+})();
+
+/* ── Saddle Point / Local Minima Viz ─────────────────────────── */
+(function(){
+  var trapScenario = 'localmin';
+  var trapBallX = -2.2;
+  var trapAnimTimer = null;
+
+  var trapCurves = {
+    localmin: {
+      fn: function(x){ return 0.15*x*x*x*x - 0.8*x*x - 0.5*x + 2.5; },
+      ballStart: -2.2,
+      msg: 'Local Minima — The ball gets stuck in a small valley on the left (x ≈ −1.45). This is not the lowest point (a deeper global valley lies on the right, x ≈ 1.77), yet the gradient here is 0 so the optimizer stops.',
+      msgColor: 'var(--amber)',
+      markerX: 1.77, markerLabel: 'Global Min'
+    },
+    saddle: {
+      fn: function(x){ return 0.15*x*x*x + 1.5; },
+      ballStart: 2.0,
+      msg: 'Saddle Point / Inflection Point — At x = 0, gradient f\'(0) = 0 and curvature f\'\'(0) = 0, so the optimizer slows down sharply or stalls on this plateau (1D illustration; in higher dimensions it forms a saddle shape).',
+      msgColor: 'var(--text2)',
+      markerX: 0.0, markerLabel: 'Saddle Point'
+    },
+    global: {
+      fn: function(x){ return 0.4*(x-0.5)*(x-0.5) + 0.2; },
+      ballStart: -2.5,
+      msg: 'Global Minima — The optimizer successfully finds the true lowest point on the loss curve. This is the goal of training: weights that yield the smallest loss.',
+      msgColor: 'var(--green)',
+      markerX: 0.5, markerLabel: 'Global Min'
+    }
+  };
+
+  function drawTrap(ballX){
+    var c = document.getElementById('trapCanvas');
+    if(!c) return;
+    var sz = fitCanvas(c, 560, 220);
+    var lw = sz[0], lh = sz[1], dpr = sz[2];
+    var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#141416'; ctx.fillRect(0, 0, lw, lh);
+    var s = trapCurves[trapScenario];
+    var pad = 40, W = lw - pad*2, H = lh - pad*2;
+    var xMin = -3, xMax = 3;
+    // find y range
+    var ySamples = [];
+    for(var i = 0; i <= 60; i++){ ySamples.push(s.fn(xMin + i*(xMax-xMin)/60)); }
+    var yMin = Math.min.apply(null, ySamples) - 0.3;
+    var yMax = Math.max.apply(null, ySamples) + 0.5;
+    function toSX(v){ return pad + (v-xMin)/(xMax-xMin)*W; }
+    function toSY(v){ return pad + H - (v-yMin)/(yMax-yMin)*H; }
+
+    // grid
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad, pad); ctx.lineTo(pad, pad+H); ctx.lineTo(pad+W, pad+H); ctx.stroke();
+
+    // axis labels
+    ctx.fillStyle = '#9da5b4'; ctx.font = '10px DM Sans,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Weight Value (w)', pad + W/2, lh - 4);
+    ctx.save(); ctx.translate(10, pad+H/2); ctx.rotate(-Math.PI/2);
+    ctx.fillText('Loss', 0, 0); ctx.restore();
+
+    // curve
+    ctx.beginPath(); ctx.strokeStyle = '#c4a7ff'; ctx.lineWidth = 2.5;
+    for(var i = 0; i <= W; i++){
+      var xv = xMin + (i/W)*(xMax-xMin);
+      var yv = s.fn(xv);
+      var sx = pad+i, sy = toSY(yv);
+      i===0 ? ctx.moveTo(sx,sy) : ctx.lineTo(sx,sy);
+    }
+    ctx.stroke();
+
+    // marker
+    ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(toSX(s.markerX), pad); ctx.lineTo(toSX(s.markerX), pad+H); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#2dd4bf'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
+    ctx.fillText(s.markerLabel, toSX(s.markerX), pad - 4);
+
+    // ball
+    var bsx = toSX(ballX), bsy = toSY(s.fn(ballX));
+    ctx.fillStyle = 'rgba(251,191,36,.2)'; ctx.beginPath(); ctx.arc(bsx, bsy, 13, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(bsx, bsy, 7, 0, Math.PI*2); ctx.fill();
+
+    var msgEl = document.getElementById('trap-msg');
+    msgEl.textContent = s.msg;
+    msgEl.style.color = s.msgColor;
+  }
+
+  function animateBall(){
+    clearInterval(trapAnimTimer);
+    var s = trapCurves[trapScenario];
+    trapBallX = s.ballStart;
+    var lr = 0.08;
+    function grad(x){ return (s.fn(x+0.001)-s.fn(x-0.001))/0.002; }
+    var steps = 0;
+    trapAnimTimer = setInterval(function(){
+      var g = grad(trapBallX);
+      trapBallX -= lr * g;
+      steps++;
+      drawTrap(trapBallX);
+      var absG = Math.abs(g);
+      if(absG < 0.005 || steps > 150){
+        clearInterval(trapAnimTimer);
+      }
+    }, 60);
+  }
+
+  document.querySelectorAll('.trap-scenario').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.trap-scenario').forEach(function(b){ b.classList.remove('active'); });
+      this.classList.add('active');
+      trapScenario = this.dataset.t;
+      clearInterval(trapAnimTimer);
+      trapBallX = trapCurves[trapScenario].ballStart;
+      drawTrap(trapBallX);
+      setTimeout(animateBall, 400);
+    });
+  });
+
+  drawTrap(trapBallX);
+  setTimeout(animateBall, 600);
+})();
+
+// redraw on resize
+var resizeTimer;
+window.addEventListener('resize', function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    updateNeuron(); drawAF(); drawBP(bpPhase); drawANN(); drawANNNet();
+  }, 200);
+});
+
+})();
+</script>
+</section>

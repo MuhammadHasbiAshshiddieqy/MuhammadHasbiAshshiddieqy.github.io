@@ -1,0 +1,1637 @@
+<section class="cs p3" id="mlopsfase3">
+<div class="fase-intro" id="mlopsfi3">
+  <div class="fhero">
+    <div class="fhero-kicker">Curriculum 03 · MLOps & Deployment · Phase 3 of 5</div>
+    <h2>Phase 3 — Infrastructure &amp; Containerization</h2>
+    <p>A great model is useless if it cannot be deployed, scaled, and managed consistently. This phase builds the foundation of modern MLOps infrastructure: from packaging models into reproducible Docker containers, orchestrating workloads on Kubernetes, distributing training with Ray, and serving features consistently through a Feature Store, to leveraging managed cloud ML platforms.</p>
+    <div class="smeta"><span class="mc">5 topics</span><span class="mc">Weeks 5–6</span><span class="mc">Core Infrastructure</span></div>
+  </div>
+  <div class="flist">
+    <button type="button" class="flist-item" onclick="goTo(11)">
+      <span class="flist-num">TOPIC 3.1 · INDEX 11</span>
+      <span class="flist-title">Docker for ML</span>
+      <span class="flist-desc">reproducible environments for models</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(12)">
+      <span class="flist-num">TOPIC 3.2 · INDEX 12</span>
+      <span class="flist-title">Kubernetes for ML</span>
+      <span class="flist-desc">workload orchestration at scale</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(13)">
+      <span class="flist-num">TOPIC 3.3 · INDEX 13</span>
+      <span class="flist-title">Ray for Distributed ML</span>
+      <span class="flist-desc">scale training and serving across nodes</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(14)">
+      <span class="flist-num">TOPIC 3.4 · INDEX 14</span>
+      <span class="flist-title">Feature Store</span>
+      <span class="flist-desc">a single source of truth for ML features</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(15)">
+      <span class="flist-num">TOPIC 3.5 · INDEX 15</span>
+      <span class="flist-title">Cloud ML Platforms</span>
+      <span class="flist-desc">managed vs self-hosted tradeoffs</span>
+    </button>
+  </div>
+
+  <div class="topic-nav">
+  <div class="topic-nav-info">
+    <div class="topic-nav-counter">5 topics · Weeks 5–6</div>
+    <div class="topic-nav-title">Start with: 3.1 Docker for ML</div>
+  </div>
+  <div class="topic-nav-btns">
+    <button class="tnbtn" onclick="goToPage('mlopsfi2')">← Phase 2</button>
+    <button class="tnbtn primary" onclick="goTo(12)">Start Phase 3 →</button>
+  </div>
+</div>
+</div><!-- /mlopsfi3 -->
+
+<!-- 3A -->
+<div class="sub" id="mlops3a">
+<div class="subtit"><span class="ac">3.1</span> Docker for ML <span class="subid">// reproducible environments for models</span></div>
+<div class="prose">
+<p>One of the most frustrating problems in MLOps is environment hell: "works on my machine," yet crashes on the server because of a different CUDA version, dependency conflicts, or missing libraries. Docker solves this by containerizing the entire environment — OS dependencies, Python packages, the CUDA toolkit, and even model weights — into an image that runs identically everywhere.</p>
+<p>However, Docker for ML is not just <code>COPY . .</code> and done. ML images have unique challenges: image sizes that can reach tens of gigabytes (CUDA + PyTorch + model weights), GPU requirements that rely on the nvidia-docker runtime, and long build times when layers are not cached properly. Mastering <strong>multi-stage builds</strong>, layer caching strategies, and GPU passthrough is a fundamental skill that saves hours every week.</p>
+</div>
+
+<div class="prose">
+<h4>Four Docker for ML principles that are frequently violated</h4>
+<ul>
+<li><strong>Pin every version</strong> — <code>torch==2.3.0</code>, not <code>torch</code> (and the PyPI package name is <code>torch</code>, not <code>pytorch</code>). A minor PyTorch version bump can break an already deployed model. Run <code>pip freeze &gt; requirements.txt</code> AFTER testing, not before.</li>
+<li><strong>Copy requirements before code</strong> — Docker layers are cached. If you copy your code first and then install requirements, changing a single line of code forces a reinstall of all packages. Order them: COPY requirements.txt → RUN pip install → COPY code.</li>
+<li><strong>Separate the build env from the runtime env (multi-stage)</strong> — Build tools (gcc, cmake) do not belong in a production image. Multi-stage builds can cut image size by 60–80%.</li>
+<li><strong>Do not run as root</strong> — Security best practice: create a non-root user, especially for model serving. Many security scanners flag images that run as root.</li>
+</ul>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Dockerfile</span><span class="cf">Dockerfile.ml</span></div>
+<div class="cbb"><pre><span class="cm"># ═══════════════════════════════════════════════════════════════</span>
+<span class="cm"># Stage 1: Builder — install all build dependencies</span>
+<span class="cm"># ═══════════════════════════════════════════════════════════════</span>
+<span class="kw">FROM</span> nvidia/cuda:12.1.0-cudnn8-devel-ubuntu22.04 <span class="kw">AS</span> builder
+
+<span class="cm"># Avoid interactive prompts during apt-get</span>
+<span class="kw">ENV</span> DEBIAN_FRONTEND=noninteractive
+
+<span class="kw">RUN</span> apt-get update &amp;&amp; apt-get install -y \
+    python3.11 python3.11-dev python3-pip \
+    build-essential git curl \
+    &amp;&amp; rm -rf /var/lib/apt/lists/*
+
+<span class="cm"># Upgrade pip first</span>
+<span class="kw">RUN</span> python3.11 -m pip install --upgrade pip
+
+<span class="cm"># IMPORTANT: copy requirements BEFORE code so the layer stays cached</span>
+<span class="cm"># Code changes will not trigger package reinstallation</span>
+<span class="kw">WORKDIR</span> /build
+<span class="kw">COPY</span> requirements.txt .
+
+<span class="cm"># Install to a separate prefix — copied into the final stage</span>
+<span class="cm"># Use python3.11 -m pip to install for Python 3.11 (not Ubuntu 22.04's default Python 3.10)</span>
+<span class="cm"># Ensure requirements.txt does not duplicate torch with a different version</span>
+<span class="kw">RUN</span> python3.11 -m pip install --no-cache-dir --prefix=/install -r requirements.txt \
+    &amp;&amp; python3.11 -m pip install --no-cache-dir --prefix=/install torch==2.3.0+cu121 \
+        --extra-index-url https://download.pytorch.org/whl/cu121
+
+<span class="cm"># ═══════════════════════════════════════════════════════════════</span>
+<span class="cm"># Stage 2: Runtime — lightweight final image without build tools</span>
+<span class="cm"># ═══════════════════════════════════════════════════════════════</span>
+<span class="kw">FROM</span> nvidia/cuda:12.1.0-cudnn8-runtime-ubuntu22.04
+
+<span class="kw">ENV</span> DEBIAN_FRONTEND=noninteractive
+<span class="kw">ENV</span> PATH=/install/bin:$PATH
+<span class="kw">ENV</span> PYTHONPATH=/install/lib/python3.11/site-packages
+<span class="kw">ENV</span> PYTHONUNBUFFERED=1
+<span class="cm"># nvidia-docker: expose GPU device files to the container</span>
+<span class="kw">ENV</span> NVIDIA_VISIBLE_DEVICES=all
+<span class="kw">ENV</span> NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+<span class="kw">RUN</span> apt-get update &amp;&amp; apt-get install -y \
+    python3.11 libgomp1 libglib2.0-0 curl \
+    &amp;&amp; rm -rf /var/lib/apt/lists/*
+
+<span class="cm"># Copy only installed packages from builder — not build tools</span>
+<span class="kw">COPY</span> --from=builder /install /install
+
+<span class="cm"># Best practice: run as a non-root user</span>
+<span class="kw">RUN</span> useradd -m -u 1000 mluser
+<span class="kw">USER</span> mluser
+<span class="kw">WORKDIR</span> /app
+
+<span class="cm"># Copy application code (this layer changes most often — place it last)</span>
+<span class="kw">COPY</span> --chown=mluser:mluser src/ ./src/
+<span class="kw">COPY</span> --chown=mluser:mluser configs/ ./configs/
+
+<span class="cm"># Model weights — consider mounting as a volume instead of COPY</span>
+<span class="cm"># to avoid bloating the image</span>
+<span class="cm"># COPY --chown=mluser:mluser models/ ./models/</span>
+
+<span class="kw">EXPOSE</span> 8080
+<span class="kw">HEALTHCHECK</span> --interval=30s --timeout=10s --start-period=60s \
+    CMD curl -f http://localhost:8080/health || exit 1
+
+<span class="kw">CMD</span> ["python3.11", "-m", "src.serve", "--host", "0.0.0.0", "--port", "8080"]</pre></div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">gpu_verify.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> subprocess
+<span class="kw">import</span> torch
+
+<span class="kw">def</span> <span class="fn">verify_gpu_setup</span>():
+    <span class="st">"""Verify that a GPU is available inside the container."""</span>
+    <span class="cm"># Check CUDA from PyTorch</span>
+    cuda_available = torch.cuda.<span class="fn">is_available</span>()
+    device_count = torch.cuda.<span class="fn">device_count</span>()
+    <span class="kw">print</span>(<span class="st">f"CUDA available: <span class="kw">{cuda_available}</span>"</span>)
+    <span class="kw">print</span>(<span class="st">f"GPU count: <span class="kw">{device_count}</span>"</span>)
+
+    <span class="kw">if</span> cuda_available:
+        <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(device_count):
+            props = torch.cuda.<span class="fn">get_device_properties</span>(i)
+            vram_gb = props.total_memory / (<span class="nm">1024</span>**<span class="nm">3</span>)
+            <span class="kw">print</span>(<span class="st">f"GPU {i}: {props.name} — {vram_gb:.1f} GB VRAM"</span>)
+
+        <span class="cm"># Simple test: allocate a tensor on the GPU</span>
+        x = torch.<span class="fn">randn</span>(<span class="nm">1000</span>, <span class="nm">1000</span>, device=<span class="st">"cuda"</span>)
+        y = x @ x.T  <span class="cm"># matrix multiply</span>
+        <span class="kw">print</span>(<span class="st">f"GPU compute test OK: {y.shape}"</span>)
+
+    <span class="cm"># Check nvidia-smi outside PyTorch</span>
+    result = subprocess.<span class="fn">run</span>(
+        [<span class="st">"nvidia-smi"</span>, <span class="st">"--query-gpu=name,memory.total,driver_version"</span>,
+         <span class="st">"--format=csv,noheader"</span>],
+        capture_output=<span class="kw">True</span>, text=<span class="kw">True</span>
+    )
+    <span class="kw">if</span> result.returncode == <span class="nm">0</span>:
+        <span class="kw">print</span>(<span class="st">f"nvidia-smi: {result.stdout.strip()}"</span>)
+
+<span class="cm"># Build image:</span>
+<span class="cm"># docker build -f Dockerfile.ml -t my-ml-app:latest .</span>
+<span class="cm"># </span>
+<span class="cm"># Run with GPU support (nvidia-docker):</span>
+<span class="cm"># docker run --gpus all --rm my-ml-app:latest python3.11 gpu_verify.py</span>
+<span class="cm">#</span>
+<span class="cm"># Or mount model weights externally (recommended):</span>
+<span class="cm"># docker run --gpus all -v /data/models:/app/models my-ml-app:latest ...</span>
+
+<span class="fn">verify_gpu_setup</span>()</pre></div>
+</div>
+
+<div class="callout warn">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+<div class="ctxt"><strong>nvidia-docker vs native Docker GPU support</strong>Before Docker 19.03, you needed the separate nvidia-docker2 wrapper. Since Docker 19.03+, GPU support is built in via the <code>--gpus</code> flag, provided the NVIDIA Container Toolkit is installed on the host (<code>nvidia-ctk runtime configure --runtime=docker</code>). On Kubernetes, use the NVIDIA Device Plugin. Make sure the CUDA version in your image is compatible with the NVIDIA driver on the host — the driver can be newer than the image's CUDA version, but not the other way around.</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- Interactive Visualization: Docker Layer Cache Analyzer -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="viz-wrap">
+<div class="viz-title">Docker Layer Cache Simulator — See the Impact of COPY Order</div>
+<div class="viz-body" style="padding:0;">
+  <div class="viz-canvas-wrap" style="padding:16px 20px;">
+    <canvas id="docker-canvas" width="420" height="300"></canvas>
+    <div class="viz-canvas-controls">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);margin-bottom:10px;">
+        Simulate a file change to see which layers get rebuilt:
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">
+        <button id="dc-btn-code" onclick="dockerSim('code')" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 10px;border:1px solid var(--border);background:transparent;color:var(--text2);border-radius:5px;cursor:pointer;text-align:left;">Change <strong>Python code</strong> (src/model.py)</button>
+        <button id="dc-btn-req" onclick="dockerSim('req')" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 10px;border:1px solid var(--border);background:transparent;color:var(--text2);border-radius:5px;cursor:pointer;text-align:left;">Change <strong>requirements.txt</strong></button>
+        <button id="dc-btn-base" onclick="dockerSim('base')" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 10px;border:1px solid var(--border);background:transparent;color:var(--text2);border-radius:5px;cursor:pointer;text-align:left;">Change <strong>base image</strong> (CUDA version)</button>
+        <button id="dc-btn-reset" onclick="dockerSim('reset')" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 10px;border:1px solid rgba(196,167,255,.3);background:rgba(196,167,255,.08);color:var(--accent);border-radius:5px;cursor:pointer;text-align:left;">Reset (all cached)</button>
+      </div>
+      <div id="dc-info" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);line-height:1.8;padding:10px;background:var(--bg3);border-radius:6px;">
+        Click any button to simulate a change.
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var layers = [
+    { label: 'FROM cuda:12.1', desc: 'Base image pull', time: 45, size: '4.2GB' },
+    { label: 'apt-get install', desc: 'System packages', time: 18, size: '+320MB' },
+    { label: 'COPY requirements.txt', desc: 'Copy deps file', time: 0.1, size: '+2KB' },
+    { label: 'pip install -r ...', desc: 'Python packages', time: 120, size: '+3.8GB' },
+    { label: 'COPY src/', desc: 'App source code', time: 0.3, size: '+45MB' },
+    { label: 'CMD [...] ', desc: 'Entrypoint', time: 0, size: '' },
+  ];
+  var states = ['cached','cached','cached','cached','cached','cached'];
+  var canvas, ctx, W, H;
+
+  function initDC(){
+    canvas = document.getElementById('docker-canvas'); if(!canvas) return;
+    var cw=canvas.parentElement.clientWidth||420;
+    var lw=Math.max(240, Math.min(cw>40?cw:420, 420)), lh=Math.round(lw*(300/420));
+    var dpr=window.devicePixelRatio||1;
+    canvas.width=lw*dpr; canvas.height=lh*dpr;
+    canvas.style.width='100%'; canvas.style.maxWidth=lw+'px'; canvas.style.height='auto'; canvas.style.aspectRatio=lw+' / '+lh;
+    canvas._lw=lw; canvas._lh=lh;
+    ctx=canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    W=lw; H=lh;
+  }
+
+  function drawDC(){
+    if(!ctx) return;
+    ctx.clearRect(0,0,W,H);
+    var lh=40, gap=4, top=16, left=10, right=W-10;
+    var totalRebuild=0;
+
+    layers.forEach(function(layer, i){
+      var y = top + i*(lh+gap);
+      var isCached = states[i]==='cached';
+      var isRebuild = states[i]==='rebuild';
+
+      var bg = isCached ? 'rgba(45,212,191,0.08)' : 'rgba(245,158,11,0.15)';
+      var borderCol = isCached ? 'rgba(45,212,191,0.3)' : 'rgba(245,158,11,0.5)';
+      ctx.fillStyle=bg;
+      ctx.strokeStyle=borderCol;ctx.lineWidth=1;
+      roundRect(ctx,left,y,right-left,lh,6);
+      ctx.fill();ctx.stroke();
+
+      ctx.fillStyle=isCached?'rgba(45,212,191,0.9)':'rgba(245,158,11,0.9)';
+      ctx.font='bold 9px IBM Plex Mono,monospace';ctx.textAlign='left';
+      ctx.fillText(isCached?'CACHED':'REBUILD',left+8,y+13);
+
+      ctx.fillStyle='rgba(255,255,255,0.75)';
+      ctx.font='bold 10px IBM Plex Mono,monospace';
+      ctx.fillText(layer.label, left+70, y+13);
+
+      ctx.fillStyle='rgba(255,255,255,0.35)';
+      ctx.font='9px IBM Plex Mono,monospace';
+      ctx.fillText(layer.desc, left+70, y+27);
+
+      if(layer.size){
+        ctx.fillStyle=isCached?'rgba(45,212,191,0.6)':'rgba(245,158,11,0.7)';
+        ctx.textAlign='right';
+        ctx.fillText(layer.size, right-8, y+13);
+      }
+      if(isRebuild) totalRebuild += layer.time;
+
+      if(isRebuild){
+        ctx.fillStyle='rgba(245,158,11,0.5)';
+        ctx.textAlign='right';
+        ctx.font='9px IBM Plex Mono,monospace';
+        if(layer.time>0) ctx.fillText('~'+layer.time+'s', right-8, y+27);
+      }
+    });
+
+    ctx.fillStyle='rgba(255,255,255,0.2)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='left';
+    ctx.fillText('Total rebuild time estimate: ~'+totalRebuild.toFixed(0)+'s',left,H-6);
+  }
+
+  function roundRect(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);
+    ctx.arcTo(x+w,y,x+w,y+r,r);ctx.lineTo(x+w,y+h-r);
+    ctx.arcTo(x+w,y+h,x+w-r,y+h,r);ctx.lineTo(x+r,y+h);
+    ctx.arcTo(x,y+h,x,y+h-r,r);ctx.lineTo(x,y+r);
+    ctx.arcTo(x,y,x+r,y,r);ctx.closePath();
+  }
+
+  window.dockerSim = function(type){
+    var info='';
+    if(type==='reset'){
+      states=['cached','cached','cached','cached','cached','cached'];
+      info='All layers are cached. No rebuild required.';
+    } else if(type==='code'){
+      states=['cached','cached','cached','cached','rebuild','rebuild'];
+      info='Only <strong style="color:var(--teal);">COPY src/</strong> and CMD rebuild (~0.3s).\nThe pip install layer stays cached because requirements.txt did not change.\n→ This is why copying requirements BEFORE code matters so much!';
+    } else if(type==='req'){
+      states=['cached','cached','rebuild','rebuild','rebuild','rebuild'];
+      info='requirements.txt changed → pip install must run again (~120s).\nEvery subsequent layer also gets rebuilt.\n→ Pin versions carefully to avoid unnecessary rebuilds.';
+    } else if(type==='base'){
+      states=['rebuild','rebuild','rebuild','rebuild','rebuild','rebuild'];
+      info='Base image changed → ALL layers must rebuild (~185s+).\nMajor CUDA version bumps are usually unavoidable.\n→ Minimize base image update frequency in production.';
+    }
+    document.getElementById('dc-info').innerHTML = '<div style="line-height:1.7;">'+info+'</div>';
+    drawDC();
+  };
+
+  initDC();
+  dockerSim('reset');
+  window.addEventListener('resize',function(){initDC();dockerSim('reset');});
+})();
+</script>
+
+<div class="callout tip">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+<div class="ctxt"><strong>Model weights: COPY vs Volume Mount vs Registry</strong>Do not COPY large model weights into a Docker image. A 30GB image is impractical to push and pull. Better strategies: (1) mount them as a volume from network storage (EFS, NFS, Cloud Storage FUSE), (2) download them at container startup from object storage (S3, GCS) using an entrypoint script, or (3) use a dedicated model registry (MLflow, W&amp;B Artifacts) and pull them on startup. This also decouples the model lifecycle from the application lifecycle.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Hands-on]</strong> Build two Docker images for a simple inference model: one single-stage and one multi-stage. Compare their final sizes (<code>docker images</code>). What percentage reduction can you achieve?</li>
+<li><strong>[Debugging]</strong> Simulate environment hell: install different PyTorch versions in two Docker containers (2.1.0 and 2.3.0). Load a model saved from one version into the other. Document the errors that appear and how to fix them.</li>
+<li><strong>[Exploration]</strong> Run <code>docker run --gpus all nvidia/cuda:12.1.0-base-ubuntu22.04 nvidia-smi</code> on a GPU-enabled machine. Experiment with <code>--gpus device=0</code> vs <code>--gpus all</code> for resource isolation. How is this relevant to multi-tenant serving?</li>
+</ul></div>
+
+<!-- ═══ Interactive Visualization: Docker Layer Cache Visualizer ═══ -->
+<div class="viz-wrap">
+<div class="viz-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>Docker Layer Cache Visualizer — See Which Layers Rebuild</div>
+<div class="viz-body" style="padding:0;">
+  <div style="display:flex;gap:16px;flex-wrap:wrap;padding:16px 20px;align-items:flex-start;">
+    <canvas id="docker-canvas-2" width="400" height="300" style="border:1px solid var(--border);border-radius:8px;background:var(--bg);flex-shrink:0;max-width:100%;cursor:pointer;"></canvas>
+    <div style="flex:1;min-width:200px;">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:8px;">Click a layer to simulate a code change</div>
+      <div id="docker-info" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);line-height:1.8;padding:10px;background:var(--bg3);border-radius:6px;min-height:80px;">
+        ← Click a layer to inspect details
+      </div>
+      <div style="margin-top:8px;display:flex;gap:6px;">
+        <button onclick="dockerReset()" style="font-family:'IBM Plex Mono',monospace;font-size:9px;padding:4px 12px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;">↺ Reset Cache</button>
+        <button onclick="dockerChange('requirements')" style="font-family:'IBM Plex Mono',monospace;font-size:9px;padding:4px 12px;border-radius:6px;border:1px solid var(--amber);background:transparent;color:var(--amber);cursor:pointer;">Change Requirements</button>
+        <button onclick="dockerChange('code')" style="font-family:'IBM Plex Mono',monospace;font-size:9px;padding:4px 12px;border-radius:6px;border:1px solid var(--teal);background:transparent;color:var(--teal);cursor:pointer;">Change Code</button>
+      </div>
+      <div style="font-size:9px;color:var(--text3);margin-top:8px;">
+        Cached &nbsp; Rebuild &nbsp; Base
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var cv,ctx,W=400,H=300,invalids={};
+  var layers=[
+    {id:'base',label:'FROM nvidia/cuda:12.1.0',y:30,h:36,color:'rgba(100,100,120,0.3)',dep:null,desc:'Base image — rarely changes'},
+    {id:'apt',label:'RUN apt-get install python3.11',y:76,h:36,color:'rgba(45,212,191,0.4)',dep:'base',desc:'System packages — rebuilds if base changes'},
+    {id:'pip',label:'RUN pip install --upgrade pip',y:122,h:36,color:'rgba(45,212,191,0.4)',dep:'apt',desc:'Pip upgrade — depends on apt layer'},
+    {id:'requirements',label:'COPY requirements.txt + pip install',y:168,h:36,color:'rgba(245,158,11,0.5)',dep:'pip',desc:'[!] Changes often — cached if requirements.txt is unchanged'},
+    {id:'code',label:'COPY . . (source code)',y:214,h:36,color:'rgba(74,222,128,0.5)',dep:'requirements',desc:'[!] ALWAYS rebuilds on code changes. Place this last!'},
+    {id:'entry',label:'CMD ["python", "serve.py"]',y:260,h:28,color:'rgba(196,167,255,0.4)',dep:'code',desc:'Entrypoint — rebuilds if code changes'}
+  ];
+  function initDkr(){cv=document.getElementById('docker-canvas-2');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+    cv.onclick=function(e){
+      var rect=cv.getBoundingClientRect();var my=(e.clientY-rect.top)*(H/rect.height);
+      var found=layers.find(function(l){return my>=l.y-4&&my<=l.y+l.h+4;});
+      if(found){document.getElementById('docker-info').innerHTML='<strong style="color:var(--accent);">'+found.label.split(' ').slice(0,3).join(' ')+'</strong><br>'+found.desc+(invalids[found.id]?'<br><br><strong style="color:var(--coral);">REBUILD — '+invalids[found.id]+'</strong>':found.id==='requirements'||found.id==='code'?'<br><br>This layer changes most frequently':'<br><br>Rarely changes — almost always cached');}
+    };
+  }
+  window.dockerChange=function(id){invalids[id]=invalids[id]?null:'changed at build time';drawDkr();};
+  window.dockerReset=function(){invalids={};drawDkr();};
+  function drawDkr(){
+    if(!ctx)return;
+    ctx.clearRect(0,0,W,H);
+    var invalidFrom=null;
+    layers.forEach(function(l){if(invalids[l.id]&&!invalidFrom)invalidFrom=l.id;});
+    layers.forEach(function(l){
+      var expired=invalidFrom&&layers.indexOf(l)>=layers.findIndex(function(x){return x.id===invalidFrom;});
+      ctx.fillStyle=expired?'rgba(248,113,113,0.15)':l.color;
+      ctx.strokeStyle=expired?'rgba(248,113,113,0.5)':'rgba(255,255,255,0.1)';
+      ctx.lineWidth=expired?2:1;
+      ctx.beginPath();ctx.roundRect(60,l.y,W-80,l.h,6);ctx.fill();ctx.stroke();
+      ctx.fillStyle=expired?'rgba(248,113,113,0.8)':'rgba(255,255,255,0.6)';
+      ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='left';
+      ctx.fillText(l.label,74,l.y+l.h/2+4);
+      if(expired&&invalidFrom===l.id){ctx.fillStyle='rgba(248,113,113,0.9)';ctx.font='bold 8px IBM Plex Mono,monospace';ctx.textAlign='right';ctx.fillText('REBUILD ↓',W-20,l.y+l.h/2+4);}
+      if(!expired&&l.id!=='base'){ctx.fillStyle='rgba(74,222,128,0.6)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='right';ctx.fillText('cached',W-20,l.y+l.h/2+4);}
+    });
+    // Build time bar
+    var rebuilds=invalidFrom?layers.filter(function(l){var idx=layers.indexOf(l);var invIdx=layers.findIndex(function(x){return x.id===invalidFrom;});return idx>=invIdx;}).length:0;
+    var totalTime=rebuilds>0?15+rebuilds*45:3;
+    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='10px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('Build time: '+totalTime+'s'+(' ('+rebuilds+' layers rebuilt)'),W/2,H-4);
+    ctx.fillText('COPY order matters: requirements first, code last',W/2,18);
+  }
+  initDkr();drawDkr();
+  window.addEventListener('resize',function(){initDkr();drawDkr();});
+})();
+</script>
+
+</div><!-- /mlops3a -->
+
+<div class="divider"></div>
+
+<!-- 3B -->
+<div class="sub" id="mlops3b">
+<div class="subtit"><span class="ac">3.2</span> Kubernetes for ML <span class="subid">// workload orchestration at scale</span></div>
+<div class="prose">
+<p>Docker solves packaging, but it does not answer the harder operational questions: how do you run dozens of model containers simultaneously, automatically replace one that crashes, distribute traffic evenly, and manage expensive GPU resources efficiently? Kubernetes (K8s) is the answer — a container orchestration platform that has become the industry standard for running ML workloads in production.</p>
+<p>For ML engineers, the three most important K8s abstractions are: <strong>Pod</strong> (the smallest unit — one or more containers running together), <strong>Deployment</strong> (a declaration of how Pods should run — replica count, image, and resources), and <strong>Service</strong> (a networking abstraction that lets other Pods or external users reach your Pods even when they restart and change IPs). GPU scheduling on K8s requires the NVIDIA Device Plugin and accurate resource requests.</p>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">YAML</span><span class="cf">model-deployment.yaml</span></div>
+<div class="cbb"><pre><span class="cm"># Deployment: declare the desired state for model serving</span>
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentiment-model-v2
+  labels:
+    app: sentiment-model
+    version: v2
+    team: ml-platform
+spec:
+  <span class="cm"># Replica count — K8s keeps 3 pods running at all times</span>
+  replicas: 3
+  selector:
+    matchLabels:
+      app: sentiment-model
+  strategy:
+    <span class="cm"># RollingUpdate: gradual rollout with zero downtime</span>
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1        <span class="cm"># allow 1 extra pod during update</span>
+      maxUnavailable: 0  <span class="cm"># allow 0 unavailable pods during update</span>
+  template:
+    metadata:
+      labels:
+        app: sentiment-model
+        version: v2
+    spec:
+      <span class="cm"># Toleration for GPU nodes (if tainted)</span>
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+      containers:
+      - name: model-server
+        image: registry.company.com/sentiment-model:v2.1.3
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+          name: http
+        <span class="cm"># Resource requests/limits — CRITICAL for GPU scheduling</span>
+        resources:
+          requests:
+            memory: "4Gi"
+            cpu: "2"
+            nvidia.com/gpu: "1"  <span class="cm"># request 1 GPU</span>
+          limits:
+            memory: "8Gi"
+            cpu: "4"
+            nvidia.com/gpu: "1"  <span class="cm"># limit must equal request for GPUs</span>
+        <span class="cm"># Environment variables</span>
+        env:
+        - name: MODEL_PATH
+          value: "/models/sentiment-v2"
+        - name: MAX_BATCH_SIZE
+          value: "32"
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0"
+        <span class="cm"># Secrets from K8s Secrets — DO NOT hardcode credentials</span>
+        - name: MODEL_REGISTRY_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: ml-secrets
+              key: registry-token
+        <span class="cm"># Health checks — K8s restarts the pod if these fail</span>
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 60  <span class="cm"># wait for model loading</span>
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        <span class="cm"># Volume mount for model weights from shared storage</span>
+        volumeMounts:
+        - name: model-storage
+          mountPath: /models
+          readOnly: true
+      volumes:
+      - name: model-storage
+        persistentVolumeClaim:
+          claimName: model-weights-pvc
+---
+<span class="cm"># Service: stable endpoint for accessing pods</span>
+apiVersion: v1
+kind: Service
+metadata:
+  name: sentiment-model-svc
+spec:
+  selector:
+    app: sentiment-model
+  ports:
+  - port: 80
+    targetPort: 8080
+    name: http
+  type: ClusterIP  <span class="cm"># internal; use LoadBalancer or Ingress for external</span></pre></div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">YAML</span><span class="cf">hpa.yaml</span></div>
+<div class="cbb"><pre><span class="cm"># HorizontalPodAutoscaler — scale pods based on metrics</span>
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: sentiment-model-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: sentiment-model-v2
+  minReplicas: 2   <span class="cm"># minimum 2 for high availability</span>
+  maxReplicas: 10  <span class="cm"># upper bound — align with GPU budget</span>
+  metrics:
+  <span class="cm"># Scale based on CPU utilization</span>
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70  <span class="cm"># scale up when average CPU > 70%</span>
+  <span class="cm"># Custom metric: requests per second (requires Prometheus adapter)</span>
+  - type: Pods
+    pods:
+      metric:
+        name: http_requests_per_second
+      target:
+        type: AverageValue
+        averageValue: "50"  <span class="cm"># scale when each pod handles > 50 req/s</span>
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 60    <span class="cm"># wait 60s before scaling up again</span>
+      policies:
+      - type: Pods
+        value: 2                         <span class="cm"># add max 2 pods at a time</span>
+        periodSeconds: 60
+    scaleDown:
+      stabilizationWindowSeconds: 300   <span class="cm"># wait 5 minutes before scaling down</span>
+      policies:
+      - type: Pods
+        value: 1                         <span class="cm"># remove max 1 pod at a time</span>
+        periodSeconds: 120</pre></div>
+</div>
+
+<div class="callout info">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>GPU scheduling on K8s: why limit == request</strong>For GPUs, K8s requires <code>limits.nvidia.com/gpu == requests.nvidia.com/gpu</code>. That is because a GPU is a non-shareable resource — unlike CPU, which can be throttled. If you request 1 GPU, you receive exclusive access to it. Solutions for GPU sharing: NVIDIA MPS (Multi-Process Service) or NVIDIA MIG (Multi-Instance GPU) on A100/H100 GPUs, which splits one physical GPU into multiple logical GPUs.</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- Interactive Visualization: Kubernetes HPA Autoscaling Simulator -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="viz-wrap">
+<div class="viz-title">Kubernetes HPA Autoscaling Simulator — Watch Real-Time Pod Scaling</div>
+<div class="viz-body" style="padding:0;">
+  <div class="viz-canvas-wrap" style="padding:16px 20px;">
+    <canvas id="k8s-canvas" width="420" height="260"></canvas>
+    <div class="viz-canvas-controls">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);margin-bottom:10px;">
+        Simulate a traffic spike and watch the HPA react:
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
+        <button onclick="k8sSim('normal')" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 10px;border:1px solid var(--border);background:transparent;color:var(--text2);border-radius:5px;cursor:pointer;text-align:left;">Normal traffic (30 req/s)</button>
+        <button onclick="k8sSim('spike')" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 10px;border:1px solid var(--border);background:transparent;color:var(--text2);border-radius:5px;cursor:pointer;text-align:left;">Traffic spike (200 req/s)</button>
+        <button onclick="k8sSim('sustained')" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 10px;border:1px solid var(--border);background:transparent;color:var(--text2);border-radius:5px;cursor:pointer;text-align:left;">Sustained high (120 req/s)</button>
+        <button onclick="k8sSim('drop')" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 10px;border:1px solid var(--border);background:transparent;color:var(--text2);border-radius:5px;cursor:pointer;text-align:left;">Traffic drop (5 req/s)</button>
+      </div>
+      <div id="k8s-info" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);line-height:1.8;padding:10px;background:var(--bg3);border-radius:6px;min-height:60px;">
+        Choose a traffic scenario to see the HPA response.
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var canvas, ctx, W, H;
+  var currentPods = 2;
+  var targetPods = 2;
+  var reqPerSec = 30;
+  var animFrame = null;
+  var podAnim = 0; // 0-1 animation progress
+
+  function initK8s(){
+    canvas = document.getElementById('k8s-canvas'); if(!canvas) return;
+    var cw=canvas.parentElement.clientWidth||420;
+    var lw=Math.max(240, Math.min(cw>40?cw:420, 420)), lh=Math.round(lw*(260/420));
+    var dpr=window.devicePixelRatio||1;
+    canvas.width=lw*dpr; canvas.height=lh*dpr;
+    canvas.style.width='100%'; canvas.style.maxWidth=lw+'px'; canvas.style.height='auto'; canvas.style.aspectRatio=lw+' / '+lh;
+    canvas._lw=lw; canvas._lh=lh;
+    ctx=canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    W=lw; H=lh;
+  }
+
+  function getCpuUtil(pods, rps){
+    // each pod handles ~50 req/s at 100% CPU
+    return Math.min(100, Math.round((rps / (pods * 50)) * 100));
+  }
+
+  function calcTargetPods(rps){
+    // HPA: scale up if CPU > 70%, scale down if < 40%
+    var needed = Math.ceil(rps / (50 * 0.7));
+    return Math.max(2, Math.min(10, needed));
+  }
+
+  function drawK8s(animPct){
+    if(!ctx) return;
+    ctx.clearRect(0,0,W,H);
+
+    var cpuUtil = getCpuUtil(currentPods, reqPerSec);
+    var cpuColor = cpuUtil > 80 ? 'rgba(245,158,11,0.9)' : cpuUtil > 60 ? 'rgba(45,212,191,0.8)' : 'rgba(196,167,255,0.8)';
+
+    // Title
+    ctx.fillStyle='rgba(255,255,255,0.7)';ctx.font='bold 10px IBM Plex Mono,monospace';ctx.textAlign='left';
+    ctx.fillText('Deployment: sentiment-model-v2', 10, 18);
+
+    // Metrics bar area
+    ctx.fillStyle='rgba(255,255,255,0.35)';ctx.font='9px IBM Plex Mono,monospace';
+    ctx.fillText('Traffic: '+reqPerSec+' req/s', 10, 38);
+    ctx.fillText('CPU util per pod: '+cpuUtil+'%', 10, 52);
+    ctx.fillText('Pods: '+currentPods+' → target: '+targetPods, 10, 66);
+
+    // CPU bar
+    ctx.fillStyle='rgba(255,255,255,0.08)';
+    ctx.fillRect(160,42,W-180,10);
+    ctx.fillStyle=cpuColor;
+    ctx.fillRect(160,42,(W-180)*(cpuUtil/100),10);
+
+    // HPA threshold lines
+    ctx.strokeStyle='rgba(245,158,11,0.4)';ctx.lineWidth=1;ctx.setLineDash([3,3]);
+    var threshX = 160 + (W-180)*0.7;
+    ctx.beginPath();ctx.moveTo(threshX,36);ctx.lineTo(threshX,56);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='rgba(245,158,11,0.5)';ctx.font='8px IBM Plex Mono,monospace';
+    ctx.fillText('70% threshold', threshX+2, 36);
+
+    // Pods visualization
+    var podW=36, podH=44, podGap=8;
+    var totalW = Math.max(targetPods, currentPods) * (podW+podGap);
+    var startX = (W - totalW)/2;
+    var podY = 88;
+
+    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('PODS', W/2, podY-6);
+
+    for(var i=0; i<Math.max(targetPods, currentPods); i++){
+      var px = startX + i*(podW+podGap);
+      var py = podY;
+      var isRunning = i < currentPods;
+      var isPending = i >= currentPods && i < targetPods;
+      var isTerminating = i >= targetPods && i < currentPods;
+
+      var alpha = isRunning ? 1 : isPending ? (0.3 + animPct*0.5) : 0.2;
+      var borderCol = isRunning ? 'rgba(45,212,191,0.6)' : isPending ? 'rgba(196,167,255,0.5)' : 'rgba(245,158,11,0.3)';
+      var bgCol = isRunning ? 'rgba(45,212,191,0.1)' : isPending ? 'rgba(196,167,255,0.06)' : 'rgba(245,158,11,0.05)';
+
+      ctx.fillStyle=bgCol;ctx.strokeStyle=borderCol;ctx.lineWidth=1.5;
+      roundRectK8s(ctx,px,py,podW,podH,5);
+      ctx.fill();ctx.stroke();
+
+      // Pod icon (crisp vector hexagon drawn in Canvas 2D)
+      var hcx = px + podW / 2, hcy = py + 17, hr = 8;
+      ctx.beginPath();
+      for (var hi = 0; hi < 6; hi++) {
+        var hang = (Math.PI / 3) * hi - Math.PI / 2;
+        var hx = hcx + hr * Math.cos(hang);
+        var hy = hcy + hr * Math.sin(hang);
+        if (hi === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.fillStyle = isRunning ? 'rgba(45,212,191,' + (0.18 + alpha * 0.2) + ')' : isPending ? 'rgba(196,167,255,0.16)' : 'rgba(245,158,11,0.12)';
+      ctx.strokeStyle = isRunning ? 'rgba(45,212,191,' + (0.65 + alpha * 0.3) + ')' : isPending ? 'rgba(196,167,255,0.85)' : 'rgba(245,158,11,0.55)';
+      ctx.lineWidth = 1.4;
+      if (isPending) ctx.setLineDash([2, 2]);
+      ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+      if (isPending) {
+        ctx.beginPath();
+        ctx.moveTo(hcx - 3.5, hcy); ctx.lineTo(hcx + 3.5, hcy);
+        ctx.moveTo(hcx, hcy - 3.5); ctx.lineTo(hcx, hcy + 3.5);
+        ctx.strokeStyle = 'rgba(196,181,253,0.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(hcx, hcy, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = isRunning ? 'rgba(45,212,191,0.95)' : 'rgba(245,158,11,0.6)'; ctx.fill();
+      }
+
+      ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='7px IBM Plex Mono,monospace';ctx.textAlign='center';
+      var label = isRunning?'Running':isPending?'Pending':'Term';
+      ctx.fillText(label, px+podW/2, py+36);
+    }
+
+    // Status
+    var statusMsg = '';
+    var statusColor = 'rgba(255,255,255,0.5)';
+    if(targetPods > currentPods){
+      statusMsg = '↑ HPA: scale up +' + (targetPods-currentPods) + ' pod(s)';
+      statusColor = 'rgba(196,167,255,0.9)';
+    } else if(targetPods < currentPods){
+      statusMsg = '↓ HPA: scale down -' + (currentPods-targetPods) + ' pod(s) (stabilization window)';
+      statusColor = 'rgba(245,158,11,0.8)';
+    } else {
+      statusMsg = 'Stable — ' + currentPods + ' pods running';
+      statusColor = 'rgba(45,212,191,0.8)';
+    }
+    ctx.fillStyle=statusColor;ctx.font='bold 10px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(statusMsg, W/2, H-12);
+  }
+
+  function roundRectK8s(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);
+    ctx.arcTo(x+w,y,x+w,y+r,r);ctx.lineTo(x+w,y+h-r);
+    ctx.arcTo(x+w,y+h,x+w-r,y+h,r);ctx.lineTo(x+r,y+h);
+    ctx.arcTo(x,y+h,x,y+h-r,r);ctx.lineTo(x,y+r);
+    ctx.arcTo(x,y,x+r,y,r);ctx.closePath();
+  }
+
+  function animatePods(){
+    if(animFrame) cancelAnimationFrame(animFrame);
+    var start=null;
+    var fromPods=currentPods;
+    function step(ts){
+      if(!start) start=ts;
+      var pct=Math.min(1,(ts-start)/1200);
+      var eased = 1-Math.pow(1-pct,3);
+      if(targetPods>fromPods){
+        currentPods=Math.round(fromPods+(targetPods-fromPods)*eased);
+      } else if(targetPods<fromPods){
+        // scale down is slower due to stabilization window
+        var slowPct=Math.min(1,(ts-start)/3000);
+        currentPods=Math.round(fromPods+(targetPods-fromPods)*(1-Math.pow(1-slowPct,2)));
+      }
+      drawK8s(eased);
+      if(pct<1) animFrame=requestAnimationFrame(step);
+      else { currentPods=targetPods; drawK8s(1); }
+    }
+    animFrame=requestAnimationFrame(step);
+  }
+
+  window.k8sSim = function(type){
+    var info='';
+    if(type==='normal'){
+      reqPerSec=30; targetPods=calcTargetPods(30);
+      info='30 req/s → CPU ~'+getCpuUtil(targetPods,30)+'% per pod\nHPA determines '+targetPods+' pods are sufficient (70% CPU target).\nStable, no scaling action.';
+    } else if(type==='spike'){
+      reqPerSec=200; targetPods=calcTargetPods(200);
+      info='200 req/s → traffic spike!\nHPA detects CPU overload and scales up to '+targetPods+' pods.\nScales up fast (60s stabilization window) to protect availability.';
+    } else if(type==='sustained'){
+      reqPerSec=120; targetPods=calcTargetPods(120);
+      info='120 req/s sustained → needs '+targetPods+' pods.\nHPA scales up gradually, +2 pods at a time.\nTarget CPU ~'+getCpuUtil(targetPods,120)+'% per pod after scaling.';
+    } else if(type==='drop'){
+      reqPerSec=5; targetPods=calcTargetPods(5);
+      info='Traffic dropped to 5 req/s.\nHPA will scale down to min replicas ('+targetPods+' pods).\nScale DOWN is slower (300s stabilization window) to avoid flapping.';
+    }
+    document.getElementById('k8s-info').innerHTML='<div style="line-height:1.7;">'+info+'</div>';
+    animatePods();
+  };
+
+  initK8s();
+  drawK8s(1);
+  window.addEventListener('resize',function(){initK8s();drawK8s(1);});
+})();
+</script>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Hands-on]</strong> Create a local K8s cluster using minikube or kind. Deploy a simple model-serving app (a mock endpoint is fine) as a Deployment with 2 replicas and a Service. Verify that traffic is load-balanced using <code>kubectl logs</code>.</li>
+<li><strong>[Debugging]</strong> Intentionally create a Deployment requesting more GPUs than the node has (e.g., request 4 GPUs on a 2-GPU node). Inspect the Pod status (<code>kubectl describe pod</code>). What happens, and how do you fix it?</li>
+<li><strong>[Exploration]</strong> Set up an HPA with a custom metric using Prometheus + Prometheus Adapter. Define an <code>inference_queue_depth</code> metric and configure the HPA to scale on queue depth instead of CPU. Why is this more relevant for ML serving?</li>
+</ul></div>
+
+<!-- ═══ Interactive Visualization: K8s Resource Allocator ═══ -->
+<div class="viz-wrap">
+<div class="viz-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><circle cx="12" cy="12" r="10"/><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/></svg>K8s Resource Allocator — Adjust Pods &amp; Resources, Inspect Utilization</div>
+<div class="viz-body" style="padding:0;">
+  <div style="display:flex;gap:16px;flex-wrap:wrap;padding:16px 20px;align-items:flex-start;">
+    <canvas id="k8s-canvas-2" width="400" height="220" style="border:1px solid var(--border);border-radius:8px;background:var(--bg);flex-shrink:0;max-width:100%;"></canvas>
+    <div style="flex:1;min-width:180px;">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Replicas: <span id="k8s-rep-val" style="color:var(--accent);">3</span></label>
+      <input type="range" id="k8s-rep" min="1" max="8" value="3" style="width:100%;margin:4px 0 8px;accent-color:var(--accent);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">CPU per Pod: <span id="k8s-cpu-val" style="color:var(--teal);">2 cores</span></label>
+      <input type="range" id="k8s-cpu" min="1" max="8" value="2" style="width:100%;margin:4px 0 8px;accent-color:var(--teal);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Memory per Pod: <span id="k8s-mem-val" style="color:var(--amber);">4GB</span></label>
+      <input type="range" id="k8s-mem" min="1" max="8" value="4" style="width:100%;margin:4px 0 12px;accent-color:var(--amber);">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;line-height:2;padding:10px;background:var(--bg3);border-radius:8px;">
+        <div>Total CPU: <strong id="k8s-tcpu" style="color:var(--accent);">6 cores</strong></div>
+        <div>Total Memory: <strong id="k8s-tmem" style="color:var(--teal);">12GB</strong></div>
+        <div>Node Utilization: <strong id="k8s-util" style="color:var(--amber);">38%</strong></div>
+        <div style="font-size:9px;color:var(--text3);margin-top:4px;">Node: 16 cores / 32GB</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var cv,ctx,W=400,H=220;
+  function initK8s(){cv=document.getElementById('k8s-canvas-2');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function drawK8s(){
+    if(!ctx)return;
+    var rep=parseInt(document.getElementById('k8s-rep').value);
+    var cpu=parseInt(document.getElementById('k8s-cpu').value);
+    var mem=parseInt(document.getElementById('k8s-mem').value);
+    document.getElementById('k8s-rep-val').textContent=rep;
+    document.getElementById('k8s-cpu-val').textContent=cpu+' cores';
+    document.getElementById('k8s-mem-val').textContent=mem+'GB';
+    var tcpu=rep*cpu,tmem=rep*mem;
+    document.getElementById('k8s-tcpu').textContent=tcpu+' cores';
+    document.getElementById('k8s-tmem').textContent=tmem+'GB';
+    var nodeC=16,nodeM=32;
+    var util=Math.max(tcpu/nodeC*100,tmem/nodeM*100);
+    document.getElementById('k8s-util').textContent=Math.round(util)+'%';
+    ctx.clearRect(0,0,W,H);
+    // Node box
+    ctx.fillStyle='rgba(255,255,255,0.03)';ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.lineWidth=1;
+    ctx.fillRect(20,30,W-40,H-70);ctx.strokeRect(20,30,W-40,H-70);
+    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('Node: '+nodeC+' CPU / '+nodeM+'GB RAM',W/2,22);
+    // Pods
+    var cols=Math.min(rep,4),rows=Math.ceil(rep/4);
+    var podW=Math.min(70,(W-60)/cols-8),podH=110/rows-4;
+    for(var i=0;i<rep;i++){
+      var col=i%4,row=Math.floor(i/4);
+      var px=30+col*(podW+6),py=40+row*(podH+4);
+      var cpuW=(cpu/8)*podW,memH=(mem/8)*podH*0.6;
+      ctx.fillStyle='rgba(196,167,255,0.15)';ctx.strokeStyle='rgba(196,167,255,0.4)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.roundRect(px,py,podW,podH,4);ctx.fill();ctx.stroke();
+      ctx.fillStyle='rgba(74,222,128,0.3)';ctx.fillRect(px,py,cpuW,8);
+      ctx.fillStyle='rgba(45,212,191,0.3)';ctx.fillRect(px,py+10,memH,podH-12);
+      ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='bold 8px IBM Plex Mono,monospace';ctx.textAlign='center';
+      ctx.fillText('Pod '+(i+1),px+podW/2,py+podH-4);
+    }
+    // Utilization bar
+    var barX=W-50,barW=16,barH=H-80;
+    ctx.fillStyle='rgba(255,255,255,0.06)';ctx.fillRect(barX,30,barW,barH);
+    var fillH=(util/100)*barH;
+    var grad=ctx.createLinearGradient(0,30+barH-fillH,0,30+barH);
+    grad.addColorStop(0,'rgba(74,222,128,0.6)');grad.addColorStop(1,'rgba(248,113,113,0.6)');
+    ctx.fillStyle=grad;ctx.fillRect(barX,30+barH-fillH,barW,fillH);
+    ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(Math.round(util)+'%',barX+barW/2,30+barH+12);
+  }
+  initK8s();drawK8s();
+  ['k8s-rep','k8s-cpu','k8s-mem'].forEach(function(id){document.getElementById(id).addEventListener('input',drawK8s);});
+  window.addEventListener('resize',function(){initK8s();drawK8s();});
+})();
+</script>
+
+</div><!-- /mlops3b -->
+
+<div class="divider"></div>
+
+<!-- 3C -->
+<div class="sub" id="mlops3c">
+<div class="subtit"><span class="ac">3.3</span> Ray for Distributed ML <span class="subid">// scale training and serving across nodes</span></div>
+<div class="prose">
+<p>When your dataset or model grows too large for a single machine, you need distributed computing. Ray is a Python framework for distributed computing built specifically for ML — not just data processing like Spark. Ray abstracts away the complexity of distribution: you write ordinary Python code, while Ray handles task scheduling, memory management, and fault tolerance across the cluster.</p>
+<p>The Ray ecosystem comprises four complementary components: <strong>Ray Core</strong> (distributed computing primitives: remote functions and actors), <strong>Ray Train</strong> (distributed training for PyTorch, TensorFlow, and XGBoost), <strong>Ray Tune</strong> (distributed hyperparameter search), and <strong>Ray Serve</strong> (scalable model serving). Ray's advantages over alternatives include a Pythonic API, low overhead for fine-grained tasks, and deep integration with ML frameworks.</p>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">ray_core_basics.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> ray
+<span class="kw">import</span> time
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cm"># Initialize Ray — connect to a cluster or start a local cluster</span>
+<span class="cm"># ray.init(address='auto')  # connect to an existing cluster</span>
+ray.<span class="fn">init</span>()  <span class="cm"># local cluster for development</span>
+
+<span class="cm"># ─── RAY CORE: Remote Functions ───────────────────────────────</span>
+<span class="cm"># @ray.remote turns a normal function into a distributable task</span>
+<span class="cm"># Its return value is an ObjectRef — like a "promise" for the result</span>
+@ray.<span class="fn">remote</span>
+<span class="kw">def</span> <span class="fn">evaluate_model</span>(model_weights: np.ndarray, batch: np.ndarray) -> <span class="tp">dict</span>:
+    <span class="st">"""Run inference on a remote worker without blocking the main thread."""</span>
+    <span class="cm"># Simulate inference time</span>
+    time.<span class="fn">sleep</span>(<span class="nm">0.1</span>)
+    predictions = np.<span class="fn">dot</span>(batch, model_weights)
+    <span class="kw">return</span> {<span class="st">"predictions"</span>: predictions.<span class="fn">tolist</span>(), <span class="st">"batch_size"</span>: len(batch)}
+
+<span class="cm"># Sequential: 10 batches × 0.1s = ~1 second</span>
+weights = np.<span class="fn">random</span>.<span class="fn">randn</span>(<span class="nm">128</span>, <span class="nm">10</span>)
+batches = [np.<span class="fn">random</span>.<span class="fn">randn</span>(<span class="nm">32</span>, <span class="nm">128</span>) <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">10</span>)]
+
+<span class="cm"># Parallel with Ray: all batches execute concurrently</span>
+<span class="cm"># ray.put() uploads data to the Ray object store once — not copied per task</span>
+weights_ref = ray.<span class="fn">put</span>(weights)
+
+futures = [<span class="fn">evaluate_model</span>.<span class="fn">remote</span>(weights_ref, b) <span class="kw">for</span> b <span class="kw">in</span> batches]
+results = ray.<span class="fn">get</span>(futures)  <span class="cm"># blocking — wait for all tasks to complete</span>
+<span class="kw">print</span>(<span class="st">f"Processed {sum(r['batch_size'] for r in results)} samples"</span>)
+
+<span class="cm"># ─── RAY ACTORS: Stateful Distributed Object ──────────────────</span>
+<span class="cm"># Actor = a class running on a remote worker that holds state</span>
+@ray.<span class="fn">remote</span>(num_gpus=<span class="nm">1</span>)  <span class="cm"># request 1 GPU for this actor</span>
+<span class="kw">class</span> <span class="fn">ModelServer</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, model_path: <span class="tp">str</span>):
+        <span class="kw">import</span> torch
+        <span class="cm"># PyTorch 2.6+: default weights_only=True; for a trusted full pickled model use weights_only=False (or save state_dict)</span>
+        self.model = torch.<span class="fn">load</span>(model_path, map_location=<span class="st">"cuda"</span>, weights_only=<span class="kw">False</span>)
+        self.model.<span class="fn">eval</span>()
+        self.request_count = <span class="nm">0</span>
+
+    <span class="kw">def</span> <span class="fn">predict</span>(self, inputs):
+        <span class="kw">import</span> torch
+        self.request_count += <span class="nm">1</span>
+        <span class="kw">with</span> torch.no_grad():
+            <span class="kw">return</span> self.model(<span class="fn">torch.tensor</span>(inputs).<span class="fn">cuda</span>()).<span class="fn">cpu</span>().<span class="fn">numpy</span>()
+
+    <span class="kw">def</span> <span class="fn">get_stats</span>(self):
+        <span class="kw">return</span> {<span class="st">"request_count"</span>: self.request_count}
+
+<span class="cm"># Create 3 server actors (3 GPUs) — persistent, do not terminate after a task</span>
+<span class="cm">## servers = [ModelServer.remote("model.pt") for _ in range(3)]</span>
+<span class="cm">## futures = [s.predict.remote(batch) for s, batch in zip(servers, batches)]</span></pre></div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">ray_train_distributed.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> os, tempfile
+<span class="kw">import</span> ray
+<span class="kw">from</span> ray <span class="kw">import</span> train
+<span class="kw">from</span> ray.train.torch <span class="kw">import</span> TorchTrainer
+<span class="kw">from</span> ray.train <span class="kw">import</span> Checkpoint, ScalingConfig, RunConfig, CheckpointConfig
+<span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+<span class="kw">def</span> <span class="fn">train_func</span>(config: <span class="tp">dict</span>):
+    <span class="st">"""This function runs on EVERY worker in parallel."""</span>
+    <span class="cm"># Prepare model — Ray Train automatically wraps it in DDP</span>
+    model = nn.<span class="fn">Linear</span>(<span class="nm">128</span>, config[<span class="st">"num_classes"</span>])
+    model = train.<span class="fn">torch</span>.<span class="fn">prepare_model</span>(model)  <span class="cm"># automatic DDP wrap</span>
+
+    optimizer = torch.optim.<span class="fn">Adam</span>(model.<span class="fn">parameters</span>(), lr=config[<span class="st">"lr"</span>])
+    criterion = nn.<span class="fn">CrossEntropyLoss</span>()
+
+    <span class="cm"># Prepare dataloader — automatically sharded per worker</span>
+    dataset = train.<span class="fn">get_dataset_shard</span>(<span class="st">"train"</span>)
+    loader = dataset.<span class="fn">iter_torch_batches</span>(
+        batch_size=config[<span class="st">"batch_size"</span>], dtypes={<span class="st">"x"</span>: torch.float32, <span class="st">"y"</span>: torch.long}
+    )
+
+    <span class="kw">for</span> epoch <span class="kw">in</span> <span class="fn">range</span>(config[<span class="st">"epochs"</span>]):
+        total_loss = <span class="nm">0.0</span>
+        <span class="kw">for</span> batch <span class="kw">in</span> loader:
+            optimizer.<span class="fn">zero_grad</span>()
+            outputs = model(batch[<span class="st">"x"</span>])
+            loss = <span class="fn">criterion</span>(outputs, batch[<span class="st">"y"</span>])
+            loss.<span class="fn">backward</span>()
+            optimizer.<span class="fn">step</span>()
+            total_loss += loss.<span class="fn">item</span>()
+
+        <span class="cm"># Report metrics + directory checkpoint (Ray 2.7+: Checkpoint.from_dict() was removed)</span>
+        state_dict = model.module.<span class="fn">state_dict</span>() <span class="kw">if</span> <span class="fn">hasattr</span>(model, <span class="st">"module"</span>) <span class="kw">else</span> model.<span class="fn">state_dict</span>()
+        <span class="kw">with</span> tempfile.<span class="fn">TemporaryDirectory</span>() <span class="kw">as</span> tmpdir:
+            torch.<span class="fn">save</span>(state_dict, os.path.<span class="fn">join</span>(tmpdir, <span class="st">"model.pt"</span>))
+            train.<span class="fn">report</span>(
+                {<span class="st">"loss"</span>: total_loss, <span class="st">"epoch"</span>: epoch},
+                checkpoint=Checkpoint.<span class="fn">from_directory</span>(tmpdir),
+            )
+
+<span class="cm"># Distributed training configuration</span>
+trainer = <span class="fn">TorchTrainer</span>(
+    train_loop_per_worker=train_func,
+    train_loop_config={
+        <span class="st">"lr"</span>: <span class="nm">1e-3</span>,
+        <span class="st">"epochs"</span>: <span class="nm">10</span>,
+        <span class="st">"batch_size"</span>: <span class="nm">64</span>,
+        <span class="st">"num_classes"</span>: <span class="nm">10</span>,
+    },
+    scaling_config=<span class="fn">ScalingConfig</span>(
+        num_workers=<span class="nm">4</span>,              <span class="cm"># 4 GPU workers</span>
+        use_gpu=<span class="kw">True</span>,
+        resources_per_worker={<span class="st">"GPU"</span>: <span class="nm">1</span>, <span class="st">"CPU"</span>: <span class="nm">4</span>},
+    ),
+    run_config=<span class="fn">RunConfig</span>(
+        name=<span class="st">"distributed-training-run"</span>,
+        checkpoint_config=<span class="fn">CheckpointConfig</span>(
+            num_to_keep=<span class="nm">3</span>,  <span class="cm"># keep the 3 best checkpoints</span>
+            checkpoint_score_attribute=<span class="st">"loss"</span>,
+            checkpoint_score_order=<span class="st">"min"</span>,
+        )
+    )
+)
+
+result = trainer.<span class="fn">fit</span>()
+<span class="kw">print</span>(<span class="st">f"Best checkpoint: {result.best_checkpoints}"</span>)
+
+<span class="cm"># ─── RAY TUNE: Distributed Hyperparameter Search ─────────────</span>
+<span class="cm"># Note: pass datasets={"train": ray_dataset} to TorchTrainer when calling get_dataset_shard("train")</span>
+<span class="cm"># Ray Train V2 note (Ray 2.43+): Train and Tune are decoupled — run TorchTrainer inside a Tune objective function</span>
+<span class="kw">from</span> ray <span class="kw">import</span> tune
+<span class="kw">from</span> ray.tune.schedulers <span class="kw">import</span> ASHAScheduler
+
+tuner = tune.<span class="fn">Tuner</span>(
+    trainable=<span class="fn">TorchTrainer</span>(train_loop_per_worker=train_func,
+        scaling_config=<span class="fn">ScalingConfig</span>(num_workers=<span class="nm">2</span>, use_gpu=<span class="kw">True</span>)),
+    param_space={
+        <span class="st">"train_loop_config"</span>: {
+            <span class="st">"lr"</span>: tune.<span class="fn">loguniform</span>(<span class="nm">1e-5</span>, <span class="nm">1e-2</span>),   <span class="cm"># log-uniform search</span>
+            <span class="st">"batch_size"</span>: tune.<span class="fn">choice</span>([<span class="nm">32</span>, <span class="nm">64</span>, <span class="nm">128</span>]),
+            <span class="st">"epochs"</span>: <span class="nm">20</span>,
+            <span class="st">"num_classes"</span>: <span class="nm">10</span>,
+        }
+    },
+    tune_config=tune.<span class="fn">TuneConfig</span>(
+        num_samples=<span class="nm">20</span>,   <span class="cm"># 20 trial configurations</span>
+        scheduler=<span class="fn">ASHAScheduler</span>(   <span class="cm"># early stop bad trials</span>
+            metric=<span class="st">"loss"</span>, mode=<span class="st">"min"</span>, max_t=<span class="nm">20</span>, grace_period=<span class="nm">3</span>),
+    )
+)</pre></div>
+</div>
+
+<div class="callout info">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x12="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>Ray vs Spark for ML: choose wisely</strong>Spark excels at large-scale batch data processing (ETL and feature engineering on tabular data). Ray excels at ML workloads: it is Python-native, offers low-latency task scheduling (microseconds vs seconds for Spark), supports GPUs natively, and can run stateful actors (ideal for model servers). For end-to-end pipelines, many teams use Spark for data preprocessing and Ray for training and serving.</div>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">Ray Cluster Architecture — Head Node, Worker Nodes, and Object Store</div>
+<div class="viz-body">
+  <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);">
+    <div style="display:grid;grid-template-columns:1fr;gap:12px;max-width:520px;">
+      <div style="background:var(--bg3);border:1px solid rgba(196,167,255,.3);border-radius:8px;padding:12px;">
+        <div style="color:var(--accent);font-weight:600;margin-bottom:8px;">Head Node (1x)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:10px;">
+          <div style="background:rgba(196,167,255,.1);border-radius:4px;padding:6px;">GCS (Global Control Store)<br><span style="color:var(--text3);">cluster metadata</span></div>
+          <div style="background:rgba(196,167,255,.1);border-radius:4px;padding:6px;">Raylet (Scheduler)<br><span style="color:var(--text3);">task distribution</span></div>
+          <div style="background:rgba(196,167,255,.1);border-radius:4px;padding:6px;">Dashboard<br><span style="color:var(--text3);">monitoring UI</span></div>
+          <div style="background:rgba(196,167,255,.1);border-radius:4px;padding:6px;">Object Store<br><span style="color:var(--text3);">shared memory</span></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div style="background:var(--bg3);border:1px solid rgba(45,212,191,.3);border-radius:8px;padding:10px;">
+          <div style="color:var(--teal);font-weight:600;font-size:10px;margin-bottom:6px;">Worker Node 1</div>
+          <div style="font-size:9px;color:var(--text3);">4× CPU workers<br>1× GPU worker<br>Object Store<br>Raylet</div>
+        </div>
+        <div style="background:var(--bg3);border:1px solid rgba(45,212,191,.3);border-radius:8px;padding:10px;">
+          <div style="color:var(--teal);font-weight:600;font-size:10px;margin-bottom:6px;">Worker Node 2</div>
+          <div style="font-size:9px;color:var(--text3);">4× CPU workers<br>1× GPU worker<br>Object Store<br>Raylet</div>
+        </div>
+        <div style="background:var(--bg3);border:1px solid rgba(45,212,191,.3);border-radius:8px;padding:10px;">
+          <div style="color:var(--teal);font-weight:600;font-size:10px;margin-bottom:6px;">Worker Node N</div>
+          <div style="font-size:9px;color:var(--text3);">4× CPU workers<br>2× GPU workers<br>Object Store<br>Raylet</div>
+        </div>
+      </div>
+    </div>
+    <p style="font-size:10px;color:var(--text3);margin-top:10px;">↑ The Ray Object Store uses shared memory (Plasma-based) — zero-copy data sharing between workers on the same node. Large objects such as model weights are serialized only once.</p>
+  </div>
+</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Hands-on]</strong> Start a local Ray cluster with <code>ray start --head</code>. Implement parallel evaluation: evaluate 100 random hyperparameter configs in parallel using <code>@ray.remote</code>. Compare runtime against a sequential loop.</li>
+<li><strong>[Distributed Training]</strong> Use Ray Train to train a simple classification model across 2 workers. Verify that gradient synchronization works properly: both workers should converge to the same loss after several epochs.</li>
+<li><strong>[Exploration]</strong> Compare the ASHA scheduler against Bayesian optimization (Optuna/BoHB) in Ray Tune for hyperparameter search on a small dataset. How many trials does each need to find an equally strong configuration?</li>
+</ul></div>
+
+</div><!-- /mlops3c -->
+
+<div class="divider"></div>
+
+<!-- 3D -->
+<div class="sub" id="mlops3d">
+<div class="subtit"><span class="ac">3.4</span> Feature Store <span class="subid">// a single source of truth for ML features</span></div>
+<div class="prose">
+<p>Imagine two ML teams at the same company both building fraud detection models. Team A defines the "7-day average transaction" feature one way, while Team B defines it slightly differently. Meanwhile, the production model uses a different definition than the one used during training. These are the three core problems a Feature Store is designed to solve: <strong>duplicate feature computation</strong>, <strong>training-serving skew</strong>, and <strong>inconsistent feature definitions across teams</strong>.</p>
+<p>A Feature Store has two main components: an <strong>Offline Store</strong> (historical feature data for training — typically columnar storage such as Parquet or BigQuery) and an <strong>Online Store</strong> (low-latency feature lookup for serving — typically Redis or DynamoDB). The most commonly misunderstood concept is <strong>point-in-time correctness</strong>: when training a model on historical data, the features for each label must be retrieved as of the time that label occurred, not "now" — because feature values change over time.</p>
+</div>
+
+<div class="callout warn">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+<div class="ctxt"><strong>Training-serving skew: the silent killer of model performance</strong>Training-serving skew occurs when features used during training are computed differently from those used during inference. For example, training computes <code>customer.avg_spend_7d</code> from the data warehouse (slow, batch), while serving hits an API endpoint that accidentally uses a different time window or inconsistent timezone. A model can look strong in an A/B test while performance degradation caused by skew goes unnoticed for months.</div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">feast_setup.py</span></div>
+<div class="cbb"><pre><span class="cm"># Feast: open-source feature store</span>
+<span class="cm"># pip install feast[redis]</span>
+
+<span class="kw">from</span> datetime <span class="kw">import</span> timedelta
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> feast <span class="kw">import</span> Entity, FeatureView, Field, FeatureStore, FileSource
+<span class="cm"># RedisOnlineStoreConfig is imported from: from feast.infra.online_stores.redis import RedisOnlineStoreConfig</span>
+<span class="kw">from</span> feast.types <span class="kw">import</span> Float32, Int64, String
+
+<span class="cm"># ─── 1. Entity Definition (lookup key) ────────────────────────</span>
+customer = <span class="fn">Entity</span>(
+    name=<span class="st">"customer_id"</span>,
+    join_keys=[<span class="st">"customer_id"</span>],
+    description=<span class="st">"Unique customer identifier"</span>
+)
+
+<span class="cm"># ─── 2. Feature Source (raw data) ─────────────────────────────</span>
+<span class="cm"># Can be Parquet, BigQuery, Snowflake, or Kafka (streaming)</span>
+customer_stats_source = <span class="fn">FileSource</span>(
+    path=<span class="st">"data/customer_stats.parquet"</span>,
+    timestamp_field=<span class="st">"event_timestamp"</span>,  <span class="cm"># REQUIRED for point-in-time joins</span>
+    created_timestamp_column=<span class="st">"created_at"</span>,
+)
+
+<span class="cm"># ─── 3. Feature View (feature definitions + TTL) ──────────────</span>
+customer_features_view = <span class="fn">FeatureView</span>(
+    name=<span class="st">"customer_features"</span>,
+    entities=[customer],
+    ttl=<span class="fn">timedelta</span>(days=<span class="nm">30</span>),  <span class="cm"># features expire after 30 days in the online store</span>
+    schema=[
+        <span class="fn">Field</span>(name=<span class="st">"avg_transaction_7d"</span>,  dtype=Float32),
+        <span class="fn">Field</span>(name=<span class="st">"total_transactions_30d"</span>, dtype=Int64),
+        <span class="fn">Field</span>(name=<span class="st">"days_since_last_login"</span>, dtype=Int64),
+        <span class="fn">Field</span>(name=<span class="st">"preferred_category"</span>,    dtype=String),
+    ],
+    source=customer_stats_source,
+    tags={<span class="st">"team"</span>: <span class="st">"ml-platform"</span>, <span class="st">"domain"</span>: <span class="st">"customer"</span>},
+)
+
+<span class="cm"># ─── 4. Materialize to Online Store ───────────────────────────</span>
+store = <span class="fn">FeatureStore</span>(repo_path=<span class="st">"."</span>)
+
+<span class="cm"># Materialize: copy data from offline store to online store (Redis)</span>
+<span class="cm"># Typically run as a scheduled job (hourly / daily)</span>
+store.<span class="fn">materialize_incremental</span>(end_date=pd.<span class="fn">Timestamp</span>.<span class="fn">now</span>(tz=<span class="st">"UTC"</span>))
+
+<span class="cm"># ─── 5. Online Serving (low-latency, <10ms) ────────────────────</span>
+<span class="kw">def</span> <span class="fn">get_features_for_serving</span>(customer_ids: list) -> pd.<span class="fn">DataFrame</span>:
+    <span class="st">"""Fetch the latest features for inference directly from Redis."""</span>
+    feature_vector = store.<span class="fn">get_online_features</span>(
+        features=[
+            <span class="st">"customer_features:avg_transaction_7d"</span>,
+            <span class="st">"customer_features:total_transactions_30d"</span>,
+            <span class="st">"customer_features:days_since_last_login"</span>,
+        ],
+        entity_rows=[{<span class="st">"customer_id"</span>: cid} <span class="kw">for</span> cid <span class="kw">in</span> customer_ids],
+    )
+    <span class="kw">return</span> feature_vector.<span class="fn">to_df</span>()</pre></div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">feast_training.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> feast <span class="kw">import</span> FeatureStore
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+
+store = <span class="fn">FeatureStore</span>(repo_path=<span class="st">"."</span>)
+
+<span class="cm"># ─── Point-in-Time Correct Training Data Retrieval ────────────</span>
+<span class="cm"># This is the most commonly misunderstood critical Feature Store capability.</span>
+<span class="cm"># For each label (event_timestamp), Feast retrieves features</span>
+<span class="cm"># from BEFORE that label occurred — preventing data leakage.</span>
+
+<span class="cm"># entity_df: dataframe with entity key + timestamp for each training example</span>
+entity_df = pd.<span class="fn">DataFrame</span>({
+    <span class="st">"customer_id"</span>: [<span class="nm">1001</span>, <span class="nm">1002</span>, <span class="nm">1003</span>, <span class="nm">1001</span>],
+    <span class="cm"># Each event has a different timestamp — Feast pulls features as of that moment</span>
+    <span class="st">"event_timestamp"</span>: pd.<span class="fn">to_datetime</span>([
+        <span class="st">"2024-01-15 10:00:00"</span>,
+        <span class="st">"2024-01-15 14:30:00"</span>,
+        <span class="st">"2024-01-16 09:00:00"</span>,
+        <span class="st">"2024-02-01 11:00:00"</span>,  <span class="cm"># customer_id 1001 again — gets different feature values</span>
+    ], utc=<span class="kw">True</span>),  <span class="cm"># timezone-aware UTC to stay consistent with materialize_incremental</span>
+    <span class="st">"label"</span>: [<span class="nm">0</span>, <span class="nm">1</span>, <span class="nm">0</span>, <span class="nm">1</span>],  <span class="cm"># fraud label</span>
+})
+
+<span class="cm"># historical_features: join entity_df with the offline store</span>
+<span class="cm"># Feast handles point-in-time correctness automatically!</span>
+training_df = store.<span class="fn">get_historical_features</span>(
+    entity_df=entity_df,
+    features=[
+        <span class="st">"customer_features:avg_transaction_7d"</span>,
+        <span class="st">"customer_features:total_transactions_30d"</span>,
+        <span class="st">"customer_features:preferred_category"</span>,
+    ],
+).<span class="fn">to_df</span>()
+
+<span class="kw">print</span>(training_df.<span class="fn">head</span>())
+<span class="cm"># customer_id | event_timestamp | avg_transaction_7d | label</span>
+<span class="cm"># 1001        | 2024-01-15      | 85.2               | 0      ← features as of Jan 15</span>
+<span class="cm"># 1001        | 2024-02-01      | 120.7              | 1      ← different features as of Feb 1</span>
+<span class="cm"># ↑ Feast automatically retrieves different values for the same entity at different times</span>
+
+<span class="cm"># Feature freshness check — critical for monitoring</span>
+<span class="kw">def</span> <span class="fn">check_feature_freshness</span>(store, feature_view_name: <span class="tp">str</span>) -> <span class="tp">dict</span>:
+    <span class="st">"""Check how long ago data was last materialized to the online store."""</span>
+    fv = store.<span class="fn">get_feature_view</span>(feature_view_name)
+    <span class="cm"># Use materialization_intervals (not last_updated_timestamp, which tracks `feast apply` time)</span>
+    last_materialized = fv.materialization_intervals[-<span class="nm">1</span>][<span class="nm">1</span>] <span class="kw">if</span> fv.materialization_intervals <span class="kw">else</span> <span class="kw">None</span>
+    <span class="kw">if</span> last_materialized <span class="kw">is None</span>:
+        <span class="kw">return</span> {<span class="st">"feature_view"</span>: feature_view_name, <span class="st">"last_materialized"</span>: <span class="kw">None</span>, <span class="st">"freshness_minutes"</span>: <span class="kw">None</span>, <span class="st">"is_stale"</span>: <span class="kw">True</span>}
+    freshness_minutes = (pd.<span class="fn">Timestamp</span>.<span class="fn">now</span>(tz=<span class="st">"UTC"</span>) - pd.<span class="fn">Timestamp</span>(last_materialized).<span class="fn">tz_convert</span>(<span class="st">"UTC"</span>)).<span class="fn">total_seconds</span>() / <span class="nm">60</span>
+    <span class="kw">return</span> {
+        <span class="st">"feature_view"</span>: feature_view_name,
+        <span class="st">"last_materialized"</span>: last_materialized,
+        <span class="st">"freshness_minutes"</span>: freshness_minutes,
+        <span class="st">"is_stale"</span>: freshness_minutes > <span class="nm">60</span>,  <span class="cm"># alert if > 1 hour</span>
+    }</pre></div>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">Point-in-Time Correctness — Why Event Ordering Matters</div>
+<div class="viz-body">
+  <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);">
+    <div style="color:var(--text3);margin-bottom:12px;">Scenario: churn prediction. Feature <code>avg_spend_7d</code> for customer_id 1001</div>
+    <div style="display:grid;grid-template-columns:100px 1fr;gap:8px;align-items:start;max-width:500px;">
+      <div style="color:var(--text3);font-size:10px;padding-top:4px;">Timeline</div>
+      <div style="position:relative;height:8px;background:rgba(255,255,255,0.06);border-radius:4px;">
+        <div style="position:absolute;left:0;top:-4px;bottom:-4px;width:100%;border-radius:4px;background:linear-gradient(90deg, rgba(196,167,255,.2), rgba(45,212,191,.2));"></div>
+      </div>
+      <div style="color:var(--text3);font-size:9px;text-align:right;padding-right:8px;">Jan 1</div>
+      <div style="background:rgba(196,167,255,.12);border-left:2px solid var(--accent);border-radius:4px;padding:6px 8px;font-size:10px;">Stored feature: <strong style="color:var(--accent);">avg_spend_7d = 85.2</strong></div>
+      <div style="color:var(--text3);font-size:9px;text-align:right;padding-right:8px;">Jan 15 ← label</div>
+      <div style="background:rgba(45,212,191,.1);border-left:2px solid var(--teal);border-radius:4px;padding:6px 8px;font-size:10px;">
+        <strong>Training event:</strong> "customer churned" (label = 1)<br>
+        <span style="color:var(--teal);">Feast fetches the feature from Jan 1 (before Jan 15) → 85.2</span>
+      </div>
+      <div style="color:var(--text3);font-size:9px;text-align:right;padding-right:8px;">Feb 1</div>
+      <div style="background:rgba(245,158,11,.1);border-left:2px solid var(--amber);border-radius:4px;padding:6px 8px;font-size:10px;">Feature updated: avg_spend_7d = 210.5 (customer bought more)</div>
+      <div style="color:var(--text3);font-size:9px;text-align:right;padding-right:8px;color:rgba(248,113,113,.8);">WRONG</div>
+      <div style="background:rgba(248,113,113,.1);border-left:2px solid rgba(248,113,113,.6);border-radius:4px;padding:6px 8px;font-size:10px;">
+        Without point-in-time: fetches "current" feature (Feb 1) = <strong style="color:rgba(248,113,113,.8);">210.5</strong><br>
+        → Data leakage! The model learns from information that did not exist at churn time
+      </div>
+    </div>
+    <p style="font-size:10px;color:var(--text3);margin-top:12px;">↑ Without point-in-time correctness, your model trains on "information from the future" that is unavailable in production. Result: the model looks great during training, then fails in production.</p>
+  </div>
+</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Hands-on]</strong> Set up Feast with a local file source and SQLite online store. Define 3 feature views for an e-commerce domain (customer, product, session). Materialize them and test retrieval with <code>get_online_features</code>.</li>
+<li><strong>[Bug Hunting]</strong> Build a training dataset that intentionally introduces training-serving skew: use one feature definition for training (7-day average) and a different one for serving (14-day average). Train a model, deploy it, and document the resulting metric degradation.</li>
+<li><strong>[Architecture]</strong> Compare Feast vs Tecton vs Hopsworks. For a startup with &lt;100GB of data and a 5-person team, which option is most cost-effective? Write a brief ADR (Architecture Decision Record).</li>
+</ul></div>
+
+<!-- ═══ Interactive Visualization: Feature Store Architecture ═══ -->
+<div class="viz-wrap">
+<div class="viz-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>Feature Store Architecture — Online vs Offline Serving</div>
+<div class="viz-body" style="padding:0;">
+  <div style="display:flex;gap:16px;flex-wrap:wrap;padding:16px 20px;align-items:flex-start;">
+    <canvas id="fs-canvas" width="420" height="260" style="border:1px solid var(--border);border-radius:8px;background:var(--bg);flex-shrink:0;max-width:100%;cursor:pointer;"></canvas>
+    <div style="flex:1;min-width:180px;">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:8px;">Click a component to inspect details</div>
+      <div id="fs-info" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);line-height:1.8;padding:10px;background:var(--bg3);border-radius:6px;min-height:80px;">
+        ← Click a component in the diagram
+      </div>
+      <div style="margin-top:8px;">
+        <label style="font-size:9px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Mode: <span id="fs-mode-val" style="color:var(--accent);">Online Serving</span></label>
+        <input type="range" id="fs-mode" min="0" max="1" value="1" style="width:100%;margin:4px 0 0;accent-color:var(--accent);">
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var cv,ctx,W=420,H=260,fsMode=1,selectedFS=null;
+  var components=[
+    {id:'stream',label:'Stream / Batch Sources',x:60,y:120,color:'rgba(196,167,255,0.3)',desc:'Data sources: Kafka events,<br>batch uploads, CDC logs'},
+    {id:'transform',label:'Feature Engineering',x:210,y:70,color:'rgba(45,212,191,0.3)',desc:'Transform raw data → features.<br>Aggregations, embeddings,<br>time-window calculations'},
+    {id:'offline',label:'Offline Store',x:210,y:150,color:'rgba(245,158,11,0.3)',desc:'Data lake / warehouse.<br>Parquet, Delta Lake, Iceberg.<br>For training & batch scoring.'},
+    {id:'online',label:'Online Store',x:360,y:120,color:'rgba(74,222,128,0.3)',desc:'Low-latency KV store.<br>Redis, DynamoDB, Cassandra.<br>Serves real-time predictions.'},
+    {id:'registry',label:'Feature Registry',x:210,y:220,color:'rgba(167,139,250,0.3)',desc:'Metadata catalog.<br>Feature definitions, schemas,<br>lineage, TTL policies.'},
+  ];
+  function initFS(){cv=document.getElementById('fs-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+    cv.onclick=function(e){var rect=cv.getBoundingClientRect();var mx=(e.clientX-rect.left)*(W/rect.width),my=(e.clientY-rect.top)*(H/rect.height);var found=null;components.forEach(function(c){if(Math.abs(mx-c.x)<55&&Math.abs(my-c.y)<20)found=c;});selectedFS=found?found.id:null;drawFS();};
+  }
+  function drawFS(){
+    if(!ctx)return;
+    fsMode=parseInt(document.getElementById('fs-mode').value);
+    document.getElementById('fs-mode-val').textContent=fsMode?'Online Serving':'Offline Training';
+    ctx.clearRect(0,0,W,H);
+    // Flow lines
+    var lines=fsMode?[['stream','transform'],['transform','online'],['transform','registry'],['registry','online']]:[['stream','transform'],['transform','offline'],['transform','registry'],['registry','offline']];
+    lines.forEach(function(l){
+      var a=components.find(function(c){return c.id===l[0];}),b=components.find(function(c){return c.id===l[1];});
+      if(!a||!b)return;
+      ctx.strokeStyle='rgba(255,255,255,0.2)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      // Arrow
+      var mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+      ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='12px sans-serif';ctx.textAlign='center';
+    });
+    components.forEach(function(c){
+      var isSel=selectedFS===c.id;
+      var active=fsMode?['online','transform','registry','stream'].indexOf(c.id)>=0:['offline','transform','registry','stream'].indexOf(c.id)>=0;
+      ctx.fillStyle=isSel?'rgba(255,255,255,0.12)':(active?c.color:'rgba(255,255,255,0.04)');
+      ctx.strokeStyle=isSel?'#fff':active?'rgba(255,255,255,0.3)':'rgba(255,255,255,0.06)';ctx.lineWidth=isSel?2.5:1.5;
+      ctx.beginPath();ctx.roundRect(c.x-50,c.y-16,100,32,8);ctx.fill();ctx.stroke();
+      ctx.fillStyle=active?'rgba(255,255,255,0.7)':'rgba(255,255,255,0.2)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='center';
+      ctx.fillText(c.label,c.x,c.y+4);
+    });
+    if(selectedFS){var s=components.find(function(c){return c.id===selectedFS;});if(s)document.getElementById('fs-info').innerHTML='<strong style="color:var(--accent);">'+s.label+'</strong><br>'+s.desc;}else document.getElementById('fs-info').innerHTML='← Click a component in the diagram';
+    ctx.fillStyle='rgba(255,255,255,0.25)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(fsMode?'Online path: Stream → Transform → Online Store → Model':'Offline path: Stream → Transform → Offline Store → Training',W/2,H-8);
+  }
+  initFS();drawFS();
+  document.getElementById('fs-mode').addEventListener('input',drawFS);
+  window.addEventListener('resize',function(){initFS();drawFS();});
+})();
+</script>
+
+</div><!-- /mlops3d -->
+
+<div class="divider"></div>
+
+<!-- 3E -->
+<div class="sub" id="mlops3e">
+<div class="subtit"><span class="ac">3.5</span> Cloud ML Platforms <span class="subid">// managed vs self-hosted tradeoffs</span></div>
+<div class="prose">
+<p>When deciding between building your own ML infrastructure and using a managed cloud platform, the choice is not about which one is "better" — it is about which one fits your specific context. AWS SageMaker, GCP Vertex AI, and Azure ML each offer managed end-to-end ML platforms covering data preparation, training, experiment tracking, model registry, deployment, and monitoring. Yet they come with significant tradeoffs.</p>
+<p>The strongest argument for a managed platform is that you do not have to manage Kubernetes, storage, networking, and security from scratch; engineers can focus on ML instead of DevOps. The strongest argument for self-hosted is that managed platforms bring serious vendor lock-in (a SageMaker pipeline cannot be moved easily to Azure), costs that can run 3–5x higher than raw infrastructure, and less flexibility for non-standard use cases. <strong>Rule of thumb</strong>: start with a managed platform, and migrate to self-hosted once you know exactly what you need.</p>
+</div>
+
+<div class="grid2">
+<div class="gc"><h4>AWS SageMaker</h4><p>The most mature and feature-complete platform. Strengths: tight integration with the AWS ecosystem (S3, IAM, VPC), SageMaker Pipelines for MLOps workflows, highly optimized built-in algorithms for distributed training, and SageMaker Inference supporting diverse deployment patterns (real-time, batch, multi-model endpoints). Weaknesses: complex and expensive pricing, an overwhelming UI, and a steep learning curve for beginners.</p></div>
+<div class="gc"><h4>GCP Vertex AI</h4><p>Google Cloud's second-generation ML platform (replacing the deprecated AI Platform). Strengths: native integration with BigQuery for feature engineering, Vertex AI Pipelines built on Kubeflow (an open standard), and excellent AutoML for non-experts. Weaknesses: a smaller ecosystem than AWS, less thorough documentation for edge cases, and fewer features than SageMaker in certain areas.</p></div>
+<div class="gc"><h4>Azure ML</h4><p>The natural choice for enterprises already heavily invested in the Microsoft stack (Active Directory, Azure DevOps, Power BI). Strengths: seamless integration with Azure DevOps for CI/CD, the most mature responsible AI tooling (Fairlearn, InterpretML), and strong enterprise governance. Weaknesses: GPU availability can be tighter than AWS/GCP, a less intuitive UI, and several features still in preview.</p></div>
+<div class="gc"><h4>When Self-Hosted?</h4><p>Self-hosted (Kubernetes + MLflow + Seldon/KServe + Feast) makes sense when: (1) regulations or data sovereignty require on-premise deployment, (2) scale is large enough to justify the engineering cost (typically &gt;50 models in production), (3) customization needs cannot be met by managed platforms, or (4) vendor lock-in is an unacceptable business risk. It is not the right choice for early-stage startups.</p></div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">sagemaker_training.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> sagemaker
+<span class="kw">from</span> sagemaker.pytorch <span class="kw">import</span> PyTorch
+<span class="kw">from</span> sagemaker.inputs <span class="kw">import</span> TrainingInput
+<span class="kw">from</span> sagemaker.debugger <span class="kw">import</span> ProfilerConfig, FrameworkProfile
+
+<span class="cm"># SageMaker session and IAM role</span>
+session = sagemaker.<span class="fn">Session</span>()
+role = sagemaker.<span class="fn">get_execution_role</span>()
+bucket = session.<span class="fn">default_bucket</span>()
+
+<span class="cm"># ─── Training Job Definition ──────────────────────────────────</span>
+estimator = <span class="fn">PyTorch</span>(
+    entry_point=<span class="st">"train.py"</span>,         <span class="cm"># your training script</span>
+    source_dir=<span class="st">"./src"</span>,             <span class="cm"># directory uploaded to S3</span>
+    role=role,
+    framework_version=<span class="st">"2.3"</span>,
+    py_version=<span class="st">"py311"</span>,
+
+    <span class="cm"># Instance type — SageMaker offers hundreds of options</span>
+    instance_type=<span class="st">"ml.p3.8xlarge"</span>,  <span class="cm"># 4x V100 GPU</span>
+    instance_count=<span class="nm">2</span>,               <span class="cm"># 2 nodes × 4 GPU = 8 GPUs total</span>
+
+    <span class="cm"># Hyperparameters — can be overridden by SageMaker HPO</span>
+    hyperparameters={
+        <span class="st">"epochs"</span>: <span class="nm">50</span>,
+        <span class="st">"batch-size"</span>: <span class="nm">128</span>,
+        <span class="st">"learning-rate"</span>: <span class="nm">0.001</span>,
+        <span class="st">"model-name"</span>: <span class="st">"resnet50"</span>,
+    },
+
+    <span class="cm"># SageMaker Profiler — automatically captures GPU/CPU utilization</span>
+    profiler_config=<span class="fn">ProfilerConfig</span>(
+        system_monitor_interval_millis=<span class="nm">500</span>,
+        framework_profile_params=<span class="fn">FrameworkProfile</span>(num_steps=<span class="nm">10</span>)
+    ),
+
+    <span class="cm"># Distributed training with SageMaker Data Parallel</span>
+    distribution={
+        <span class="st">"smdistributed"</span>: {<span class="st">"dataparallel"</span>: {<span class="st">"enabled"</span>: <span class="kw">True</span>}}
+    },
+
+    <span class="cm"># Checkpoint to S3 for fault tolerance</span>
+    checkpoint_s3_uri=<span class="st">f"s3://{bucket}/checkpoints/run-001"</span>,
+
+    <span class="cm"># Spot training: can save 70–90% on cost, though jobs may be interrupted</span>
+    use_spot_instances=<span class="kw">True</span>,
+    max_wait=<span class="nm">7200</span>,  <span class="cm"># max 2 hours including spot wait time</span>
+    max_run=<span class="nm">3600</span>,   <span class="cm"># max 1 hour of actual training</span>
+)
+
+<span class="cm"># Data channels — SageMaker downloads from S3 to /opt/ml/input/data/</span>
+estimator.<span class="fn">fit</span>({
+    <span class="st">"train"</span>: <span class="fn">TrainingInput</span>(
+        s3_data=<span class="st">f"s3://{bucket}/datasets/imagenet/train"</span>,
+        content_type=<span class="st">"application/x-recordio"</span>,
+        input_mode=<span class="st">"FastFile"</span>,  <span class="cm"># stream from S3 without downloading everything upfront</span>
+    ),
+    <span class="st">"validation"</span>: <span class="fn">TrainingInput</span>(
+        s3_data=<span class="st">f"s3://{bucket}/datasets/imagenet/val"</span>,
+        input_mode=<span class="st">"FastFile"</span>,
+    )
+}, wait=<span class="kw">False</span>)  <span class="cm"># async — does not block the Python process</span>
+
+<span class="kw">print</span>(<span class="st">f"Training job: {estimator.latest_training_job.name}"</span>)</pre></div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">sagemaker_deploy.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> sagemaker
+<span class="kw">from</span> sagemaker.pytorch <span class="kw">import</span> PyTorchModel
+<span class="kw">from</span> sagemaker.async_inference <span class="kw">import</span> AsyncInferenceConfig
+<span class="kw">from</span> sagemaker.serializers <span class="kw">import</span> JSONSerializer
+<span class="kw">from</span> sagemaker.deserializers <span class="kw">import</span> JSONDeserializer
+
+<span class="cm"># ─── Deploy to a Real-Time Endpoint ───────────────────────────</span>
+model = <span class="fn">PyTorchModel</span>(
+    model_data=<span class="st">f"s3://my-bucket/models/fraud-detector-v2/model.tar.gz"</span>,
+    role=sagemaker.<span class="fn">get_execution_role</span>(),
+    framework_version=<span class="st">"2.3"</span>,
+    py_version=<span class="st">"py311"</span>,
+    entry_point=<span class="st">"inference.py"</span>,  <span class="cm"># must define model_fn() and predict_fn()</span>
+)
+
+<span class="cm"># Real-time endpoint: low latency, always on (charges accrue continuously)</span>
+predictor = model.<span class="fn">deploy</span>(
+    initial_instance_count=<span class="nm">1</span>,
+    instance_type=<span class="st">"ml.g4dn.xlarge"</span>,  <span class="cm"># T4 GPU, cost-effective</span>
+    serializer=<span class="fn">JSONSerializer</span>(),
+    deserializer=<span class="fn">JSONDeserializer</span>(),
+    endpoint_name=<span class="st">"fraud-detector-prod"</span>,
+)
+
+<span class="cm"># Data capture for model monitoring (pass via model.deploy(..., data_capture_config=data_capture))</span>
+<span class="kw">from</span> sagemaker.model_monitor <span class="kw">import</span> DataCaptureConfig
+data_capture = <span class="fn">DataCaptureConfig</span>(
+    enable_capture=<span class="kw">True</span>,
+    sampling_percentage=<span class="nm">10</span>,       <span class="cm"># capture 10% of requests</span>
+    destination_s3_uri=<span class="st">f"s3://my-bucket/capture/fraud-detector"</span>,
+    capture_options=[<span class="st">"REQUEST"</span>, <span class="st">"RESPONSE"</span>],
+)
+
+<span class="cm"># ─── Async Inference (for large payloads, batch-like workloads) ─</span>
+<span class="cm"># Requests enter an SQS queue, responses are written to S3</span>
+<span class="cm"># Well suited for large documents or asynchronous batch processing</span>
+async_predictor = model.<span class="fn">deploy</span>(
+    async_inference_config=<span class="fn">AsyncInferenceConfig</span>(
+        output_path=<span class="st">f"s3://my-bucket/async-output/"</span>,
+        max_concurrent_invocations_per_instance=<span class="nm">4</span>,
+        failure_path=<span class="st">f"s3://my-bucket/async-failures/"</span>,
+    ),
+    instance_type=<span class="st">"ml.g4dn.xlarge"</span>,
+    initial_instance_count=<span class="nm">1</span>,
+)
+
+<span class="cm"># Cost optimization: scale to zero when there are no requests</span>
+<span class="kw">from</span> sagemaker.serverless <span class="kw">import</span> ServerlessInferenceConfig
+serverless = <span class="fn">ServerlessInferenceConfig</span>(
+    memory_size_in_mb=<span class="nm">4096</span>,   <span class="cm"># 4GB RAM</span>
+    max_concurrency=<span class="nm">10</span>,        <span class="cm"># max concurrent requests</span>
+)<span class="cm"># Well suited for CPU-only models with sporadic traffic</span></pre></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- Interactive Visualization: Cloud ML Platform Cost Estimator -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="viz-wrap">
+<div class="viz-title">Cloud ML Platform Cost Estimator — SageMaker vs Self-Hosted</div>
+<div class="viz-body" style="padding:0;">
+  <div class="viz-canvas-wrap" style="padding:16px 20px;">
+    <canvas id="cloud-canvas" width="420" height="280"></canvas>
+    <div class="viz-canvas-controls">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);margin-bottom:10px;">
+        Adjust the workload estimate:
+      </div>
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">
+        Models in production: <span id="cloud-models-val" style="color:var(--accent);">5</span>
+      </label>
+      <input type="range" id="cloud-models" min="1" max="50" value="5" style="width:100%;margin:4px 0 8px;accent-color:var(--accent);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">
+        Req/day (thousands): <span id="cloud-rps-val" style="color:var(--teal);">100</span>K
+      </label>
+      <input type="range" id="cloud-rps" min="10" max="1000" value="100" step="10" style="width:100%;margin:4px 0 0;accent-color:var(--teal);">
+      <div id="cloud-info" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);line-height:1.8;padding:10px;background:var(--bg3);border-radius:6px;margin-top:10px;">
+        Adjust the sliders to view the cost estimate.
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var canvas, ctx, W, H;
+
+  function initCloud(){
+    canvas = document.getElementById('cloud-canvas'); if(!canvas) return;
+    var cw=canvas.parentElement.clientWidth||420;
+    var lw=Math.max(240, Math.min(cw>40?cw:420, 420)), lh=Math.round(lw*(280/420));
+    var dpr=window.devicePixelRatio||1;
+    canvas.width=lw*dpr; canvas.height=lh*dpr;
+    canvas.style.width='100%'; canvas.style.maxWidth=lw+'px'; canvas.style.height='auto'; canvas.style.aspectRatio=lw+' / '+lh;
+    canvas._lw=lw; canvas._lh=lh;
+    ctx=canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    W=lw; H=lh;
+  }
+
+  function calcCosts(models, reqDayK){
+    // Simplified cost model (USD/month)
+    var reqPerDay = reqDayK * 1000;
+    // SageMaker: per endpoint (ml.g4dn.xlarge ~$0.70/hr = $504/mo) + request overhead (30 days/month)
+    var sagemakerPerModel = 504 + 50; // endpoint + extras
+    var sagemakerTotal = models * sagemakerPerModel + reqPerDay * 30 * 0.000002;
+    // Self-hosted K8s: shared infra amortized + ops overhead
+    var k8sBase = 800; // ~2 g4dn.xlarge nodes
+    var k8sOps = Math.max(1000, models * 50); // SRE/MLOps time
+    var k8sTotal = k8sBase + k8sOps + reqPerDay * 30 * 0.0000005;
+    // SageMaker Serverless for small workloads
+    var serverlessTotal = models * 50 + reqPerDay * 30 * 0.000005;
+    return {
+      sagemaker: Math.round(sagemakerTotal),
+      k8s: Math.round(k8sTotal),
+      serverless: Math.round(serverlessTotal),
+    };
+  }
+
+  function drawCloud(){
+    if(!ctx) return;
+    var models = parseInt(document.getElementById('cloud-models').value);
+    var rpsK = parseInt(document.getElementById('cloud-rps').value);
+    document.getElementById('cloud-models-val').textContent = models;
+    document.getElementById('cloud-rps-val').textContent = rpsK;
+
+    var costs = calcCosts(models, rpsK);
+    var maxCost = Math.max(costs.sagemaker, costs.k8s, costs.serverless);
+
+    ctx.clearRect(0,0,W,H);
+
+    var bars = [
+      { label: 'SageMaker\nReal-time', cost: costs.sagemaker, color: 'rgba(245,158,11,0.8)' },
+      { label: 'SageMaker\nServerless', cost: costs.serverless, color: 'rgba(45,212,191,0.8)' },
+      { label: 'Self-hosted\n(K8s+ops)', cost: costs.k8s, color: 'rgba(196,167,255,0.8)' },
+    ];
+
+    var barW = (W - 60) / bars.length - 16;
+    var maxH = H - 80;
+    var top = 20;
+
+    bars.forEach(function(bar, i){
+      var x = 30 + i * ((W-60)/bars.length);
+      var barH = (bar.cost / maxCost) * maxH;
+      var y = top + maxH - barH;
+
+      ctx.fillStyle = bar.color.replace('0.8','0.15');
+      ctx.fillRect(x, top, barW, maxH);
+
+      ctx.fillStyle = bar.color;
+      ctx.fillRect(x, y, barW, barH);
+
+      // Cost label on top
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = 'bold 10px IBM Plex Mono,monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('$'+(bar.cost>=1000?(bar.cost/1000).toFixed(1)+'K':bar.cost), x+barW/2, y-6);
+
+      // Bar labels
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.font = '9px IBM Plex Mono,monospace';
+      var lines = bar.label.split('\n');
+      lines.forEach(function(line, li){
+        ctx.fillText(line, x+barW/2, H-24+li*12);
+      });
+    });
+
+    // Y-axis label
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.font = '8px IBM Plex Mono,monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('USD/month', 2, 14);
+
+    // Recommendation
+    var rec = '';
+    var recColor = 'rgba(255,255,255,0.5)';
+    if(costs.serverless < costs.k8s && costs.serverless < costs.sagemaker){
+      rec = '→ Serverless is cheapest for this workload';
+      recColor = 'rgba(45,212,191,0.8)';
+    } else if(costs.k8s < costs.sagemaker * 0.6){
+      rec = '→ Self-hosted is 40%+ cheaper — consider if ops are mature';
+      recColor = 'rgba(196,167,255,0.8)';
+    } else {
+      rec = '→ SageMaker is cost-competitive with high DevOps value';
+      recColor = 'rgba(245,158,11,0.8)';
+    }
+    ctx.fillStyle = recColor;
+    ctx.font = 'bold 9px IBM Plex Mono,monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(rec, W/2, H-4);
+
+    document.getElementById('cloud-info').innerHTML =
+      '<div style="line-height:1.8;">' +
+      '<strong style="color:var(--amber);">SageMaker Real-time:</strong> $'+costs.sagemaker.toLocaleString()+'/mo<br>' +
+      '<strong style="color:var(--teal);">SageMaker Serverless:</strong> $'+costs.serverless.toLocaleString()+'/mo<br>' +
+      '<strong style="color:var(--accent);">Self-hosted (K8s):</strong> $'+costs.k8s.toLocaleString()+'/mo<br>' +
+      '<span style="color:var(--text3);font-size:9px;">*Rough estimate including instance + ops overhead. Actual pricing varies by region.</span>' +
+      '</div>';
+  }
+
+  initCloud();
+  drawCloud();
+  document.getElementById('cloud-models').addEventListener('input', drawCloud);
+  document.getElementById('cloud-rps').addEventListener('input', drawCloud);
+  window.addEventListener('resize',function(){initCloud();drawCloud();});
+})();
+</script>
+
+<div class="callout tip">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+<div class="ctxt"><strong>Multi-cloud and hybrid strategy</strong>Mature ML teams often adopt a hybrid approach: AWS SageMaker for training (for its excellent managed distributed training and spot instances), GCP BigQuery + Vertex AI Pipelines for orchestration (for superior BigQuery integration in feature engineering), and self-hosted Kubernetes for serving (for cost and control). The key is keeping model artifacts and data formats platform-agnostic — use MLflow as an abstraction layer, ONNX for model portability, and Parquet/Arrow for data formats.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Evaluation]</strong> Build a comparison scorecard of SageMaker vs Vertex AI vs Azure ML for a specific use case: a fintech startup, 3 models in production, a 4-person ML team, and strict data residency regulations. Criteria: cost, compliance, ease of use, and vendor lock-in risk.</li>
+<li><strong>[Hands-on]</strong> Deploy a model to SageMaker Serverless Inference (free tier available). Compare cold-start latency against warm latency. When is serverless a poor fit for ML serving?</li>
+<li><strong>[Architecture]</strong> Design an ML platform stack for an on-premise company (unable to use public cloud due to data sensitivity). Candidate tools: MLflow, Kubeflow/Argo, MinIO (S3-compatible), Seldon Core, and Feast. Draw an architecture diagram and identify 3 primary implementation risks.</li>
+</ul></div>
+
+<div class="topic-nav">
+  <div class="topic-nav-info">
+    <div class="topic-nav-counter">Phase 3 complete · 15/25 topics</div>
+    <div class="topic-nav-title">Next: Phase 4 — Monitoring &amp; Observability</div>
+  </div>
+  <div class="topic-nav-btns">
+    <button class="tnbtn" onclick="goTo(14)">← 3.4 Feature Store</button>
+    <button class="tnbtn primary" onclick="goToPage('mlopsfi4')">Start Phase 4 →</button>
+  </div>
+</div>
+
+</div><!-- /mlops3e -->
+
+</section><!-- /mlopsfase3 -->

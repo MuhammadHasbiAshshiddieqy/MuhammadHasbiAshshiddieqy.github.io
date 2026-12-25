@@ -1,0 +1,839 @@
+<section class="cs p4" id="aifsec4">
+<div class="fase-intro" id="aifi4">
+  <div class="fhero">
+    <div class="fhero-kicker">Curriculum 00 · AI Fundamentals · Phase 4 of 5</div>
+    <h2>RNN, LSTM &amp; Sequence Models</h2>
+    <p>How do machines understand sequences — text, speech, time series? Standard neural networks process each input independently. RNNs and LSTMs add a new dimension: memory of prior context. Visualize how information flows through time.</p>
+    <div class="smeta"><span class="mc">~65 min</span><span class="mc">5 topics</span><span class="mc">5 visualizations</span></div>
+  </div>
+  <div class="flist">
+    <button type="button" class="flist-item" onclick="goTo(24)">
+      <span class="flist-num">TOPIC 4.1 · INDEX 24</span>
+      <span class="flist-title">Recurrent Neural Network (RNN)</span>
+      <span class="flist-desc">networks with memory</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(25)">
+      <span class="flist-num">TOPIC 4.2 · INDEX 25</span>
+      <span class="flist-title">LSTM — Long Short-Term Memory</span>
+      <span class="flist-desc">memory cell with control gates</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(26)">
+      <span class="flist-num">TOPIC 4.3 · INDEX 26</span>
+      <span class="flist-title">GRU — Gated Recurrent Unit</span>
+      <span class="flist-desc">a leaner LSTM</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(27)">
+      <span class="flist-num">TOPIC 4.4 · INDEX 27</span>
+      <span class="flist-title">Seq2Seq &amp; Applications</span>
+      <span class="flist-desc">encoder compresses, decoder generates</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(28)">
+      <span class="flist-num">TOPIC 4.5 · INDEX 28</span>
+      <span class="flist-title">Attention vs No Attention — Side-by-Side Comparison</span>
+      <span class="flist-desc">why long sentences need attention</span>
+    </button>
+  </div>
+
+  <div class="fintro-notes">
+    <div class="cc" style="border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.08);"><h3><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:6px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Memory, Sequence, and Context</h3>
+    <p>CNNs excel at images, but they cannot handle sequences. Phase 4 explains how <em>recurrent</em> architectures emerged to process text, speech, and time series — and why LSTM solved the problem that nearly stalled deep learning.</p>
+    <ul>
+    <li><strong>4.1 RNN & Vanishing Gradient</strong> — Word-by-word processing animation with custom text input. Visualization of an unrolled RNN with backward gradient flow fading over time.</li>
+    <li><strong>4.2 LSTM Memory Cell</strong> — 3 interactive gates (Forget, Input, Output). Click each gate to understand what is remembered, what is forgotten, and what is sent to the output.</li>
+    <li><strong>4.3 GRU</strong> — Interactive visualization of the two GRU gates. Compare its complexity against LSTM.</li>
+    <li><strong>4.4 Seq2Seq & Applications</strong> — Encoder-decoder animation for translation: see how an Indonesian sentence is converted into a vector representation, then decoded into English.</li>
+    <li><strong>4.5 Attention vs No Attention</strong> — Directly compare translation quality on a long sentence with and without an attention mechanism.</li>
+    </ul></div>
+    <div class="callout info" >
+    <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+    <div class="ctxt"><strong>Prerequisites</strong> — Phase 2 (Neural Networks) is required. You should already understand forward passes, activation functions, and backpropagation, since RNN & LSTM build on top of them.</div>
+    </div>
+  </div>
+
+  <div class="topic-nav">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">5 topics · ~65 min</div>
+      <div class="topic-nav-title">Start with: 4.1 RNN & Vanishing Gradient</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="goToPage('aifi3')">← Phase 3</button>
+      <button class="tnbtn primary" onclick="goTo(17)">Start Phase 4 →</button>
+    </div>
+  </div>
+</div><!-- /aifi4 -->
+
+
+
+
+
+<!-- 4A: RNN -->
+<div class="sub" id="aif4a">
+<div class="subtit"><span class="ac">4.1</span> Recurrent Neural Network (RNN) <span class="subid">// networks with memory</span></div>
+<div class="prose">
+<p>When you read the sentence <em>"The bank by the river..."</em> — you do not process each word independently. The word "bank" is interpreted from its preceding context. Your brain remembers the earlier words.</p>
+<p>A standard neural network processes each word as if the other words did not exist. An RNN adds one key component: a <strong>hidden state</strong> — a compact "note" summarizing prior context that gets carried forward from one word to the next.</p>
+</div>
+
+<div class="viz-block">
+  <div class="viz-title">Animated Visualization — RNN Unrolled Through Time</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="margin-bottom:12px;text-align:center;">
+      <input type="text" id="rnn-input-text" value="I like food" placeholder="Enter text..." style="background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:6px 12px;border-radius:6px;font-size:13px;width:200px;">
+      <button class="tnbtn primary" id="rnn-run-btn" style="font-size:12px;margin-left:8px;">▶ Run RNN</button>
+    </div>
+    <canvas id="rnnCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <div id="rnn-msg" style="text-align:center;font-size:11px;color:var(--text3);margin-top:8px;font-family:'IBM Plex Mono',monospace;min-height:16px;"></div>
+  </div>
+</div>
+
+<div class="prose">
+<h4>The Problem: Short-Term Memory (Vanishing Gradient)</h4>
+<p>RNNs have a fundamental problem: when processing long sentences, information from the beginning of the sentence gradually "fades away." In the sentence <em>"The cat that sat on the mat..."</em>, by the time the RNN reaches the verb, it has almost forgotten that the subject is the cat (singular). The corrective signal during learning also shrinks the further back it travels — early layers barely learn at all. This phenomenon is called the <em>vanishing gradient</em>.</p>
+</div>
+
+<div class="viz-block">
+  <div class="viz-title">Visualization — Vanishing Gradient Problem</div>
+  <div class="viz-body" style="padding:16px;">
+    <canvas id="vanishCanvas" style="width:100%;max-width:600px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <div style="display:flex;gap:20px;justify-content:center;margin-top:10px;flex-wrap:wrap;">
+      <span style="font-size:11px;color:var(--text3);font-family:'IBM Plex Mono',monospace;">→ Forward pass (information)</span>
+      <span style="font-size:11px;color:#f87171;font-family:'IBM Plex Mono',monospace;">← Backward pass (gradient)</span>
+    </div>
+    <div id="vanish-bar-wrap" style="max-width:600px;margin:14px auto 0;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;"></div>
+    <p style="text-align:center;font-size:11px;color:var(--text3);margin-top:10px;">Gradient at t1 is already &lt;1% of the original signal — early layers <strong>stop learning</strong></p>
+  </div>
+</div>
+</div>
+
+<!-- 4B: LSTM -->
+<div class="sub" id="aif4b">
+<div class="subtit"><span class="ac">4.2</span> LSTM — Long Short-Term Memory <span class="subid">// memory cell with control gates</span></div>
+<div class="prose">
+<p>LSTM (1997, Hochreiter &amp; Schmidhuber) solves the short-term memory problem elegantly: add a <strong>cell state</strong> — a kind of "conveyor belt" that carries important information across time with minimal interference — controlled by three <em>gates</em> that decide which information to keep, add, or output.</p>
+</div>
+
+<div class="viz-block">
+  <div class="viz-title">Interactive Visualization — LSTM Cell: Three Gates</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;">
+      <button class="tnbtn lstm-gate-btn active" data-gate="forget" style="font-size:11px;padding:5px 12px;">Forget Gate</button>
+      <button class="tnbtn lstm-gate-btn" data-gate="input" style="font-size:11px;padding:5px 12px;">Input Gate</button>
+      <button class="tnbtn lstm-gate-btn" data-gate="output" style="font-size:11px;padding:5px 12px;">Output Gate</button>
+    </div>
+    <canvas id="lstmCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <div id="lstm-gate-info" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-top:12px;font-size:13px;color:var(--text2);line-height:1.6;"></div>
+  </div>
+</div>
+
+<div class="table-wrap">
+<table class="data-table">
+  <thead><tr><th>Gate</th><th>Function</th><th>Analogy</th></tr></thead>
+  <tbody>
+    <tr><td>Forget Gate (f)</td><td>Decides which old information to discard from the cell state</td><td>"I no longer need to remember the previous speaker's name"</td></tr>
+    <tr><td>Input Gate (i)</td><td>Decides which new information to add to the cell state</td><td>"This new speaker's name is important — save it!"</td></tr>
+    <tr><td>Output Gate (o)</td><td>Decides which part of the cell state to emit as the hidden state</td><td>"Of everything I remember, this is what matters right now"</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="prose">
+<h4>GRU — A Lighter Version of LSTM</h4>
+<p>GRU (Gated Recurrent Unit, 2014) simplifies LSTM down to just two gates. It is lighter and faster to train, with performance that often matches LSTM on sentences or sequences that are not overly long.</p>
+</div>
+</div>
+
+<!-- 4D: GRU -->
+<div class="sub" id="aif4d">
+<div class="subtit"><span class="ac">4.3</span> GRU — Gated Recurrent Unit <span class="subid">// a leaner LSTM</span></div>
+<div class="prose">
+<p>GRU (2014, Cho et al.) is a simplification of LSTM: from three gates down to two, with no separate <em>cell state</em>. The result is lighter and faster to train, with performance that is often comparable on short-to-medium sentences.</p>
+</div>
+
+<div class="viz-block">
+  <div class="viz-title">Interactive Visualization — GRU vs LSTM: Gate Comparison</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;">
+      <button class="tnbtn gru-view active" data-v="gru" style="font-size:11px;padding:5px 12px;">GRU</button>
+      <button class="tnbtn gru-view" data-v="lstm" style="font-size:11px;padding:5px 12px;">LSTM (for comparison)</button>
+    </div>
+    <canvas id="gruCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <div id="gru-info" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-top:12px;font-size:12px;color:var(--text2);line-height:1.6;"></div>
+  </div>
+</div>
+
+<div class="table-wrap">
+<table class="data-table">
+  <thead><tr><th>Aspect</th><th>LSTM</th><th>GRU</th></tr></thead>
+  <tbody>
+    <tr><td>Number of gates</td><td>3 (Forget, Input, Output)</td><td>2 (Reset, Update)</td></tr>
+    <tr><td>Cell state</td><td>Yes, separate from hidden state</td><td>No, merged into one</td></tr>
+    <tr><td>Parameters</td><td>More (~4× h² + 4× h·d)</td><td>Fewer (~3× h² + 3× h·d)</td></tr>
+    <tr><td>Training speed</td><td>Slower</td><td>Faster</td></tr>
+    <tr><td>Best suited for</td><td>Very long sequences, distant context</td><td>Medium sequences, limited resources</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+<!-- 4C: Seq2Seq -->
+<div class="sub" id="aif4c">
+<div class="subtit"><span class="ac">4.4</span> Seq2Seq &amp; Applications <span class="subid">// encoder compresses, decoder generates</span></div>
+<div class="prose">
+<p>Many AI tasks involve transforming one sequence of words into another: machine translation, article summarization, question answering. The <strong>Seq2Seq</strong> architecture (2014) solves this with two components: an <em>Encoder</em> that reads the entire input and summarizes it, and a <em>Decoder</em> that generates the output word by word from that summary.</p>
+</div>
+
+<div class="viz-block">
+  <div class="viz-title">Animated Visualization — Seq2Seq Translation</div>
+  <div class="viz-body" style="padding:16px;">
+    <canvas id="seq2seqCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <div style="text-align:center;margin-top:10px;">
+      <button class="tnbtn primary" id="s2s-btn" style="font-size:12px;">▶ Animate Translation</button>
+    </div>
+    <div id="s2s-msg" style="text-align:center;font-size:11px;color:var(--text3);margin-top:8px;font-family:'IBM Plex Mono',monospace;min-height:16px;"></div>
+  </div>
+</div>
+
+<div class="prose">
+<h4>Seq2Seq Limitations → Solution: Attention</h4>
+<p>The problem with classic Seq2Seq: the entire input sentence must be "squeezed" into a single tiny summary — like condensing a 500-page novel into one sentence and asking someone to translate it. Long sentences lose a lot of detail.</p>
+<p>The solution is the <strong>Attention Mechanism</strong> (2015) — while generating each output word, the decoder can "look back" at every input word and pick whichever ones are most relevant at that moment. This is the foundation of the Transformer covered in the next phase.</p>
+</div>
+
+<div class="prose">
+<h4>Real-World Applications of RNN/LSTM</h4>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:12px 0;">
+  <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;">
+    <div style="margin-bottom:6px;"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--text);margin-bottom:4px;">Machine Translation</div>
+    <div style="font-size:12px;color:var(--text3);">Early Google Translate used Seq2Seq LSTM before switching to the Transformer.</div>
+  </div>
+  <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;">
+    <div style="margin-bottom:6px;"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--text);margin-bottom:4px;">Music Generation</div>
+    <div style="font-size:12px;color:var(--text3);">LSTMs can generate new melodies in styles learned from music data.</div>
+  </div>
+  <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;">
+    <div style="margin-bottom:6px;"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--text);margin-bottom:4px;">Time Series Forecasting</div>
+    <div style="font-size:12px;color:var(--text3);">Forecasting stock prices, weather, and network traffic from historical patterns.</div>
+  </div>
+  <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;">
+    <div style="margin-bottom:6px;"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--coral)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--text);margin-bottom:4px;">Speech Recognition</div>
+    <div style="font-size:12px;color:var(--text3);">LSTMs powered Siri and Google Voice prior to the Transformer era.</div>
+  </div>
+</div>
+</div>
+
+<!-- 4E: Attention vs No Attention -->
+<div class="sub" id="aif4e">
+<div class="subtit"><span class="ac">4.5</span> Attention vs No Attention — Side-by-Side Comparison <span class="subid">// why long sentences need attention</span></div>
+<div class="prose">
+<p>The biggest difference between classic Seq2Seq and Seq2Seq + Attention becomes unmistakable on long sentences. Without attention, the decoder only has one tiny summary of the entire input. With attention, the decoder can "look back" at any input word whenever needed.</p>
+</div>
+
+<div class="viz-block">
+  <div class="viz-title">Visualization — Seq2Seq Without vs With Attention (Long Sentence)</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;">
+      <button class="tnbtn att-compare active" data-c="noatt" style="font-size:11px;padding:5px 12px;">Without Attention</button>
+      <button class="tnbtn att-compare" data-c="att" style="font-size:11px;padding:5px 12px;">With Attention</button>
+    </div>
+    <canvas id="attCompCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <div style="text-align:center;margin-top:10px;">
+      <button class="tnbtn primary" id="attcomp-run" style="font-size:12px;">▶ Animate Translation</button>
+    </div>
+    <div id="attcomp-msg" style="text-align:center;font-size:12px;color:var(--text3);margin-top:8px;min-height:36px;line-height:1.5;font-family:'IBM Plex Mono',monospace;"></div>
+  </div>
+</div>
+
+<div class="prose">
+<p>For short sentences (3–4 words), both approaches produce similar results. The real difference emerges on long sentences — which motivated the Attention Mechanism in 2015, later becoming the foundation of the Transformer architecture in 2017.</p>
+</div>
+</div>
+
+<div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Phase 4 Summary — RNN &amp; LSTM</strong><p style="margin:6px 0 0">RNNs process sequences with a hidden state passed across time, but suffer from vanishing gradients on long sequences. LSTMs solve this with a cell state and three gates (forget, input, output). Seq2Seq enables sequence-to-sequence transformation. Its bottleneck limitation gave rise to Attention — the foundation for the final phase: Transformers &amp; modern models.</p></div></div>
+
+<style>
+.viz-block{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;overflow:hidden;margin:20px 0;}
+.viz-title{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--accent);background:rgba(196,167,255,.06);border-bottom:1px solid var(--border);padding:10px 16px;letter-spacing:.04em;}
+.viz-body{padding:20px;}
+</style>
+
+<script>
+(function(){
+
+/* ── Canvas Helper ─────────────────────────── */
+function fitCanvas(c, defW, defH){
+  var dw = defW || 560, dh = defH || 220;
+  if(!c) return [dw, dh, 1];
+  var dpr = window.devicePixelRatio || 1;
+  var parentW = c.parentElement ? c.parentElement.clientWidth : 0;
+  var avail = parentW > 60 ? (parentW - 32) : dw;
+  var w = Math.min(dw, Math.max(Math.min(dw, 260), avail));
+  var h = dh;
+  c.width = Math.round(w * dpr);
+  c.height = Math.round(h * dpr);
+  c._lw = w; c._lh = h;
+  c.style.width = '100%';
+  c.style.maxWidth = Math.round(w) + 'px';
+  c.style.height = 'auto';
+  c.style.aspectRatio = w + ' / ' + h;
+  return [w, h, dpr];
+}
+
+/* ── RNN Viz ─────────────────────────── */
+function drawRNN(words, activeStep){
+  var c=document.getElementById('rnnCanvas');
+  if(!c) return;
+  var sz=fitCanvas(c,560,220);
+  var lw=sz[0], lh=sz[1], dpr=sz[2];
+  var ctx=c.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#141416'; ctx.fillRect(0,0,lw,lh);
+  var n=Math.min(words.length,5), step=lw/(n+1), cy=lh/2;
+  for(var i=0;i<n;i++){
+    var x=(i+1)*step, active=i<=activeStep;
+    // hidden state arrow
+    if(i>0){
+      ctx.strokeStyle=active?'rgba(196,167,255,.8)':'rgba(255,255,255,.08)';
+      ctx.lineWidth=active?2.5:1;
+      ctx.beginPath(); ctx.moveTo(x-step+30,cy-5); ctx.lineTo(x-30,cy-5); ctx.stroke();
+      if(active){
+        ctx.fillStyle='rgba(196,167,255,.8)';
+        ctx.beginPath(); ctx.moveTo(x-30,cy-5); ctx.lineTo(x-38,cy-10); ctx.lineTo(x-38,cy); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle='#9da5b4'; ctx.font='8px IBM Plex Mono,monospace'; ctx.textAlign='center';
+      ctx.fillText('h_'+(i-1),x-step/2,cy-16);
+    }
+    // input arrow
+    ctx.strokeStyle=active?'rgba(45,212,191,.7)':'rgba(255,255,255,.08)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(x,lh-20); ctx.lineTo(x,cy+28); ctx.stroke();
+    // cell
+    ctx.fillStyle=i===activeStep?'rgba(196,167,255,.25)':(active?'rgba(196,167,255,.12)':'rgba(255,255,255,.04)');
+    ctx.beginPath(); ctx.roundRect(x-28,cy-28,56,56,8); ctx.fill();
+    ctx.strokeStyle=i===activeStep?'#c4a7ff':(active?'rgba(196,167,255,.5)':'#1e293b');
+    ctx.lineWidth=i===activeStep?2:1; ctx.stroke();
+    ctx.fillStyle=active?'#e2e8f0':'#334155'; ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='center';
+    ctx.fillText('RNN',x,cy+4);
+    // word label
+    ctx.fillStyle=i===activeStep?'#2dd4bf':(active?'#64748b':'#334155');
+    ctx.font='11px DM Sans,sans-serif';
+    ctx.fillText(words[i]||'',x,lh-6);
+  }
+  ctx.textAlign='left';
+}
+document.getElementById('rnn-run-btn').addEventListener('click',function(){
+  var text=document.getElementById('rnn-input-text').value||'I like food';
+  var words=text.trim().split(/\s+/).slice(0,5);
+  var step=-1;
+  drawRNN(words,-1);
+  var t=setInterval(function(){
+    step++;
+    drawRNN(words,step);
+    document.getElementById('rnn-msg').textContent='Timestep '+(step+1)+': processing "'+words[step]+'" — hidden state updated';
+    if(step>=words.length-1){clearInterval(t);document.getElementById('rnn-msg').textContent='Done. The final hidden state holds the "memory" of the entire sentence.';}
+  },700);
+});
+drawRNN(['I','like','food'],-1);
+
+/* ── Vanishing Gradient ─────────────────────── */
+var drawVanish;
+(function(){
+  var words=['Cat','that','sat','on','the','mat'];
+  var N=words.length;
+  // gradient at each timestep (backprop, exponential decay from right)
+  var grads=words.map(function(_,i){ return Math.pow(0.25,N-1-i); });
+
+  drawVanish = function(){
+    var c=document.getElementById('vanishCanvas');
+    if(!c) return;
+    var dpr=window.devicePixelRatio||1;
+    var pw=c.parentElement?c.parentElement.clientWidth:0;
+    if(pw<=20 && c.offsetParent===null) return;
+    var lw=Math.min(600,Math.max(260,(pw>20?pw:560)-20)), lh=220;
+    c.width=lw*dpr; c.height=lh*dpr; c.style.width='100%'; c.style.maxWidth=lw+'px'; c.style.height='auto'; c.style.aspectRatio=lw+' / '+lh;
+    c._lw=lw; c._lh=lh;
+    var ctx=c.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.fillStyle='#141416'; ctx.fillRect(0,0,lw,lh);
+
+    var pad=34, nodeR=22;
+    var usableW=lw-pad*2;
+    var step=usableW/(N-1);
+    var nodeY=82;
+    var xs=words.map(function(_,i){ return pad+i*step; });
+
+    // ── forward arrows (white, all strong)
+    for(var i=0;i<N-1;i++){
+      var x1=xs[i]+nodeR, x2=xs[i+1]-nodeR;
+      ctx.strokeStyle='rgba(255,255,255,0.42)'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(x1,nodeY); ctx.lineTo(x2,nodeY); ctx.stroke();
+      // arrowhead
+      ctx.fillStyle='rgba(255,255,255,0.45)';
+      ctx.beginPath(); ctx.moveTo(x2,nodeY); ctx.lineTo(x2-6,nodeY-4); ctx.lineTo(x2-6,nodeY+4); ctx.closePath(); ctx.fill();
+    }
+
+    // ── backward gradient arrows (red, fading)
+    var bY=156;
+    for(var i=N-1;i>0;i--){
+      var g=grads[i-1]; // gradient arriving at node i-1 from node i
+      var alpha=Math.max(0.14, g);
+      var x1=xs[i]-nodeR, x2=xs[i-1]+nodeR;
+      ctx.strokeStyle='rgba(248,113,113,'+alpha+')';
+      ctx.lineWidth=Math.max(0.8, g*4);
+      ctx.beginPath(); ctx.moveTo(x1,bY); ctx.lineTo(x2,bY); ctx.stroke();
+      // arrowhead
+      ctx.fillStyle='rgba(248,113,113,'+alpha+')';
+      ctx.beginPath(); ctx.moveTo(x2,bY); ctx.lineTo(x2+6,bY-4); ctx.lineTo(x2+6,bY+4); ctx.closePath(); ctx.fill();
+    }
+
+    // ── nodes
+    for(var i=0;i<N;i++){
+      var g=grads[i];
+      var gPct=Math.round(g*100);
+      // node circle
+      var alpha=0.2+g*0.7;
+      ctx.beginPath(); ctx.arc(xs[i],nodeY,nodeR,0,Math.PI*2);
+      ctx.fillStyle='rgba(45,212,191,'+alpha+')';
+      ctx.fill();
+      ctx.strokeStyle='rgba(45,212,191,'+(0.45+g*0.5)+')';
+      ctx.lineWidth=1.5; ctx.stroke();
+
+      // label inside: t1..t6
+      ctx.fillStyle='rgba(255,255,255,'+(0.6+g*0.4)+')';
+      ctx.font='bold 10px IBM Plex Mono,monospace';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('t'+(i+1), xs[i], nodeY);
+
+      // word below node (clear gap above backward arrows)
+      ctx.fillStyle='rgba(255,255,255,'+(0.5+g*0.45)+')';
+      ctx.font='10.5px DM Sans,sans-serif';
+      ctx.fillText(words[i], xs[i], nodeY+nodeR+15);
+
+      // gradient % below backward row (yellow on Loss node, no duplicate draw)
+      ctx.font='600 10px IBM Plex Mono,monospace';
+      ctx.fillStyle=i===N-1?'#facc15':'rgba(248,113,113,'+Math.max(0.6, 0.35+g*0.65)+')';
+      ctx.fillText(gPct+'%', xs[i], bY+20);
+    }
+
+    // ── labels (clearly separated from word row & percentage row)
+    ctx.textBaseline='alphabetic';
+    ctx.textAlign='left';
+    ctx.font='9.5px IBM Plex Mono,monospace';
+    ctx.fillStyle='rgba(255,255,255,0.52)';
+    ctx.fillText('forward →', pad-nodeR, nodeY-nodeR-14);
+    ctx.fillStyle='rgba(248,113,113,0.82)';
+    ctx.fillText('← backward gradient (fades to the left)', pad-nodeR, bY+42);
+
+    // ── output label (Loss)
+    ctx.textAlign='center';
+    ctx.font='bold 9.5px IBM Plex Mono,monospace';
+    ctx.fillStyle='#facc15';
+    ctx.fillText('LOSS', xs[N-1], nodeY-nodeR-14);
+  }
+
+  drawVanish();
+  window.addEventListener('resize', drawVanish);
+  setTimeout(drawVanish, 150);
+
+  // ── bottom bar chart
+  var wrap=document.getElementById('vanish-bar-wrap');
+  if(wrap){
+    var labels=['t1','t2','t3','t4','t5','t6 (Loss)'];
+    wrap.innerHTML=words.map(function(_,i){
+      var g=grads[i], pct=Math.max(1,Math.round(g*100));
+      var col=i===N-1?'#facc15':'#f87171';
+      var alpha=0.2+g*0.8;
+      return '<div style="display:flex;flex-direction:column;align-items:center;gap:4px;">'
+        +'<div style="font-size:9px;color:rgba(248,113,113,'+alpha+');font-family:\'IBM Plex Mono\',monospace;">'+pct+'%</div>'
+        +'<div style="width:100%;background:rgba(255,255,255,0.06);border-radius:4px;height:48px;display:flex;align-items:flex-end;">'
+        +'<div style="width:100%;height:'+pct+'%;min-height:2px;background:'+col+';opacity:'+(0.3+g*0.7)+';border-radius:3px;transition:height .3s;"></div>'
+        +'</div>'
+        +'<div style="font-size:10px;color:rgba(255,255,255,0.4);font-family:\'IBM Plex Mono\',monospace;">'+labels[i]+'</div>'
+        +'</div>';
+    }).join('');
+  }
+})();
+
+/* ── LSTM Gate Viz ─────────────────────── */
+var activeGate='forget';
+var gateInfo={
+  forget:{color:'#f87171',desc:'<strong style="color:#f87171">Forget Gate:</strong> f_t = σ(W_f·[h_{t-1}, x_t] + b_f)<br>Output 0 = forget everything from the cell state, Output 1 = remember everything. Example: once the subject changes, forget the previous subject\'s gender.'},
+  input:{color:'#4ade80',desc:'<strong style="color:#4ade80">Input Gate:</strong> i_t = σ(W_i·[h_{t-1}, x_t] + b_i); C̃_t = tanh(W_C·[h_{t-1}, x_t] + b_C); C_t = f_t×C_{t-1} + i_t×C̃_t<br>First, decide which new values matter (input gate). Second, build a candidate vector (tanh). Multiply both together and add them to the cell state.'},
+  output:{color:'#c4a7ff',desc:'<strong style="color:#c4a7ff">Output Gate:</strong> o_t = σ(W_o·[h_{t-1}, x_t] + b_o); h_t = o_t × tanh(C_t)<br>From the entire cell state, decide which part is relevant for the current hidden state (current output).'}
+};
+function drawLSTM(){
+  var c=document.getElementById('lstmCanvas');
+  if(!c) return;
+  var sz=fitCanvas(c,560,260);
+  var lw=sz[0], lh=sz[1], dpr=sz[2];
+  var ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
+  ctx.fillStyle='#141416'; ctx.fillRect(0,0,lw,lh);
+  var cx=lw/2, cy=lh/2;
+  // Cell state highway (top line)
+  ctx.strokeStyle='rgba(251,191,36,.6)'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(20,50); ctx.lineTo(lw-20,50); ctx.stroke();
+  ctx.fillStyle='#fbbf24'; ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='left';
+  ctx.fillText('Cell State C_t (long-term memory)',24,44);
+  // gates
+  var gates=[
+    {x:lw*.22,y:cy+20,label:'f',name:'Forget\nGate',color:'#f87171',active:activeGate==='forget'},
+    {x:lw*.48,y:cy+20,label:'i',name:'Input\nGate',color:'#4ade80',active:activeGate==='input'},
+    {x:lw*.74,y:cy+20,label:'o',name:'Output\nGate',color:'#c4a7ff',active:activeGate==='output'}
+  ];
+  gates.forEach(function(g){
+    // vertical line to cell state
+    ctx.strokeStyle=g.active?g.color:'rgba(255,255,255,.1)'; ctx.lineWidth=g.active?2:1; ctx.setLineDash(g.active?[]:[4,4]);
+    ctx.beginPath(); ctx.moveTo(g.x,50); ctx.lineTo(g.x,g.y-20); ctx.stroke(); ctx.setLineDash([]);
+    // gate circle
+    ctx.fillStyle=g.active?g.color+'33':'rgba(255,255,255,.04)';
+    ctx.beginPath(); ctx.arc(g.x,g.y,22,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle=g.active?g.color:'#334155'; ctx.lineWidth=g.active?2.5:1; ctx.stroke();
+    ctx.fillStyle=g.active?g.color:'#475569'; ctx.font='bold 14px IBM Plex Mono,monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(g.label,g.x,g.y);
+    ctx.fillStyle=g.active?'#e2e8f0':'#475569'; ctx.font='9px DM Sans,sans-serif'; ctx.textBaseline='alphabetic';
+    g.name.split('\n').forEach(function(line,i){ctx.fillText(line,g.x,g.y+30+i*12);});
+    // x_t and h_t-1 inputs
+    ctx.strokeStyle='rgba(45,212,191,.4)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(g.x-15,lh-20); ctx.lineTo(g.x-15,g.y+22); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(g.x+15,lh-20); ctx.lineTo(g.x+15,g.y+22); ctx.stroke();
+  });
+  ctx.fillStyle='#2dd4bf'; ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.fillText('x_t (input)',lw*.22,lh-6);
+  ctx.fillText('x_t / h_{t-1}',lw*.48,lh-6);
+  ctx.fillText('x_t',lw*.74,lh-6);
+  ctx.textAlign='left';
+  document.getElementById('lstm-gate-info').innerHTML=gateInfo[activeGate].desc;
+}
+document.querySelectorAll('.lstm-gate-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('.lstm-gate-btn').forEach(function(b){b.classList.remove('active');});
+    this.classList.add('active'); activeGate=this.dataset.gate; drawLSTM();
+  });
+});
+drawLSTM();
+
+/* ── Seq2Seq ─────────────────────────── */
+var s2sStep=-1, s2sTimer=null;
+var inputWords=['Aku','suka','makan'], outputWords=['I','like','to','eat'];
+function drawS2S(step){
+  var c=document.getElementById('seq2seqCanvas');
+  if(!c) return;
+  var sz=fitCanvas(c,560,220);
+  var lw=sz[0], lh=sz[1], dpr=sz[2];
+  var ctx=c.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#141416'; ctx.fillRect(0,0,lw,lh);
+  var encW=lw*.42, decStart=lw*.58;
+  // labels
+  ctx.fillStyle='#9da5b4'; ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='center';
+  ctx.fillText('ENCODER',encW/2,18);
+  ctx.fillText('DECODER',(lw-decStart)/2+decStart,18);
+  // divider
+  ctx.strokeStyle='rgba(251,191,36,.3)'; ctx.lineWidth=1.5; ctx.setLineDash([5,5]);
+  ctx.beginPath(); ctx.moveTo(lw/2,25); ctx.lineTo(lw/2,lh-10); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='#fbbf24'; ctx.font='8px IBM Plex Mono,monospace';
+  ctx.fillText('Context',lw/2-20,lh/2);
+  // encoder cells
+  inputWords.forEach(function(w,i){
+    var x=(i+1)*encW/(inputWords.length+1), active=step>=i&&step<inputWords.length;
+    ctx.fillStyle=active?'rgba(45,212,191,.2)':'rgba(255,255,255,.04)';
+    ctx.beginPath(); ctx.roundRect(x-24,lh/2-22,48,44,6); ctx.fill();
+    ctx.strokeStyle=active?'#2dd4bf':'#1e293b'; ctx.lineWidth=active?2:1; ctx.stroke();
+    ctx.fillStyle=active?'#2dd4bf':'#475569'; ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='center';
+    ctx.fillText(w,x,lh/2+6);
+    if(i>0){ctx.strokeStyle='rgba(45,212,191,.3)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-24,lh/2);ctx.lineTo(x-encW/(inputWords.length+1)+24,lh/2);ctx.stroke();}
+  });
+  // context vector
+  var ctxActive=step>=inputWords.length;
+  ctx.fillStyle=ctxActive?'rgba(251,191,36,.2)':'rgba(255,255,255,.04)';
+  ctx.beginPath(); ctx.roundRect(lw/2-18,lh/2-16,36,32,6); ctx.fill();
+  ctx.strokeStyle=ctxActive?'#fbbf24':'#334155'; ctx.lineWidth=ctxActive?2:1; ctx.stroke();
+  ctx.fillStyle=ctxActive?'#fbbf24':'#475569'; ctx.font='8px IBM Plex Mono,monospace'; ctx.textAlign='center';
+  ctx.fillText('context',lw/2,lh/2+4);
+  // decoder cells
+  outputWords.forEach(function(w,i){
+    var idx=i+inputWords.length+1;
+    var x=decStart+(i+1)*(lw-decStart)/(outputWords.length+1), active=step>=idx;
+    ctx.fillStyle=active?'rgba(196,167,255,.2)':'rgba(255,255,255,.04)';
+    ctx.beginPath(); ctx.roundRect(x-24,lh/2-22,48,44,6); ctx.fill();
+    ctx.strokeStyle=active?'#c4a7ff':'#1e293b'; ctx.lineWidth=active?2:1; ctx.stroke();
+    ctx.fillStyle=active?'#a78bfa':'#475569'; ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='center';
+    ctx.fillText(w,x,lh/2+6);
+  });
+  ctx.textAlign='left';
+}
+document.getElementById('s2s-btn').addEventListener('click',function(){
+  s2sStep=-1; clearInterval(s2sTimer); drawS2S(-1); this.disabled=true;
+  var msgs=['Processing "Aku"...','Processing "suka"...','Processing "makan"...','Context vector ready!','Decoder: "I"','Decoder: "like"','Decoder: "to"','Decoder: "eat"','Translation complete!'];
+  s2sTimer=setInterval(function(){
+    s2sStep++;
+    drawS2S(s2sStep);
+    document.getElementById('s2s-msg').textContent=msgs[s2sStep]||'';
+    if(s2sStep>=inputWords.length+outputWords.length+1){clearInterval(s2sTimer);document.getElementById('s2s-btn').disabled=false;}
+  },700);
+});
+drawS2S(-1);
+
+/* ── GRU Viz ─────────────────────────── */
+(function(){
+  var gruView = 'gru';
+  var gruInfos = {
+    gru: '<strong style="color:#2dd4bf">GRU (Gated Recurrent Unit)</strong> — only 2 gates:<br>'
+       + '<strong>Reset Gate (r)</strong>: decides how much of the old hidden state to "forget" when computing the new candidate. Values near 0 → forget almost everything.<br>'
+       + '<strong>Update Gate (z)</strong>: decides how much of the old hidden state to retain vs replace with new information. A single gate combines LSTM\'s Forget + Input roles.<br>'
+       + '<em>No separate cell state</em> — only the hidden state is carried across time.',
+    lstm: '<strong style="color:#c4a7ff">LSTM (Long Short-Term Memory)</strong> — 3 gates + cell state:<br>'
+        + '<strong>Forget Gate (f)</strong>: how much of the old cell state to erase.<br>'
+        + '<strong>Input Gate (i)</strong>: which new information to add to the cell state.<br>'
+        + '<strong>Output Gate (o)</strong>: which part of the cell state to send out as the hidden state.<br>'
+        + '<em>A separate cell state</em> acts as a more stable "highway" for long-term information.'
+  };
+
+  function drawGRU(){
+    var c = document.getElementById('gruCanvas');
+    if(!c) return;
+    var sz = fitCanvas(c, 560, 240);
+    var lw = sz[0], lh = sz[1], dpr = sz[2];
+    var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#141416'; ctx.fillRect(0, 0, lw, lh);
+    var cx = lw / 2, cy = lh / 2 + 10;
+
+    if(gruView === 'gru'){
+      // hidden state highway
+      ctx.strokeStyle = 'rgba(45,212,191,.6)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(20, 45); ctx.lineTo(lw-20, 45); ctx.stroke();
+      ctx.fillStyle = '#2dd4bf'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'left';
+      ctx.fillText('Hidden State h_t', 24, 39);
+
+      // 2 gates
+      var gates = [
+        {x:lw*.3, label:'r', name:'Reset\nGate', color:'#f87171'},
+        {x:lw*.65, label:'z', name:'Update\nGate', color:'#2dd4bf'},
+      ];
+      gates.forEach(function(g){
+        ctx.strokeStyle = g.color; ctx.lineWidth = 1.5; ctx.setLineDash([3,3]);
+        ctx.beginPath(); ctx.moveTo(g.x, 45); ctx.lineTo(g.x, cy-22); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = g.color + '33';
+        ctx.beginPath(); ctx.arc(g.x, cy, 22, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = g.color; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = g.color; ctx.font = 'bold 15px IBM Plex Mono,monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(g.label, g.x, cy);
+        ctx.fillStyle = '#94a3b8'; ctx.font = '9px DM Sans,sans-serif'; ctx.textBaseline = 'alphabetic';
+        g.name.split('\n').forEach(function(line, li){ ctx.fillText(line, g.x, cy+28+li*12); });
+        ctx.strokeStyle = 'rgba(45,212,191,.4)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(g.x, lh-20); ctx.lineTo(g.x, cy+22); ctx.stroke();
+      });
+      ctx.fillStyle = '#2dd4bf'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
+      ctx.fillText('x_t / h_{t-1}', lw*.3, lh-6);
+      ctx.fillText('x_t / h_{t-1}', lw*.65, lh-6);
+
+    } else {
+      // LSTM comparison — 3 gates + cell state
+      ctx.strokeStyle = 'rgba(251,191,36,.6)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(20, 45); ctx.lineTo(lw-20, 45); ctx.stroke();
+      ctx.fillStyle = '#fbbf24'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'left';
+      ctx.fillText('Cell State C_t + Hidden State h_t', 24, 39);
+
+      var gates3 = [
+        {x:lw*.2, label:'f', name:'Forget\nGate', color:'#f87171'},
+        {x:lw*.5, label:'i', name:'Input\nGate', color:'#4ade80'},
+        {x:lw*.8, label:'o', name:'Output\nGate', color:'#c4a7ff'},
+      ];
+      gates3.forEach(function(g){
+        ctx.strokeStyle = g.color; ctx.lineWidth = 1.5; ctx.setLineDash([3,3]);
+        ctx.beginPath(); ctx.moveTo(g.x, 45); ctx.lineTo(g.x, cy-22); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = g.color + '33';
+        ctx.beginPath(); ctx.arc(g.x, cy, 22, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = g.color; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = g.color; ctx.font = 'bold 13px IBM Plex Mono,monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(g.label, g.x, cy);
+        ctx.fillStyle = '#94a3b8'; ctx.font = '9px DM Sans,sans-serif'; ctx.textBaseline = 'alphabetic';
+        g.name.split('\n').forEach(function(line, li){ ctx.fillText(line, g.x, cy+28+li*12); });
+        ctx.strokeStyle = 'rgba(251,191,36,.4)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(g.x, lh-20); ctx.lineTo(g.x, cy+22); ctx.stroke();
+      });
+    }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    document.getElementById('gru-info').innerHTML = gruInfos[gruView];
+  }
+
+  document.querySelectorAll('.gru-view').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.gru-view').forEach(function(b){ b.classList.remove('active'); });
+      this.classList.add('active');
+      gruView = this.dataset.v;
+      drawGRU();
+    });
+  });
+  drawGRU();
+})();
+
+/* ── Attention vs no-Attention comparison ─────────────────────────── */
+(function(){
+  var attMode = 'noatt';
+  var attTimer = null, attStep = -1;
+  var inputWords = ['Kucing','yang','sangat','manja','itu','duduk','di','atas','tikar','merah'];
+  var outputWords = ['The','very','spoiled','cat','sat','on','the','red','mat'];
+  // attention weights per output word (each row sums to 1.00)
+  // inputWords: 0:Kucing 1:yang 2:sangat 3:manja 4:itu 5:duduk 6:di 7:atas 8:tikar 9:merah
+  var attWeights = [
+    [0.25,0.05,0,0,0.65,0,0,0,0.05,0], // The → itu / Kucing
+    [0,0,0.9,0.05,0.05,0,0,0,0,0],     // very → sangat
+    [0.05,0,0.05,0.9,0,0,0,0,0,0],     // spoiled → manja
+    [0.9,0.05,0,0,0.05,0,0,0,0,0],     // cat → Kucing
+    [0,0,0,0,0,0.9,0.05,0.05,0,0],     // sat → duduk
+    [0,0,0,0,0,0.05,0.55,0.4,0,0],     // on → di atas
+    [0,0,0,0,0.1,0,0,0.05,0.85,0],     // the → tikar area
+    [0,0,0,0,0,0,0,0,0.1,0.9],         // red → merah
+    [0,0,0,0,0,0,0,0.05,0.9,0.05],     // mat → tikar
+  ];
+
+  function drawAttComp(step){
+    var c = document.getElementById('attCompCanvas');
+    if(!c) return;
+    var sz = fitCanvas(c, 560, 260);
+    var lw = sz[0], lh = sz[1], dpr = sz[2];
+    var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#141416'; ctx.fillRect(0, 0, lw, lh);
+    var nIn = inputWords.length, nOut = outputWords.length;
+    var pad = 16, rowH = 45, topY = 28, botY = lh - 28;
+    var inStep = (lw - pad*2) / nIn;
+    var outStep = (lw - pad*2) / nOut;
+
+    // top row: input words
+    inputWords.forEach(function(w, i){
+      var x = pad + i*inStep + inStep/2;
+      var isActive = step >= 0 && attMode === 'att' && step < nOut && attWeights[step][i] > 0.3;
+      ctx.fillStyle = isActive ? 'rgba(251,191,36,.2)' : 'rgba(255,255,255,.04)';
+      ctx.beginPath(); ctx.roundRect(x-20, topY, 40, 24, 4); ctx.fill();
+      ctx.strokeStyle = isActive ? '#fbbf24' : '#1e293b'; ctx.lineWidth = isActive ? 1.5 : 1; ctx.stroke();
+      ctx.fillStyle = isActive ? '#fbbf24' : '#64748b'; ctx.font = '9px DM Sans,sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(w, x, topY+16);
+    });
+
+    // center context box or attention lines
+    if(attMode === 'noatt'){
+      // bottleneck context vector
+      var ctxX = lw/2, ctxY = lh/2;
+      var filled = step >= nIn;
+      ctx.fillStyle = filled ? 'rgba(251,191,36,.25)' : 'rgba(255,255,255,.04)';
+      ctx.beginPath(); ctx.roundRect(ctxX-35, ctxY-18, 70, 36, 6); ctx.fill();
+      ctx.strokeStyle = filled ? '#fbbf24' : '#334155'; ctx.lineWidth = filled ? 2 : 1; ctx.stroke();
+      ctx.fillStyle = filled ? '#fbbf24' : '#475569'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
+      ctx.fillText('context', ctxX, ctxY-3); ctx.fillText('vector', ctxX, ctxY+11);
+      // lines from input to context
+      if(step >= 0 && step < nIn){
+        for(var i = 0; i <= step; i++){
+          var ix = pad + i*inStep + inStep/2;
+          ctx.strokeStyle = 'rgba(45,212,191,.25)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(ix, topY+24); ctx.lineTo(ctxX, ctxY-18); ctx.stroke();
+        }
+      }
+      // lines from context to output
+      if(step >= nIn){
+        var oi = step - nIn;
+        for(var i2 = 0; i2 <= oi && i2 < nOut; i2++){
+          var ox = pad + i2*outStep + outStep/2;
+          ctx.strokeStyle = 'rgba(196,167,255,.3)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(ctxX, ctxY+18); ctx.lineTo(ox, botY-24); ctx.stroke();
+        }
+      }
+    } else {
+      // attention: draw weighted lines from current output word to input words
+      if(step >= nIn && step - nIn < nOut){
+        var oi = step - nIn;
+        var ox = pad + oi*outStep + outStep/2;
+        inputWords.forEach(function(_, i){
+          var wt = attWeights[oi][i];
+          if(wt < 0.05) return;
+          var ix = pad + i*inStep + inStep/2;
+          ctx.strokeStyle = 'rgba(251,191,36,'+wt+')';
+          ctx.lineWidth = wt * 3;
+          ctx.beginPath(); ctx.moveTo(ix, topY+24); ctx.lineTo(ox, botY-24); ctx.stroke();
+        });
+      }
+    }
+
+    // bottom row: output words
+    outputWords.forEach(function(w, i){
+      var x = pad + i*outStep + outStep/2;
+      var isActive = step >= nIn && (step - nIn) >= i;
+      var isCurrent = step >= nIn && (step - nIn) === i;
+      ctx.fillStyle = isCurrent ? 'rgba(196,167,255,.35)' : (isActive ? 'rgba(196,167,255,.15)' : 'rgba(255,255,255,.04)');
+      ctx.beginPath(); ctx.roundRect(x-20, botY-24, 40, 24, 4); ctx.fill();
+      ctx.strokeStyle = isCurrent ? '#c4a7ff' : (isActive ? 'rgba(196,167,255,.4)' : '#1e293b'); ctx.lineWidth = isCurrent ? 2 : 1; ctx.stroke();
+      ctx.fillStyle = isCurrent ? '#a78bfa' : (isActive ? '#c4a7ff' : '#475569'); ctx.font = '9px DM Sans,sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(w, x, botY-8);
+    });
+
+    // labels
+    ctx.fillStyle = '#9da5b4'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Input (Indonesian) →', pad, topY-8);
+    ctx.fillText('Output (English) ←', pad, botY+16);
+    ctx.fillStyle = attMode === 'noatt' ? '#f87171' : '#4ade80';
+    ctx.textAlign = 'right';
+    ctx.fillText(attMode === 'noatt' ? 'No Attention — bottleneck!' : 'With Attention — direct connections', lw-pad, topY-8);
+    ctx.textAlign = 'left';
+  }
+
+  function attCompStep(){
+    attStep++;
+    var nIn = inputWords.length, nOut = outputWords.length;
+    var msg = document.getElementById('attcomp-msg');
+    if(attStep < nIn){
+      msg.textContent = 'Encoder: processing "'+inputWords[attStep]+'"...';
+      msg.style.color = 'var(--teal)';
+    } else if(attStep < nIn + nOut){
+      var oi = attStep - nIn;
+      if(attMode === 'noatt'){
+        msg.textContent = 'Decoder: generating "'+outputWords[oi]+'" from context vector alone.'+
+          (oi > 4 ? ' Earlier words are already forgotten!' : '');
+        msg.style.color = oi > 4 ? 'var(--coral)' : 'var(--text3)';
+      } else {
+        var bestI = attWeights[oi].indexOf(Math.max.apply(null, attWeights[oi]));
+        msg.textContent = 'Decoder: "'+outputWords[oi]+'" — focusing most on "'+inputWords[bestI]+'"';
+        msg.style.color = 'var(--amber)';
+      }
+    } else {
+      msg.textContent = attMode === 'noatt'
+        ? 'Done. Notice: key words from early in the sentence can be lost!'
+        : 'Done. Attention directly reads the relevant word at every step.';
+      msg.style.color = attMode === 'noatt' ? 'var(--coral)' : 'var(--green)';
+      clearInterval(attTimer); document.getElementById('attcomp-run').disabled = false;
+      return;
+    }
+    drawAttComp(attStep);
+  }
+
+  document.querySelectorAll('.att-compare').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.att-compare').forEach(function(b){ b.classList.remove('active'); });
+      this.classList.add('active');
+      attMode = this.dataset.c;
+      clearInterval(attTimer); attStep = -1;
+      drawAttComp(-1);
+      document.getElementById('attcomp-msg').textContent = '';
+      document.getElementById('attcomp-run').disabled = false;
+    });
+  });
+
+  document.getElementById('attcomp-run').addEventListener('click', function(){
+    clearInterval(attTimer); attStep = -1; this.disabled = true;
+    attTimer = setInterval(attCompStep, 500);
+  });
+
+  drawAttComp(-1);
+})();
+
+// redraw on resize
+var resizeTimer;
+window.addEventListener('resize', function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    drawRNN(['I','like','food'],-1); drawVanish(); drawLSTM(); drawS2S(-1);
+  }, 200);
+});
+
+})();
+</script>
+</section>

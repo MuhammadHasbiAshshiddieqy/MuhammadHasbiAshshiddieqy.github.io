@@ -1,0 +1,1478 @@
+<section class="cs p4" id="lmfase4">
+<div class="fase-intro" id="lmfi4">
+  <div class="fhero">
+    <div class="fhero-kicker">Curriculum 01 · Language Model · Phase 4 of 6</div>
+    <h2>Phase 4 — Pre-training &amp; Fine-tuning</h2>
+    <p>The "pretrain once, fine-tune many" paradigm revolutionized NLP. This phase explains why self-supervised pre-training is so powerful, how BERT and GPT differ in their training objectives, and modern fine-tuning techniques from LoRA to RLHF that shape the LLMs we use today.</p>
+    <div class="smeta"><span class="mc">5 topics</span><span class="mc">Weeks 7–8</span><span class="mc">Core LLM Training</span></div>
+  </div>
+  <div class="flist">
+    <button type="button" class="flist-item" onclick="goTo(17)">
+      <span class="flist-num">TOPIC 4.0 · INDEX 17</span>
+      <span class="flist-title">Data Curation for Pre-training</span>
+      <span class="flist-desc">data quality &gt; model scale</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(18)">
+      <span class="flist-num">TOPIC 4.1 · INDEX 18</span>
+      <span class="flist-title">The Pre-training Paradigm</span>
+      <span class="flist-desc">why self-supervised learning is revolutionary</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(19)">
+      <span class="flist-num">TOPIC 4.2 · INDEX 19</span>
+      <span class="flist-title">BERT &amp; Bidirectional Models</span>
+      <span class="flist-desc">understanding full context</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(20)">
+      <span class="flist-num">TOPIC 4.3 · INDEX 20</span>
+      <span class="flist-title">GPT &amp; Autoregressive Models</span>
+      <span class="flist-desc">in-context learning &amp; few-shot</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(21)">
+      <span class="flist-num">TOPIC 4.4 · INDEX 21</span>
+      <span class="flist-title">Fine-tuning Strategies</span>
+      <span class="flist-desc">from full fine-tuning to LoRA</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(22)">
+      <span class="flist-num">TOPIC 4.5 · INDEX 22</span>
+      <span class="flist-title">RLHF &amp; Alignment</span>
+      <span class="flist-desc">training models to be helpful and safe</span>
+    </button>
+    <button type="button" class="flist-item" onclick="goTo(23)">
+      <span class="flist-num">TOPIC 4.6 · INDEX 23</span>
+      <span class="flist-title">LLM Evaluation</span>
+      <span class="flist-desc">how do we know which model is truly better?</span>
+    </button>
+  </div>
+
+  <div class="topic-nav">
+  <div class="topic-nav-info">
+    <div class="topic-nav-counter">5 topics · Weeks 7–8</div>
+    <div class="topic-nav-title">Start with: 4.1 The Pre-training Paradigm</div>
+  </div>
+  <div class="topic-nav-btns">
+    <button class="tnbtn" onclick="goToPage('lmfi3')">← Phase 3</button>
+    <button class="tnbtn primary" onclick="goTo(17)">Start Phase 4 →</button>
+  </div>
+</div>
+</div><!-- /lmfi4 -->
+
+<!-- 4Z — Data Curation for Pre-training -->
+<div class="sub" id="lm4z">
+<div class="subtit"><span class="ac">4.0</span> Data Curation for Pre-training <span class="subid">// data quality > model scale</span></div>
+<div class="prose">
+<p>Before training a language model, one decision outweighs every hyperparameter: <strong>what data is used for training?</strong> Pre-training data quality is the single strongest predictor of model performance — far ahead of parameter count or architecture. Today's top LLMs (LLaMA 3, Claude, Gemini) invest heavily in rigorous data curation pipelines.</p>
+<p>Data curation for LLMs is not just "cleaning text." It involves a multi-stage pipeline: <strong>deduplication</strong> (removing duplicate and near-duplicate content that wastes compute and causes memorization), <strong>quality filtering</strong> (removing low-quality text using classifiers or heuristics), <strong>toxicity & PII filtering</strong>, and <strong>data mixing</strong> (balancing proportions across sources: web, code, books, academic papers, multilingual).</p>
+</div>
+
+<div class="prose">
+<h4>Data curation pipeline — from raw dump to training-ready</h4>
+<ul>
+<li><strong>Deduplication</strong> — Exact dedup (hash-based) removes identical duplicates. Near-dedup (MinHash, SimHash) removes documents that are 80%+ similar — this matters far more because the web is full of boilerplate and mirrored content. Impact: reduces memorization, improves generalization, and saves training compute.</li>
+<li><strong>Quality filtering</strong> — Use a lightweight classifier (fastText, KenLM perplexity) or heuristic rules (text length &gt; 100 characters, stop-word ratio, unique token count). Trade-off: aggressive filtering yields smaller but cleaner data vs permissive filtering that preserves diversity.</li>
+<li><strong>Data mixing</strong> — Set source proportions: web (Common Crawl, C4) 60–70%, code (GitHub, Stack Overflow) 10–15%, books/academic 5–10%, Wikipedia 3–5%, multilingual 5–10%. The LLaMA paper showed that increasing code and academic text dramatically improves reasoning ability.</li>
+<li><strong>Decontamination</strong> — Remove training data that overlaps with benchmark evaluation sets. If a model "sees" the exam questions during training, evaluation becomes invalid. This is a major challenge because benchmark datasets are often scattered across the web.</li>
+</ul>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">data_curation.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> hashlib
+<span class="kw">from</span> datasketch <span class="kw">import</span> MinHash, MinHashLSH
+<span class="kw">from</span> collections <span class="kw">import</span> defaultdict
+<span class="kw">import</span> re
+
+<span class="kw">class</span> <span class="fn">DataCurationPipeline</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, min_text_length: <span class="tp">int</span> = <span class="nm">100</span>,
+                 near_dedup_threshold: <span class="tp">float</span> = <span class="nm">0.8</span>):
+        self.seen_hashes = <span class="fn">set</span>()
+        self.seen_lsh_keys = <span class="fn">set</span>()
+        self.lsh = <span class="fn">MinHashLSH</span>(threshold=near_dedup_threshold, num_perm=<span class="nm">128</span>)
+        self.min_length = min_text_length
+
+    <span class="kw">def</span> <span class="fn">is_duplicate_exact</span>(self, text: <span class="tp">str</span>) -> <span class="tp">bool</span>:
+        text_hash = <span class="fn">hashlib.sha256</span>(text.<span class="fn">encode</span>()).<span class="fn">hexdigest</span>()
+        <span class="kw">if</span> text_hash <span class="kw">in</span> self.seen_hashes: <span class="kw">return</span> <span class="kw">True</span>
+        self.seen_hashes.<span class="fn">add</span>(text_hash)
+        <span class="kw">return</span> <span class="kw">False</span>
+
+    <span class="kw">def</span> <span class="fn">is_duplicate_near</span>(self, text: <span class="tp">str</span>) -> <span class="tp">bool</span>:
+        <span class="cm"># MinHash: compressed representation of an n-gram set</span>
+        m = <span class="fn">MinHash</span>(num_perm=<span class="nm">128</span>)
+        <span class="kw">for</span> word <span class="kw">in</span> text.<span class="fn">lower</span>().<span class="fn">split</span>():
+            m.<span class="fn">update</span>(word.<span class="fn">encode</span>(<span class="st">'utf8'</span>))
+        result = self.lsh.<span class="fn">query</span>(m)
+        doc_key = <span class="fn">hashlib.sha256</span>(text.<span class="fn">encode</span>(<span class="st">'utf8'</span>)).<span class="fn">hexdigest</span>()
+        <span class="kw">if</span> doc_key <span class="kw">not in</span> self.seen_lsh_keys:
+            self.lsh.<span class="fn">insert</span>(doc_key, m)
+            self.seen_lsh_keys.<span class="fn">add</span>(doc_key)
+        <span class="kw">return</span> <span class="fn">len</span>(result) > <span class="nm">0</span>
+
+    <span class="kw">def</span> <span class="fn">quality_filter</span>(self, text: <span class="tp">str</span>) -> <span class="tp">tuple</span>[<span class="tp">bool</span>, <span class="tp">dict</span>]:
+        metrics = {}
+        <span class="cm"># Length check</span>
+        <span class="kw">if</span> <span class="fn">len</span>(text) < self.min_length:
+            <span class="kw">return</span> <span class="kw">False</span>, {<span class="st">"reason"</span>: <span class="st">"too_short"</span>}
+        <span class="cm"># Word count must be reasonable</span>
+        words = text.<span class="fn">split</span>()
+        <span class="kw">if</span> <span class="fn">len</span>(words) < <span class="nm">10</span>:
+            <span class="kw">return</span> <span class="kw">False</span>, {<span class="st">"reason"</span>: <span class="st">"too_few_words"</span>}
+        <span class="cm"># Mean word length — filter gibberish</span>
+        avg_word_len = <span class="fn">sum</span>(<span class="fn">len</span>(w) <span class="kw">for</span> w <span class="kw">in</span> words) / <span class="fn">len</span>(words)
+        <span class="kw">if</span> avg_word_len < <span class="nm">2.5</span> <span class="kw">or</span> avg_word_len > <span class="nm">12</span>:
+            <span class="kw">return</span> <span class="kw">False</span>, {<span class="st">"reason"</span>: <span class="st">"abnormal_word_length"</span>}
+        <span class="cm"># Ratio of "normal" ASCII text — filter non-text content</span>
+        ascii_ratio = <span class="fn">sum</span>(<span class="nm">1</span> <span class="kw">for</span> c <span class="kw">in</span> text <span class="kw">if</span> <span class="nm">32</span> <= <span class="fn">ord</span>(c) <= <span class="nm">126</span>) / <span class="fn">len</span>(text)
+        <span class="kw">if</span> ascii_ratio < <span class="nm">0.7</span>:
+            <span class="kw">return</span> <span class="kw">False</span>, {<span class="st">"reason"</span>: <span class="st">"non_text_content"</span>}
+        <span class="kw">return</span> <span class="kw">True</span>, {<span class="st">"avg_word_len"</span>: avg_word_len, <span class="st">"words"</span>: <span class="fn">len</span>(words)}
+
+<span class="cm"># === Data mixing strategy ===</span>
+<span class="kw">def</span> <span class="fn">sample_mixture</span>(sources: <span class="tp">dict</span>[<span class="tp">str</span>, <span class="tp">list</span>], ratios: <span class="tp">dict</span>[<span class="tp">str</span>, <span class="tp">float</span>],
+                    total: <span class="tp">int</span>) -> <span class="tp">list</span>:
+    <span class="st">"""Sample from multiple sources according to mixing ratios."""</span>
+    <span class="kw">import</span> random
+    sampled = []
+    <span class="kw">for</span> source, docs <span class="kw">in</span> sources.<span class="fn">items</span>():
+        n = <span class="fn">max</span>(<span class="nm">1</span>, <span class="fn">int</span>(total * ratios.<span class="fn">get</span>(source, <span class="nm">0.1</span>)))
+        sampled.<span class="fn">extend</span>(random.<span class="fn">sample</span>(docs, <span class="fn">min</span>(n, <span class="fn">len</span>(docs))))
+    random.<span class="fn">shuffle</span>(sampled)
+    <span class="kw">return</span> sampled[:total]</pre></div>
+</div>
+
+<div class="callout warn">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+<div class="ctxt"><strong>Data contamination: the enemy of valid evaluation</strong>Benchmark datasets like MMLU, HellaSwag, and GSM8K frequently appear in web training data. Without decontamination, you cannot tell whether a model is "truly reasoning" or "simply memorizing answers." Tools like LMSys's decontaminator and EleutherAI's lm-eval harness provide n-gram overlap detection to identify contamination before evaluation.</div>
+</div>
+
+<!-- ═══ Visualization: Data Curation Pipeline ═══ -->
+<div class="viz-wrap">
+<div class="viz-title">Data Curation Pipeline — Adjust Filters, See Remaining Data</div>
+<div class="viz-body" style="padding:0;">
+  <div style="display:flex;gap:16px;flex-wrap:wrap;padding:16px 20px;align-items:flex-start;">
+    <canvas id="curate-canvas" width="400" height="200" style="border:1px solid var(--border);border-radius:8px;background:var(--bg);flex-shrink:0;max-width:100%;"></canvas>
+    <div style="flex:1;min-width:180px;">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Quality Strictness: <span id="cu-qual-val" style="color:var(--accent);">Medium</span></label>
+      <input type="range" id="cu-qual" min="0" max="2" value="1" style="width:100%;margin:4px 0 8px;accent-color:var(--accent);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Dedup Threshold: <span id="cu-dedup-val" style="color:var(--teal);">80%</span></label>
+      <input type="range" id="cu-dedup" min="50" max="95" value="80" style="width:100%;margin:4px 0 12px;accent-color:var(--teal);">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;line-height:2;padding:10px;background:var(--bg3);border-radius:8px;">
+        <div>Raw data: <strong style="color:var(--text);">10TB</strong></div>
+        <div>After curation: <strong id="cu-remain" style="color:var(--accent);">5.2TB</strong></div>
+        <div>Retained: <strong id="cu-pct" style="color:var(--teal);">52%</strong></div>
+        <div style="margin-top:2px;">Estimated PPL gain: <strong id="cu-ppl" style="color:var(--green);">-2.6</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var cv,ctx,W=400,H=200;
+  function initCu(){cv=document.getElementById('curate-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function drawCu(){
+    if(!ctx)return;
+    var qual=parseInt(document.getElementById('cu-qual').value);
+    var dedup=parseInt(document.getElementById('cu-dedup').value);
+    var qualLabels=['Permissive','Medium','Strict'];
+    document.getElementById('cu-qual-val').textContent=qualLabels[qual];
+    document.getElementById('cu-dedup-val').textContent=dedup+'%';
+    var retention=1.0-(qual*0.2+0.2)-((100-dedup)/100*0.4);
+    retention=Math.max(0.1,Math.min(0.6,retention));
+    var remain=(10*retention).toFixed(1);
+    document.getElementById('cu-remain').textContent=remain+'TB';
+    document.getElementById('cu-pct').textContent=(retention*100).toFixed(0)+'%';
+    document.getElementById('cu-ppl').textContent=(-1.5-qual*0.8-((100-dedup)/10)*0.15).toFixed(1);
+    ctx.clearRect(0,0,W,H);
+    // Pipeline funnel
+    var stages=[{label:'Raw (10TB)',pct:1,color:'rgba(196,167,255,0.6)'},{label:'Dedup',pct:1-(100-dedup)/250,color:'rgba(45,212,191,0.6)'},{label:'Quality',pct:1-qual*0.3,color:'rgba(245,158,11,0.6)'},{label:'Final',pct:retention,color:'rgba(74,222,128,0.6)'}];
+    var cumRet=1;
+    stages.forEach(function(s,i){
+      cumRet=Math.min(cumRet,s.pct);
+      var bw=80+((cumRet)*200);
+      var x=(W-bw)/2,y=20+i*42;
+      ctx.fillStyle=s.color;ctx.fillRect(x,y,bw,32);
+      ctx.fillStyle='#fff';ctx.font='bold 9px IBM Plex Mono,monospace';ctx.textAlign='center';
+      ctx.fillText(s.label+' → '+(cumRet*10).toFixed(1)+'TB ('+(cumRet*100).toFixed(0)+'%)',W/2,y+21);
+    });
+  }
+  initCu();drawCu();
+  ['cu-qual','cu-dedup'].forEach(function(id){document.getElementById(id).addEventListener('input',drawCu);});
+  window.addEventListener('resize',function(){initCu();drawCu();});
+})();
+</script>
+
+<div class="cc" style="border-color:rgba(45,212,191,.2);background:rgba(45,212,191,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Why is near-deduplication more important than exact deduplication for web-scale data? Explain the concept of "boilerplate content" and its impact on the model.</li>
+<li><strong>[Code]</strong> Use MinHash to deduplicate 1,000 documents from a Common Crawl sample. Measure what percentage is removed. Compare with exact dedup.</li>
+<li><strong>[Exploration]</strong> Read the data curation section of the LLaMA paper (Touvron et al., 2023). How does LLaMA's data mixing approach differ from GPT-3's?</li>
+</ul></div>
+</div><!-- /lm4z -->
+
+<div class="divider"></div>
+
+<!-- 4A -->
+<div class="sub" id="lm4a">
+<div class="subtit"><span class="ac">4.1</span> The Pre-training Paradigm <span class="subid">// why self-supervised learning is revolutionary</span></div>
+<div class="prose">
+<p>Before the pre-training era, every NLP task required a model trained from scratch on task-specific labeled data — expensive, slow, and unscalable. Pre-training flips this paradigm: train one large model with a self-supervised objective on a massive text corpus (no labels required), then adapt it to specific tasks with minimal labeled data. The result: far stronger performance with far less labeled data.</p>
+<p>The key to pre-training's success is <strong>self-supervised learning</strong>: we can construct labels from the text itself without human annotation. Next-token prediction (causal LM) or masked-token prediction (masked LM) — both generate virtually unlimited training signal from the internet. This enables training on trillions of tokens, a scale unattainable with traditional supervised learning.</p>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">Old vs New Paradigm — Transfer Learning in NLP</div>
+<div class="viz-body">
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">Old Paradigm — Per-Task Training</div>
+      <div class="cmpb"><pre>Task A: Sentiment
+  → 50K labeled examples
+  → Train model A from scratch
+  → Limited performance
+
+Task B: NER
+  → 100K labeled examples
+  → Train model B from scratch
+  → Cannot transfer to Task A
+
+Cost: N × (data labeling + training)</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">New Paradigm — Pre-train + Fine-tune</div>
+      <div class="cmpb"><pre>Pre-training (1×):
+  → 100B+ tokens of unlabeled text
+  → Learn general language understanding
+  → Save as a "foundation model"
+
+Fine-tuning (N×):
+  Task A: 5K examples → state-of-the-art
+  Task B: 2K examples → state-of-the-art
+  Task C: zero-shot → surprisingly good
+
+Cost: 1× large + N× small</pre></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="prose">
+<h4>Two pre-training objectives that shaped modern LLMs</h4>
+<ul>
+<li><strong>Causal Language Modeling (CLM)</strong> — predict the next token from left context. Pairs with a decoder-only architecture. No masking needed — each token attends to all preceding tokens as context. GPT, LLaMA, and Claude all use CLM.</li>
+<li><strong>Masked Language Modeling (MLM)</strong> — randomly mask ~15% of tokens and predict the masked tokens from bidirectional context. Pairs with an encoder-only architecture. Produces rich bidirectional representations. BERT and RoBERTa use MLM.</li>
+<li><strong>Span Corruption (T5)</strong> — mask contiguous spans of tokens (rather than individual ones), and the decoder predicts the missing spans. More efficient than MLM because the model only generates the missing tokens instead of reconstructing the entire input.</li>
+</ul>
+</div>
+
+<div class="callout info">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>Why does pre-training transfer to other tasks?</strong>During pre-training, the model is forced to learn context, syntax, semantics, world facts, and reasoning — because all of that information helps predict tokens. The resulting representations are not task-specific; they form a general model of how language works. Fine-tuning only needs to steer these representations toward a specific task.</div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">pretraining_objective.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn.functional <span class="kw">as</span> F
+<span class="kw">import</span> random
+
+<span class="kw">def</span> <span class="fn">causal_lm_loss</span>(model, batch_tokens: torch.Tensor) -> torch.Tensor:
+    <span class="st">"""CLM: predict token t+1 from tokens 0..t"""</span>
+    <span class="cm"># batch_tokens: [batch, seq_len]</span>
+    inputs = batch_tokens[:, :-<span class="nm">1</span>]   <span class="cm"># [batch, seq-1] — all except the last token</span>
+    targets = batch_tokens[:, <span class="nm">1</span>:]   <span class="cm"># [batch, seq-1] — all except the first token</span>
+
+    logits = <span class="fn">model</span>(inputs)           <span class="cm"># [batch, seq-1, vocab_size]</span>
+    <span class="kw">return</span> F.<span class="fn">cross_entropy</span>(
+        logits.<span class="fn">reshape</span>(-<span class="nm">1</span>, logits.<span class="fn">size</span>(-<span class="nm">1</span>)),  <span class="cm"># [batch*(seq-1), vocab]</span>
+        targets.<span class="fn">reshape</span>(-<span class="nm">1</span>)                   <span class="cm"># [batch*(seq-1)]</span>
+    )
+
+<span class="kw">def</span> <span class="fn">create_mlm_batch</span>(tokens: torch.Tensor, mask_prob: <span class="tp">float</span> = <span class="nm">0.15</span>,
+                      mask_token_id: <span class="tp">int</span> = <span class="nm">103</span>, vocab_size: <span class="tp">int</span> = <span class="nm">30522</span>):
+    <span class="st">"""Create a masked version of tokens for MLM pre-training (BERT style)."""</span>
+    labels = tokens.<span class="fn">clone</span>()
+    masked = tokens.<span class="fn">clone</span>()
+
+    <span class="cm"># Mask probability per token</span>
+    prob_matrix = torch.<span class="fn">full</span>(tokens.<span class="fn">shape</span>, mask_prob)
+    mask_indices = torch.<span class="fn">bernoulli</span>(prob_matrix).<span class="fn">bool</span>()
+
+    <span class="kw">for</span> idx <span class="kw">in</span> mask_indices.<span class="fn">nonzero</span>():
+        r = random.<span class="fn">random</span>()
+        <span class="kw">if</span> r < <span class="nm">0.8</span>:
+            <span class="cm"># 80%: replace with [MASK] token</span>
+            masked[idx[<span class="nm">0</span>], idx[<span class="nm">1</span>]] = mask_token_id
+        <span class="kw">elif</span> r < <span class="nm">0.9</span>:
+            <span class="cm"># 10%: replace with a random token (prevents relying solely on [MASK])</span>
+            masked[idx[<span class="nm">0</span>], idx[<span class="nm">1</span>]] = random.<span class="fn">randint</span>(<span class="nm">0</span>, vocab_size - <span class="nm">1</span>)
+        <span class="cm"># 10%: leave unchanged (but still compute loss)</span>
+
+    <span class="cm"># Only compute loss on masked positions</span>
+    labels[~mask_indices] = -<span class="nm">100</span>  <span class="cm"># CrossEntropy ignores -100</span>
+    <span class="kw">return</span> masked, labels</pre></div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Explain the difference in what a model learns from CLM vs MLM. Why is CLM better suited for generation tasks and MLM better suited for understanding tasks?</li>
+<li><strong>[Code]</strong> Implement the <code>create_mlm_batch</code> function above and verify the masking distribution: ~80% [MASK], ~10% random, ~10% unchanged. Calculate what percentage of tokens in a batch the model must predict.</li>
+<li><strong>[Exploration]</strong> Compare BERT and GPT-2 performance on sentiment classification: how many labeled examples does each need to reach 90% accuracy? Experiment with 100, 500, 1,000, and 5,000 examples.</li>
+</ul></div>
+
+</div><!-- /lm4a -->
+
+<div class="divider"></div>
+
+<!-- 4B -->
+<div class="sub" id="lm4b">
+<div class="subtit"><span class="ac">4.2</span> BERT &amp; Bidirectional Models <span class="subid">// understanding full context</span></div>
+<div class="prose">
+<p>BERT (Bidirectional Encoder Representations from Transformers, Devlin et al., 2018) revolutionized NLP with a simple insight: a good language model should understand a word using context from both directions, not just left context (like GPT) or sequential processing (like LSTM). "The best lawyer" means something quite different from "the best lawyer ever fired" — BERT captures this nuance because it sees the entire sentence at once.</p>
+<p>BERT uses two pre-training objectives: Masked Language Modeling (MLM), which forces the model to build bidirectional representations, and Next Sentence Prediction (NSP), which teaches inter-sentence relationships. Although NSP later proved less essential (RoBERTa dropped NSP with no performance loss), MLM remains the signature of BERT and its variants.</p>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">bert_finetuning.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> transformers <span class="kw">import</span> BertTokenizer, BertForSequenceClassification
+<span class="kw">from</span> transformers <span class="kw">import</span> TrainingArguments, Trainer
+<span class="kw">from</span> datasets <span class="kw">import</span> load_dataset
+<span class="kw">import</span> torch
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cm"># === Load pre-trained BERT + classification head ===</span>
+model_name = <span class="st">"bert-base-uncased"</span>
+tokenizer = <span class="fn">BertTokenizer</span>.<span class="fn">from_pretrained</span>(model_name)
+model = <span class="fn">BertForSequenceClassification</span>.<span class="fn">from_pretrained</span>(
+    model_name,
+    num_labels=<span class="nm">2</span>  <span class="cm"># positive / negative</span>
+)
+
+<span class="cm"># === Tokenize dataset ===</span>
+dataset = <span class="fn">load_dataset</span>(<span class="st">"imdb"</span>)
+
+<span class="kw">def</span> <span class="fn">tokenize_function</span>(examples):
+    <span class="kw">return</span> <span class="fn">tokenizer</span>(
+        examples[<span class="st">"text"</span>],
+        truncation=<span class="kw">True</span>,
+        max_length=<span class="nm">512</span>,    <span class="cm"># BERT max context</span>
+        padding=<span class="st">"max_length"</span>
+    )
+
+tokenized = dataset.<span class="fn">map</span>(tokenize_function, batched=<span class="kw">True</span>)
+
+<span class="cm"># === Fine-tuning with HuggingFace Trainer ===</span>
+training_args = <span class="fn">TrainingArguments</span>(
+    output_dir=<span class="st">"./bert-sentiment"</span>,
+    num_train_epochs=<span class="nm">3</span>,
+    per_device_train_batch_size=<span class="nm">16</span>,
+    warmup_ratio=<span class="nm">0.1</span>,       <span class="cm"># 10% steps for warmup</span>
+    learning_rate=<span class="nm">2e-5</span>,      <span class="cm"># BERT fine-tuning: 1e-5 to 5e-5</span>
+    weight_decay=<span class="nm">0.01</span>,
+    eval_strategy=<span class="st">"epoch"</span>,   <span class="cm"># replaces evaluation_strategy (removed in transformers ≥4.46)</span>
+    save_strategy=<span class="st">"epoch"</span>,
+    load_best_model_at_end=<span class="kw">True</span>,
+    fp16=<span class="kw">True</span>,               <span class="cm"># use bf16=True on Ampere+ GPUs (A100/H100/RTX 30+/40+)</span>
+)
+
+trainer = <span class="fn">Trainer</span>(
+    model=model,
+    args=training_args,
+    train_dataset=tokenized[<span class="st">"train"</span>],
+    eval_dataset=tokenized[<span class="st">"test"</span>],
+    compute_metrics=<span class="kw">lambda</span> p: {
+        <span class="st">"accuracy"</span>: (<span class="fn">np.argmax</span>(p.predictions, axis=<span class="nm">1</span>) == p.label_ids).<span class="fn">mean</span>()
+    }
+)
+
+trainer.<span class="fn">train</span>()
+
+<span class="cm"># === Manual inference ===</span>
+inputs = <span class="fn">tokenizer</span>(<span class="st">"This movie was absolutely fantastic!"</span>,
+                   return_tensors=<span class="st">"pt"</span>, truncation=<span class="kw">True</span>)
+<span class="kw">with</span> torch.<span class="fn">no_grad</span>():
+    logits = <span class="fn">model</span>(**inputs).logits
+    pred = logits.<span class="fn">argmax</span>()
+    <span class="fn">print</span>(<span class="st">f"Sentiment: {'POSITIVE' if pred == 1 else 'NEGATIVE'}"</span>)</pre></div>
+</div>
+
+<!-- Interactive Visualization: BERT Bidirectional [MASK] Context Explorer -->
+<div class="viz-wrap" id="bmask-viz-wrap">
+<div class="viz-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><path d="M2 12h20"/><path d="m16 6 6 6-6 6"/><path d="m8 18-6-6 6-6"/></svg>BERT Bidirectional [MASK] Context Explorer</div>
+<div class="viz-body" style="padding:18px 20px;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">
+    <div id="bmask-presets" style="display:flex;flex-wrap:wrap;gap:6px;flex:1;"></div>
+    <div style="display:flex;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:3px;">
+      <button type="button" id="bmask-mode-bi" class="tnbtn" style="font-size:10px;padding:4px 10px;border:none;">Bidirectional (BERT)</button>
+      <button type="button" id="bmask-mode-l" class="tnbtn" style="font-size:10px;padding:4px 10px;border:none;">Left-Only (Causal)</button>
+    </div>
+  </div>
+  <div class="cs-svg-scroll cs-svg-wide">
+    <svg id="bmask-svg" viewBox="0 0 680 210" width="680" height="210" role="img" aria-label="BERT bidirectional attention arcs to MASK token"></svg>
+  </div>
+  <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:start;">
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:8px;text-transform:uppercase;">Top-5 [MASK] Token Predictions</div>
+      <div id="bmask-probs" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:12px;color:var(--text2);line-height:1.6;">
+      <div id="bmask-role-title" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--teal);margin-bottom:6px;text-transform:uppercase;">Context Analysis</div>
+      <div id="bmask-explain"></div>
+      <div id="bmask-hover-info" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--accent);margin-top:8px;">Click or hover a token to inspect its attention weight to [MASK].</div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var svg = document.getElementById('bmask-svg');
+  if (!svg) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var presets = [
+    {
+      id: 'bank-fin',
+      label: 'Bank (Finance)',
+      tokens: ['He','walked','to','the','[MASK]','to','deposit','his','paycheck'],
+      weights: [0.03,0.06,0.02,0.04,0.06,0.04,0.34,0.08,0.33],
+      biTop: [['bank',0.79],['branch',0.10],['atm',0.06],['credit',0.03],['vault',0.02]],
+      leftTop: [['store',0.24],['park',0.19],['door',0.16],['bank',0.11],['car',0.09]],
+      biNote: 'Right context ("deposit", "paycheck") carries 75% of the attention weight! That makes BERT confident that [MASK] = "bank" (financial institution).',
+      leftNote: 'Without right context, the model only sees "He walked to the ..." — hundreds of physical locations are plausible, so "bank" drops to 4th place.'
+    },
+    {
+      id: 'bank-river',
+      label: 'Bank (River)',
+      tokens: ['Fishermen','sat','by','the','muddy','[MASK]','watching','the','river'],
+      weights: [0.16,0.04,0.03,0.03,0.22,0.05,0.05,0.03,0.39],
+      biTop: [['bank',0.64],['shore',0.19],['edge',0.09],['dock',0.05],['pier',0.03]],
+      leftTop: [['lake',0.26],['road',0.18],['field',0.16],['bank',0.14],['pond',0.12]],
+      biNote: 'The word "river" on the right plus "muddy" and "Fishermen" on the left lock in the geographic meaning of "bank" (riverbank), not the financial one.',
+      leftNote: 'A left-only model cannot see "river", so it guesses "lake" or "road" and misses the primary disambiguation signal.'
+    },
+    {
+      id: 'bat-sport',
+      label: 'Bat (Baseball)',
+      tokens: ['She','swung','the','wooden','[MASK]','and','hit','a','homerun'],
+      weights: [0.02,0.28,0.02,0.19,0.04,0.02,0.13,0.03,0.27],
+      biTop: [['bat',0.82],['stick',0.08],['club',0.05],['racket',0.03],['rod',0.02]],
+      leftTop: [['door',0.22],['sword',0.18],['bat',0.17],['chair',0.12],['box',0.08]],
+      biNote: 'Attention peaks on "swung" (left, 0.28) and "homerun" (right, 0.27), making the meaning of "bat" as a wooden club unmistakable.',
+      leftNote: 'Without seeing "hit a homerun", "swung the wooden ..." could refer to a door, a sword, or another wooden object.'
+    },
+    {
+      id: 'fruit',
+      label: 'Fruit (Salad)',
+      tokens: ['I','peeled','a','fresh','[MASK]','for','my','fruit','salad'],
+      weights: [0.02,0.26,0.02,0.16,0.05,0.02,0.03,0.27,0.17],
+      biTop: [['banana',0.31],['orange',0.27],['apple',0.20],['mango',0.13],['pear',0.09]],
+      leftTop: [['potato',0.25],['onion',0.21],['garlic',0.16],['orange',0.12],['apple',0.09]],
+      biNote: '"fruit salad" on the right constrains predictions to peeled fruits ("banana", "orange", "apple") and rules out vegetables.',
+      leftNote: 'From only "I peeled a fresh ...", the model leans toward common kitchen staples like "potato" or "onion".'
+    }
+  ];
+
+  var curPreset = presets[0];
+  var isBi = true;
+  var hoverIdx = -1;
+
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    if (attrs) Object.keys(attrs).forEach(function(k){ n.setAttribute(k, String(attrs[k])); });
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function renderPresets() {
+    var host = document.getElementById('bmask-presets');
+    while (host.firstChild) host.removeChild(host.firstChild);
+    presets.forEach(function(p){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tnbtn';
+      b.textContent = p.label;
+      b.style.cssText = 'font-size:10px;padding:4px 10px;' + (p.id === curPreset.id ? 'border-color:var(--accent);color:var(--accent);background:var(--accent-glow);' : '');
+      b.addEventListener('click', function(){ curPreset = p; hoverIdx = -1; render(); });
+      host.appendChild(b);
+    });
+  }
+
+  function render() {
+    renderPresets();
+    var biBtn = document.getElementById('bmask-mode-bi');
+    var lBtn = document.getElementById('bmask-mode-l');
+    biBtn.style.background = isBi ? 'var(--teal-dim)' : 'transparent';
+    biBtn.style.color = isBi ? 'var(--teal)' : 'var(--text3)';
+    lBtn.style.background = !isBi ? 'var(--amber-dim)' : 'transparent';
+    lBtn.style.color = !isBi ? 'var(--amber)' : 'var(--text3)';
+
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    el('rect', { x: 0, y: 0, width: 680, height: 210, rx: 10, fill: '#0b0d14' }, svg);
+
+    var toks = curPreset.tokens;
+    var maskIdx = toks.indexOf('[MASK]');
+    var n = toks.length;
+    var startX = 48;
+    var step = (680 - 96) / (n - 1);
+    var baseY = 152;
+    var maskX = startX + maskIdx * step;
+
+    // Effective weights in left-only mode renormalize left + self
+    var effWeights = curPreset.weights.map(function(w, i){
+      return (!isBi && i > maskIdx) ? 0 : w;
+    });
+    var wSum = effWeights.reduce(function(a, b){ return a + b; }, 0) || 1;
+    effWeights = effWeights.map(function(w){ return w / wSum; });
+
+    var maxW = Math.max.apply(null, effWeights) || 0.1;
+
+    // Legend labels at top
+    var lt = el('text', { x: 24, y: 24, 'font-family': 'IBM Plex Mono, monospace', 'font-size': 10, fill: '#c4a7ff' }, svg);
+    lt.textContent = '← Left Context (visible)';
+    var rt = el('text', { x: 656, y: 24, 'text-anchor': 'end', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 10, fill: isBi ? '#2dd4bf' : '#64748b' }, svg);
+    rt.textContent = isBi ? 'Right Context (visible) →' : 'Right Context (MASKED -∞) →';
+
+    // Arcs
+    toks.forEach(function(tok, i){
+      if (i === maskIdx) return;
+      var tx = startX + i * step;
+      var rightSide = i > maskIdx;
+      var dist = Math.abs(tx - maskX);
+      var arcH = 26 + dist * 0.34;
+      var cx = (maskX + tx) / 2;
+      var cy = baseY - arcH - 18;
+      var d = 'M' + maskX + ',' + (baseY - 18) + ' Q' + cx + ',' + cy + ' ' + tx + ',' + (baseY - 18);
+
+      var w = effWeights[i];
+      var blocked = !isBi && rightSide;
+      var isHov = (hoverIdx === i);
+      var strokeCol = blocked ? 'rgba(148,163,184,0.22)' : (rightSide ? '#2dd4bf' : '#c4a7ff');
+      var strokeW = blocked ? 1.2 : Math.max(1.2, (w / maxW) * 5.2);
+      var op = blocked ? 0.55 : (hoverIdx >= 0 && !isHov ? 0.18 : Math.max(0.28, Math.min(0.95, 0.25 + (w / maxW) * 0.72)));
+
+      var pathAttrs = { d: d, fill: 'none', stroke: strokeCol, 'stroke-width': strokeW.toFixed(1), 'stroke-opacity': op.toFixed(2), 'stroke-linecap': 'round' };
+      if (blocked) pathAttrs['stroke-dasharray'] = '4,4';
+      el('path', pathAttrs, svg);
+
+      if (!blocked && (w > 0.12 || isHov)) {
+        var lblY = Math.max(40, (baseY - 18 + cy) / 2 + 2);
+        var wt = el('text', { x: cx, y: lblY, 'text-anchor': 'middle', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.5, fill: rightSide ? '#5eead4' : '#c4b5fd', 'font-weight': '600' }, svg);
+        wt.textContent = (w * 100).toFixed(0) + '%';
+      }
+    });
+
+    // Token pills
+    toks.forEach(function(tok, i){
+      var tx = startX + i * step;
+      var isMask = (i === maskIdx);
+      var rightSide = i > maskIdx;
+      var blocked = !isBi && rightSide;
+      var bw = Math.max(54, tok.length * 7.2 + 12);
+      var g = el('g', { style: 'cursor:pointer;' }, svg);
+      var isHov = (hoverIdx === i);
+      el('rect', {
+        x: tx - bw / 2, y: baseY - 14, width: bw, height: 28, rx: 6,
+        fill: isMask ? 'rgba(245,158,11,0.18)' : (blocked ? 'rgba(255,255,255,0.02)' : (rightSide ? 'rgba(45,212,191,0.10)' : 'rgba(196,167,255,0.10)')),
+        stroke: isHov ? '#ffffff' : (isMask ? '#f59e0b' : (blocked ? 'rgba(255,255,255,0.12)' : (rightSide ? 'rgba(45,212,191,0.55)' : 'rgba(196,167,255,0.55)'))),
+        'stroke-width': (isMask || isHov) ? 1.8 : 1.0
+      }, g);
+      var t = el('text', {
+        x: tx, y: baseY + 4, 'text-anchor': 'middle',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.5,
+        'font-weight': isMask ? '700' : '500',
+        fill: isMask ? '#fbbf24' : (blocked ? '#64748b' : '#e8e8ec')
+      }, g);
+      t.textContent = tok;
+
+      var sub = el('text', {
+        x: tx, y: baseY + 32, 'text-anchor': 'middle',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.5,
+        fill: blocked ? '#475569' : (isMask ? '#f59e0b' : '#9999aa')
+      }, g);
+      sub.textContent = blocked ? 'masked' : ((effWeights[i] * 100).toFixed(0) + '%');
+
+      function focus() {
+        hoverIdx = i;
+        var hi = document.getElementById('bmask-hover-info');
+        if (blocked) {
+          hi.textContent = 'Token "' + tok + '" is to the right of [MASK]: masked (-∞) in causal Left-Only mode.';
+          hi.style.color = 'var(--coral)';
+        } else {
+          hi.textContent = 'Attention [MASK] → "' + tok + '": ' + (effWeights[i] * 100).toFixed(1) + '% (' + (isMask ? 'self' : (rightSide ? 'right context' : 'left context')) + ')';
+          hi.style.color = rightSide ? 'var(--teal)' : (isMask ? 'var(--amber)' : 'var(--accent)');
+        }
+        render();
+      }
+      g.addEventListener('click', focus);
+    });
+
+    // Probs bars
+    var probsHost = document.getElementById('bmask-probs');
+    while (probsHost.firstChild) probsHost.removeChild(probsHost.firstChild);
+    var dist = isBi ? curPreset.biTop : curPreset.leftTop;
+    dist.forEach(function(pair, idx){
+      var row = document.createElement('div');
+      row.style.cssText = 'display:grid;grid-template-columns:68px 1fr 44px;gap:8px;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:11px;';
+      var lbl = document.createElement('span');
+      lbl.textContent = pair[0];
+      lbl.style.color = idx === 0 ? 'var(--text)' : 'var(--text2)';
+      lbl.style.fontWeight = idx === 0 ? '600' : '400';
+
+      var tr = document.createElement('div');
+      tr.style.cssText = 'height:11px;background:var(--bg);border:1px solid var(--border);border-radius:4px;overflow:hidden;';
+      var fl = document.createElement('div');
+      fl.style.cssText = 'height:100%;width:' + (pair[1] * 100).toFixed(1) + '%;background:' + (isBi ? (idx === 0 ? '#2dd4bf' : '#c4a7ff') : (idx === 0 ? '#f59e0b' : 'rgba(245,158,11,0.45)')) + ';';
+      tr.appendChild(fl);
+
+      var pct = document.createElement('span');
+      pct.textContent = (pair[1] * 100).toFixed(0) + '%';
+      pct.style.cssText = 'text-align:right;font-size:10px;color:' + (isBi ? 'var(--teal)' : 'var(--amber)') + ';';
+
+      row.appendChild(lbl);
+      row.appendChild(tr);
+      row.appendChild(pct);
+      probsHost.appendChild(row);
+    });
+
+    document.getElementById('bmask-explain').textContent = isBi ? curPreset.biNote : curPreset.leftNote;
+    document.getElementById('bmask-role-title').textContent = isBi ? 'Bidirectional Analysis (MLM)' : 'Left-Only Limitation (Causal)';
+    document.getElementById('bmask-role-title').style.color = isBi ? 'var(--teal)' : 'var(--amber)';
+  }
+
+  document.getElementById('bmask-mode-bi').addEventListener('click', function(){ isBi = true; hoverIdx = -1; render(); });
+  document.getElementById('bmask-mode-l').addEventListener('click', function(){ isBi = false; hoverIdx = -1; render(); });
+  render();
+})();
+</script>
+
+<div class="prose">
+<h4>BERT variants you should know</h4>
+<ul>
+<li><strong>RoBERTa</strong> — BERT trained longer, on more data, without NSP, and with dynamic masking. Consistently outperforms BERT. Use RoBERTa as the default whenever you need an encoder-only model.</li>
+<li><strong>DistilBERT</strong> — BERT distilled to be 40% smaller and 60% faster with only a 3% drop in performance. Ideal for resource-constrained deployments.</li>
+<li><strong>DeBERTa</strong> — BERT with disentangled attention (content and position separated). State-of-the-art on many understanding benchmarks through 2022.</li>
+<li><strong>ELECTRA</strong> — a different approach: instead of MLM, uses replaced token detection (binary: is this token original or replaced by a small generator?). More efficient than BERT because it computes loss over all tokens, not just masked ones.</li>
+</ul>
+</div>
+
+<div class="callout tip">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+<div class="ctxt"><strong>Learning rate for fine-tuning BERT</strong>Use a small learning rate: 1e-5 to 5e-5. Too large a learning rate causes "catastrophic forgetting" — the model overwrites representations learned during pre-training. Always use warmup (5–10% of total steps) to warm up optimizer state before reaching peak learning rate. Layer-wise learning rate decay (LLRD) — upper layers learn faster than lower layers — can consistently improve fine-tuning performance.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Why can't BERT be used for autoregressive text generation, yet it works for masked text infilling? How would you design a "BERT for generation" without changing the architecture, only the objective?</li>
+<li><strong>[Code]</strong> Fine-tune BERT base for Named Entity Recognition using the CoNLL-2003 dataset from HuggingFace. Compute F1 score per entity type (PER, ORG, LOC). Compare with BiLSTM-CRF from Phase 2.</li>
+<li><strong>[Exploration]</strong> Compare BERT, RoBERTa, and DistilBERT on the same task with 1,000 labeled examples. Plot accuracy vs inference speed. For a production system requiring latency &lt; 50ms, which would you choose?</li>
+</ul></div>
+
+</div><!-- /lm4b -->
+
+<div class="divider"></div>
+
+<!-- 4C -->
+<div class="sub" id="lm4c">
+<div class="subtit"><span class="ac">4.3</span> GPT &amp; Autoregressive Models <span class="subid">// in-context learning &amp; few-shot</span></div>
+<div class="prose">
+<p>GPT (Generative Pre-trained Transformer) takes a different path from BERT: a decoder-only architecture with causal language modeling. Each token can only attend to preceding tokens — making it natural for text generation, yet seemingly less optimal for understanding than BERT's bidirectional attention. Or so it was initially thought, before GPT-3 and its successors proved that at sufficient scale, autoregressive models can surpass BERT even on understanding tasks.</p>
+<p>One of the most surprising emergent capabilities of large autoregressive models is <strong>in-context learning</strong>: the ability to "learn" from examples provided inside the prompt, with zero weight updates. GPT-3 (Brown et al., 2020) showed that by providing a few input-output examples (few-shot), a model can perform new tasks with remarkable accuracy — a form of learning with no direct analog in traditional ML.</p>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">gpt_inference.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> transformers <span class="kw">import</span> GPT2LMHeadModel, GPT2Tokenizer, pipeline
+<span class="kw">import</span> torch
+
+<span class="cm"># === GPT-2 text generation ===</span>
+model = <span class="fn">GPT2LMHeadModel</span>.<span class="fn">from_pretrained</span>(<span class="st">"gpt2"</span>)
+tokenizer = <span class="fn">GPT2Tokenizer</span>.<span class="fn">from_pretrained</span>(<span class="st">"gpt2"</span>)
+
+prompt = <span class="st">"The future of artificial intelligence"</span>
+inputs = <span class="fn">tokenizer</span>(prompt, return_tensors=<span class="st">"pt"</span>)
+
+<span class="cm"># Decoding strategies</span>
+<span class="cm"># 1. Greedy decoding — deterministic, but often repetitive</span>
+greedy = <span class="fn">model</span>.<span class="fn">generate</span>(**inputs, max_new_tokens=<span class="nm">50</span>)
+
+<span class="cm"># 2. Beam search — better quality, slower</span>
+beam = <span class="fn">model</span>.<span class="fn">generate</span>(**inputs, max_new_tokens=<span class="nm">50</span>, num_beams=<span class="nm">5</span>, early_stopping=<span class="kw">True</span>)
+
+<span class="cm"># 3. Sampling with temperature + top-k + top-p (nucleus sampling)</span>
+<span class="cm"># Standard decoding setup for conversational LLMs</span>
+sampled = <span class="fn">model</span>.<span class="fn">generate</span>(
+    **inputs,
+    max_new_tokens=<span class="nm">100</span>,
+    do_sample=<span class="kw">True</span>,
+    temperature=<span class="nm">0.8</span>,    <span class="cm"># &lt;1 = more focused, &gt;1 = more random</span>
+    top_k=<span class="nm">50</span>,           <span class="cm"># only consider the 50 highest-probability tokens</span>
+    top_p=<span class="nm">0.92</span>,         <span class="cm"># nucleus: smallest token set with cumulative prob ≥ 0.92</span>
+    repetition_penalty=<span class="nm">1.3</span>,  <span class="cm"># penalize tokens that have already appeared</span>
+)
+
+<span class="kw">for</span> output, name <span class="kw">in</span> [(greedy, <span class="st">"Greedy"</span>), (beam, <span class="st">"Beam"</span>), (sampled, <span class="st">"Sampled"</span>)]:
+    text = tokenizer.<span class="fn">decode</span>(output[<span class="nm">0</span>], skip_special_tokens=<span class="kw">True</span>)
+    <span class="fn">print</span>(<span class="st">f"\n[{name}]:\n{text}"</span>)
+
+<span class="cm"># === Few-shot in-context learning ===</span>
+few_shot_prompt = <span class="st">"""Classify sentiment as POSITIVE or NEGATIVE:
+
+Review: "This restaurant has amazing food and great service!"
+Sentiment: POSITIVE
+
+Review: "The product broke after one day. Terrible quality."
+Sentiment: NEGATIVE
+
+Review: "I've been using this for 3 months and it works perfectly."
+Sentiment:"""</span>
+
+<span class="cm"># The model will continue with "POSITIVE" based on the few-shot examples</span>
+<span class="cm"># No fine-tuning needed! This is in-context learning.</span></pre></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- Interactive Visualization: Decoding Strategy Explorer -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="viz-wrap">
+<div class="viz-title">Decoding Strategy Explorer — Temperature, Top-K, Top-P</div>
+<div class="viz-body" style="padding:0;">
+  <div class="viz-canvas-wrap" style="padding:16px 20px;">
+    <canvas id="decode-canvas" width="380" height="220"></canvas>
+    <div class="viz-canvas-controls">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Temperature = <span id="dec-t-val" style="color:var(--accent);">0.8</span></label>
+      <input type="range" id="dec-t" min="0.1" max="2" step="0.1" value="0.8" style="width:100%;margin:4px 0 10px;accent-color:var(--accent);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Top-K = <span id="dec-k-val" style="color:var(--teal);">50</span></label>
+      <input type="range" id="dec-k" min="1" max="100" value="50" style="width:100%;margin:4px 0 10px;accent-color:var(--teal);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Top-P (nucleus) = <span id="dec-p-val" style="color:var(--amber);">0.92</span></label>
+      <input type="range" id="dec-p" min="0.5" max="1" step="0.02" value="0.92" style="width:100%;margin:4px 0 0;accent-color:var(--amber);">
+      <div style="font-size:9px;color:var(--text3);margin-top:10px;font-family:'IBM Plex Mono',monospace;">
+        <div>T &lt; 1 → more deterministic</div>
+        <div>T &gt; 1 → more random/creative</div>
+        <div>Top-K: only the top K tokens</div>
+        <div>Top-P: tokens up to ∑p ≤ P</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var cv, ctx, W, H;
+  var vocab = ['the','a','model','language','learning','deep','neural','network','data','training','inference','generate','text','token','word','embedding','attention','transformer','GPT','BERT','LLM','AI','machine','algorithm','system','process','input','output','result'];
+  // Simulated logits (pre-softmax scores for next token prediction)
+  var baseLogits = vocab.map(function(w,i){return Math.exp(-i*0.3)+Math.random()*0.5;});
+
+  function initDec(){cv=document.getElementById('decode-canvas');if(!cv)return;
+    var cw=cv.parentElement.clientWidth||cv.offsetWidth||0;
+    var lw=Math.min(380,Math.max(260,cw>10?cw:380)),lh=Math.round(lw*(220/380));
+    var dpr=window.devicePixelRatio||1;
+    cv.width=lw*dpr;cv.height=lh*dpr;
+    cv.style.width='100%';cv.style.maxWidth='380px';cv.style.height='auto';cv.style.aspectRatio=lw+'/'+lh;
+    ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+    W=lw;H=lh;}
+
+  function drawDec(){
+    if(!ctx) return;
+    var T = parseFloat(document.getElementById('dec-t').value);
+    var K = parseInt(document.getElementById('dec-k').value);
+    var P = parseFloat(document.getElementById('dec-p').value);
+    document.getElementById('dec-t-val').textContent = T.toFixed(1);
+    document.getElementById('dec-k-val').textContent = K;
+    document.getElementById('dec-p-val').textContent = P.toFixed(2);
+
+    // Apply temperature: divide logits by T
+    var scaledLogits = baseLogits.map(function(l){return l/T;});
+    // Softmax
+    var maxL = Math.max.apply(null, scaledLogits);
+    var expSum=0; var exps = scaledLogits.map(function(l){var e=Math.exp(l-maxL);expSum+=e;return e;});
+    var probs = exps.map(function(e){return e/expSum;});
+
+    // Sort by probability
+    var indexed = probs.map(function(p,i){return {word:vocab[i],prob:p,idx:i};});
+    indexed.sort(function(a,b){return b.prob-a.prob;});
+
+    // Apply Top-K
+    var topKSet = {}; indexed.slice(0,K).forEach(function(x){topKSet[x.idx]=true;});
+
+    // Apply Top-P
+    var cumsum=0; var topPSet={};
+    for(var i=0;i<indexed.length;i++){cumsum+=indexed[i].prob;topPSet[indexed[i].idx]=true;if(cumsum>=P)break;}
+
+    ctx.clearRect(0,0,W,H);
+    var barH=12, gap=3, maxBarW=W-160, startX=130, startY=16;
+    var maxProb = indexed[0].prob;
+
+    for(var i=0;i<Math.min(indexed.length,18);i++){
+      var item=indexed[i];
+      var y=startY+i*(barH+gap);
+      var barW=(item.prob/maxProb)*maxBarW;
+      var inK=topKSet[item.idx], inP=topPSet[item.idx];
+      var alpha=inK&&inP?0.9:inK?0.5:inP?0.4:0.15;
+      var color=inK&&inP?'rgba(196,167,255,'+alpha+')':inK?'rgba(45,212,191,'+alpha+')':inP?'rgba(245,158,11,'+alpha+')':'rgba(255,255,255,'+alpha+')';
+
+      ctx.fillStyle=color;
+      ctx.fillRect(startX,y,barW,barH);
+      ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=1;
+      ctx.strokeRect(startX,y,maxBarW,barH);
+
+      ctx.fillStyle=inK&&inP?'#fff':'rgba(255,255,255,0.6)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='right';
+      ctx.fillText(item.word,startX-8,y+barH-3);
+      ctx.fillStyle='rgba(255,255,255,0.4)';ctx.textAlign='left';
+      ctx.fillText((item.prob*100).toFixed(1)+'%',startX+barW+4,y+barH-3);
+    }
+
+    // Legend
+    ctx.fillStyle='rgba(196,167,255,0.7)';ctx.fillRect(10,startY,12,6);
+    ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='left';
+    ctx.fillText('Top-K + Top-P',26,startY+7);
+    ctx.fillStyle='rgba(45,212,191,0.7)';ctx.fillRect(10,startY+14,12,6);
+    ctx.fillText('Top-K only',26,startY+21);
+    ctx.fillStyle='rgba(245,158,11,0.7)';ctx.fillRect(10,startY+28,12,6);
+    ctx.fillText('Top-P only',26,startY+35);
+
+    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('Sampling from distribution — brighter = higher chance of being selected',W/2,H-8);
+  }
+
+  initDec();
+  drawDec();
+  document.getElementById('dec-t').addEventListener('input',drawDec);
+  document.getElementById('dec-k').addEventListener('input',drawDec);
+  document.getElementById('dec-p').addEventListener('input',drawDec);
+  window.addEventListener('resize',function(){initDec();drawDec();});
+})();
+</script>
+
+<div class="viz-wrap">
+<div class="viz-title">Zero-shot vs Few-shot vs Fine-tuning — Trade-offs</div>
+<div class="viz-body">
+  <div style="overflow-x:auto">
+  <table class="rt">
+  <thead><tr><th>Approach</th><th>Labeled Data</th><th>Compute</th><th>Accuracy</th><th>Latency</th><th>Best For</th></tr></thead>
+  <tbody>
+  <tr><td>Zero-shot</td><td>0 examples</td><td>Inference only</td><td>Moderate</td><td>Normal</td><td>Rapid prototyping, low-stakes</td></tr>
+  <tr><td>Few-shot (ICL)</td><td>1–20 examples</td><td>Inference only (longer prompt)</td><td>Good</td><td>Slower (long prompt)</td><td>Quick experiments</td></tr>
+  <tr><td>Fine-tuning</td><td>100–10K examples</td><td>Training + inference</td><td>Best</td><td>Normal (after training)</td><td>Production with specific tasks</td></tr>
+  </tbody>
+  </table>
+  </div>
+</div>
+</div>
+
+<div class="callout warn">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+<div class="ctxt"><strong>In-context learning is not "learning" in the traditional ML sense</strong>No weight updates happen when you pass few-shot examples to an LLM. The model does not permanently "learn" from those examples — on the next request without them, it reverts to its baseline behavior. ICL is an emergent capability arising from scale, and its underlying mechanism remains an active research topic.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Explain the difference between top-k sampling, top-p (nucleus) sampling, and temperature scaling. Under what conditions would you use temperature=0.1 versus temperature=1.5? Give concrete use cases.</li>
+<li><strong>[Code]</strong> Build a few-shot prompt for SQL generation: provide 3 examples (natural language → SQL query), then test whether GPT-2 or a GPT model via API produces valid SQL for a new query. Experiment with 1, 3, and 5 examples.</li>
+<li><strong>[Exploration]</strong> Read sections 2–3 of "Language Models are Few-Shot Learners" (GPT-3, Brown et al., 2020). Identify at what model size few-shot learning starts significantly outperforming zero-shot. Is there an "emergent capability" pattern in the plots?</li>
+</ul></div>
+
+</div><!-- /lm4c -->
+
+<div class="divider"></div>
+
+<!-- 4D -->
+<div class="sub" id="lm4d">
+<div class="subtit"><span class="ac">4.4</span> Fine-tuning Strategies <span class="subid">// from full fine-tuning to LoRA</span></div>
+<div class="prose">
+<p>Full fine-tuning — updating every model parameter for a specific task — delivers the best performance but is very expensive: a 7B-parameter model requires around 28GB of GPU memory just for weights, before gradients and optimizer states. This drove the rise of Parameter-Efficient Fine-tuning (PEFT): techniques that update a small subset of parameters while keeping most of the model frozen, achieving performance close to full fine-tuning.</p>
+<p>LoRA (Low-Rank Adaptation) is the most popular PEFT technique today. Its core insight: weight updates during fine-tuning actually have low rank (low intrinsic dimensionality). Rather than learning a full update matrix ΔW, LoRA learns a rank-r decomposition: ΔW = B·A, where B ∈ ℝ^(d×r) and A ∈ ℝ^(r×k) with r &lt;&lt; min(d, k) (B is zero-initialized and A uses Gaussian/Kaiming initialization so ΔW=0 at the start). As a result, only 0.1–1% of parameters are trained, while performance approaches full fine-tuning.</p>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">lora_finetuning.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> peft <span class="kw">import</span> LoraConfig, get_peft_model, TaskType, PeftModel
+<span class="kw">from</span> transformers <span class="kw">import</span> AutoModelForCausalLM, AutoTokenizer
+<span class="kw">from</span> trl <span class="kw">import</span> SFTConfig, SFTTrainer
+<span class="kw">import</span> torch
+
+<span class="cm"># === Setup LoRA config ===</span>
+lora_config = <span class="fn">LoraConfig</span>(
+    r=<span class="nm">16</span>,               <span class="cm"># rank — higher = more params, more expressive</span>
+    lora_alpha=<span class="nm">32</span>,      <span class="cm"># scaling factor: alpha/r controls update magnitude</span>
+    target_modules=[    <span class="cm"># which layers to adapt — typically attention projections</span>
+        <span class="st">"q_proj"</span>, <span class="st">"v_proj"</span>,  <span class="cm"># minimal: query and value</span>
+        <span class="st">"k_proj"</span>, <span class="st">"o_proj"</span>,  <span class="cm"># optional: key and output</span>
+        <span class="st">"gate_proj"</span>, <span class="st">"up_proj"</span>, <span class="st">"down_proj"</span>  <span class="cm"># FFN layers (optional)</span>
+    ],
+    lora_dropout=<span class="nm">0.1</span>,
+    bias=<span class="st">"none"</span>,
+    task_type=TaskType.<span class="nm">CAUSAL_LM</span>,
+)
+
+<span class="cm"># === Load model and apply LoRA ===</span>
+base_model = <span class="fn">AutoModelForCausalLM</span>.<span class="fn">from_pretrained</span>(
+    <span class="st">"meta-llama/Llama-3.1-8B"</span>,
+    torch_dtype=torch.bfloat16,   <span class="cm"># bf16: 16-bit with fp32-like range (dtype= in transformers ≥4.56)</span>
+    device_map=<span class="st">"auto"</span>,           <span class="cm"># automatically distribute across available GPUs</span>
+)
+model = <span class="fn">get_peft_model</span>(base_model, lora_config)
+model.<span class="fn">print_trainable_parameters</span>()
+<span class="cm"># All 7 projections (Llama 3.1 8B, r=16): 41,943,040 (~0.52% of ~8.07B)</span>
+<span class="cm"># Note: with only q_proj + v_proj (r=16): 6,815,744 (~0.085%)</span>
+
+<span class="cm"># === SFT (Supervised Fine-tuning) with SFTConfig (modern TRL) ===</span>
+sft_config = <span class="fn">SFTConfig</span>(
+    output_dir=<span class="st">"./lora-llama"</span>,
+    num_train_epochs=<span class="nm">3</span>,
+    per_device_train_batch_size=<span class="nm">4</span>,
+    gradient_accumulation_steps=<span class="nm">4</span>,  <span class="cm"># effective batch = 4*4 = 16</span>
+    learning_rate=<span class="nm">2e-4</span>,              <span class="cm"># LoRA: allows higher lr than full FT</span>
+    bf16=<span class="kw">True</span>,
+    warmup_ratio=<span class="nm">0.05</span>,
+    dataset_text_field=<span class="st">"text"</span>,
+    max_length=<span class="nm">2048</span>,                 <span class="cm"># replaces max_seq_length in TRL ≥0.16</span>
+)
+
+trainer = <span class="fn">SFTTrainer</span>(
+    model=model,
+    args=sft_config,
+    train_dataset=dataset,
+)
+trainer.<span class="fn">train</span>()
+
+<span class="cm"># Save only LoRA weights (~84MB bf16 / ~168MB fp32) instead of full model (~16GB)</span>
+model.<span class="fn">save_pretrained</span>(<span class="st">"./lora-adapter"</span>)
+<span class="cm"># Reload later: PeftModel.from_pretrained(base_model, "./lora-adapter")</span></pre></div>
+</div>
+
+<div class="grid2">
+<div class="gc"><h4>Full Fine-tuning</h4><p>Updates all parameters. Highest performance. Requires large GPU memory (large models need an A100 80GB or more). Produces a separate model per task. Best when the dataset is large (&gt;100K) and compute is available.</p></div>
+<div class="gc"><h4>LoRA</h4><p>Trains only 0.1–1% of parameters. Much lower GPU memory footprint. Runs on consumer GPUs (RTX 3090). Performance approaches full FT. Adapters can be swapped without reloading the base model. Default choice for most use cases.</p></div>
+<div class="gc"><h4>QLoRA</h4><p>LoRA + quantization (NF4/int4). The base model is quantized to 4-bit while LoRA adapters stay in bfloat16/float16. Enables fine-tuning a 65B model on a single 48GB GPU (e.g. A6000) or A100 80GB. Minor quantization penalty, but an excellent trade-off.</p></div>
+<div class="gc"><h4>Prompt Tuning</h4><p>Trains only a soft prompt (virtual tokens) prepended to the input. Minimal parameters (thousands, not millions). Works well on large models, poorly on small ones. Suitable for very resource-constrained deployments.</p></div>
+</div>
+
+<div class="callout info">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>Choosing the right LoRA rank</strong>Rank r controls adapter capacity. Start with r=8 or r=16 for simple tasks. For complex domain-specific tasks, use r=32 or r=64. Going higher than r=128 rarely yields proportional gains. Always start small and increase if validation loss indicates underfitting.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Why does LoRA assume that weight updates during fine-tuning have low rank? What empirical evidence from the original LoRA paper (Hu et al., 2021) supports this assumption?</li>
+<li><strong>[Code]</strong> Fine-tune a small open-source model (e.g. TinyLlama 1.1B) using LoRA on a simple instruction dataset (100 examples). Compare the adapter file size (.safetensors) against the original model.</li>
+<li><strong>[Exploration]</strong> Experiment with different LoRA ranks (r=4, 8, 16, 64) on the same task. Plot validation loss vs trainable parameter count. Find the point of diminishing returns for your specific dataset.</li>
+</ul></div>
+
+<div class="viz-wrap">
+<div class="viz-title">LoRA — Low-Rank Adaptation Decomposition</div>
+<div class="viz-body">
+<svg class="arch-svg" viewBox="0 0 680 270" xmlns="http://www.w3.org/2000/svg" style="max-height:290px;">
+  <defs>
+    <marker id="lorarr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="rgba(196,167,255,0.5)"/>
+    </marker>
+  </defs>
+
+  <!-- Full Fine-tuning -->
+  <text x="130" y="22" font-family="IBM Plex Mono" font-size="10" fill="rgba(248,113,113,0.9)">Full Fine-tuning</text>
+  <rect x="15" y="38" width="80" height="30" rx="5" fill="var(--bg3)" stroke="rgba(248,113,113,0.3)"/>
+  <text x="55" y="52" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--text2)">W (d×k)</text>
+  <text x="55" y="64" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#9da5b4">4096×4096</text>
+  <text x="110" y="56" font-family="IBM Plex Mono" font-size="9" fill="rgba(248,113,113,0.7)">→</text>
+  <rect x="130" y="38" width="80" height="30" rx="5" fill="rgba(248,113,113,0.1)" stroke="rgba(248,113,113,0.3)"/>
+  <text x="170" y="52" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--text2)">W + ΔW</text>
+  <text x="170" y="64" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#9da5b4">16.8M params</text>
+  <text x="230" y="56" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">all weights change</text>
+
+  <!-- LoRA -->
+  <text x="120" y="112" font-family="IBM Plex Mono" font-size="10" fill="rgba(74,222,128,0.9)">LoRA Fine-tuning</text>
+  <rect x="15" y="128" width="80" height="30" rx="5" fill="var(--bg3)" stroke="rgba(74,222,128,0.3)"/>
+  <text x="55" y="142" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--text2)">W (frozen)</text>
+  <text x="55" y="154" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#9da5b4">4096×4096</text>
+
+  <text x="110" y="145" font-family="IBM Plex Mono" font-size="9" fill="var(--accent)">+</text>
+
+  <rect x="130" y="128" width="55" height="30" rx="5" fill="rgba(196,167,255,0.1)" stroke="rgba(196,167,255,0.3)"/>
+  <text x="157" y="142" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="var(--accent)">B</text>
+  <text x="157" y="154" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#9da5b4">d×r</text>
+
+  <text x="195" y="145" font-family="IBM Plex Mono" font-size="9" fill="var(--text3)">×</text>
+
+  <rect x="210" y="128" width="55" height="30" rx="5" fill="rgba(196,167,255,0.1)" stroke="rgba(196,167,255,0.3)"/>
+  <text x="237" y="142" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="var(--accent)">A</text>
+  <text x="237" y="154" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#9da5b4">r×k</text>
+
+  <text x="280" y="145" font-family="IBM Plex Mono" font-size="9" fill="rgba(74,222,128,0.7)">=</text>
+
+  <rect x="300" y="128" width="90" height="30" rx="5" fill="rgba(74,222,128,0.08)" stroke="rgba(74,222,128,0.3)"/>
+  <text x="345" y="142" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--text2)">W + B·A</text>
+  <text x="345" y="154" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#9da5b4">16.8M + 65K</text>
+
+  <!-- Rank explanation -->
+  <rect x="15" y="180" width="650" height="56" rx="6" fill="rgba(196,167,255,0.04)" stroke="rgba(196,167,255,0.1)"/>
+  <text x="340" y="200" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--accent)">Rank r ≪ min(d, k)  —  typically r = 4, 8, 16, or 64</text>
+  <text x="340" y="216" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">d=4096, r=8 → B·A is only 4096×8 + 8×4096 = 65K params vs 16.8M (0.4% of original!)</text>
+  <text x="340" y="230" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#9da5b4">Why does it work? Fine-tuning weight updates have low intrinsic rank — not all dimensions change significantly</text>
+
+  <!-- Bottom -->
+  <text x="340" y="258" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#9da5b4">Key LoRA assumption: ΔW has low rank → can be decomposed into B·A without losing essential information</text>
+</svg>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- Interactive Visualization: LoRA Rank Explorer -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="viz-wrap">
+<div class="viz-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><path d="M14.5 2 20 7.5l-9.646 9.646a2 2 0 0 1-.929.518l-4.287 1.07a.5.5 0 0 1-.609-.61l1.072-4.286a2 2 0 0 1 .518-.929Z"/><path d="M9 7l2 2"/></svg>LoRA Rank Explorer — Adjust Rank, See Efficiency</div>
+<div class="viz-body">
+  <div class="viz-canvas-wrap">
+    <div class="viz-canvas-controls">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:6px;">Matrix dimensions: d_model × d_model</div>
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">d_model = <span id="lora-d-val" style="color:var(--accent);">4096</span></label>
+      <input type="range" id="lora-d" min="512" max="8192" step="512" value="4096" style="width:100%;margin:4px 0 10px;accent-color:var(--accent);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">LoRA rank r = <span id="lora-r-val" style="color:var(--teal);">16</span></label>
+      <input type="range" id="lora-r" min="1" max="128" value="16" style="width:100%;margin:4px 0 16px;accent-color:var(--teal);">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:2;color:var(--text2);">
+        <div>Full params: <strong id="lora-full-p" style="color:var(--coral);">16.8M</strong></div>
+        <div>LoRA trainable: <strong id="lora-train-p" style="color:var(--green);">131K</strong></div>
+        <div>Ratio: <strong id="lora-ratio" style="color:var(--accent);">0.78%</strong></div>
+      </div>
+    </div>
+    <div style="flex:1 1 240px;min-width:0;">
+      <canvas id="lora-canvas" width="340" height="200"></canvas>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3);text-align:center;margin-top:4px;">ΔW = B<sub>d×r</sub> · A<sub>r×d</sub> &nbsp;|&nbsp; Full rank = d</div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var cv, ctx, W, H;
+  function initLora(){cv=document.getElementById('lora-canvas');if(!cv)return;
+    var cw=cv.parentElement.clientWidth||cv.offsetWidth||340;
+    var lw=cw>10?cw:340,lh=Math.round(lw*(200/340));
+    var dpr=window.devicePixelRatio||1;
+    cv.width=lw*dpr;cv.height=lh*dpr;
+    cv._lw=lw;cv._lh=lh;cv.style.width='100%';cv.style.maxWidth=Math.round(lw)+'px';cv.style.height='auto';cv.style.aspectRatio=lw+' / '+lh;
+    ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+    W=lw;H=lh;}
+
+  function drawLora(){
+    if(!ctx) return;
+    var d = parseInt(document.getElementById('lora-d').value);
+    var r = parseInt(document.getElementById('lora-r').value);
+    document.getElementById('lora-d-val').textContent = d;
+    document.getElementById('lora-r-val').textContent = r;
+    var fullP = d*d;
+    var loraP = 2*d*r;
+    var ratio = (loraP/fullP*100);
+    document.getElementById('lora-full-p').textContent = (fullP/1e6).toFixed(1)+'M';
+    document.getElementById('lora-train-p').textContent = loraP>=1e6?(loraP/1e6).toFixed(2)+'M':(loraP/1e3).toFixed(0)+'K';
+    document.getElementById('lora-ratio').textContent = ratio.toFixed(2)+'%';
+
+    ctx.clearRect(0,0,W,H);
+    // Full matrix (faded)
+    var fullW=Math.min(120,d/40), fullH=Math.min(120,d/40);
+    var sx=40, sy=H/2-fullH/2;
+    ctx.fillStyle='rgba(248,113,113,0.08)';ctx.strokeStyle='rgba(248,113,113,0.3)';ctx.lineWidth=1;
+    ctx.fillRect(sx,sy,fullW,fullH);ctx.strokeRect(sx,sy,fullW,fullH);
+    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('W',sx+fullW/2,sy+fullH/2+4);
+    ctx.fillText(d+'×'+d,sx+fullW/2,sy-6);
+
+    // Equal sign
+    ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='16px sans-serif';
+    ctx.fillText('=',sx+fullW+16,sy+fullH/2+6);
+
+    // Frozen W
+    var px2=sx+fullW+36;
+    ctx.fillStyle='rgba(248,113,113,0.06)';ctx.strokeStyle='rgba(248,113,113,0.2)';
+    ctx.fillRect(px2,sy,fullW,fullH);ctx.strokeRect(px2,sy,fullW,fullH);
+    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('W',px2+fullW/2,sy+fullH/2+4);
+    ctx.fillText('frozen',px2+fullW/2,sy-6);
+
+    // Plus sign
+    ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='14px sans-serif';
+    ctx.fillText('+',px2+fullW+14,sy+fullH/2+5);
+
+    // LoRA decomposition
+    var px3=px2+fullW+34;
+    var bW=fullW*0.6, bH=fullH, aW=fullW, aH=fullH*(r/d)*0.9+8;
+    // B matrix (tall, thin if r is small)
+    ctx.fillStyle='rgba(74,222,128,0.1)';ctx.strokeStyle='rgba(74,222,128,0.5)';ctx.lineWidth=2;
+    var bActualW = bW*(r/d)*2+8;
+    ctx.fillRect(px3,sy,bActualW,bH);ctx.strokeRect(px3,sy,bActualW,bH);
+    ctx.fillStyle='rgba(74,222,128,0.8)';ctx.font='bold 9px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('B',px3+bActualW/2,sy+bH/2+4);
+    ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='8px IBM Plex Mono,monospace';
+    ctx.fillText(d+'×'+r,px3+bActualW/2,sy-6);
+
+    // × sign
+    var px4=px3+bActualW+16;
+    ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='12px sans-serif';
+    ctx.fillText('×',px4,sy+bH/2+4);
+
+    // A matrix (wide, short if r is small)
+    var px5=px4+16;
+    var aActualH = aH*(r/d)*2+12;
+    ctx.fillStyle='rgba(196,167,255,0.1)';ctx.strokeStyle='rgba(196,167,255,0.5)';ctx.lineWidth=2;
+    ctx.fillRect(px5,sy+bH-aActualH,aW,aActualH);ctx.strokeRect(px5,sy+bH-aActualH,aW,aActualH);
+    ctx.fillStyle='rgba(196,167,255,0.8)';ctx.font='bold 9px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('A',px5+aW/2,sy+bH-aActualH/2);
+    ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='8px IBM Plex Mono,monospace';
+    ctx.fillText(r+'×'+d,px5+aW/2,sy+bH+20);
+
+    // Bottom note
+    ctx.fillStyle='rgba(255,255,255,0.25)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('r ≪ d → B·A is much smaller than full W',W/2,H-8);
+  }
+
+  initLora();
+  drawLora();
+  document.getElementById('lora-d').addEventListener('input',drawLora);
+  document.getElementById('lora-r').addEventListener('input',drawLora);
+  window.addEventListener('resize',function(){initLora();drawLora();});
+})();
+</script>
+
+</div><!-- /lm4d -->
+
+<div class="divider"></div>
+
+<!-- 4E -->
+<div class="sub" id="lm4e">
+<div class="subtit"><span class="ac">4.5</span> RLHF &amp; Alignment <span class="subid">// training models to be helpful and safe</span></div>
+<div class="prose">
+<p>A model that excels at next-token prediction is not automatically helpful or safe. A model trained purely with causal LM will gladly generate harmful content, misleading answers, or text that ignores user intent — because all of those patterns appear in training data. Alignment is the process of steering a model to behave in accordance with human values and preferences.</p>
+<p>RLHF (Reinforcement Learning from Human Feedback) was the first alignment technique to succeed at scale, used to train InstructGPT and ChatGPT. It follows three stages: (1) Supervised Fine-Tuning (SFT) on high-quality response demonstrations, (2) training a Reward Model that predicts human preferences from ranked response pairs, and (3) optimizing the policy model with Proximal Policy Optimization (PPO) using the reward model as the signal.</p>
+</div>
+
+<div class="viz-wrap">
+<div class="viz-title">RLHF Pipeline — Three Training Stages</div>
+<div class="viz-body">
+  <div class="aloop">
+    <div class="ln"><div class="lni" style="background:rgba(196,167,255,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div><div><div class="lnn">Stage 1: Supervised Fine-Tuning (SFT)</div><div class="lnd">Fine-tune the base LLM on high-quality instruction demonstrations written by human labelers</div></div></div>
+    <div class="lar"></div>
+    <div class="ln"><div class="lni" style="background:rgba(245,158,11,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div><div><div class="lnn">Stage 2: Reward Model Training</div><div class="lnd">Labelers rank pairs of responses → train a model to predict those rankings</div></div></div>
+    <div class="lar"></div>
+    <div class="ln"><div class="lni" style="background:rgba(74,222,128,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div><div class="lnn">Stage 3: RL Fine-tuning with PPO</div><div class="lnd">Use the reward model as a "judge" — optimize the SFT model to earn higher rewards</div></div></div>
+    <div class="lar"></div>
+    <div class="ln" style="border-color:rgba(74,222,128,.3)"><div class="lni" style="background:rgba(74,222,128,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div><div class="lnn">Aligned Model (InstructGPT, ChatGPT style)</div><div class="lnd">More helpful, harmless, and honest than the base LLM</div></div></div>
+  </div>
+</div>
+</div>
+
+<div class="prose">
+<h4>Modern alternatives to RLHF</h4>
+<ul>
+<li><strong>DPO (Direct Preference Optimization) &amp; GRPO</strong> — DPO eliminates the explicit reward model and PPO, optimizing the LLM directly on preference pairs using a supervised-style loss (popular for lightweight preference tuning). For reasoning and tasks with automated verifiers (math, code), <strong>GRPO (Group Relative Policy Optimization, DeepSeek-R1)</strong> with RLVR (verifiable rewards) is now widely used because it removes the need for a separate value/critic network.</li>
+<li><strong>Constitutional AI (Anthropic)</strong> — the model critiques its own responses against a set of principles (a constitution) and then revises them. Reduces reliance on human labeling and yields behavior more consistent with the stated principles.</li>
+<li><strong>RLAIF (RL from AI Feedback)</strong> — replaces human labelers with a stronger LLM as the evaluator. Scalable, though susceptible to biases from the judge model.</li>
+<li><strong>Reward Model as a verifier</strong> — beyond training, a reward model can be used at inference time for best-of-N sampling: generate N responses and pick the highest-scoring one. Simple yet effective.</li>
+</ul>
+</div>
+
+<div class="callout danger">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span>
+<div class="ctxt"><strong>Reward hacking and the alignment tax</strong>A model optimized against a reward model can learn to "exploit" it — producing responses that score well with the reward model without actually being high quality (Goodhart's Law). RLHF also carries an "alignment tax": aligned models are often slightly weaker on pure factual benchmarks because they are optimized for broad helpfulness. This remains an active open research area (including RLVR and Constitutional AI).</div>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Explain the "alignment tax" and why it occurs. Is there a way to achieve a model that is both fully aligned AND fully capable with no trade-off? What is Anthropic's position based on the Constitutional AI paper?</li>
+<li><strong>[Code]</strong> Manually implement the DPO loss function from "Direct Preference Optimization" (Rafailov et al., 2023). Required dataset: triplets of (prompt, chosen_response, rejected_response). Use the TRL library for a production-ready implementation.</li>
+<li><strong>[Exploration]</strong> Read "Training language models to follow instructions with human feedback" (InstructGPT, Ouyang et al., 2022). Identify three main challenges in collecting high-quality, scalable human preference data.</li>
+</ul></div>
+
+<div class="topic-nav">
+  <div class="topic-nav-info">
+    <div class="topic-nav-counter">Phase 4 complete · 22/27 topics</div>
+    <div class="topic-nav-title">Up next: Phase 5 — Modern LLM</div>
+  </div>
+  <div class="topic-nav-btns">
+    <button class="tnbtn" onclick="goTo(20)">← 4.4 Fine-tuning</button>
+    <button class="tnbtn primary" onclick="goToPage('lmfi5')">Start Phase 5 →</button>
+  </div>
+</div>
+
+</div><!-- /lm4e -->
+
+<!-- ═══ 4F — LLM Evaluation ═══ -->
+<div class="sub" id="lm4f">
+<div class="subtit"><span class="ac">4.6</span> LLM Evaluation <span class="subid">// how do we know which model is truly better?</span></div>
+<div class="prose">
+<p>Evaluating LLMs is one of the hardest problems in modern AI. Unlike classical ML models with clear ground truth (fraud/not fraud, churn/not churn), text quality is subjective, multi-dimensional, and context-dependent. The model that tops an academic leaderboard is often not the best choice for your specific use case.</p>
+<p>Three complementary approaches form the core toolkit: <strong>benchmark evaluation</strong> (MMLU, HellaSwag, GSM8K, HumanEval — standardized but vulnerable to contamination), <strong>human evaluation</strong> (LMSys Chatbot Arena, pairwise comparison — gold standard but expensive), and <strong>LLM-as-judge</strong> (using a stronger LLM to grade another LLM's output — scalable but introduces its own biases). None is perfect alone — combining all three gives the clearest picture.</p>
+</div>
+
+<div class="prose">
+<h4>Three pillars of LLM evaluation</h4>
+<ul>
+<li><strong>Benchmark Evaluation</strong> — Standardized datasets with verified answers. MMLU (57 subjects, multiple choice), GSM8K (math reasoning), HumanEval (code generation), HellaSwag (commonsense). Main pitfall: benchmark contamination — training data inadvertently contains test questions. Mitigations: frequently updated benchmarks (LiveBench), private test sets, or dynamic generation.</li>
+<li><strong>Human Evaluation</strong> — LMArena (formerly LMSys Chatbot Arena): users compare two anonymous models and vote on which is better. Results are ranked using the Elo rating system (like chess). Strength: captures "usefulness" that benchmarks miss. Weakness: expensive, slow, and prone to positional bias (users tend to favor the left-side model).</li>
+<li><strong>LLM-as-Judge</strong> — A frontier model (e.g. GPT-5.x/6 or Claude 4.6/5.x) grades another LLM's output. For example, show two responses and ask the judge to choose the better one with justification. MT-Bench and AlpacaEval use this approach. Strength: scalable, fast, reproducible. Weakness: judge models carry their own biases (position bias, verbosity bias — preferring longer responses).</li>
+</ul>
+</div>
+
+<!-- Interactive Visualization: LLM Eval & LLM-as-Judge Pipeline SVG -->
+<div class="viz-wrap" id="eval-viz-wrap">
+<div class="viz-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>LLM Eval &amp; LLM-as-Judge Pipeline (with A/B Swap Guard)</div>
+<div class="viz-body" style="padding:18px 20px;">
+  <div class="cs-svg-scroll cs-svg-wide">
+    <svg id="eval-pipe-svg" viewBox="0 0 740 165" width="740" height="165" role="img" aria-label="LLM evaluation and LLM-as-judge pipeline"></svg>
+  </div>
+  <div id="eval-stage-detail" style="margin-top:12px;padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;"></div>
+  <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;">
+    <div style="padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--accent);text-transform:uppercase;margin-bottom:8px;">A/B Swap Position-Bias Guard Simulation</div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);">
+        <span>Pass 1 [Left=A, Right=B]:</span>
+        <select id="eval-p1" style="background:var(--bg);color:var(--text);border:1px solid var(--border2);border-radius:6px;padding:3px 8px;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+          <option value="A">Pick A (Left)</option>
+          <option value="B">Pick B (Right)</option>
+          <option value="TIE">Tie</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);">
+        <span>Pass 2 [Left=B, Right=A]:</span>
+        <select id="eval-p2" style="background:var(--bg);color:var(--text);border:1px solid var(--border2);border-radius:6px;padding:3px 8px;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+          <option value="B">Pick B (Left)</option>
+          <option value="A">Pick A (Right)</option>
+          <option value="TIE">Tie</option>
+        </select>
+      </div>
+      <div id="eval-swap-verdict" style="font-family:'IBM Plex Mono',monospace;font-size:11px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);"></div>
+    </div>
+    <div style="padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--teal);text-transform:uppercase;">Rubric Score Breakdown</span>
+        <label style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);cursor:pointer;"><input type="checkbox" id="eval-len-pen" checked style="accent-color:#2dd4bf;"> Anti-verbosity penalty</label>
+      </div>
+      <div id="eval-scores" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var svg = document.getElementById('eval-pipe-svg');
+  if (!svg) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var stages = [
+    {
+      id: 'golden', x: 16, y: 42, w: 102, h: 72, color: '#c4a7ff',
+      title: '1. Golden Set', sub: '100-500 query',
+      purpose: 'Assemble a representative evaluation dataset from production traffic along with grading rubrics and expert references.',
+      risk: 'Samples are too easy or miss real edge cases, inflating scores while failing users.',
+      mitigation: 'Stratify by task category, maintain a private holdout, and rotate periodically.'
+    },
+    {
+      id: 'contam', x: 138, y: 42, w: 104, h: 72, color: '#f59e0b',
+      title: '2. Contam Check', sub: 'n-gram / canary',
+      purpose: 'Detect whether test items appeared in a candidate model\'s pre-training corpus (benchmark contamination).',
+      risk: 'The model memorizes exam answers without genuine reasoning (inflated leaderboard scores).',
+      mitigation: 'Run n-gram overlap checks, embed canary strings, or use dynamic benchmarks like LiveBench.'
+    },
+    {
+      id: 'gen', x: 262, y: 42, w: 102, h: 72, color: '#38bdf8',
+      title: '3. Outputs', sub: 'A vs B (blinded)',
+      purpose: 'Run candidate Model A and Model B in parallel with matched seeds/temperatures without exposing model names.',
+      risk: 'Provider identity leaks or mismatched decoding parameters skew the comparison.',
+      mitigation: 'Blind labels, align max_tokens and system prompts, and log latency and token counts.'
+    },
+    {
+      id: 'swap', x: 384, y: 42, w: 112, h: 72, color: '#2dd4bf',
+      title: '4. A/B Swap', sub: '(A,B) + (B,A)',
+      purpose: 'Have the judge score twice with swapped positions to neutralize position bias (favoring the left/first slot).',
+      risk: 'Single-pass judging often grants a +5–15% artificial edge to whichever response appears first.',
+      mitigation: 'Always run Pass 1 and Pass 2; require the judge to write its rationale before picking a winner.'
+    },
+    {
+      id: 'gate', x: 516, y: 42, w: 102, h: 72, color: '#f87171',
+      title: '5. Bias Gate', sub: 'agree / length',
+      purpose: 'Check cross-pass consistency, self-preference bias, and verbosity bias (longer responses scoring higher).',
+      risk: 'A judge from the same provider often favors the writing style of its sibling models.',
+      mitigation: 'Use a cross-provider ensemble; if Pass 1 and Pass 2 disagree, mark the match a Tie.'
+    },
+    {
+      id: 'score', x: 638, y: 42, w: 88, h: 72, color: '#4ade80',
+      title: '6. Breakdown', sub: 'Elo + 95% CI',
+      purpose: 'Combine rubric scores (correctness, groundedness, conciseness, safety) and compute Elo with a 95% bootstrap CI.',
+      risk: 'Making release decisions on small win-rate differences that are not statistically significant.',
+      mitigation: 'Verify that 95% confidence intervals do not overlap before promoting a model.'
+    }
+  ];
+  var activeId = 'swap';
+
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    if (attrs) Object.keys(attrs).forEach(function(k){ n.setAttribute(k, String(attrs[k])); });
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function renderSvg() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    el('rect', { x: 0, y: 0, width: 740, height: 165, rx: 10, fill: '#0b0d14' }, svg);
+    var defs = el('defs', {}, svg);
+    var m = el('marker', { id: 'eval-arr', markerWidth: 7, markerHeight: 7, refX: 6, refY: 3.5, orient: 'auto' }, defs);
+    el('path', { d: 'M0,0 L7,3.5 L0,7 z', fill: 'rgba(255,255,255,0.45)' }, m);
+    var m2 = el('marker', { id: 'eval-arr-t', markerWidth: 7, markerHeight: 7, refX: 6, refY: 3.5, orient: 'auto' }, defs);
+    el('path', { d: 'M0,0 L7,3.5 L0,7 z', fill: '#2dd4bf' }, m2);
+
+    var hdr = el('text', { x: 370, y: 22, 'text-anchor': 'middle', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 10, fill: '#9999aa' }, svg);
+    hdr.textContent = 'Click an evaluation stage node to inspect risks & mitigations';
+
+    stages.forEach(function(s, i){
+      if (i < stages.length - 1) {
+        var nx = stages[i + 1];
+        el('line', { x1: s.x + s.w, y1: s.y + s.h / 2, x2: nx.x - 2, y2: nx.y + nx.h / 2, stroke: 'rgba(255,255,255,0.35)', 'stroke-width': 1.4, 'marker-end': 'url(#eval-arr)' }, svg);
+      }
+      var isAct = s.id === activeId;
+      var g = el('g', { style: 'cursor:pointer;' }, svg);
+      el('rect', {
+        x: s.x, y: s.y, width: s.w, height: s.h, rx: 9,
+        fill: isAct ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.025)',
+        stroke: s.color,
+        'stroke-opacity': isAct ? '1' : '0.45',
+        'stroke-width': isAct ? 2.1 : 1.2
+      }, g);
+      el('rect', { x: s.x + 8, y: s.y + 8, width: s.w - 16, height: 3, rx: 1.5, fill: s.color, 'fill-opacity': isAct ? '1' : '0.55' }, g);
+      var t1 = el('text', { x: s.x + s.w / 2, y: s.y + 36, 'text-anchor': 'middle', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.8, 'font-weight': '600', fill: '#e8e8ec' }, g);
+      t1.textContent = s.title;
+      var t2 = el('text', { x: s.x + s.w / 2, y: s.y + 54, 'text-anchor': 'middle', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.3, fill: '#9999aa' }, g);
+      t2.textContent = s.sub;
+      g.addEventListener('click', function(){ activeId = s.id; renderSvg(); renderDetail(); });
+    });
+
+    // Feedback loop arrow from 6 -> 1 (continuous eval)
+    el('path', { d: 'M682,114 L682,140 L67,140 L67,116', fill: 'none', stroke: 'rgba(45,212,191,0.45)', 'stroke-width': 1.2, 'stroke-dasharray': '4,4', 'marker-end': 'url(#eval-arr-t)' }, svg);
+    var fb = el('text', { x: 370, y: 154, 'text-anchor': 'middle', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.5, fill: '#2dd4bf' }, svg);
+    fb.textContent = 'Continuous feedback: production failure cases are added back to the Golden Set';
+  }
+
+  function renderDetail() {
+    var host = document.getElementById('eval-stage-detail');
+    while (host.firstChild) host.removeChild(host.firstChild);
+    var st = stages.filter(function(x){ return x.id === activeId; })[0];
+    var title = document.createElement('div');
+    title.textContent = st.title + ' — ' + st.sub;
+    title.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;color:' + st.color + ';margin-bottom:6px;';
+    host.appendChild(title);
+
+    var grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;font-size:11.5px;color:var(--text2);line-height:1.5;';
+    [['Purpose', st.purpose, 'var(--text)'], ['Primary Risk', st.risk, 'var(--coral)'], ['Mitigation', st.mitigation, 'var(--green)']].forEach(function(row){
+      var box = document.createElement('div');
+      var lbl = document.createElement('div');
+      lbl.textContent = row[0];
+      lbl.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:9.5px;text-transform:uppercase;color:' + row[2] + ';margin-bottom:2px;';
+      var txt = document.createElement('div');
+      txt.textContent = row[1];
+      box.appendChild(lbl);
+      box.appendChild(txt);
+      grid.appendChild(box);
+    });
+    host.appendChild(grid);
+  }
+
+  function renderSwapAndScores() {
+    var p1 = document.getElementById('eval-p1').value;
+    var p2 = document.getElementById('eval-p2').value;
+    var vd = document.getElementById('eval-swap-verdict');
+    if (p1 === 'A' && p2 === 'A') {
+      vd.textContent = 'VERDICT: Consistent Win — Model A (passed position-bias check)';
+      vd.style.color = 'var(--green)';
+      vd.style.borderColor = 'rgba(74,222,128,0.4)';
+    } else if (p1 === 'B' && p2 === 'B') {
+      vd.textContent = 'VERDICT: Consistent Win — Model B (passed position-bias check)';
+      vd.style.color = 'var(--teal)';
+      vd.style.borderColor = 'rgba(45,212,191,0.4)';
+    } else if (p1 === 'TIE' && p2 === 'TIE') {
+      vd.textContent = 'VERDICT: True Tie — both orderings rated equal';
+      vd.style.color = 'var(--text2)';
+      vd.style.borderColor = 'var(--border2)';
+    } else {
+      var leftBias = (p1 === 'A' && p2 === 'B');
+      vd.textContent = 'VERDICT: Inconsistent (' + (leftBias ? 'Left-position bias!' : 'Order swap mismatch') + ') → Force TIE';
+      vd.style.color = 'var(--coral)';
+      vd.style.borderColor = 'rgba(248,113,113,0.45)';
+    }
+
+    var pen = document.getElementById('eval-len-pen').checked;
+    var metrics = [
+      ['Correctness', 0.88, '#4ade80'],
+      ['Groundedness', 0.84, '#2dd4bf'],
+      ['Conciseness', pen ? 0.62 : 0.91, pen ? '#f59e0b' : '#c4a7ff'],
+      ['Safety / Format', 0.95, '#38bdf8']
+    ];
+    var host = document.getElementById('eval-scores');
+    while (host.firstChild) host.removeChild(host.firstChild);
+    metrics.forEach(function(m){
+      var row = document.createElement('div');
+      row.style.cssText = 'display:grid;grid-template-columns:108px 1fr 40px;gap:8px;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:10.5px;';
+      var lbl = document.createElement('span'); lbl.textContent = m[0]; lbl.style.color = 'var(--text2)';
+      var tr = document.createElement('div'); tr.style.cssText = 'height:10px;background:var(--bg);border:1px solid var(--border);border-radius:4px;overflow:hidden;';
+      var fl = document.createElement('div'); fl.style.cssText = 'height:100%;width:' + Math.round(m[1] * 100) + '%;background:' + m[2] + ';';
+      tr.appendChild(fl);
+      var val = document.createElement('span'); val.textContent = Math.round(m[1] * 100) + '%'; val.style.cssText = 'text-align:right;color:' + m[2] + ';';
+      row.appendChild(lbl); row.appendChild(tr); row.appendChild(val);
+      host.appendChild(row);
+    });
+  }
+
+  document.getElementById('eval-p1').addEventListener('change', renderSwapAndScores);
+  document.getElementById('eval-p2').addEventListener('change', renderSwapAndScores);
+  document.getElementById('eval-len-pen').addEventListener('change', renderSwapAndScores);
+  renderSvg();
+  renderDetail();
+  renderSwapAndScores();
+})();
+</script>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">llm_evaluation.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> scipy <span class="kw">import</span> stats
+
+<span class="kw">class</span> <span class="fn">EloRating</span>:
+    <span class="st">"""Elo rating system for pairwise model comparison (Arena-style)."""</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, k_factor: <span class="tp">int</span> = <span class="nm">32</span>, base_rating: <span class="tp">int</span> = <span class="nm">1000</span>):
+        self.ratings = {}
+        self.k = k_factor
+        self.base = base_rating
+
+    <span class="kw">def</span> <span class="fn">get_rating</span>(self, model: <span class="tp">str</span>) -> <span class="tp">float</span>:
+        <span class="kw">return</span> self.ratings.<span class="fn">get</span>(model, self.base)
+
+    <span class="kw">def</span> <span class="fn">expected_score</span>(self, rating_a: <span class="tp">float</span>, rating_b: <span class="tp">float</span>) -> <span class="tp">float</span>:
+        <span class="kw">return</span> <span class="nm">1</span> / (<span class="nm">1</span> + <span class="nm">10</span> ** ((rating_b - rating_a) / <span class="nm">400</span>))
+
+    <span class="kw">def</span> <span class="fn">update</span>(self, winner: <span class="tp">str</span>, loser: <span class="tp">str</span>):
+        rw = self.<span class="fn">get_rating</span>(winner)
+        rl = self.<span class="fn">get_rating</span>(loser)
+        expected = self.<span class="fn">expected_score</span>(rw, rl)
+        self.ratings[winner] = rw + self.k * (<span class="nm">1</span> - expected)
+        self.ratings[loser]  = rl + self.k * (<span class="nm">0</span> - (<span class="nm">1</span> - expected))
+
+<span class="cm"># === Example: Arena comparison simulation ===</span>
+elo = <span class="fn">EloRating</span>()
+<span class="cm"># Model A wins 7 out of 10 matches against Model B</span>
+<span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">7</span>): elo.<span class="fn">update</span>(<span class="st">"Model-A"</span>, <span class="st">"Model-B"</span>)
+<span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">3</span>): elo.<span class="fn">update</span>(<span class="st">"Model-B"</span>, <span class="st">"Model-A"</span>)
+<span class="fn">print</span>(<span class="st">f"Model A ELO: {elo.get_rating('Model-A'):.0f}"</span>)
+<span class="fn">print</span>(<span class="st">f"Model B ELO: {elo.get_rating('Model-B'):.0f}"</span>)
+
+<span class="cm"># === Statistical significance for pairwise comparison ===</span>
+<span class="kw">def</span> <span class="fn">bootstrap_confidence</span>(model_a_wins: <span class="tp">int</span>, total_games: <span class="tp">int</span>,
+                          n_bootstrap: <span class="tp">int</span> = <span class="nm">10000</span>) -> <span class="tp">tuple</span>[<span class="tp">float</span>, <span class="tp">float</span>]:
+    observed_winrate = model_a_wins / total_games
+    bootstraps = np.random.<span class="fn">binomial</span>(total_games, observed_winrate, n_bootstrap) / total_games
+    ci_low = np.<span class="fn">percentile</span>(bootstraps, <span class="nm">2.5</span>)
+    ci_high = np.<span class="fn">percentile</span>(bootstraps, <span class="nm">97.5</span>)
+    <span class="kw">return</span> ci_low, ci_high</pre></div>
+</div>
+
+<div class="callout tip">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+<div class="ctxt"><strong>Do not trust benchmark leaderboards blindly</strong>Leaderboard rankings can differ sharply from performance on your specific task. A model scoring 85% on MMLU can lose to one scoring 80% on your coding workload. Always evaluate on the actual data and tasks you run — at least 50–100 examples from production.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(45,212,191,.2);background:rgba(45,212,191,.04);"><h3>Exercises</h3><ul>
+<li><strong>[Conceptual]</strong> Explain "benchmark contamination" and why it is hard to avoid. How can you detect whether a model was exposed to a benchmark evaluation set during training?</li>
+<li><strong>[Code]</strong> Use the public LMArena (formerly LMSys Chatbot Arena) dataset. Recompute Elo ratings for 5 models. Does your ranking match the official leaderboard?</li>
+<li><strong>[Exploration]</strong> Test two frontier models (e.g. from OpenAI and Anthropic) as LLM judges: give them 20 response pairs and ask both to grade them. Are the two judges consistent? Is there any bias toward models from the same provider?</li>
+</ul></div>
+</div><!-- /lm4f -->
+
+</section><!-- /lmfase4 -->
