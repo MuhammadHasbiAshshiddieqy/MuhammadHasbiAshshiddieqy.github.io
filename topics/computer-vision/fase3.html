@@ -239,6 +239,297 @@ metrics = model.<span class="fn">val</span>()
 <span class="cm"># Export end-to-end NMS-free (YOLO26: nms=False → output [1, 300, 6])</span>
 model.<span class="fn">export</span>(format=<span class="st">"onnx"</span>, imgsz=<span class="nm">640</span>, nms=<span class="kw">False</span>, dynamic=<span class="kw">True</span>)
 model.<span class="fn">export</span>(format=<span class="st">"engine"</span>, imgsz=<span class="nm">640</span>, nms=<span class="kw">False</span>, device=<span class="nm">0</span>)  <span class="cm"># TensorRT</span></pre></div></div>
+
+<div class="viz-block" id="cv3b_viz">
+  <div class="viz-title">Visualisasi Interaktif — YOLO Grid, Confidence Threshold &amp; NMS</div>
+  <div class="viz-body" style="padding:16px;">
+    <canvas id="cv3b_canvas" style="width:100%;max-width:580px;height:auto;display:block;margin:0 auto;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:#0a0a0d;"></canvas>
+    <div style="display:flex;gap:18px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:12px;font-family:'IBM Plex Mono',monospace;font-size:11px;">
+      <label style="display:flex;align-items:center;gap:8px;color:#2dd4bf;">
+        <span>Conf</span>
+        <input type="range" id="cv3b_conf" min="0.1" max="0.95" step="0.01" value="0.45" style="width:115px;">
+        <span id="cv3b_confVal" style="width:34px;">0.45</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;color:#f59e0b;">
+        <span>NMS IoU</span>
+        <input type="range" id="cv3b_iou" min="0.1" max="0.95" step="0.01" value="0.5" style="width:115px;">
+        <span id="cv3b_iouVal" style="width:34px;">0.50</span>
+      </label>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+      <button type="button" class="tnbtn" id="cv3b_togGrid" style="font-size:10px;padding:4px 10px;border-color:#7c6dfa;color:#a78bfa;">Grid 8×8: ON</button>
+      <button type="button" class="tnbtn" id="cv3b_togSup" style="font-size:10px;padding:4px 10px;border-color:#f87171;color:#f87171;">Tampilkan Suppressed: ON</button>
+      <button type="button" class="tnbtn" id="cv3b_togE2e" style="font-size:10px;padding:4px 10px;">YOLO26 NMS-Free: OFF</button>
+    </div>
+    <div id="cv3b_stats" style="text-align:center;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#cbd5e1;margin-top:10px;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var cv = document.getElementById('cv3b_canvas');
+  if (!cv) return;
+  function dpi(canvas, w, h) {
+    if (typeof window.fixCanvasDPI === 'function') return window.fixCanvasDPI(canvas, w, h);
+    var d = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * d);
+    canvas.height = Math.round(h * d);
+    canvas.style.width = '100%';
+    canvas.style.maxWidth = w + 'px';
+    canvas.style.height = 'auto';
+    canvas.style.aspectRatio = w + ' / ' + h;
+    canvas._lw = w;
+    canvas._lh = h;
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    return { ctx: ctx, W: w, H: h };
+  }
+
+  var LW = 580, LH = 320;
+  var showGrid = true, showSup = true, nmsFree = false;
+
+  // Candidate boxes [x, y, w, h, cls, conf, isPrimary]
+  var CLASS_COL = { car: '#38bdf8', person: '#4ade80', dog: '#f59e0b' };
+  var RAW = [
+    // Car 1 (left)
+    { x: 56, y: 170, w: 150, h: 78, cls: 'car', conf: 0.94, e2e: true },
+    { x: 64, y: 164, w: 154, h: 80, cls: 'car', conf: 0.85, e2e: false },
+    { x: 46, y: 176, w: 146, h: 72, cls: 'car', conf: 0.71, e2e: false },
+    { x: 74, y: 180, w: 132, h: 66, cls: 'car', conf: 0.36, e2e: false },
+    // Car 2 (right)
+    { x: 356, y: 166, w: 158, h: 82, cls: 'car', conf: 0.90, e2e: true },
+    { x: 368, y: 172, w: 152, h: 76, cls: 'car', conf: 0.67, e2e: false },
+    { x: 344, y: 162, w: 160, h: 84, cls: 'car', conf: 0.29, e2e: false },
+    // Person 1 (center-left)
+    { x: 244, y: 122, w: 46, h: 126, cls: 'person', conf: 0.92, e2e: true },
+    { x: 250, y: 128, w: 48, h: 122, cls: 'person', conf: 0.76, e2e: false },
+    { x: 238, y: 130, w: 44, h: 118, cls: 'person', conf: 0.41, e2e: false },
+    // Person 2 (close next to Person 1 to illustrate over-suppression at low NMS IoU)
+    { x: 274, y: 128, w: 44, h: 120, cls: 'person', conf: 0.81, e2e: true },
+    { x: 278, y: 134, w: 44, h: 116, cls: 'person', conf: 0.54, e2e: false },
+    // False positive on background building
+    { x: 468, y: 62, w: 60, h: 52, cls: 'dog', conf: 0.24, e2e: false }
+  ];
+
+  function iou(a, b) {
+    var ix1 = Math.max(a.x, b.x), iy1 = Math.max(a.y, b.y);
+    var ix2 = Math.min(a.x + a.w, b.x + b.w), iy2 = Math.min(a.y + a.h, b.y + b.h);
+    var inter = Math.max(0, ix2 - ix1) * Math.max(0, iy2 - iy1);
+    var u = a.w * a.h + b.w * b.h - inter;
+    return u > 0 ? inter / u : 0;
+  }
+
+  function runNMS(confTh, iouTh) {
+    var candidates = nmsFree ? RAW.filter(function(b) { return b.e2e && b.conf >= confTh; })
+                             : RAW.filter(function(b) { return b.conf >= confTh; });
+    var belowConf = RAW.filter(function(b) { return b.conf < confTh; });
+    if (nmsFree) return { keep: candidates, sup: [], below: belowConf };
+
+    var sorted = candidates.slice().sort(function(a, b) { return b.conf - a.conf; });
+    var keep = [], sup = [];
+    sorted.forEach(function(box) {
+      var blocked = false;
+      for (var i = 0; i < keep.length; i++) {
+        if (keep[i].cls === box.cls && iou(keep[i], box) >= iouTh) {
+          blocked = true;
+          break;
+        }
+      }
+      if (blocked) sup.push(box); else keep.push(box);
+    });
+    return { keep: keep, sup: sup, below: belowConf };
+  }
+
+  function drawScene(ctx) {
+    // Sky
+    var sky = ctx.createLinearGradient(0, 0, 0, 140);
+    sky.addColorStop(0, '#0f172a');
+    sky.addColorStop(1, '#1e293b');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, LW, 145);
+    // Buildings
+    ctx.fillStyle = '#1f2937'; ctx.fillRect(18, 52, 92, 93);
+    ctx.fillStyle = '#172030'; ctx.fillRect(128, 34, 86, 111);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(310, 44, 112, 101);
+    ctx.fillStyle = '#182132'; ctx.fillRect(448, 32, 114, 113);
+    // Subtle lit windows
+    ctx.fillStyle = 'rgba(251,191,36,0.28)';
+    for (var wy = 50; wy < 126; wy += 20) {
+      ctx.fillRect(142, wy, 12, 10); ctx.fillRect(166, wy, 12, 10);
+      ctx.fillRect(468, wy + 12, 12, 10); ctx.fillRect(496, wy + 12, 12, 10);
+    }
+    // Sidewalk & road
+    ctx.fillStyle = '#334155'; ctx.fillRect(0, 145, LW, 26);
+    ctx.fillStyle = '#111827'; ctx.fillRect(0, 171, LW, 149);
+    // Lane stripes
+    ctx.fillStyle = 'rgba(226,232,240,0.28)';
+    for (var lx = 20; lx < LW; lx += 76) ctx.fillRect(lx, 262, 42, 5);
+
+    // Car 1
+    function drawCar(cx, cy, bodyCol, roofCol) {
+      ctx.fillStyle = bodyCol;
+      ctx.fillRect(cx, cy + 20, 146, 36);
+      ctx.fillStyle = roofCol;
+      ctx.beginPath(); ctx.moveTo(cx + 22, cy + 20); ctx.lineTo(cx + 42, cy); ctx.lineTo(cx + 108, cy); ctx.lineTo(cx + 126, cy + 20); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#93c5fd';
+      ctx.fillRect(cx + 44, cy + 5, 28, 12); ctx.fillRect(cx + 76, cy + 5, 28, 12);
+      ctx.fillStyle = '#0a0a0d';
+      ctx.beginPath(); ctx.arc(cx + 32, cy + 58, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 114, cy + 58, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath(); ctx.arc(cx + 32, cy + 58, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 114, cy + 58, 6, 0, Math.PI * 2); ctx.fill();
+    }
+    drawCar(58, 176, '#2563eb', '#1d4ed8');
+    drawCar(362, 172, '#0d9488', '#0f766e');
+
+    // Person helper
+    function drawPerson(px, py, shirt) {
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath(); ctx.arc(px + 18, py + 15, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = shirt;
+      ctx.fillRect(px + 7, py + 28, 22, 42);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(px + 8, py + 70, 9, 44);
+      ctx.fillRect(px + 19, py + 70, 9, 44);
+    }
+    drawPerson(249, 128, '#16a34a');
+    drawPerson(278, 133, '#22c55e');
+  }
+
+  function draw() {
+    var confTh = parseFloat(document.getElementById('cv3b_conf').value);
+    var iouTh = parseFloat(document.getElementById('cv3b_iou').value);
+    document.getElementById('cv3b_confVal').textContent = confTh.toFixed(2);
+    document.getElementById('cv3b_iouVal').textContent = iouTh.toFixed(2);
+
+    var sz = dpi(cv, LW, LH);
+    var ctx = sz.ctx;
+    drawScene(ctx);
+
+    // Optional YOLO grid overlay
+    if (showGrid) {
+      ctx.strokeStyle = 'rgba(124,109,250,0.22)';
+      ctx.lineWidth = 1;
+      for (var c = 1; c < 8; c++) {
+        var gx = c * (LW / 8);
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, LH); ctx.stroke();
+      }
+      for (var r = 1; r < 8; r++) {
+        var gy = r * (LH / 8);
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(LW, gy); ctx.stroke();
+      }
+    }
+
+    var res = runNMS(confTh, iouTh);
+
+    // Suppressed boxes (dashed coral)
+    if (showSup) {
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.4;
+      var supPlaced = [];
+      res.sup.forEach(function(b) {
+        ctx.strokeStyle = 'rgba(248,113,113,0.75)';
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+        var sLbl = 'SUP ' + b.conf.toFixed(2);
+        ctx.font = '8.5px "IBM Plex Mono", monospace';
+        var sw = ctx.measureText(sLbl).width + 6;
+        var sx = Math.max(2, Math.min(LW - sw - 2, b.x + 2));
+        var sy = b.y + b.h + 12;
+        for (var sp = 0; sp < supPlaced.length; sp++) {
+          var q = supPlaced[sp];
+          if (sx < q.x + q.w + 2 && sx + sw > q.x - 2 && Math.abs(sy - q.y) < 11) {
+            if (sx + sw + 46 < LW && q.x >= b.x) sy += 12;
+            else { sy += 12; }
+          }
+        }
+        if (sy > LH - 4) sy = b.y + b.h - 4;
+        supPlaced.push({ x: sx, y: sy, w: sw });
+        ctx.fillStyle = 'rgba(9,11,16,0.82)';
+        ctx.fillRect(sx - 2, sy - 9, sw, 11);
+        ctx.fillStyle = 'rgba(252,165,165,0.95)';
+        ctx.textAlign = 'left';
+        ctx.fillText(sLbl, sx + 1, sy - 1);
+      });
+      ctx.restore();
+    }
+
+    // Surviving boxes
+    var keepPlaced = [];
+    res.keep.forEach(function(b) {
+      var col = CLASS_COL[b.cls] || '#2dd4bf';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      // Label badge (avoid overlaps between adjacent boxes)
+      var lbl = b.cls + ' ' + b.conf.toFixed(2);
+      ctx.font = 'bold 9.5px "IBM Plex Mono", monospace';
+      var tw = ctx.measureText(lbl).width + 8;
+      var lx = Math.max(2, Math.min(LW - tw - 2, b.x));
+      var ly = Math.max(0, b.y - 16);
+      for (var kp = 0; kp < keepPlaced.length; kp++) {
+        var r = keepPlaced[kp];
+        if (lx < r.x + r.w + 2 && lx + tw > r.x - 2 && ly < r.y + 16 && ly + 16 > r.y) {
+          ly = Math.max(0, r.y - 17);
+        }
+      }
+      keepPlaced.push({ x: lx, y: ly, w: tw });
+      ctx.fillStyle = col;
+      ctx.fillRect(lx, ly, tw, 15);
+      ctx.fillStyle = '#090b10';
+      ctx.textAlign = 'left';
+      ctx.fillText(lbl, lx + 4, ly + 11);
+      // Active grid cell center dot
+      if (showGrid) {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(b.x + b.w / 2, b.y + b.h / 2, 3, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    // Mode pill top-right
+    ctx.fillStyle = 'rgba(9,11,16,0.82)';
+    ctx.fillRect(LW - 168, 8, 160, 22);
+    ctx.strokeStyle = nmsFree ? '#4ade80' : '#7c6dfa';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(LW - 168, 8, 160, 22);
+    ctx.fillStyle = nmsFree ? '#4ade80' : '#c4b5fd';
+    ctx.font = 'bold 9.5px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(nmsFree ? 'ONE-TO-ONE (NMS-FREE)' : 'ONE-TO-MANY + NMS', LW - 88, 22);
+
+    document.getElementById('cv3b_stats').textContent =
+      (nmsFree ? 'Head one-to-one: 4 kandidat  |  ' : 'Raw kandidat: ' + RAW.length + '  |  Dibuang (conf): ' + res.below.length + '  |  Suppressed (NMS): ' + res.sup.length + '  |  ') +
+      'Output akhir: ' + res.keep.length + ' box' + (res.keep.length === 3 && confTh <= 0.8 ? ' (Perhatian: person #2 ikut ter-suppress!)' : '');
+  }
+
+  document.getElementById('cv3b_conf').addEventListener('input', draw);
+  document.getElementById('cv3b_iou').addEventListener('input', draw);
+  document.getElementById('cv3b_togGrid').addEventListener('click', function() {
+    showGrid = !showGrid;
+    this.textContent = 'Grid 8\u00d78: ' + (showGrid ? 'ON' : 'OFF');
+    this.style.borderColor = showGrid ? '#7c6dfa' : '';
+    this.style.color = showGrid ? '#a78bfa' : '';
+    draw();
+  });
+  document.getElementById('cv3b_togSup').addEventListener('click', function() {
+    showSup = !showSup;
+    this.textContent = 'Tampilkan Suppressed: ' + (showSup ? 'ON' : 'OFF');
+    this.style.borderColor = showSup ? '#f87171' : '';
+    this.style.color = showSup ? '#f87171' : '';
+    draw();
+  });
+  document.getElementById('cv3b_togE2e').addEventListener('click', function() {
+    nmsFree = !nmsFree;
+    this.textContent = 'YOLO26 NMS-Free: ' + (nmsFree ? 'ON' : 'OFF');
+    this.style.borderColor = nmsFree ? '#4ade80' : '';
+    this.style.color = nmsFree ? '#4ade80' : '';
+    document.getElementById('cv3b_iou').disabled = nmsFree;
+    draw();
+  });
+
+  draw();
+  window.addEventListener('resize', draw);
+})();
+</script>
 </div><!-- /cv3b -->
 
 <div class="divider"></div>
@@ -300,6 +591,266 @@ model.<span class="fn">export</span>(format=<span class="st">"engine"</span>, im
 seg_model = SegformerForSemanticSegmentation.<span class="fn">from_pretrained</span>(
     <span class="st">"nvidia/segformer-b2-finetuned-cityscapes-1024-1024"</span>
 )</pre></div></div>
+
+<div class="viz-block" id="cv3c_viz">
+  <div class="viz-title">Visualisasi Interaktif — Semantic Segmentation Pixel Mask Overlay &amp; mIoU</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;justify-content:center;">
+      <canvas id="cv3c_canvas" style="width:100%;max-width:520px;height:auto;display:block;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:#0a0a0d;cursor:crosshair;"></canvas>
+      <div style="flex:1;min-width:225px;max-width:290px;display:flex;flex-direction:column;gap:8px;font-family:'IBM Plex Mono',monospace;font-size:11px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;" id="cv3c_viewBtns"></div>
+        <label style="display:flex;flex-direction:column;gap:3px;color:#cbd5e1;margin-top:2px;">
+          <span style="display:flex;justify-content:space-between;"><span>Opacity Mask</span><span id="cv3c_opVal" style="color:#2dd4bf;">60%</span></span>
+          <input type="range" id="cv3c_op" min="0" max="100" step="5" value="60">
+        </label>
+        <div style="font-size:10px;color:#94a3b8;margin-top:4px;text-transform:uppercase;letter-spacing:.05em;">Layer Kelas (IoU dari piksel nyata)</div>
+        <div id="cv3c_classes" style="display:flex;flex-direction:column;gap:6px;"></div>
+        <div id="cv3c_miou" style="background:#07080d;border:1px solid rgba(255,255,255,0.09);border-radius:8px;padding:8px 10px;color:#2dd4bf;font-weight:600;margin-top:2px;">mIoU: --</div>
+        <div id="cv3c_hover" style="font-size:10px;color:#94a3b8;min-height:16px;">Hover canvas untuk inspeksi kelas per piksel</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var cv = document.getElementById('cv3c_canvas');
+  if (!cv) return;
+  function dpi(canvas, w, h) {
+    if (typeof window.fixCanvasDPI === 'function') return window.fixCanvasDPI(canvas, w, h);
+    var d = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * d);
+    canvas.height = Math.round(h * d);
+    canvas.style.width = '100%';
+    canvas.style.maxWidth = w + 'px';
+    canvas.style.height = 'auto';
+    canvas.style.aspectRatio = w + ' / ' + h;
+    canvas._lw = w;
+    canvas._lh = h;
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    return { ctx: ctx, W: w, H: h };
+  }
+
+  var W = 520, H = 280;
+  var CLASSES = [
+    { id: 0, name: 'Sky', rgb: [56, 189, 248], hex: '#38bdf8' },
+    { id: 1, name: 'Building', rgb: [167, 139, 250], hex: '#a78bfa' },
+    { id: 2, name: 'Road', rgb: [45, 212, 191], hex: '#2dd4bf' },
+    { id: 3, name: 'Car', rgb: [248, 113, 113], hex: '#f87171' },
+    { id: 4, name: 'Pedestrian', rgb: [74, 222, 128], hex: '#4ade80' }
+  ];
+  var enabled = [true, true, true, true, true];
+  var viewMode = 'pred'; // 'gt' | 'pred' | 'diff'
+
+  // Build base street image + exact GT mask + slightly jittered predicted mask
+  var baseCv = document.createElement('canvas'); baseCv.width = W; baseCv.height = H;
+  var bctx = baseCv.getContext('2d');
+  var gtCv = document.createElement('canvas'); gtCv.width = W; gtCv.height = H;
+  var gctx = gtCv.getContext('2d');
+
+  function paintStreet(ctx, isMask) {
+    // Sky (0)
+    ctx.fillStyle = isMask ? 'rgb(1,0,0)' : '#1e3a5f';
+    ctx.fillRect(0, 0, W, 170);
+    if (!isMask) {
+      var sg = ctx.createLinearGradient(0, 0, 0, 170);
+      sg.addColorStop(0, '#0f172a'); sg.addColorStop(1, '#334155');
+      ctx.fillStyle = sg; ctx.fillRect(0, 0, W, 170);
+    }
+    // Buildings (1)
+    ctx.fillStyle = isMask ? 'rgb(2,0,0)' : '#262b38';
+    ctx.fillRect(0, 42, 118, 132);
+    ctx.fillRect(118, 68, 92, 106);
+    ctx.fillRect(320, 48, 108, 126);
+    ctx.fillRect(428, 28, 92, 146);
+    if (!isMask) {
+      ctx.fillStyle = '#fbbf24';
+      for (var y = 60; y < 140; y += 22) {
+        ctx.fillRect(22, y, 14, 10); ctx.fillRect(52, y, 14, 10); ctx.fillRect(82, y, 14, 10);
+        ctx.fillRect(342, y + 8, 14, 10); ctx.fillRect(378, y + 8, 14, 10);
+        ctx.fillRect(448, y - 6, 16, 11); ctx.fillRect(482, y - 6, 16, 11);
+      }
+    }
+    // Road (2)
+    ctx.fillStyle = isMask ? 'rgb(3,0,0)' : '#181c26';
+    ctx.fillRect(0, 170, W, 110);
+    if (!isMask) {
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(0, 168, W, 8);
+      ctx.fillStyle = 'rgba(226,232,240,0.42)';
+      for (var lx = 16; lx < W; lx += 74) ctx.fillRect(lx, 224, 42, 5);
+    }
+    // Car (3)
+    function car(x, y, body) {
+      ctx.fillStyle = isMask ? 'rgb(4,0,0)' : body;
+      ctx.fillRect(x, y + 20, 132, 34);
+      ctx.beginPath();
+      ctx.moveTo(x + 18, y + 20); ctx.lineTo(x + 36, y); ctx.lineTo(x + 98, y); ctx.lineTo(x + 116, y + 20);
+      ctx.closePath(); ctx.fill();
+      if (!isMask) {
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillRect(x + 39, y + 5, 25, 11); ctx.fillRect(x + 69, y + 5, 25, 11);
+      }
+      ctx.fillStyle = isMask ? 'rgb(4,0,0)' : '#090b10';
+      ctx.beginPath(); ctx.arc(x + 28, y + 54, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 102, y + 54, 12, 0, Math.PI * 2); ctx.fill();
+    }
+    car(82, 166, '#dc2626');
+    car(308, 176, '#2563eb');
+    // Pedestrian (4)
+    function ped(x, y) {
+      ctx.fillStyle = isMask ? 'rgb(5,0,0)' : '#e2e8f0';
+      ctx.beginPath(); ctx.arc(x + 14, y + 12, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = isMask ? 'rgb(5,0,0)' : '#10b981';
+      ctx.fillRect(x + 5, y + 22, 18, 36);
+      ctx.fillStyle = isMask ? 'rgb(5,0,0)' : '#334155';
+      ctx.fillRect(x + 6, y + 58, 7, 34);
+      ctx.fillRect(x + 15, y + 58, 7, 34);
+    }
+    ped(236, 134);
+    ped(462, 138);
+  }
+
+  paintStreet(bctx, false);
+  paintStreet(gctx, true);
+
+  var gtRaw = gctx.getImageData(0, 0, W, H).data;
+  var gtMask = new Uint8Array(W * H);
+  var predMask = new Uint8Array(W * H);
+  var i, x, y;
+  for (i = 0; i < W * H; i++) {
+    gtMask[i] = Math.max(0, Math.min(4, gtRaw[i * 4] - 1));
+  }
+  // Synthesize realistic model prediction errors: slight horizontal shift + minor boundary jitter
+  for (y = 0; y < H; y++) {
+    for (x = 0; x < W; x++) {
+      var idx = y * W + x;
+      var cls = gtMask[idx];
+      var sx = x + Math.round(Math.sin(y / 14) * 3) + (cls === 4 ? 3 : 0);
+      var sy = y + Math.round(Math.cos(x / 18) * 2);
+      if (sx >= 0 && sx < W && sy >= 0 && sy < H) predMask[idx] = gtMask[sy * W + sx];
+      else predMask[idx] = cls;
+    }
+  }
+
+  // Exact per-class IoU computed from gtMask & predMask
+  var classIoUs = CLASSES.map(function(cl) {
+    var inter = 0, union = 0;
+    for (var k = 0; k < W * H; k++) {
+      var g = gtMask[k] === cl.id, p = predMask[k] === cl.id;
+      if (g && p) inter++;
+      if (g || p) union++;
+    }
+    return union > 0 ? inter / union : 0;
+  });
+  var miou = classIoUs.reduce(function(a, b) { return a + b; }, 0) / classIoUs.length;
+
+  var maskCv = document.createElement('canvas'); maskCv.width = W; maskCv.height = H;
+  var mctx = maskCv.getContext('2d');
+  var overlayImg = mctx.createImageData(W, H);
+
+  function clearEl(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+  function renderUI() {
+    var vWrap = document.getElementById('cv3c_viewBtns');
+    clearEl(vWrap);
+    [{ k: 'pred', l: 'Prediksi', c: '#2dd4bf' }, { k: 'gt', l: 'Ground Truth', c: '#a78bfa' }, { k: 'diff', l: 'Error Diff', c: '#f87171' }].forEach(function(vm) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tnbtn';
+      b.textContent = vm.l;
+      var on = viewMode === vm.k;
+      b.style.cssText = 'font-size:10px;padding:4px 9px;' + (on ? 'border-color:' + vm.c + ';color:' + vm.c + ';background:rgba(255,255,255,0.06);' : '');
+      b.addEventListener('click', function() { viewMode = vm.k; renderUI(); draw(); });
+      vWrap.appendChild(b);
+    });
+
+    var cWrap = document.getElementById('cv3c_classes');
+    clearEl(cWrap);
+    CLASSES.forEach(function(cl, ci) {
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:5px 8px;border-radius:6px;cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:10.5px;border:1px solid ' + (enabled[ci] ? cl.hex + '88' : 'rgba(255,255,255,0.08)') + ';background:' + (enabled[ci] ? 'rgba(255,255,255,0.05)' : 'transparent') + ';color:' + (enabled[ci] ? '#e8e8ec' : '#64748b') + ';';
+      var dot = document.createElement('span');
+      dot.style.cssText = 'width:10px;height:10px;border-radius:2px;flex-shrink:0;background:' + cl.hex + ';opacity:' + (enabled[ci] ? '1' : '0.25') + ';';
+      var nm = document.createElement('span');
+      nm.textContent = cl.name;
+      nm.style.flex = '1';
+      var iv = document.createElement('span');
+      iv.textContent = 'IoU ' + classIoUs[ci].toFixed(3);
+      iv.style.color = enabled[ci] ? cl.hex : '#475569';
+      row.appendChild(dot); row.appendChild(nm); row.appendChild(iv);
+      row.addEventListener('click', function() { enabled[ci] = !enabled[ci]; renderUI(); draw(); });
+      cWrap.appendChild(row);
+    });
+    document.getElementById('cv3c_miou').textContent = 'mIoU (5 kelas) = ' + miou.toFixed(3) + ' (' + (miou * 100).toFixed(1) + '%)';
+  }
+
+  function draw() {
+    var op = parseInt(document.getElementById('cv3c_op').value, 10) / 100;
+    document.getElementById('cv3c_opVal').textContent = Math.round(op * 100) + '%';
+    var sz = dpi(cv, W, H);
+    var ctx = sz.ctx;
+    ctx.drawImage(baseCv, 0, 0);
+
+    var d = overlayImg.data;
+    var aByte = Math.round(op * 255);
+    for (var k = 0; k < W * H; k++) {
+      var o = k * 4;
+      var gc = gtMask[k], pc = predMask[k];
+      if (viewMode === 'diff') {
+        if (gc !== pc && (enabled[gc] || enabled[pc])) {
+          d[o] = 248; d[o + 1] = 113; d[o + 2] = 113; d[o + 3] = Math.max(150, aByte);
+        } else {
+          d[o + 3] = 0;
+        }
+      } else {
+        var cid = viewMode === 'gt' ? gc : pc;
+        if (enabled[cid]) {
+          var rgb = CLASSES[cid].rgb;
+          d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; d[o + 3] = aByte;
+        } else {
+          d[o + 3] = 0;
+        }
+      }
+    }
+    mctx.putImageData(overlayImg, 0, 0);
+    ctx.drawImage(maskCv, 0, 0);
+
+    // Label corner
+    ctx.fillStyle = 'rgba(9,11,16,0.8)';
+    ctx.fillRect(8, 8, 178, 22);
+    ctx.fillStyle = viewMode === 'diff' ? '#f87171' : '#e8e8ec';
+    ctx.font = 'bold 9.5px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(viewMode === 'pred' ? 'MODE: PREDIKSI MODEL' : viewMode === 'gt' ? 'MODE: GROUND TRUTH' : 'MODE: ERROR (FP / FN)', 16, 22);
+  }
+
+  cv.addEventListener('pointermove', function(e) {
+    var rect = cv.getBoundingClientRect();
+    var px = Math.floor((e.clientX - rect.left) * ((cv._lw || W) / rect.width));
+    var py = Math.floor((e.clientY - rect.top) * ((cv._lh || H) / rect.height));
+    if (px >= 0 && px < W && py >= 0 && py < H) {
+      var k = py * W + px;
+      var gn = CLASSES[gtMask[k]].name;
+      var pn = CLASSES[predMask[k]].name;
+      var el = document.getElementById('cv3c_hover');
+      el.textContent = '(' + px + ',' + py + ') GT: ' + gn + ' | Pred: ' + pn + (gn === pn ? ' [OK]' : ' [ERR]');
+      el.style.color = gn === pn ? '#4ade80' : '#f87171';
+    }
+  });
+  cv.addEventListener('pointerleave', function() {
+    var el = document.getElementById('cv3c_hover');
+    el.textContent = 'Hover canvas untuk inspeksi kelas per piksel';
+    el.style.color = '#94a3b8';
+  });
+  document.getElementById('cv3c_op').addEventListener('input', draw);
+
+  renderUI();
+  draw();
+  window.addEventListener('resize', draw);
+})();
+</script>
 </div><!-- /cv3c -->
 
 <div class="divider"></div>
@@ -352,6 +903,206 @@ masks, scores, _ = predictor.<span class="fn">predict</span>(
     multimask_output=<span class="kw">True</span>
 )
 best_mask = masks[scores.<span class="fn">argmax</span>()]   <span class="cm"># pilih mask terbaik</span></pre></div></div>
+
+<div class="viz-block" id="cv3d_viz">
+  <div class="viz-title">Visualisasi Interaktif — Semantic vs Instance vs Panoptic Segmentation</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;" id="cv3d_btns"></div>
+    <canvas id="cv3d_canvas" style="width:100%;max-width:580px;height:auto;display:block;margin:0 auto;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:#0a0a0d;cursor:crosshair;"></canvas>
+    <div id="cv3d_info" style="text-align:center;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#cbd5e1;margin-top:10px;"></div>
+    <div id="cv3d_hover" style="text-align:center;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;margin-top:4px;">Hover objek atau background untuk melihat struktur label per piksel</div>
+  </div>
+</div>
+<script>
+(function(){
+  var cv = document.getElementById('cv3d_canvas');
+  if (!cv) return;
+  function dpi(canvas, w, h) {
+    if (typeof window.fixCanvasDPI === 'function') return window.fixCanvasDPI(canvas, w, h);
+    var d = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * d);
+    canvas.height = Math.round(h * d);
+    canvas.style.width = '100%';
+    canvas.style.maxWidth = w + 'px';
+    canvas.style.height = 'auto';
+    canvas.style.aspectRatio = w + ' / ' + h;
+    canvas._lw = w;
+    canvas._lh = h;
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    return { ctx: ctx, W: w, H: h };
+  }
+
+  var W = 580, H = 290;
+  var mode = 'panoptic'; // orig | semantic | instance | panoptic
+  var MODES = [
+    { k: 'orig', l: 'Original', c: '#94a3b8', desc: 'Citra input mentah: 3 mobil (thing), 3 pejalan kaki (thing), serta langit/gedung/jalan (stuff).' },
+    { k: 'semantic', l: 'Semantic', c: '#a78bfa', desc: 'Setiap piksel mendapat label kelas saja. Ketiga mobil berbagi warna identik (tidak dapat menghitung jumlah objek).' },
+    { k: 'instance', l: 'Instance', c: '#2dd4bf', desc: 'Hanya objek countable ("thing") diberi mask & ID unik + bounding box. Area background ("stuff") diabaikan.' },
+    { k: 'panoptic', l: 'Panoptic', c: '#f59e0b', desc: 'Gabungan keduanya: setiap piksel memiliki tuple (class_id, instance_id) — stuff seragam, tiap thing unik!' }
+  ];
+
+  // Shared objects for hit-testing & crisp rendering
+  var CARS = [
+    { id: 1, x: 28, y: 170, w: 132, h: 66, semCol: '#38bdf8', instCol: '#38bdf8', panCol: '#38bdf8', base: '#1d4ed8' },
+    { id: 2, x: 186, y: 162, w: 132, h: 66, semCol: '#38bdf8', instCol: '#f59e0b', panCol: '#0ea5e9', base: '#0284c7' },
+    { id: 3, x: 422, y: 172, w: 132, h: 66, semCol: '#38bdf8', instCol: '#e879f9', panCol: '#22d3ee', base: '#4f46e5' }
+  ];
+  var PEDS = [
+    { id: 1, x: 158, y: 122, w: 30, h: 98, semCol: '#4ade80', instCol: '#4ade80', panCol: '#4ade80', base: '#16a34a' },
+    { id: 2, x: 332, y: 118, w: 30, h: 102, semCol: '#4ade80', instCol: '#f87171', panCol: '#86efac', base: '#ca8a04' },
+    { id: 3, x: 374, y: 126, w: 30, h: 94, semCol: '#4ade80', instCol: '#fbbf24', panCol: '#2dd4bf', base: '#be123c' }
+  ];
+
+  function drawCarShape(ctx, c, fillCol, strokeCol) {
+    ctx.fillStyle = fillCol;
+    ctx.fillRect(c.x, c.y + 20, c.w, 34);
+    ctx.beginPath();
+    ctx.moveTo(c.x + 18, c.y + 20); ctx.lineTo(c.x + 36, c.y);
+    ctx.lineTo(c.x + c.w - 34, c.y); ctx.lineTo(c.x + c.w - 14, c.y + 20);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(c.x + 28, c.y + 54, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(c.x + c.w - 28, c.y + 54, 12, 0, Math.PI * 2); ctx.fill();
+    if (strokeCol) {
+      ctx.strokeStyle = strokeCol; ctx.lineWidth = 2;
+      ctx.strokeRect(c.x - 2, c.y - 2, c.w + 4, c.h + 4);
+    }
+  }
+  function drawPedShape(ctx, p, fillCol, strokeCol) {
+    ctx.fillStyle = fillCol;
+    ctx.beginPath(); ctx.arc(p.x + 15, p.y + 12, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(p.x + 5, p.y + 24, 20, 38);
+    ctx.fillRect(p.x + 6, p.y + 62, 7, 34);
+    ctx.fillRect(p.x + 17, p.y + 62, 7, 34);
+    if (strokeCol) {
+      ctx.strokeStyle = strokeCol; ctx.lineWidth = 1.8;
+      ctx.strokeRect(p.x - 2, p.y - 2, p.w + 4, p.h + 4);
+    }
+  }
+  function drawBadge(ctx, text, x, y, col) {
+    ctx.font = 'bold 9px "IBM Plex Mono", monospace';
+    var tw = ctx.measureText(text).width + 8;
+    ctx.fillStyle = 'rgba(9,11,16,0.88)';
+    ctx.fillRect(x, y, tw, 15);
+    ctx.strokeStyle = col; ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, tw, 15);
+    ctx.fillStyle = col;
+    ctx.textAlign = 'left';
+    ctx.fillText(text, x + 4, y + 10.5);
+  }
+
+  function clearEl(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+  function renderBtns() {
+    var wrap = document.getElementById('cv3d_btns');
+    clearEl(wrap);
+    MODES.forEach(function(m) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tnbtn';
+      b.textContent = m.l;
+      var on = mode === m.k;
+      b.style.cssText = 'font-size:10.5px;padding:5px 12px;' + (on ? 'border-color:' + m.c + ';color:' + m.c + ';background:rgba(255,255,255,0.06);' : '');
+      b.addEventListener('click', function() { mode = m.k; renderBtns(); draw(); });
+      wrap.appendChild(b);
+    });
+  }
+
+  function draw() {
+    var sz = dpi(cv, W, H);
+    var ctx = sz.ctx;
+    var showStuff = mode === 'semantic' || mode === 'panoptic';
+    var isOrig = mode === 'orig';
+
+    // Sky
+    ctx.fillStyle = isOrig ? '#1e3a5f' : showStuff ? 'rgba(99,102,241,0.42)' : '#0f1117';
+    ctx.fillRect(0, 0, W, 162);
+    // Buildings
+    ctx.fillStyle = isOrig ? '#272f40' : showStuff ? 'rgba(167,139,250,0.42)' : '#141720';
+    ctx.fillRect(10, 40, 120, 122);
+    ctx.fillRect(148, 56, 118, 106);
+    ctx.fillRect(306, 36, 134, 126);
+    ctx.fillRect(458, 48, 110, 114);
+    // Road
+    ctx.fillStyle = isOrig ? '#1a202c' : showStuff ? 'rgba(100,116,139,0.52)' : '#0b0d12';
+    ctx.fillRect(0, 162, W, 128);
+    if (isOrig) {
+      ctx.fillStyle = 'rgba(226,232,240,0.35)';
+      for (var lx = 18; lx < W; lx += 78) ctx.fillRect(lx, 248, 44, 5);
+    }
+    if (showStuff) {
+      drawBadge(ctx, 'sky (stuff)', 12, 10, '#818cf8');
+      drawBadge(ctx, 'building (stuff)', 316, 46, '#c4b5fd');
+      drawBadge(ctx, 'road (stuff)', 12, 264, '#cbd5e1');
+    }
+
+    // Draw things
+    CARS.forEach(function(c) {
+      var col = isOrig ? c.base : mode === 'semantic' ? c.semCol : mode === 'instance' ? c.instCol : c.panCol;
+      var border = (mode === 'instance' || mode === 'panoptic') ? col : null;
+      drawCarShape(ctx, c, col, border);
+      if (isOrig) {
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillRect(c.x + 38, c.y + 5, 24, 11); ctx.fillRect(c.x + 68, c.y + 5, 24, 11);
+      } else if (mode === 'semantic') {
+        drawBadge(ctx, 'car', c.x + 48, c.y + 26, '#e0f2fe');
+      } else {
+        drawBadge(ctx, 'car #' + c.id, c.x + 2, c.y - 18, col);
+      }
+    });
+    PEDS.forEach(function(p) {
+      var col = isOrig ? p.base : mode === 'semantic' ? p.semCol : mode === 'instance' ? p.instCol : p.panCol;
+      var border = (mode === 'instance' || mode === 'panoptic') ? col : null;
+      drawPedShape(ctx, p, col, border);
+      if (mode === 'semantic') {
+        drawBadge(ctx, 'person', p.x - 10, p.y - 18, '#dcfce7');
+      } else if (!isOrig) {
+        drawBadge(ctx, 'p #' + p.id, p.x - 2, p.y - 18, col);
+      }
+    });
+
+    var meta = MODES.filter(function(m) { return m.k === mode; })[0];
+    document.getElementById('cv3d_info').textContent = meta.desc;
+    document.getElementById('cv3d_info').style.color = meta.c;
+  }
+
+  function hitTest(x, y) {
+    var i, p, c;
+    for (i = 0; i < PEDS.length; i++) {
+      p = PEDS[i];
+      if (x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) return { kind: 'thing', cls: 'person', id: p.id };
+    }
+    for (i = 0; i < CARS.length; i++) {
+      c = CARS[i];
+      if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) return { kind: 'thing', cls: 'car', id: c.id };
+    }
+    if (y >= 162) return { kind: 'stuff', cls: 'road', id: null };
+    if ((x >= 10 && x <= 130 && y >= 40) || (x >= 148 && x <= 266 && y >= 56) || (x >= 306 && x <= 440 && y >= 36) || (x >= 458 && x <= 568 && y >= 48)) {
+      return { kind: 'stuff', cls: 'building', id: null };
+    }
+    return { kind: 'stuff', cls: 'sky', id: null };
+  }
+
+  cv.addEventListener('pointermove', function(e) {
+    var rect = cv.getBoundingClientRect();
+    var x = (e.clientX - rect.left) * ((cv._lw || W) / rect.width);
+    var y = (e.clientY - rect.top) * ((cv._lh || H) / rect.height);
+    var h = hitTest(x, y);
+    var out = document.getElementById('cv3d_hover');
+    if (mode === 'orig') out.textContent = 'Pixel mentah RGB — belum ada label';
+    else if (mode === 'semantic') out.textContent = 'Semantic label: class="' + h.cls + '" (tidak ada instance_id)';
+    else if (mode === 'instance') out.textContent = h.kind === 'thing' ? 'Instance label: class="' + h.cls + '", instance_id=' + h.id : 'Background "stuff" ("' + h.cls + '") — tidak disegmentasi';
+    else out.textContent = h.kind === 'thing' ? 'Panoptic label: thing ("' + h.cls + '", id=' + h.id + ')' : 'Panoptic label: stuff ("' + h.cls + '", id=0)';
+  });
+  cv.addEventListener('pointerleave', function() {
+    document.getElementById('cv3d_hover').textContent = 'Hover objek atau background untuk melihat struktur label per piksel';
+  });
+
+  renderBtns();
+  draw();
+  window.addEventListener('resize', draw);
+})();
+</script>
 </div><!-- /cv3d -->
 
 <div class="divider"></div>
@@ -405,6 +1156,265 @@ SKELETON = [
                     p1 = (<span class="fn">int</span>(person_kps[i,<span class="nm">0</span>]),<span class="fn">int</span>(person_kps[i,<span class="nm">1</span>]))
                     p2 = (<span class="fn">int</span>(person_kps[j,<span class="nm">0</span>]),<span class="fn">int</span>(person_kps[j,<span class="nm">1</span>]))
                     cv2.<span class="fn">line</span>(frame, p1, p2, (<span class="nm">255</span>,<span class="nm">128</span>,<span class="nm">0</span>), <span class="nm">2</span>)</pre></div></div>
+
+<div class="viz-block" id="cv3e_viz">
+  <div class="viz-title">Visualisasi Interaktif — 17-Keypoint COCO Human Pose Skeleton &amp; Confidence</div>
+  <div class="viz-body" style="padding:16px;">
+    <div style="display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-family:'IBM Plex Mono',monospace;font-size:11px;">
+      <label style="display:flex;align-items:center;gap:8px;color:#2dd4bf;">
+        <span>Conf Threshold</span>
+        <input type="range" id="cv3e_thr" min="0" max="0.99" step="0.01" value="0.50" style="width:130px;">
+        <span id="cv3e_thrVal" style="width:36px;">0.50</span>
+      </label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;" id="cv3e_presets"></div>
+      <button type="button" class="tnbtn" id="cv3e_togIds" style="font-size:10px;padding:4px 10px;border-color:#7c6dfa;color:#a78bfa;">ID 0–16: ON</button>
+    </div>
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="cv3e_svg" viewBox="0 0 720 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Visualisasi interaktif 17 keypoint COCO human pose skeleton">
+        <!-- Left panel: pose skeleton canvas -->
+        <rect x="14" y="14" width="330" height="362" rx="10" fill="#0d1018" stroke="rgba(255,255,255,0.08)"/>
+        <text x="28" y="34" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="10">COCO 17 KEYPOINTS · 19 EDGES</text>
+        <g id="cv3e_occZone" opacity="0.55">
+          <rect x="44" y="128" width="70" height="222" rx="6" fill="rgba(248,113,113,0.08)" stroke="rgba(248,113,113,0.35)" stroke-dasharray="4 3"/>
+          <text x="79" y="144" text-anchor="middle" fill="#f87171" font-family="IBM Plex Mono, monospace" font-size="8.5">oklusi</text>
+        </g>
+        <g id="cv3e_edges"></g>
+        <g id="cv3e_nodes"></g>
+
+        <!-- Right panel: confidence bars -->
+        <rect x="362" y="14" width="344" height="362" rx="10" fill="#0d1018" stroke="rgba(255,255,255,0.08)"/>
+        <text x="378" y="34" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="10">KEYPOINT CONFIDENCE (KLIK UNTUK TOGGLE)</text>
+        <g id="cv3e_bars"></g>
+        <line id="cv3e_thrLine" x1="560" y1="44" x2="560" y2="362" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="4 3"/>
+      </svg>
+    </div>
+    <div id="cv3e_stats" style="text-align:center;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#cbd5e1;margin-top:10px;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var svg = document.getElementById('cv3e_svg');
+  if (!svg) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  function mk(tag, attrs) {
+    var e = document.createElementNS(NS, tag);
+    Object.keys(attrs).forEach(function(k) { e.setAttribute(k, String(attrs[k])); });
+    return e;
+  }
+  function clearEl(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+  var NAMES = [
+    'nose', 'left_eye', 'right_eye', 'left_ear', 'right_ear',
+    'left_shoulder', 'right_shoulder', 'left_elbow', 'right_elbow',
+    'left_wrist', 'right_wrist', 'left_hip', 'right_hip',
+    'left_knee', 'right_knee', 'left_ankle', 'right_ankle'
+  ];
+  // Exact skeleton edges matching pose_estimation.py
+  var EDGES = [
+    [15,13,'#2dd4bf'],[13,11,'#2dd4bf'],[16,14,'#f59e0b'],[14,12,'#f59e0b'],
+    [11,12,'#a78bfa'],[5,11,'#a78bfa'],[6,12,'#a78bfa'],
+    [5,6,'#a78bfa'],[5,7,'#2dd4bf'],[6,8,'#f59e0b'],[7,9,'#2dd4bf'],[8,10,'#f59e0b'],
+    [1,2,'#38bdf8'],[0,1,'#38bdf8'],[0,2,'#38bdf8'],[1,3,'#38bdf8'],[2,4,'#38bdf8'],
+    [3,5,'#38bdf8'],[4,6,'#38bdf8']
+  ];
+  function jointCol(idx) {
+    if (idx <= 4) return '#38bdf8';
+    if (idx === 5 || idx === 7 || idx === 9 || idx === 11 || idx === 13 || idx === 15) return '#2dd4bf';
+    return '#f59e0b';
+  }
+
+  var POSES = {
+    walk: {
+      label: 'Oklusi Parsial',
+      showOcc: true,
+      pts: [
+        [184,78],[194,68],[174,68],[204,72],[164,72],
+        [222,126],[146,126],[252,180],[108,176],[262,232],[84,226],
+        [210,214],[158,214],[224,282],[138,278],[232,344],[92,338]
+      ],
+      conf: [0.96,0.93,0.88,0.82,0.36, 0.95,0.86,0.91,0.47,0.89,0.28, 0.94,0.88,0.90,0.61,0.87,0.31]
+    },
+    stand: {
+      label: 'Frontal Jelas',
+      showOcc: false,
+      pts: [
+        [182,78],[192,68],[172,68],[204,72],[160,72],
+        [222,124],[142,124],[244,178],[120,178],[252,232],[112,232],
+        [208,214],[156,214],[214,282],[150,282],[216,346],[148,346]
+      ],
+      conf: [0.98,0.97,0.96,0.88,0.85, 0.98,0.97,0.94,0.93,0.91,0.89, 0.97,0.96,0.95,0.94,0.92,0.90]
+    },
+    jump: {
+      label: 'Aksi Dinamis',
+      showOcc: false,
+      pts: [
+        [182,74],[192,64],[172,64],[203,69],[161,69],
+        [222,120],[142,120],[256,92],[106,94],[278,56],[82,58],
+        [206,204],[158,204],[242,262],[122,258],[216,318],[138,312]
+      ],
+      conf: [0.95,0.92,0.90,0.78,0.72, 0.96,0.94,0.87,0.82,0.64,0.58, 0.95,0.93,0.89,0.84,0.73,0.67]
+    }
+  };
+
+  var activePose = 'walk';
+  var showIds = true;
+  var manualOff = {};
+  var curConf = POSES[activePose].conf.slice();
+
+  function renderPresets() {
+    var wrap = document.getElementById('cv3e_presets');
+    clearEl(wrap);
+    Object.keys(POSES).forEach(function(k) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tnbtn';
+      b.textContent = POSES[k].label;
+      var on = k === activePose;
+      b.style.cssText = 'font-size:10px;padding:4px 9px;' + (on ? 'border-color:#2dd4bf;color:#2dd4bf;background:rgba(45,212,191,0.12);' : '');
+      b.addEventListener('click', function() {
+        activePose = k;
+        manualOff = {};
+        curConf = POSES[k].conf.slice();
+        renderPresets();
+        render();
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  function toggleJoint(idx) {
+    manualOff[idx] = !manualOff[idx];
+    render();
+  }
+
+  function isVisible(idx, thr) {
+    return !manualOff[idx] && curConf[idx] >= thr;
+  }
+
+  function render() {
+    var thr = parseFloat(document.getElementById('cv3e_thr').value);
+    document.getElementById('cv3e_thrVal').textContent = thr.toFixed(2);
+    var pose = POSES[activePose];
+    var pts = pose.pts;
+    document.getElementById('cv3e_occZone').setAttribute('opacity', pose.showOcc ? '1' : '0');
+
+    var eLayer = document.getElementById('cv3e_edges');
+    var nLayer = document.getElementById('cv3e_nodes');
+    var bLayer = document.getElementById('cv3e_bars');
+    clearEl(eLayer); clearEl(nLayer); clearEl(bLayer);
+
+    // Draw skeleton edges
+    var activeEdges = 0;
+    EDGES.forEach(function(ed) {
+      var i = ed[0], j = ed[1], col = ed[2];
+      var vis = isVisible(i, thr) && isVisible(j, thr);
+      if (vis) activeEdges++;
+      eLayer.appendChild(mk('line', {
+        x1: pts[i][0], y1: pts[i][1], x2: pts[j][0], y2: pts[j][1],
+        stroke: vis ? col : '#475569',
+        'stroke-width': vis ? 3 : 1.5,
+        'stroke-dasharray': vis ? '' : '4 3',
+        opacity: vis ? 0.92 : 0.25,
+        'stroke-linecap': 'round'
+      }));
+    });
+
+    // Draw keypoints
+    var visCount = 0;
+    pts.forEach(function(p, idx) {
+      var vis = isVisible(idx, thr);
+      var col = jointCol(idx);
+      if (vis) visCount++;
+      var g = mk('g', { style: 'cursor:pointer;' });
+      g.appendChild(mk('circle', {
+        cx: p[0], cy: p[1], r: 10, fill: 'transparent'
+      }));
+      g.appendChild(mk('circle', {
+        cx: p[0], cy: p[1], r: vis ? 6 : 4.5,
+        fill: vis ? col : '#1e293b',
+        stroke: vis ? '#090b10' : (manualOff[idx] ? '#f87171' : '#64748b'),
+        'stroke-width': vis ? 1.8 : 1.5,
+        opacity: vis ? 1 : 0.42
+      }));
+      if (showIds) {
+        var t = mk('text', {
+          x: p[0] + (idx % 2 === 1 ? 9 : -9),
+          y: p[1] + 3,
+          fill: vis ? '#e8e8ec' : '#64748b',
+          'font-family': 'IBM Plex Mono, monospace',
+          'font-size': 8.5,
+          'text-anchor': idx % 2 === 1 ? 'start' : 'end',
+          opacity: vis ? 0.95 : 0.45
+        });
+        t.textContent = String(idx);
+        g.appendChild(t);
+      }
+      g.addEventListener('click', function() { toggleJoint(idx); });
+      nLayer.appendChild(g);
+    });
+
+    // Right panel: 17 confidence bars
+    var bx0 = 496, bMaxW = 160;
+    var thrX = bx0 + thr * bMaxW;
+    var thrLine = document.getElementById('cv3e_thrLine');
+    thrLine.setAttribute('x1', String(thrX));
+    thrLine.setAttribute('x2', String(thrX));
+
+    NAMES.forEach(function(nm, idx) {
+      var y = 49 + idx * 18.5;
+      var c = manualOff[idx] ? 0 : curConf[idx];
+      var vis = isVisible(idx, thr);
+      var col = jointCol(idx);
+      var row = mk('g', { style: 'cursor:pointer;' });
+      row.appendChild(mk('rect', { x: 370, y: y - 8, width: 326, height: 17, fill: 'transparent' }));
+      var lbl = mk('text', {
+        x: 376, y: y + 3,
+        fill: vis ? '#cbd5e1' : '#64748b',
+        'font-family': 'IBM Plex Mono, monospace',
+        'font-size': 9.2
+      });
+      lbl.textContent = String(idx).padStart(2, ' ') + ' ' + nm;
+      row.appendChild(lbl);
+
+      row.appendChild(mk('rect', {
+        x: bx0, y: y - 4, width: bMaxW, height: 9, rx: 2,
+        fill: 'rgba(255,255,255,0.06)'
+      }));
+      row.appendChild(mk('rect', {
+        x: bx0, y: y - 4, width: Math.max(0, c * bMaxW), height: 9, rx: 2,
+        fill: vis ? col : '#f87171',
+        opacity: vis ? 0.88 : 0.38
+      }));
+      var val = mk('text', {
+        x: 694, y: y + 3,
+        'text-anchor': 'end',
+        fill: vis ? col : '#f87171',
+        'font-family': 'IBM Plex Mono, monospace',
+        'font-size': 9
+      });
+      val.textContent = manualOff[idx] ? 'OFF' : c.toFixed(2);
+      row.appendChild(val);
+      row.addEventListener('click', function() { toggleJoint(idx); });
+      bLayer.appendChild(row);
+    });
+
+    document.getElementById('cv3e_stats').textContent =
+      'Keypoint visible: ' + visCount + '/17  |  Dimmed/Oklusi: ' + (17 - visCount) + '/17  |  Skeleton edges aktif: ' + activeEdges + '/19  (klik sendi atau baris untuk simulasi oklusi)';
+  }
+
+  document.getElementById('cv3e_thr').addEventListener('input', render);
+  document.getElementById('cv3e_togIds').addEventListener('click', function() {
+    showIds = !showIds;
+    this.textContent = 'ID 0\u201316: ' + (showIds ? 'ON' : 'OFF');
+    this.style.borderColor = showIds ? '#7c6dfa' : '';
+    this.style.color = showIds ? '#a78bfa' : '';
+    render();
+  });
+
+  renderPresets();
+  render();
+})();
+</script>
 <div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><div class="ctxt"><strong>Latihan Fase 3</strong><ol style="margin:8px 0 0;padding-left:16px;"><li>Train YOLO26-nano atau YOLO11n pada dataset custom sederhana (50–200 gambar, 2–3 kelas) dengan Roboflow, CVAT, atau Label Studio untuk anotasi</li><li>Bandingkan inference speed <code>yolo26n</code> vs <code>yolo26x</code> (atau <code>yolo11n</code> vs <code>yolo26n</code> NMS-free) pada GPU — berapa FPS masing-masing?</li><li>Implementasi U-Net sederhana untuk binary segmentation (foreground vs background)</li><li>Jalankan SAM (1/2/3) pada gambar apapun dan eksperimen dengan berbagai jenis prompt (titik, box, atau teks di SAM 3)</li><li>Visualisasikan pose estimation pada video pendek dengan skeleton overlay</li></ol></div></div>
 </div><!-- /cv3e -->
 

@@ -230,6 +230,302 @@ TOOL_REGISTRY = {<span class="st">"get_current_time"</span>: <span class="fn">ge
 <li><strong>Itulah agent loop</strong>: model → tool call → result → model. Loop ini bisa jalan puluhan iterasi untuk task yang kompleks</li>
 </ul></div>
 
+<div class="viz-wrap" id="ag0a-viz">
+  <div class="viz-title">Interactive First Agent Loop Stepper — Exact JSON Payload per Step</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row">
+      <button type="button" class="cs-pill-btn active" data-ag0a-step="0">1. User Goal</button>
+      <button type="button" class="cs-pill-btn" data-ag0a-step="1">2. LLM Reason</button>
+      <button type="button" class="cs-pill-btn" data-ag0a-step="2">3. Tool Call</button>
+      <button type="button" class="cs-pill-btn" data-ag0a-step="3">4. Tool Execute</button>
+      <button type="button" class="cs-pill-btn" data-ag0a-step="4">5. Final Answer</button>
+    </div>
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="ag0a-svg" viewBox="0 0 820 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="First agent loop 5-step stepper diagram">
+        <defs>
+          <marker id="ag0a-arr-dim" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="rgba(148,163,184,0.35)"/>
+          </marker>
+          <marker id="ag0a-arr-hi" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#2dd4bf"/>
+          </marker>
+          <marker id="ag0a-arr-loop" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f59e0b"/>
+          </marker>
+        </defs>
+
+        <text x="24" y="24" font-family="IBM Plex Mono, monospace" font-size="10" fill="#5a5a6a">ITERASI 1 (tool_use)</text>
+        <line x1="24" y1="30" x2="635" y2="30" stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="676" y="24" font-family="IBM Plex Mono, monospace" font-size="10" fill="#4ade80">ITERASI 2 (end_turn)</text>
+        <line x1="654" y1="30" x2="798" y2="30" stroke="rgba(74,222,128,0.28)" stroke-width="1" stroke-dasharray="3,3"/>
+
+        <!-- Step connectors -->
+        <line id="ag0a-edge-0" x1="156" y1="92" x2="182" y2="92" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag0a-arr-dim)"/>
+        <line id="ag0a-edge-1" x1="316" y1="92" x2="342" y2="92" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag0a-arr-dim)"/>
+        <line id="ag0a-edge-2" x1="476" y1="92" x2="502" y2="92" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag0a-arr-dim)"/>
+        <line id="ag0a-edge-3" x1="636" y1="92" x2="662" y2="92" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag0a-arr-dim)"/>
+
+        <!-- Feedback arc from Step 4 back to Step 2 -->
+        <path id="ag0a-loop-arc" d="M 570 130 L 570 172 L 250 172 L 250 132" fill="none" stroke="rgba(245,158,11,0.45)" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#ag0a-arr-loop)"/>
+        <rect x="330" y="160" width="160" height="22" rx="11" fill="#141418" stroke="rgba(245,158,11,0.35)"/>
+        <text x="410" y="175" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#f59e0b">inject tool_result -&gt; loop</text>
+
+        <!-- 5 Interactive nodes -->
+        <g id="ag0a-node-0" style="cursor:pointer;">
+          <rect x="24" y="54" width="132" height="76" rx="10" fill="rgba(124,109,250,0.16)" stroke="#7c6dfa" stroke-width="2"/>
+          <text x="90" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#c4b5fd">STEP 1</text>
+          <text x="90" y="94" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e8e8ec">User Goal</text>
+          <text x="90" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9999aa">messages[0]</text>
+        </g>
+
+        <g id="ag0a-node-1" style="cursor:pointer;">
+          <rect x="184" y="54" width="132" height="76" rx="10" fill="#141418" stroke="rgba(45,212,191,0.35)" stroke-width="1.5"/>
+          <text x="250" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#5eead4">STEP 2</text>
+          <text x="250" y="94" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e8e8ec">LLM Reason</text>
+          <text x="250" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9999aa">messages.create()</text>
+        </g>
+
+        <g id="ag0a-node-2" style="cursor:pointer;">
+          <rect x="344" y="54" width="132" height="76" rx="10" fill="#141418" stroke="rgba(245,158,11,0.35)" stroke-width="1.5"/>
+          <text x="410" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#fcd34d">STEP 3</text>
+          <text x="410" y="94" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e8e8ec">Tool Call</text>
+          <text x="410" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9999aa">tool_use JSON</text>
+        </g>
+
+        <g id="ag0a-node-3" style="cursor:pointer;">
+          <rect x="504" y="54" width="132" height="76" rx="10" fill="#141418" stroke="rgba(248,113,113,0.35)" stroke-width="1.5"/>
+          <text x="570" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#fca5a5">STEP 4</text>
+          <text x="570" y="94" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e8e8ec">Tool Execute</text>
+          <text x="570" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9999aa">TOOL_REGISTRY</text>
+        </g>
+
+        <g id="ag0a-node-4" style="cursor:pointer;">
+          <rect x="664" y="54" width="132" height="76" rx="10" fill="#141418" stroke="rgba(74,222,128,0.35)" stroke-width="1.5"/>
+          <text x="730" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#86efac">STEP 5</text>
+          <text x="730" y="94" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e8e8ec">Final Answer</text>
+          <text x="730" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9999aa">end_turn</text>
+        </g>
+
+        <!-- Progress bar inside SVG -->
+        <rect x="24" y="198" width="772" height="6" rx="3" fill="#1c1c22"/>
+        <rect id="ag0a-prog" x="24" y="198" width="154" height="6" rx="3" fill="#7c6dfa"/>
+      </svg>
+    </div>
+
+    <div class="cs-ctrl-row" style="margin-top:12px;margin-bottom:10px;justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="cs-pill-btn" id="ag0a-prev">&larr; Prev</button>
+        <button type="button" class="cs-pill-btn" id="ag0a-next">Next &rarr;</button>
+        <button type="button" class="cs-pill-btn" id="ag0a-play">Auto Play</button>
+        <button type="button" class="cs-pill-btn" id="ag0a-reset">Reset</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:10.5px;">
+        <span class="cs-badge-purple" id="ag0a-route">User -&gt; Harness</span>
+        <span class="cs-badge-blue" id="ag0a-msglen">messages.length = 1</span>
+        <span class="cs-badge-amber" id="ag0a-stop">stop_reason: -</span>
+      </div>
+    </div>
+
+    <div class="cs-console" id="ag0a-json"></div>
+    <div id="ag0a-note" style="margin-top:8px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);line-height:1.55;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag0a-viz');
+  if (!root) return;
+  var steps = [
+    {
+      color: '#7c6dfa', bg: 'rgba(124,109,250,0.18)',
+      route: 'User -> Harness',
+      msglen: 'messages.length = 1',
+      stop: 'stop_reason: (input)',
+      badgeCls: 'cs-badge-purple',
+      note: 'Harness menerima prompt user dan membungkusnya ke list messages[] sebelum memanggil API model.',
+      payload: JSON.stringify({
+        role: 'user',
+        content: 'Jam berapa sekarang? Dan berapa 15% dari 847?'
+      }, null, 2)
+    },
+    {
+      color: '#2dd4bf', bg: 'rgba(45,212,191,0.16)',
+      route: 'Harness -> Anthropic API',
+      msglen: 'messages.length = 1',
+      stop: 'stop_reason: (waiting)',
+      badgeCls: 'cs-badge-blue',
+      note: 'Model menerima user message beserta skema JSON dari TOOLS. Model memutuskan tidak menebak jam atau hitungan sendiri.',
+      payload: JSON.stringify({
+        model: 'claude-haiku-5-5',
+        max_tokens: 1024,
+        tools: [
+          { name: 'get_current_time', input_schema: { type: 'object', properties: {} } },
+          { name: 'calculate', input_schema: { type: 'object', properties: { expression: { type: 'string' } }, required: ['expression'] } }
+        ],
+        messages: [
+          { role: 'user', content: 'Jam berapa sekarang? Dan berapa 15% dari 847?' }
+        ]
+      }, null, 2)
+    },
+    {
+      color: '#f59e0b', bg: 'rgba(245,158,11,0.16)',
+      route: 'LLM -> Harness',
+      msglen: 'messages.length = 2',
+      stop: 'stop_reason: "tool_use"',
+      badgeCls: 'cs-badge-amber',
+      note: 'LLM mengembalikan 2 blok tool_use sekaligus (bukan mengeksekusi kode sendiri). Harness menyimpan response ke messages[].',
+      payload: JSON.stringify({
+        id: 'msg_019xYz',
+        role: 'assistant',
+        stop_reason: 'tool_use',
+        content: [
+          { type: 'tool_use', id: 'toolu_01A', name: 'get_current_time', input: {} },
+          { type: 'tool_use', id: 'toolu_01B', name: 'calculate', input: { expression: '847 * 0.15' } }
+        ]
+      }, null, 2)
+    },
+    {
+      color: '#f87171', bg: 'rgba(248,113,113,0.16)',
+      route: 'Harness -> Python Tools -> Harness',
+      msglen: 'messages.length = 3',
+      stop: 'stop_reason: (tool_result)',
+      badgeCls: 'cs-badge-red',
+      note: 'Harness mencocokkan block.name di TOOL_REGISTRY, menjalankan fungsi Python lokal, lalu menyuntikkan hasil sebagai role "user".',
+      payload: JSON.stringify({
+        role: 'user',
+        content: [
+          { type: 'tool_result', tool_use_id: 'toolu_01A', content: '2026-12-25 18:10:00' },
+          { type: 'tool_result', tool_use_id: 'toolu_01B', content: '127.05' }
+        ]
+      }, null, 2)
+    },
+    {
+      color: '#4ade80', bg: 'rgba(74,222,128,0.16)',
+      route: 'LLM -> Harness -> User',
+      msglen: 'messages.length = 4',
+      stop: 'stop_reason: "end_turn"',
+      badgeCls: 'cs-badge-green',
+      note: 'Iterasi ke-2 selesai: model membaca kedua tool_result, merangkai jawaban final, lalu mengembalikan stop_reason="end_turn".',
+      payload: JSON.stringify({
+        id: 'msg_019xZa',
+        role: 'assistant',
+        stop_reason: 'end_turn',
+        content: [
+          {
+            type: 'text',
+            text: 'Sekarang pukul 2026-12-25 18:10:00. Hasil 15% dari 847 adalah 127.05.'
+          }
+        ]
+      }, null, 2)
+    }
+  ];
+  var baseStrokes = [
+    'rgba(124,109,250,0.35)',
+    'rgba(45,212,191,0.35)',
+    'rgba(245,158,11,0.35)',
+    'rgba(248,113,113,0.35)',
+    'rgba(74,222,128,0.35)'
+  ];
+  var cur = 0, timer = null;
+  var btns = root.querySelectorAll('[data-ag0a-step]');
+  var jsonEl = document.getElementById('ag0a-json');
+  var noteEl = document.getElementById('ag0a-note');
+  var routeEl = document.getElementById('ag0a-route');
+  var msgEl = document.getElementById('ag0a-msglen');
+  var stopEl = document.getElementById('ag0a-stop');
+  var progEl = document.getElementById('ag0a-prog');
+  var playBtn = document.getElementById('ag0a-play');
+  var prevBtn = document.getElementById('ag0a-prev');
+  var nextBtn = document.getElementById('ag0a-next');
+  var resetBtn = document.getElementById('ag0a-reset');
+  var loopArc = document.getElementById('ag0a-loop-arc');
+
+  function render() {
+    var s = steps[cur];
+    for (var i = 0; i < 5; i++) {
+      var g = document.getElementById('ag0a-node-' + i);
+      if (g) {
+        var r = g.querySelector('rect');
+        if (r) {
+          r.setAttribute('fill', i === cur ? s.bg : '#141418');
+          r.setAttribute('stroke', i === cur ? s.color : baseStrokes[i]);
+          r.setAttribute('stroke-width', i === cur ? '2.2' : '1.4');
+        }
+        g.setAttribute('opacity', i <= cur ? '1' : '0.52');
+      }
+      if (i < 4) {
+        var e = document.getElementById('ag0a-edge-' + i);
+        if (e) {
+          var activeEdge = i < cur;
+          e.setAttribute('stroke', activeEdge ? '#2dd4bf' : 'rgba(148,163,184,0.3)');
+          e.setAttribute('marker-end', activeEdge ? 'url(#ag0a-arr-hi)' : 'url(#ag0a-arr-dim)');
+        }
+      }
+    }
+    if (loopArc) {
+      loopArc.setAttribute('stroke', cur >= 3 ? '#f59e0b' : 'rgba(245,158,11,0.3)');
+      loopArc.setAttribute('stroke-width', cur === 3 ? '2.2' : '1.5');
+    }
+    if (progEl) {
+      progEl.setAttribute('width', String(Math.round(772 * (cur + 1) / 5)));
+      progEl.setAttribute('fill', s.color);
+    }
+    btns.forEach(function(b) {
+      var idx = parseInt(b.getAttribute('data-ag0a-step'), 10);
+      b.classList.toggle('active', idx === cur);
+    });
+    jsonEl.textContent = s.payload;
+    noteEl.textContent = s.note;
+    routeEl.textContent = s.route;
+    msgEl.textContent = s.msglen;
+    stopEl.textContent = s.stop;
+    stopEl.className = s.badgeCls;
+    prevBtn.disabled = cur === 0;
+    nextBtn.disabled = cur === 4;
+    prevBtn.style.opacity = cur === 0 ? '0.4' : '1';
+    nextBtn.style.opacity = cur === 4 ? '0.4' : '1';
+  }
+
+  function stopAuto() {
+    if (timer) { clearInterval(timer); timer = null; }
+    playBtn.textContent = 'Auto Play';
+    playBtn.classList.remove('active');
+  }
+
+  btns.forEach(function(b) {
+    b.addEventListener('click', function() {
+      stopAuto();
+      cur = parseInt(b.getAttribute('data-ag0a-step'), 10);
+      render();
+    });
+  });
+  for (var n = 0; n < 5; n++) {
+    (function(idx) {
+      var node = document.getElementById('ag0a-node-' + idx);
+      if (node) {
+        node.addEventListener('click', function() {
+          stopAuto();
+          cur = idx;
+          render();
+        });
+      }
+    })(n);
+  }
+  prevBtn.addEventListener('click', function() { stopAuto(); cur = Math.max(0, cur - 1); render(); });
+  nextBtn.addEventListener('click', function() { stopAuto(); cur = Math.min(4, cur + 1); render(); });
+  resetBtn.addEventListener('click', function() { stopAuto(); cur = 0; render(); });
+  playBtn.addEventListener('click', function() {
+    if (timer) { stopAuto(); return; }
+    playBtn.textContent = 'Pause';
+    playBtn.classList.add('active');
+    timer = setInterval(function() {
+      cur = (cur + 1) % 5;
+      render();
+    }, 1800);
+  });
+  render();
+})();
+</script>
+
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">text</span><span class="cf">requirements.txt</span></div>
 <div class="cbb"><pre><span class="cm"># Untuk first_agent.py — hanya butuh satu package (gunakan versi terbaru: pip install -U anthropic)</span>

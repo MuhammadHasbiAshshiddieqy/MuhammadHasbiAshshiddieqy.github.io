@@ -364,6 +364,251 @@ logger = logging.<span class="fn">getLogger</span>(<span class="st">"agent"</spa
 <li><strong>Batasi jumlah tools</strong> — lebih dari 20 tools membuat model kesulitan memilih. Groupkan tools terkait atau gunakan sub-agent.</li>
 <li><strong>Return error yang informatif</strong> — ketika tool gagal, return pesan yang membantu model decide apa langkah berikutnya.</li>
 </ul></div>
+
+<div class="viz-wrap" id="ag2c-viz">
+  <div class="viz-title">Tool Registry &amp; JSON Schema Validation Pipeline</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="cs-pill-btn active" data-ag2c-sc="valid">Valid Call</button>
+        <button type="button" class="cs-pill-btn" data-ag2c-sc="schema">Schema Fail</button>
+        <button type="button" class="cs-pill-btn" data-ag2c-sc="allow">Blocked Allowlist</button>
+        <button type="button" class="cs-pill-btn" data-ag2c-sc="timeout">Runtime Timeout</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="cs-pill-btn" id="ag2c-step-btn">Next Stage &rarr;</button>
+        <button type="button" class="cs-pill-btn" id="ag2c-reset-btn">Reset</button>
+      </div>
+    </div>
+
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="ag2c-svg" viewBox="0 0 840 238" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tool registry and JSON schema validation pipeline">
+        <defs>
+          <marker id="ag2c-arr-ok" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#4ade80"/>
+          </marker>
+          <marker id="ag2c-arr-dim" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="rgba(148,163,184,0.35)"/>
+          </marker>
+          <marker id="ag2c-arr-err" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f87171"/>
+          </marker>
+          <marker id="ag2c-arr-rec" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f59e0b"/>
+          </marker>
+        </defs>
+
+        <!-- Main horizontal edges 1 -> 2 -> 3 -> 4 -> 5 -->
+        <line id="ag2c-e0" x1="142" y1="86" x2="168" y2="86" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag2c-arr-dim)"/>
+        <line id="ag2c-e1" x1="296" y1="86" x2="322" y2="86" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag2c-arr-dim)"/>
+        <line id="ag2c-e2" x1="450" y1="86" x2="476" y2="86" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag2c-arr-dim)"/>
+        <line id="ag2c-e3" x1="604" y1="86" x2="630" y2="86" stroke="rgba(148,163,184,0.35)" stroke-width="2" marker-end="url(#ag2c-arr-dim)"/>
+
+        <!-- Error / Recovery paths into Stage 6 -->
+        <path id="ag2c-err-2" d="M 386 122 L 386 168 L 688 168" fill="none" stroke="rgba(248,113,113,0.22)" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#ag2c-arr-err)"/>
+        <path id="ag2c-err-3" d="M 540 122 L 540 168 L 688 168" fill="none" stroke="rgba(248,113,113,0.22)" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#ag2c-arr-err)"/>
+        <path id="ag2c-err-4" d="M 702 122 L 702 146" fill="none" stroke="rgba(248,113,113,0.22)" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#ag2c-arr-err)"/>
+
+        <!-- Retry loop back from Stage 6 to Stage 2 -->
+        <path id="ag2c-retry-arc" d="M 690 202 L 232 202 L 232 124" fill="none" stroke="rgba(245,158,11,0.32)" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#ag2c-arr-rec)"/>
+        <rect x="372" y="191" width="188" height="22" rx="11" fill="#141418" stroke="rgba(245,158,11,0.35)"/>
+        <text x="466" y="206" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#fde68a">structured error -&gt; LLM retry</text>
+
+        <!-- 6 Stage Nodes -->
+        <g id="ag2c-n0" style="cursor:pointer;">
+          <rect x="16" y="48" width="126" height="74" rx="9" fill="#141418" stroke="rgba(124,109,250,0.45)" stroke-width="1.5"/>
+          <text x="79" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#c4b5fd">STAGE 1</text>
+          <text x="79" y="88" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">Schema Def</text>
+          <text x="79" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">input_schema</text>
+        </g>
+        <g id="ag2c-n1" style="cursor:pointer;">
+          <rect x="170" y="48" width="126" height="74" rx="9" fill="#141418" stroke="rgba(45,212,191,0.45)" stroke-width="1.5"/>
+          <text x="233" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#5eead4">STAGE 2</text>
+          <text x="233" y="88" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">LLM Args</text>
+          <text x="233" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">tool_use JSON</text>
+        </g>
+        <g id="ag2c-n2" style="cursor:pointer;">
+          <rect x="324" y="48" width="126" height="74" rx="9" fill="#141418" stroke="rgba(96,165,250,0.45)" stroke-width="1.5"/>
+          <text x="387" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#93c5fd">STAGE 3</text>
+          <text x="387" y="88" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">Validate</text>
+          <text x="387" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">Pydantic / JSON</text>
+        </g>
+        <g id="ag2c-n3" style="cursor:pointer;">
+          <rect x="478" y="48" width="126" height="74" rx="9" fill="#141418" stroke="rgba(245,158,11,0.45)" stroke-width="1.5"/>
+          <text x="541" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fcd34d">STAGE 4</text>
+          <text x="541" y="88" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">Allowlist</text>
+          <text x="541" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">policy &amp; scope</text>
+        </g>
+        <g id="ag2c-n4" style="cursor:pointer;">
+          <rect x="632" y="48" width="142" height="74" rx="9" fill="#141418" stroke="rgba(74,222,128,0.45)" stroke-width="1.5"/>
+          <text x="703" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#86efac">STAGE 5</text>
+          <text x="703" y="88" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">Execute</text>
+          <text x="703" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">sandbox + timeout</text>
+        </g>
+        <g id="ag2c-n5" style="cursor:pointer;">
+          <rect x="690" y="148" width="134" height="70" rx="9" fill="#1b1510" stroke="rgba(245,158,11,0.45)" stroke-width="1.5"/>
+          <text x="757" y="168" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fcd34d">STAGE 6</text>
+          <text x="757" y="187" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#e8e8ec">Error Recovery</text>
+          <text x="757" y="204" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9999aa">feedback JSON</text>
+        </g>
+      </svg>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 8px;">
+      <span id="ag2c-stage-label" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text);">Stage 1 / 6</span>
+      <span id="ag2c-status-badge" class="cs-badge-green">PASS</span>
+    </div>
+    <div class="cs-console" id="ag2c-console"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag2c-viz');
+  if (!root) return;
+  var scenarios = {
+    valid: {
+      failAt: -1,
+      path: [0, 1, 2, 3, 4],
+      logs: [
+        'Registry loaded: run_python { code: str (req), timeout: int 1..30 (default 10) }',
+        'LLM emitted tool_use:\n{"name": "run_python", "input": {"code": "print(sum([1,2,3]))", "timeout": 15}}',
+        'Schema check OK: "code" is str, "timeout" is int (1 <= 15 <= 30). No extra keys.',
+        'Allowlist OK: "run_python" enabled for role="coder", network=False, fs=read-only.',
+        'Sandbox exit=0 (42ms):\n{"success": true, "stdout": "6\\n", "stderr": "", "exit_code": 0}',
+        'Recovery idle: tool succeeded on first attempt. No retry required.'
+      ]
+    },
+    schema: {
+      failAt: 2,
+      path: [0, 1, 2, 5],
+      logs: [
+        'Registry loaded: run_python { code: str (req), timeout: int 1..30 (default 10) }',
+        'LLM emitted malformed arg type:\n{"name": "run_python", "input": {"code": "print(6)", "timeout": "fast"}}',
+        'VALIDATION ERROR (Stage 3):\ntimeout: Input should be a valid integer (got str "fast"). Blocked before exec!',
+        'Skipped (never reached Allowlist because schema validation failed).',
+        'Skipped (Python sandbox was NOT invoked).',
+        'Error Recovery -> tool_result:\n{"is_error": true, "field": "timeout", "hint": "Pass integer between 1 and 30."}'
+      ]
+    },
+    allow: {
+      failAt: 3,
+      path: [0, 1, 2, 3, 5],
+      logs: [
+        'Registry policy allowlist = ["read_file", "run_python"] (delete_prod_db DENIED).',
+        'LLM requested unauthorized tool:\n{"name": "delete_prod_db", "input": {"table": "users"}}',
+        'JSON syntax valid, but tool name fails policy check in next gate.',
+        'ALLOWLIST DENIED (Stage 4):\n"delete_prod_db" is not authorized for this agent capability scope.',
+        'Skipped (destructive execution prevented by architectural boundary).',
+        'Error Recovery -> tool_result:\n{"is_error": true, "code": "PERMISSION_DENIED", "allowed": ["read_file", "run_python"]}'
+      ]
+    },
+    timeout: {
+      failAt: 4,
+      path: [0, 1, 2, 3, 4, 5],
+      logs: [
+        'Registry loaded: run_python { timeout: max 30s hard limit }',
+        'LLM emitted:\n{"name": "run_python", "input": {"code": "while True: pass", "timeout": 5}}',
+        'Schema check OK: code=str, timeout=5 (valid int).',
+        'Allowlist OK: run_python allowed inside isolated container.',
+        'RUNTIME TIMEOUT (Stage 5): process SIGKILL after 5.0s limit.',
+        'Error Recovery -> tool_result:\n{"is_error": true, "code": "TIMEOUT", "hint": "Optimize loop or break task smaller."}'
+      ]
+    }
+  };
+  var scKey = 'valid', stepIdx = 0;
+  var scBtns = root.querySelectorAll('[data-ag2c-sc]');
+  var stepBtn = document.getElementById('ag2c-step-btn');
+  var resetBtn = document.getElementById('ag2c-reset-btn');
+  var consoleEl = document.getElementById('ag2c-console');
+  var labelEl = document.getElementById('ag2c-stage-label');
+  var badgeEl = document.getElementById('ag2c-status-badge');
+
+  function render() {
+    var sc = scenarios[scKey];
+    var activeNode = sc.path[stepIdx];
+    var names = ['Schema Def', 'LLM Args', 'Validate', 'Allowlist', 'Execute', 'Error Recovery'];
+    for (var i = 0; i < 6; i++) {
+      var g = document.getElementById('ag2c-n' + i);
+      if (!g) continue;
+      var r = g.querySelector('rect');
+      var inPath = sc.path.indexOf(i) !== -1;
+      var isCur = (i === activeNode);
+      var isFail = (sc.failAt === i && sc.path.indexOf(activeNode) >= sc.path.indexOf(i));
+      var stroke = 'rgba(148,163,184,0.25)';
+      var fill = '#141418';
+      if (isFail) { stroke = '#f87171'; fill = 'rgba(248,113,113,0.16)'; }
+      else if (isCur && i === 5) { stroke = '#f59e0b'; fill = 'rgba(245,158,11,0.18)'; }
+      else if (isCur) { stroke = '#2dd4bf'; fill = 'rgba(45,212,191,0.16)'; }
+      else if (inPath && sc.path.indexOf(i) < stepIdx) { stroke = '#4ade80'; fill = 'rgba(74,222,128,0.08)'; }
+      r.setAttribute('stroke', stroke);
+      r.setAttribute('fill', fill);
+      r.setAttribute('stroke-width', isCur ? '2.4' : '1.4');
+      g.setAttribute('opacity', inPath || isCur ? '1' : '0.35');
+    }
+    for (var e = 0; e < 4; e++) {
+      var line = document.getElementById('ag2c-e' + e);
+      var traversed = (sc.path.indexOf(e) !== -1 && sc.path.indexOf(e + 1) !== -1 && sc.path.indexOf(e + 1) <= stepIdx && sc.failAt !== e);
+      line.setAttribute('stroke', traversed ? '#4ade80' : 'rgba(148,163,184,0.25)');
+      line.setAttribute('marker-end', traversed ? 'url(#ag2c-arr-ok)' : 'url(#ag2c-arr-dim)');
+    }
+    [2, 3, 4].forEach(function(fi) {
+      var p = document.getElementById('ag2c-err-' + fi);
+      var activeErr = (sc.failAt === fi && activeNode === 5);
+      p.setAttribute('stroke', activeErr ? '#f87171' : 'rgba(248,113,113,0.18)');
+      p.setAttribute('stroke-width', activeErr ? '2.2' : '1.3');
+    });
+    var arc = document.getElementById('ag2c-retry-arc');
+    arc.setAttribute('stroke', activeNode === 5 ? '#f59e0b' : 'rgba(245,158,11,0.25)');
+    arc.setAttribute('stroke-width', activeNode === 5 ? '2.2' : '1.4');
+
+    scBtns.forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-ag2c-sc') === scKey);
+    });
+    labelEl.textContent = 'Stage ' + (activeNode + 1) + ' (' + names[activeNode] + ')  |  Trace ' + (stepIdx + 1) + '/' + sc.path.length;
+    consoleEl.textContent = sc.logs[activeNode];
+    if (sc.failAt === activeNode) {
+      badgeEl.textContent = 'FAIL -> RECOVERY';
+      badgeEl.className = 'cs-badge-red';
+    } else if (activeNode === 5) {
+      badgeEl.textContent = 'RECOVERABLE';
+      badgeEl.className = 'cs-badge-amber';
+    } else if (activeNode === 4 && sc.failAt === -1) {
+      badgeEl.textContent = 'EXECUTED OK';
+      badgeEl.className = 'cs-badge-green';
+    } else {
+      badgeEl.textContent = 'PASS';
+      badgeEl.className = 'cs-badge-blue';
+    }
+  }
+
+  scBtns.forEach(function(b) {
+    b.addEventListener('click', function() {
+      scKey = b.getAttribute('data-ag2c-sc');
+      stepIdx = scenarios[scKey].path.length - 1;
+      render();
+    });
+  });
+  stepBtn.addEventListener('click', function() {
+    var len = scenarios[scKey].path.length;
+    stepIdx = (stepIdx + 1) % len;
+    render();
+  });
+  resetBtn.addEventListener('click', function() { stepIdx = 0; render(); });
+  for (var n = 0; n < 6; n++) {
+    (function(idx) {
+      var g = document.getElementById('ag2c-n' + idx);
+      if (!g) return;
+      g.addEventListener('click', function() {
+        var pos = scenarios[scKey].path.indexOf(idx);
+        if (pos !== -1) { stepIdx = pos; render(); }
+        else { consoleEl.textContent = scenarios[scKey].logs[idx]; }
+      });
+    })(n);
+  }
+  stepIdx = scenarios[scKey].path.length - 1;
+  render();
+})();
+</script>
 </div><!-- /s2c -->
 
 <div class="divider"></div>
@@ -411,6 +656,288 @@ logger = logging.<span class="fn">getLogger</span>(<span class="st">"agent"</spa
         <span class="kw">if</span> self.summary:
             <span class="kw">return</span> <span class="st">f"{base}\n\n## Summary (older context)\n{self.summary}"</span>
         <span class="kw">return</span> base</pre></div></div>
+
+<div class="viz-wrap" id="ag2d-viz">
+  <div class="viz-title">Context Window Budget &amp; Compaction Strategy Simulator (Canvas 2D)</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">WINDOW:</span>
+        <button type="button" class="cs-pill-btn active" data-ag2d-win="128">128K</button>
+        <button type="button" class="cs-pill-btn" data-ag2d-win="200">200K</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">STRATEGY:</span>
+        <button type="button" class="cs-pill-btn" data-ag2d-strat="none">None</button>
+        <button type="button" class="cs-pill-btn" data-ag2d-strat="truncate">Truncate</button>
+        <button type="button" class="cs-pill-btn active" data-ag2d-strat="summarize">Summarize</button>
+        <button type="button" class="cs-pill-btn" data-ag2d-strat="external">External Memory</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:14px;">
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);">
+        System + Tools: <strong id="ag2d-v-sys" style="color:#a78bfa;">14K</strong>
+        <input id="ag2d-s-sys" type="range" min="2" max="40" value="14" style="width:100%;accent-color:#7c6dfa;margin-top:4px;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);">
+        RAG Docs: <strong id="ag2d-v-rag" style="color:#2dd4bf;">42K</strong>
+        <input id="ag2d-s-rag" type="range" min="0" max="100" value="42" style="width:100%;accent-color:#2dd4bf;margin-top:4px;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);">
+        History Turns: <strong id="ag2d-v-hist" style="color:#f59e0b;">58K</strong>
+        <input id="ag2d-s-hist" type="range" min="0" max="120" value="58" style="width:100%;accent-color:#f59e0b;margin-top:4px;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);">
+        Tool Outputs: <strong id="ag2d-v-tool" style="color:#f87171;">36K</strong>
+        <input id="ag2d-s-tool" type="range" min="0" max="100" value="36" style="width:100%;accent-color:#f87171;margin-top:4px;">
+      </label>
+    </div>
+
+    <div style="background:#090b10;border:1px solid var(--border);border-radius:10px;padding:12px;">
+      <canvas id="ag2d-canvas" width="760" height="250" style="display:block;width:100%;max-width:760px;height:auto;margin:0 auto;"></canvas>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px;">
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">AFTER COMPACTION</div>
+        <div id="ag2d-m-used" style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;font-weight:600;color:var(--text);margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">TOKENS SAVED</div>
+        <div id="ag2d-m-saved" style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;font-weight:600;color:#4ade80;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">INFO RETENTION</div>
+        <div id="ag2d-m-ret" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#2dd4bf;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">EXTRA OVERHEAD</div>
+        <div id="ag2d-m-ovh" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#f59e0b;margin-top:2px;">-</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag2d-viz');
+  var cv = document.getElementById('ag2d-canvas');
+  if (!root || !cv) return;
+
+  function ensureCanvasDPI(canvas, W, H) {
+    if (typeof window.fixCanvasDPI === 'function') {
+      return window.fixCanvasDPI(canvas, W, H);
+    }
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width = '100%';
+    canvas.style.maxWidth = W + 'px';
+    canvas.style.height = 'auto';
+    canvas.style.aspectRatio = W + ' / ' + H;
+    canvas._lw = W;
+    canvas._lh = H;
+    var c = canvas.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: c, W: W, H: H };
+  }
+
+  var W = 760, H = 250, winK = 128, strat = 'summarize';
+  var sSys = document.getElementById('ag2d-s-sys');
+  var sRag = document.getElementById('ag2d-s-rag');
+  var sHist = document.getElementById('ag2d-s-hist');
+  var sTool = document.getElementById('ag2d-s-tool');
+  var winBtns = root.querySelectorAll('[data-ag2d-win]');
+  var stratBtns = root.querySelectorAll('[data-ag2d-strat]');
+
+  function compact(raw) {
+    if (strat === 'none') {
+      return { sys: raw.sys, rag: raw.rag, hist: raw.hist, tool: raw.tool, ref: 0, ret: '100% (raw)', retC: '#4ade80', ovh: '0 ms / $0' };
+    }
+    if (strat === 'truncate') {
+      return {
+        sys: raw.sys,
+        rag: raw.rag,
+        hist: Math.round(raw.hist * 0.35),
+        tool: Math.min(raw.tool, 12),
+        ref: 0,
+        ret: '~52% (lossy)', retC: '#f87171',
+        ovh: '~1 ms / $0'
+      };
+    }
+    if (strat === 'summarize') {
+      var histSum = raw.hist > 10 ? Math.round(raw.hist * 0.22) + 2 : raw.hist;
+      var toolSum = Math.round(raw.tool * 0.45);
+      return {
+        sys: raw.sys,
+        rag: Math.round(raw.rag * 0.75),
+        hist: histSum,
+        tool: toolSum,
+        ref: 0,
+        ret: '~80% (ringkasan)', retC: '#2dd4bf',
+        ovh: '+1 LLM call (~800ms)'
+      };
+    }
+    var r2 = Math.min(raw.rag, 14);
+    var h2 = Math.min(raw.hist, 20);
+    var t2 = Math.min(raw.tool, 10);
+    var moved = (raw.rag - r2) + (raw.hist - h2) + (raw.tool - t2);
+    return {
+      sys: raw.sys,
+      rag: r2,
+      hist: h2,
+      tool: t2,
+      ref: moved > 0 ? 3 : 0,
+      ret: '~94% (on-demand)', retC: '#4ade80',
+      ovh: '+retrieval (~60ms)'
+    };
+  }
+
+  function drawBar(ctx, x, y, barW, barH, parts, scaleMax, label, totalK) {
+    ctx.fillStyle = '#9999aa';
+    ctx.font = '600 11px IBM Plex Mono, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, x, y - 9);
+
+    var pct = Math.round((totalK / winK) * 100);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = totalK > winK ? '#f87171' : (pct >= 85 ? '#fb923c' : (pct >= 70 ? '#f59e0b' : '#4ade80'));
+    ctx.fillText(totalK + 'K / ' + winK + 'K (' + pct + '%)', x + barW, y - 9);
+
+    // Track bg
+    ctx.fillStyle = '#18181f';
+    ctx.beginPath();
+    ctx.roundRect(x, y, barW, barH, 7);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Window overflow region if scaleMax > winK
+    var winX = x + (winK / scaleMax) * barW;
+    if (scaleMax > winK) {
+      ctx.fillStyle = 'rgba(248,113,113,0.11)';
+      ctx.fillRect(winX, y, (x + barW) - winX, barH);
+    }
+
+    // Stacked segments
+    var cx = x;
+    parts.forEach(function(p) {
+      if (p.val <= 0) return;
+      var w = (p.val / scaleMax) * barW;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(cx, y + 1, w, barH - 2);
+      if (w >= 34) {
+        ctx.fillStyle = '#0d0d0f';
+        ctx.font = '600 10px IBM Plex Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.val + 'K', cx + w / 2, y + barH / 2 + 4);
+      }
+      cx += w;
+    });
+  }
+
+  function render() {
+    var env = ensureCanvasDPI(cv, W, H);
+    var ctx = env.ctx;
+    ctx.clearRect(0, 0, W, H);
+
+    var raw = {
+      sys: parseInt(sSys.value, 10),
+      rag: parseInt(sRag.value, 10),
+      hist: parseInt(sHist.value, 10),
+      tool: parseInt(sTool.value, 10)
+    };
+    document.getElementById('ag2d-v-sys').textContent = raw.sys + 'K';
+    document.getElementById('ag2d-v-rag').textContent = raw.rag + 'K';
+    document.getElementById('ag2d-v-hist').textContent = raw.hist + 'K';
+    document.getElementById('ag2d-v-tool').textContent = raw.tool + 'K';
+
+    var rawTotal = raw.sys + raw.rag + raw.hist + raw.tool;
+    var cmp = compact(raw);
+    var cmpTotal = cmp.sys + cmp.rag + cmp.hist + cmp.tool + cmp.ref;
+    var saved = Math.max(0, rawTotal - cmpTotal);
+    var scaleMax = Math.max(winK, rawTotal, cmpTotal);
+
+    var padL = 24, padR = 24, barW = W - padL - padR, barH = 38;
+    drawBar(ctx, padL, 48, barW, barH, [
+      { val: raw.sys, color: '#7c6dfa' },
+      { val: raw.rag, color: '#2dd4bf' },
+      { val: raw.hist, color: '#f59e0b' },
+      { val: raw.tool, color: '#f87171' }
+    ], scaleMax, 'BEFORE COMPACTION (RAW)', rawTotal);
+
+    drawBar(ctx, padL, 134, barW, barH, [
+      { val: cmp.sys, color: '#7c6dfa' },
+      { val: cmp.rag, color: '#2dd4bf' },
+      { val: cmp.hist, color: '#f59e0b' },
+      { val: cmp.tool, color: '#f87171' },
+      { val: cmp.ref, color: '#94a3b8' }
+    ], scaleMax, 'AFTER STRATEGY: ' + strat.toUpperCase(), cmpTotal);
+
+    // Threshold lines across both bars
+    var markers = [
+      { f: 0.70, label: '70% WARN', color: 'rgba(245,158,11,0.75)' },
+      { f: 0.85, label: '85% HARD', color: 'rgba(251,146,60,0.8)' },
+      { f: 1.00, label: winK + 'K LIMIT', color: 'rgba(248,113,113,0.9)' }
+    ];
+    markers.forEach(function(m) {
+      var mx = padL + ((winK * m.f) / scaleMax) * barW;
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = m.f === 1 ? 1.8 : 1.1;
+      ctx.setLineDash(m.f === 1 ? [] : [4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(mx, 44);
+      ctx.lineTo(mx, 180);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = m.color;
+      ctx.font = '600 9px IBM Plex Mono, monospace';
+      ctx.textAlign = m.f === 1 ? 'right' : 'center';
+      ctx.fillText(m.label, m.f === 1 ? mx - 3 : mx, 194);
+    });
+
+    // Legend
+    var leg = [
+      { label: 'System+Tools', color: '#7c6dfa' },
+      { label: 'RAG Docs', color: '#2dd4bf' },
+      { label: 'History', color: '#f59e0b' },
+      { label: 'Tool Outputs', color: '#f87171' },
+      { label: 'Mem Pointers', color: '#94a3b8' }
+    ];
+    var lx = padL, ly = 226;
+    leg.forEach(function(it) {
+      ctx.fillStyle = it.color;
+      ctx.fillRect(lx, ly - 8, 10, 10);
+      ctx.fillStyle = '#9999aa';
+      ctx.font = '10px IBM Plex Mono, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(it.label, lx + 15, ly);
+      lx += 136;
+    });
+
+    // Metrics
+    var usedEl = document.getElementById('ag2d-m-used');
+    var pctA = Math.round((cmpTotal / winK) * 100);
+    usedEl.textContent = cmpTotal + 'K (' + pctA + '%)';
+    usedEl.style.color = cmpTotal > winK ? '#f87171' : (pctA >= 85 ? '#fb923c' : (pctA >= 70 ? '#f59e0b' : '#4ade80'));
+    document.getElementById('ag2d-m-saved').textContent = saved + 'K (' + (rawTotal > 0 ? Math.round(saved / rawTotal * 100) : 0) + '%)';
+    var retEl = document.getElementById('ag2d-m-ret');
+    retEl.textContent = cmp.ret;
+    retEl.style.color = cmp.retC;
+    document.getElementById('ag2d-m-ovh').textContent = cmp.ovh;
+
+    winBtns.forEach(function(b) { b.classList.toggle('active', parseInt(b.getAttribute('data-ag2d-win'), 10) === winK); });
+    stratBtns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-ag2d-strat') === strat); });
+  }
+
+  [sSys, sRag, sHist, sTool].forEach(function(el) { el.addEventListener('input', render); });
+  winBtns.forEach(function(b) { b.addEventListener('click', function() { winK = parseInt(b.getAttribute('data-ag2d-win'), 10); render(); }); });
+  stratBtns.forEach(function(b) { b.addEventListener('click', function() { strat = b.getAttribute('data-ag2d-strat'); render(); }); });
+  window.addEventListener('resize', render);
+  render();
+})();
+</script>
 </div><!-- /s2d -->
 
 <div class="divider"></div>
@@ -706,6 +1233,203 @@ Identify which steps can run in parallel (no dependencies).
             <span class="kw">except</span> (<span class="tp">ValidationError</span>, <span class="tp">ValueError</span>):
                 <span class="kw">if</span> attempt == max_retries - <span class="nm">1</span>: <span class="kw">raise</span>
                 <span class="cm"># Optional: re-prompt model untuk fix formatting</span></pre></div></div>
+
+<div class="viz-wrap" id="ag2f-viz">
+  <div class="viz-title">Structured Output &amp; Retry-Repair Loop</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="cs-pill-btn active" data-ag2f-sc="clean">Clean 1st Try</button>
+        <button type="button" class="cs-pill-btn" data-ag2f-sc="fence">Markdown Fence</button>
+        <button type="button" class="cs-pill-btn" data-ag2f-sc="schema">Missing Field</button>
+        <button type="button" class="cs-pill-btn" data-ag2f-sc="fallback">Exhausted -&gt; Fallback</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="cs-pill-btn" id="ag2f-step-btn">Next Trace &rarr;</button>
+        <button type="button" class="cs-pill-btn" id="ag2f-reset-btn">Reset</button>
+      </div>
+    </div>
+
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="ag2f-svg" viewBox="0 0 840 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Structured output parsing and retry-repair loop">
+        <defs>
+          <marker id="ag2f-arr-dim" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="rgba(148,163,184,0.35)"/>
+          </marker>
+          <marker id="ag2f-arr-ok" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#4ade80"/>
+          </marker>
+          <marker id="ag2f-arr-err" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f87171"/>
+          </marker>
+          <marker id="ag2f-arr-am" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f59e0b"/>
+          </marker>
+        </defs>
+
+        <!-- Primary horizontal edges -->
+        <line id="ag2f-e-01" x1="156" y1="80" x2="188" y2="80" stroke="rgba(148,163,184,0.3)" stroke-width="2" marker-end="url(#ag2f-arr-dim)"/>
+        <line id="ag2f-e-12" x1="330" y1="80" x2="362" y2="80" stroke="rgba(148,163,184,0.3)" stroke-width="2" marker-end="url(#ag2f-arr-dim)"/>
+        <line id="ag2f-e-2ok" x1="510" y1="80" x2="646" y2="80" stroke="rgba(148,163,184,0.3)" stroke-width="2" marker-end="url(#ag2f-arr-dim)"/>
+
+        <!-- Fail branches down to Validation Fail -->
+        <path id="ag2f-e-1fail" d="M 260 112 L 260 182 L 362 182" fill="none" stroke="rgba(248,113,113,0.22)" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#ag2f-arr-err)"/>
+        <path id="ag2f-e-2fail" d="M 436 112 L 436 148" fill="none" stroke="rgba(248,113,113,0.22)" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#ag2f-arr-err)"/>
+
+        <!-- Retry loop left to Error Feedback Re-prompt -> Raw LLM Text -->
+        <path id="ag2f-e-repair" d="M 362 196 L 236 196" fill="none" stroke="rgba(245,158,11,0.28)" stroke-width="1.8" marker-end="url(#ag2f-arr-am)"/>
+        <path id="ag2f-e-reloop" d="M 88 182 L 88 114" fill="none" stroke="rgba(245,158,11,0.28)" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#ag2f-arr-am)"/>
+
+        <!-- Exhausted branch to Fallback -->
+        <path id="ag2f-e-fb" d="M 510 182 L 646 182" fill="none" stroke="rgba(248,113,113,0.25)" stroke-width="1.8" marker-end="url(#ag2f-arr-err)"/>
+        <text x="578" y="174" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fca5a5">retries == 3</text>
+
+        <!-- Nodes -->
+        <g id="ag2f-n0">
+          <rect x="18" y="48" width="138" height="64" rx="9" fill="#141418" stroke="rgba(124,109,250,0.45)" stroke-width="1.5"/>
+          <text x="87" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">Raw LLM Text</text>
+          <text x="87" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">prose / JSON / fence</text>
+        </g>
+
+        <g id="ag2f-n1">
+          <rect x="190" y="48" width="140" height="64" rx="9" fill="#141418" stroke="rgba(45,212,191,0.45)" stroke-width="1.5"/>
+          <text x="260" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">Schema Parse</text>
+          <text x="260" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">strip fence + loads</text>
+        </g>
+
+        <g id="ag2f-n2">
+          <rect x="364" y="48" width="146" height="64" rx="9" fill="#141418" stroke="rgba(96,165,250,0.45)" stroke-width="1.5"/>
+          <text x="437" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#e8e8ec">Pydantic Check</text>
+          <text x="437" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">types &amp; required</text>
+        </g>
+
+        <g id="ag2f-n3">
+          <rect x="648" y="48" width="174" height="64" rx="9" fill="#141418" stroke="rgba(74,222,128,0.45)" stroke-width="1.5"/>
+          <text x="735" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#86efac">Valid Typed Object</text>
+          <text x="735" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">BugReport(BaseModel)</text>
+        </g>
+
+        <g id="ag2f-n4">
+          <rect x="364" y="150" width="146" height="64" rx="9" fill="#1b1214" stroke="rgba(248,113,113,0.45)" stroke-width="1.5"/>
+          <text x="437" y="176" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#fca5a5">Validation Fail</text>
+          <text x="437" y="194" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">Syntax / Field Error</text>
+        </g>
+
+        <g id="ag2f-n5">
+          <rect x="18" y="150" width="216" height="64" rx="9" fill="#1d1810" stroke="rgba(245,158,11,0.45)" stroke-width="1.5"/>
+          <text x="126" y="176" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#fde68a">Error Feedback Re-Prompt</text>
+          <text x="126" y="194" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">append exact ValidationError</text>
+        </g>
+
+        <g id="ag2f-n6">
+          <rect x="648" y="150" width="174" height="64" rx="9" fill="#1b1214" stroke="rgba(248,113,113,0.4)" stroke-width="1.5"/>
+          <text x="735" y="176" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#fca5a5">Safe Fallback</text>
+          <text x="735" y="194" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">default / human queue</text>
+        </g>
+
+        <text x="420" y="238" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#5a5a6a">Tip: Gunakan tool_use schema enforcement bila provider mendukung untuk menurunkan retry rate secara drastis.</text>
+      </svg>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 8px;">
+      <span id="ag2f-meta" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text);">Attempt 1 / 3</span>
+      <span id="ag2f-badge" class="cs-badge-green">VALID</span>
+    </div>
+    <div class="cs-console" id="ag2f-console"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag2f-viz');
+  if (!root) return;
+  var scenarios = {
+    clean: [
+      { n: 0, att: 'Attempt 1 / 3', badge: 'RAW', cls: 'cs-badge-purple', edges: [], txt: '{"title":"Null ptr","severity":"high","file":"auth.py"}' },
+      { n: 1, att: 'Attempt 1 / 3', badge: 'JSON OK', cls: 'cs-badge-blue', edges: ['01'], txt: 'extract_json() -> valid JSON object on direct json.loads().' },
+      { n: 2, att: 'Attempt 1 / 3', badge: 'CHECKING', cls: 'cs-badge-blue', edges: ['01','12'], txt: 'BugReport.model_validate_json() -> title:str, severity:Literal[low|med|high], file:str.' },
+      { n: 3, att: 'Attempt 1 / 3', badge: 'VALID', cls: 'cs-badge-green', edges: ['01','12','2ok'], txt: 'SUCCESS: BugReport(title="Null ptr", severity="high", file="auth.py") — 0 retries!' }
+    ],
+    fence: [
+      { n: 0, att: 'Attempt 1 / 3', badge: 'RAW', cls: 'cs-badge-purple', edges: [], txt: '```json\n{"title":"Timeout","severity":"med","file":"api.py",}\n```' },
+      { n: 1, att: 'Attempt 1 / 3', badge: 'PARSE FAIL', cls: 'cs-badge-red', edges: ['01'], txt: 'json.loads() fails after stripping fence due to trailing comma before "}".' },
+      { n: 4, att: 'Attempt 1 / 3', badge: 'FAIL', cls: 'cs-badge-red', edges: ['01','1fail'], txt: 'JSONDecodeError: Expecting property name enclosed in double quotes (line 2, col 50).' },
+      { n: 5, att: 'Attempt 2 / 3', badge: 'RE-PROMPT', cls: 'cs-badge-amber', edges: ['01','1fail','repair','reloop'], txt: 'Re-prompt model: "Invalid JSON (trailing comma). Return ONLY strict JSON."' },
+      { n: 3, att: 'Attempt 2 / 3', badge: 'VALID', cls: 'cs-badge-green', edges: ['01','12','2ok'], txt: 'SUCCESS on Attempt 2: BugReport(title="Timeout", severity="med", file="api.py").' }
+    ],
+    schema: [
+      { n: 0, att: 'Attempt 1 / 3', badge: 'RAW', cls: 'cs-badge-purple', edges: [], txt: '{"title":"Race condition","file":"worker.py"}' },
+      { n: 1, att: 'Attempt 1 / 3', badge: 'JSON OK', cls: 'cs-badge-blue', edges: ['01'], txt: 'JSON syntax valid — forwarded to Pydantic validator.' },
+      { n: 2, att: 'Attempt 1 / 3', badge: 'SCHEMA FAIL', cls: 'cs-badge-red', edges: ['01','12'], txt: 'ValidationError: field "severity" is required (missing).' },
+      { n: 4, att: 'Attempt 1 / 3', badge: 'FAIL', cls: 'cs-badge-red', edges: ['01','12','2fail'], txt: 'Captured error detail: missing required field "severity" (allowed: low|med|high).' },
+      { n: 5, att: 'Attempt 2 / 3', badge: 'RE-PROMPT', cls: 'cs-badge-amber', edges: ['01','12','2fail','repair','reloop'], txt: 'Re-prompt model with exact Pydantic error payload so it repairs only what failed.' },
+      { n: 3, att: 'Attempt 2 / 3', badge: 'VALID', cls: 'cs-badge-green', edges: ['01','12','2ok'], txt: 'SUCCESS on Attempt 2: BugReport(title="Race condition", severity="high", file="worker.py").' }
+    ],
+    fallback: [
+      { n: 0, att: 'Attempt 1 / 3', badge: 'RAW', cls: 'cs-badge-purple', edges: [], txt: 'Maaf, bug ini terlihat cukup rumit sehingga sulit dibuat JSON.' },
+      { n: 4, att: 'Attempt 2 / 3', badge: 'FAIL', cls: 'cs-badge-red', edges: ['01','1fail'], txt: 'Attempt 2 still returned prose without JSON object.' },
+      { n: 4, att: 'Attempt 3 / 3', badge: 'EXHAUSTED', cls: 'cs-badge-red', edges: ['01','1fail'], txt: 'Attempt 3 reached max_retries=3. Stop looping to protect latency & token budget!' },
+      { n: 6, att: 'Attempt 3 / 3', badge: 'FALLBACK', cls: 'cs-badge-red', edges: ['01','1fail','fb'], txt: 'SAFE FALLBACK: {"status":"needs_human_review","raw_excerpt":"Maaf, bug ini..."} + log metric parse_failure.' }
+    ]
+  };
+  var scKey = 'fence', idx = 0;
+  var scBtns = root.querySelectorAll('[data-ag2f-sc]');
+  var stepBtn = document.getElementById('ag2f-step-btn');
+  var resetBtn = document.getElementById('ag2f-reset-btn');
+  var metaEl = document.getElementById('ag2f-meta');
+  var badgeEl = document.getElementById('ag2f-badge');
+  var consEl = document.getElementById('ag2f-console');
+  var edgeIds = ['01', '12', '2ok', '1fail', '2fail', 'repair', 'reloop', 'fb'];
+
+  function render() {
+    var trace = scenarios[scKey];
+    var st = trace[idx];
+    for (var i = 0; i < 7; i++) {
+      var g = document.getElementById('ag2f-n' + i);
+      if (!g) continue;
+      var r = g.querySelector('rect');
+      var isAct = (i === st.n);
+      var col = isAct ? ((i === 3) ? '#4ade80' : (i === 4 || i === 6) ? '#f87171' : (i === 5) ? '#f59e0b' : '#2dd4bf') : 'rgba(148,163,184,0.32)';
+      r.setAttribute('stroke', col);
+      r.setAttribute('stroke-width', isAct ? '2.5' : '1.3');
+      g.setAttribute('opacity', isAct ? '1' : '0.58');
+    }
+    edgeIds.forEach(function(eid) {
+      var el = document.getElementById('ag2f-e-' + eid);
+      if (!el) return;
+      var on = st.edges.indexOf(eid) !== -1;
+      if (eid === '01' || eid === '12' || eid === '2ok') {
+        el.setAttribute('stroke', on ? '#4ade80' : 'rgba(148,163,184,0.22)');
+        el.setAttribute('marker-end', on ? 'url(#ag2f-arr-ok)' : 'url(#ag2f-arr-dim)');
+      } else if (eid === 'repair' || eid === 'reloop') {
+        el.setAttribute('stroke', on ? '#f59e0b' : 'rgba(245,158,11,0.22)');
+      } else {
+        el.setAttribute('stroke', on ? '#f87171' : 'rgba(248,113,113,0.2)');
+      }
+      el.setAttribute('stroke-width', on ? '2.3' : '1.4');
+    });
+    scBtns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-ag2f-sc') === scKey); });
+    metaEl.textContent = st.att + '  |  Step ' + (idx + 1) + '/' + trace.length;
+    badgeEl.textContent = st.badge;
+    badgeEl.className = st.cls;
+    consEl.textContent = st.txt;
+  }
+
+  scBtns.forEach(function(b) {
+    b.addEventListener('click', function() {
+      scKey = b.getAttribute('data-ag2f-sc');
+      idx = scenarios[scKey].length - 1;
+      render();
+    });
+  });
+  stepBtn.addEventListener('click', function() {
+    idx = (idx + 1) % scenarios[scKey].length;
+    render();
+  });
+  resetBtn.addEventListener('click', function() { idx = 0; render(); });
+  idx = scenarios[scKey].length - 1;
+  render();
+})();
+</script>
 <div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Tip: gunakan tool use untuk structured output</strong>Daripada meminta model return JSON dalam text response, buat dummy tool dengan schema yang kamu inginkan. Model jauh lebih reliable mengisi tool arguments daripada generate valid JSON dalam prose.</div></div>
 </div><!-- /s2f -->
 
@@ -944,6 +1668,176 @@ client = <span class="fn">Anthropic</span>()
 <div class="gc"><h4>Checkpoint frequency</h4><p>Setiap 3–10 iterasi adalah sweet spot. Terlalu sering: overhead I/O. Terlalu jarang: banyak iterasi yang terbuang saat crash. Untuk agent yang heavy (computer use, long coding tasks), checkpoint setiap 3 iterasi.</p></div>
 <div class="gc"><h4>Idempotent tools</h4><p>Saat resume, beberapa tool mungkin dipanggil ulang. Design tools agar idempotent: memanggil dua kali hasilnya sama (create_file → overwrite jika ada, bukan error). Hindari side effects yang tidak bisa diulang.</p></div>
 </div>
+
+<div class="viz-wrap" id="ag2h-viz">
+  <div class="viz-title">Agent Checkpointing &amp; Crash-Resume Timeline</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <button type="button" class="cs-pill-btn active" id="ag2h-crash-btn">Simulate Crash at Step 3</button>
+        <button type="button" class="cs-pill-btn" data-ag2h-step="2">Crash @2</button>
+        <button type="button" class="cs-pill-btn active" data-ag2h-step="3">Crash @3</button>
+        <button type="button" class="cs-pill-btn" data-ag2h-step="4">Crash @4</button>
+        <button type="button" class="cs-pill-btn" data-ag2h-step="5">Crash @5</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">CKPT EVERY:</span>
+        <button type="button" class="cs-pill-btn active" data-ag2h-every="1">1</button>
+        <button type="button" class="cs-pill-btn" data-ag2h-every="2">2</button>
+        <button type="button" class="cs-pill-btn" data-ag2h-every="3">3</button>
+      </div>
+    </div>
+
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="ag2h-svg" viewBox="0 0 820 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="No checkpoint restart vs persisted checkpoint resume timeline"></svg>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px;">
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">NO CHECKPOINT</div>
+        <div id="ag2h-m-no" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#fca5a5;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">PERSISTED CKPT</div>
+        <div id="ag2h-m-ck" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#86efac;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">WAKTU DIHEMAT</div>
+        <div id="ag2h-m-time" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#2dd4bf;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">BIAYA DIHEMAT</div>
+        <div id="ag2h-m-cost" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#4ade80;margin-top:2px;">-</div>
+      </div>
+    </div>
+    <div id="ag2h-note" style="margin-top:8px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);line-height:1.5;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag2h-viz');
+  var svg = document.getElementById('ag2h-svg');
+  if (!root || !svg) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var TOTAL = 6, STEP_SEC = 12, STEP_COST = 0.04, CKPT_IO = 0.4;
+  var crashOn = true, crashAt = 3, every = 1;
+
+  function el(tag, attrs, text) {
+    var node = document.createElementNS(NS, tag);
+    Object.keys(attrs).forEach(function(k) { node.setAttribute(k, String(attrs[k])); });
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function render() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var padL = 24, trackW = 768;
+    // Build execution lists
+    var noRun = [], ckRun = [], lastCkpt = 0;
+    for (var s = 1; s < (crashOn ? crashAt : TOTAL + 1); s++) {
+      noRun.push({ label: 'S' + s, kind: 'ok' });
+      ckRun.push({ label: 'S' + s, kind: 'ok', ckpt: (s % every === 0) });
+      if (s % every === 0) lastCkpt = s;
+    }
+    var noTotalSteps = TOTAL, ckTotalSteps = TOTAL;
+    if (crashOn) {
+      noRun.push({ label: 'CRASH', kind: 'crash' });
+      for (var r1 = 1; r1 <= TOTAL; r1++) {
+        noRun.push({ label: 'S' + r1, kind: r1 < crashAt ? 'waste' : 'ok' });
+      }
+      noTotalSteps = (crashAt - 1) + TOTAL;
+
+      ckRun.push({ label: 'CRASH', kind: 'crash' });
+      ckRun.push({ label: 'LOAD', kind: 'load' });
+      for (var r2 = lastCkpt + 1; r2 <= TOTAL; r2++) {
+        ckRun.push({ label: 'S' + r2, kind: r2 < crashAt ? 'replay' : 'ok', ckpt: (r2 % every === 0 && r2 < TOTAL) });
+      }
+      ckTotalSteps = (crashAt - 1) + (TOTAL - lastCkpt);
+    }
+
+    var maxSlots = Math.max(noRun.length, ckRun.length, TOTAL);
+    var slotW = Math.min(76, (trackW - 20) / maxSlots);
+    var gap = 5;
+
+    // Titles
+    svg.appendChild(el('text', { x: padL, y: 30, 'font-family': 'IBM Plex Mono, monospace', 'font-size': '11', fill: '#fca5a5', 'font-weight': '600' }, 'A. TANPA CHECKPOINT (restart dari Step 1)'));
+    svg.appendChild(el('text', { x: padL, y: 128, 'font-family': 'IBM Plex Mono, monospace', 'font-size': '11', fill: '#86efac', 'font-weight': '600' }, 'B. PERSISTED CHECKPOINT (every ' + every + ' step, ' + (crashOn ? (lastCkpt > 0 ? 'resume dari S' + lastCkpt : 'belum ada snapshot — restart S1') : 'simpan berkala') + ')'));
+
+    function drawTrack(items, y) {
+      var x = padL;
+      items.forEach(function(it) {
+        var fill = 'rgba(74,222,128,0.16)', stroke = '#4ade80', tc = '#86efac';
+        if (it.kind === 'crash') { fill = 'rgba(248,113,113,0.28)'; stroke = '#f87171'; tc = '#fecaca'; }
+        else if (it.kind === 'waste') { fill = 'rgba(248,113,113,0.12)'; stroke = 'rgba(248,113,113,0.7)'; tc = '#fca5a5'; }
+        else if (it.kind === 'replay') { fill = 'rgba(245,158,11,0.16)'; stroke = '#f59e0b'; tc = '#fde68a'; }
+        else if (it.kind === 'load') { fill = 'rgba(124,109,250,0.22)'; stroke = '#7c6dfa'; tc = '#ddd6fe'; }
+        var w = it.kind === 'load' ? Math.max(44, slotW * 0.78) : slotW - gap;
+        svg.appendChild(el('rect', { x: x, y: y, width: w, height: 38, rx: 6, fill: fill, stroke: stroke, 'stroke-width': it.kind === 'crash' ? 2 : 1.2, 'stroke-dasharray': it.kind === 'waste' ? '3,2' : 'none' }));
+        svg.appendChild(el('text', { x: x + w / 2, y: y + 23, 'text-anchor': 'middle', 'font-family': 'IBM Plex Mono, monospace', 'font-size': w < 46 ? '8.5' : '9.5', fill: tc, 'font-weight': '600' }, it.label));
+        if (it.ckpt) {
+          var cx = x + w;
+          svg.appendChild(el('polygon', { points: cx + ',' + (y - 10) + ' ' + (cx + 6) + ',' + (y - 4) + ' ' + cx + ',' + (y + 2) + ' ' + (cx - 6) + ',' + (y - 4), fill: '#2dd4bf', stroke: '#0d0d0f', 'stroke-width': 1 }));
+        }
+        x += w + gap;
+      });
+    }
+
+    drawTrack(noRun, 44);
+    drawTrack(ckRun, 142);
+
+    // Legend
+    var ly = 216;
+    var legend = [
+      { c: '#4ade80', t: 'Done' },
+      { c: '#f87171', t: 'Crash / Wasted Re-run' },
+      { c: '#f59e0b', t: 'Unsaved Replay (idempotent!)' },
+      { c: '#2dd4bf', t: 'Saved Checkpoint' },
+      { c: '#7c6dfa', t: 'Load Snapshot' }
+    ];
+    var lx = padL;
+    legend.forEach(function(item) {
+      svg.appendChild(el('rect', { x: lx, y: ly - 9, width: 10, height: 10, rx: 2, fill: item.c }));
+      svg.appendChild(el('text', { x: lx + 14, y: ly, 'font-family': 'IBM Plex Mono, monospace', 'font-size': '9.5', fill: '#9999aa' }, item.t));
+      lx += item.t.length * 6.2 + 28;
+    });
+
+    var ckWrites = ckRun.filter(function(it) { return !!it.ckpt; }).length;
+    var noSec = noTotalSteps * STEP_SEC;
+    var ckSec = +(ckTotalSteps * STEP_SEC + ckWrites * CKPT_IO + (crashOn ? 0.6 : 0)).toFixed(1);
+    var noCost = noTotalSteps * STEP_COST;
+    var ckCost = ckTotalSteps * STEP_COST;
+    var tSaved = Math.max(0, +(noSec - ckSec).toFixed(1));
+    var cSaved = Math.max(0, +(noCost - ckCost).toFixed(2));
+
+    document.getElementById('ag2h-m-no').textContent = noSec + 's · $' + noCost.toFixed(2) + ' (' + noTotalSteps + ' steps)';
+    document.getElementById('ag2h-m-ck').textContent = ckSec + 's · $' + ckCost.toFixed(2) + ' (' + ckTotalSteps + ' steps)';
+    document.getElementById('ag2h-m-time').textContent = tSaved + 's (' + (noSec > 0 ? Math.round(tSaved / noSec * 100) : 0) + '%)';
+    document.getElementById('ag2h-m-cost').textContent = '$' + cSaved.toFixed(2) + ' (' + (noCost > 0 ? Math.round(cSaved / noCost * 100) : 0) + '%)';
+    document.getElementById('ag2h-note').textContent = crashOn
+      ? ('Crash di S' + crashAt + ': checkpoint terakhir di S' + lastCkpt + '. ' + ((crashAt - 1 - lastCkpt) > 0 ? 'Step S' + (lastCkpt + 1) + '..S' + (crashAt - 1) + ' di-replay — pastikan tool idempotent!' : '0 step terbuang sebelum S' + crashAt + '!'))
+      : 'Normal run tanpa crash: checkpoint hanya menambah overhead I/O kecil (' + (ckWrites * CKPT_IO).toFixed(1) + 's total).';
+
+    var crashBtn = document.getElementById('ag2h-crash-btn');
+    crashBtn.textContent = crashOn ? ('Simulate Crash at Step ' + crashAt) : 'Normal Run (No Crash)';
+    crashBtn.classList.toggle('active', crashOn);
+    root.querySelectorAll('[data-ag2h-step]').forEach(function(b) {
+      b.classList.toggle('active', crashOn && parseInt(b.getAttribute('data-ag2h-step'), 10) === crashAt);
+    });
+    root.querySelectorAll('[data-ag2h-every]').forEach(function(b) {
+      b.classList.toggle('active', parseInt(b.getAttribute('data-ag2h-every'), 10) === every);
+    });
+  }
+
+  document.getElementById('ag2h-crash-btn').addEventListener('click', function() { crashOn = !crashOn; render(); });
+  root.querySelectorAll('[data-ag2h-step]').forEach(function(b) {
+    b.addEventListener('click', function() { crashOn = true; crashAt = parseInt(b.getAttribute('data-ag2h-step'), 10); render(); });
+  });
+  root.querySelectorAll('[data-ag2h-every]').forEach(function(b) {
+    b.addEventListener('click', function() { every = parseInt(b.getAttribute('data-ag2h-every'), 10); render(); });
+  });
+  render();
+})();
+</script>
 </div><!-- /s2h -->
 
 <div class="divider"></div>
@@ -967,7 +1861,7 @@ client = <span class="fn">Anthropic</span>()
     <div style="margin-bottom:12px;">
       <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:var(--text2);display:flex;align-items:center;gap:4px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Non-streaming (tunggu full response)</span><span style="color:var(--text3);font-family:'IBM Plex Mono',monospace;">~8 detik TTFT</span></div>
       <div style="height:28px;background:var(--bg3);border-radius:6px;overflow:hidden;border:1px solid var(--border);">
-        <div style="width:100%;height:100%;background:rgba(239,68,68,.25);display:flex;align-items:center;padding:0 10px;color:var(--text3);font-size:11px;">⏳ menunggu... menunggu... menunggu... → output muncul semua sekaligus</div>
+        <div style="width:100%;height:100%;background:rgba(239,68,68,.25);display:flex;align-items:center;padding:0 10px;color:var(--text3);font-size:11px;">menunggu... menunggu... menunggu... → output muncul semua sekaligus</div>
       </div>
     </div>
     <div>

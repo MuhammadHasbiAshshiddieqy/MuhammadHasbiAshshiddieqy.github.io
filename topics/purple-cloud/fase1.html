@@ -280,7 +280,7 @@
 
   <div class="cmp">
     <div class="cmpc bad">
-      <div class="cmph">✕ BURUK — Single-Account Campur Aduk</div>
+      <div class="cmph">✗ BURUK — Single-Account Campur Aduk</div>
       <div class="cmpb"><pre>Akun Tunggal (123456789012)
 ├── EC2 produksi + RDS pelanggan
 ├── VM dev &amp; eksperimen magang (SSH 0.0.0.0/0)
@@ -325,7 +325,7 @@
   </details>
 
   <div class="callout info">
-    <div class="cico">ℹ️</div>
+    <div class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></div>
     <div class="ctxt">
       <strong>Aturan Emas Akun Root &amp; Etika Pengujian Ofensif Cloud</strong>
       Kunci <strong>akun root AWS</strong> (atau <em>Global Admin</em> Azure / <em>Org Admin</em> GCP) dengan <strong>MFA hardware FIDO2</strong>, hapus seluruh access key permanennya, dan simpan recovery di brankas fisik terpisah. Pengujian ofensif IAM dengan tool seperti <strong>Pacu</strong> atau <strong>ScoutSuite</strong> hanya boleh dijalankan pada akun lab milik pribadi atau selama engagement resmi dengan <em>Rules of Engagement (RoE)</em> tertulis — termasuk izin penyedia cloud bila melakukan uji beban.
@@ -381,7 +381,7 @@
   </table>
 
   <div class="callout warn">
-    <div class="cico">⚠️</div>
+    <div class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
     <div class="ctxt">
       <strong>Anatomi Pola Kebocoran Klasik: 1 Celah Aplikasi → Kompromi Data Multi-Terabyte</strong>
       Pada banyak insiden cloud publik berskala besar, penyerang tidak menembus hypervisor. Rantainya hampir selalu serupa: <em>1)</em> WAF/proxy mengalami salah konfigurasi atau SSRF di aplikasi web → <em>2)</em> endpoint metadata <code>IMDSv1</code> menyerahkan kredensial sementara role EC2 → <em>3)</em> role tersebut kebetulan memiliki <code>s3:ListAllMyBuckets</code> + <code>s3:GetObject</code> pada seluruh bucket perusahaan → <em>4)</em> tanpa VPC Endpoint Policy maupun alarm lonjakan S3 Data Events, ratusan bucket tersalin keluar secara diam-diam. Memutus <strong>salah satu</strong> rantai saja (IMDSv2, least privilege, atau alert CDR) sudah menggagalkan seluruh skenario!
@@ -597,7 +597,7 @@
 
   <div class="cmp">
     <div class="cmpc bad">
-      <div class="cmph">✕ BURUK — PassRole Bebas &amp; Trust Lintas Akun Longgar</div>
+      <div class="cmph">✗ BURUK — PassRole Bebas &amp; Trust Lintas Akun Longgar</div>
       <div class="cmpb"><pre>{
   "Version": "2012-10-17",
   "Statement": [
@@ -658,7 +658,7 @@
   </div>
 
   <div class="callout warn">
-    <div class="cico">⚠️</div>
+    <div class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
     <div class="ctxt">
       <strong>Jebakan <code>NotAction</code>, <code>Deny</code> Tanpa <code>NotResource</code> yang Hati-Hati &amp; Lockout</strong>
       Statement <code>"Effect":"Allow","NotAction":"iam:*"</code> sering dipakai karena "praktis", padahal otomatis memberikan akses ke setiap layanan AWS <em>baru</em> yang diluncurkan di masa depan. Sebaliknya, kesalahan menulis <code>Explicit Deny</code> pada <code>Resource: "*"</code> tanpa pengecualian role break-glass keamanan dapat mengunci tim insiden sendiri (termasuk menghapus kemampuan melihat log atau mengelola key KMS).
@@ -900,7 +900,7 @@
   </div>
 
   <div class="callout info">
-    <div class="cico">ℹ️</div>
+    <div class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></div>
     <div class="ctxt">
       <strong>Mengapa <code>hop_limit = 1</code> Penting pada Node Kubernetes (EKS)?</strong>
       Token sesi IMDSv2 dikirim dengan nilai IP TTL (<em>Time To Live</em>) sama dengan <code>http_put_response_hop_limit</code>. Bila nilainya <code>2</code> (default di beberapa template lama!), container di balik jaringan bridge <code>docker0</code>/CNI masih punya cukup "hop" untuk menerima token role <em>EC2 worker node</em>! Jika aplikasi memakai <strong>IRSA (IAM Roles for Service Accounts)</strong> atau <strong>EKS Pod Identity</strong>, wajib turunkan <code>hop_limit = 1</code> (atau blokir <code>169.254.169.254/32</code> lewat <code>NetworkPolicy</code> egress) agar pod hanya bisa membaca izin miliknya sendiri.
@@ -1074,7 +1074,7 @@
 
   <div class="cmp">
     <div class="cmpc bad">
-      <div class="cmph">✕ BURUK — Bucket Rentan HTTP &amp; Tanam Secret di ENV</div>
+      <div class="cmph">✗ BURUK — Bucket Rentan HTTP &amp; Tanam Secret di ENV</div>
       <div class="cmpb"><pre># S3 tanpa Deny non-TLS &amp; tanpa KMS wajib:
 {
   "Effect": "Allow",
@@ -1155,7 +1155,7 @@ STRIPE_KEY=sk_live_0000examplekey</pre></div>
   </table>
 
   <div class="callout info">
-    <div class="cico">ℹ️</div>
+    <div class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></div>
     <div class="ctxt">
       <strong>KMS Key Policy: Pisahkan <em>Key Administrator</em> dari <em>Key User</em></strong>
       Saat merancang Customer Managed Key (CMK) untuk data regulasi (PCI DSS / UU PDP), beri tim SecOps/Infra izin mengelola kebijakan kunci (<code>kms:Create*</code>, <code>kms:PutKeyPolicy</code>, <code>kms:EnableKeyRotation</code>) <strong>tanpa</strong> izin <code>kms:Decrypt</code> — sementara hanya role aplikasi yang memegang <code>kms:Decrypt</code> dengan syarat <code>Condition: kms:EncryptionContext</code>. Jangan lupa mengaktifkan alarm P0 untuk panggilan <code>kms:ScheduleKeyDeletion</code> atau <code>kms:DisableKey</code>!
@@ -1330,7 +1330,7 @@ STRIPE_KEY=sk_live_0000examplekey</pre></div>
   </table>
 
   <div class="callout warn">
-    <div class="cico">⚠️</div>
+    <div class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
     <div class="ctxt">
       <strong>Bahaya File <code>terraform.tfstate</code> di Git atau Bucket Publik</strong>
       Terraform menyimpan <em>semua</em> atribut resource yang dibuat ke dalam <code>terraform.tfstate</code> — termasuk password awal RDS, kunci privat TLS, dan token API dalam format JSON plaintext. Wajib simpan state di <strong>remote backend terenkripsi KMS</strong> dengan <em>Block Public Access</em>, Versioning, akses terbatas khusus role CI/CD (bukan laptop developer!), serta lock state agar tidak rusak saat dua pipeline berjalan bersamaan. Jangan lupa pula menambahkan <code>*.tfstate*</code> dan <code>*.tfvars</code> sensitif ke <code>.gitignore</code>!

@@ -217,6 +217,259 @@ Use delegate_to tool to assign tasks."""</span>
         <span class="kw">raise</span> <span class="tp">RuntimeError</span>(<span class="st">"Semua speculative run gagal"</span>)
     <span class="cm"># Pick best result via judge function (could be another LLM call)</span>
     <span class="kw">return</span> <span class="fn">max</span>(results, key=<span class="kw">lambda</span> x: <span class="fn">judge_fn</span>(x[<span class="nm">1</span>]))[<span class="nm">1</span>]</pre></div></div>
+
+<div class="viz-wrap" id="ag3b-viz">
+  <div class="viz-title">Sequential vs Parallel Fan-Out/Fan-In Latency Gantt (Canvas 2D)</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">TASK LATENCY PROFILE:</span>
+        <button type="button" class="cs-pill-btn active" data-ag3b-prof="skew">Realistic Skew (Straggler)</button>
+        <button type="button" class="cs-pill-btn" data-ag3b-prof="uniform">Uniform</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-bottom:14px;">
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);">
+        Tool / Subagent Count: <strong id="ag3b-v-n" style="color:#a78bfa;">6</strong>
+        <input id="ag3b-s-n" type="range" min="2" max="12" value="6" style="width:100%;accent-color:#7c6dfa;margin-top:4px;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);">
+        Concurrency Cap (Semaphore): <strong id="ag3b-v-c" style="color:#2dd4bf;">3</strong>
+        <input id="ag3b-s-c" type="range" min="1" max="12" value="3" style="width:100%;accent-color:#2dd4bf;margin-top:4px;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);">
+        Avg Task Latency: <strong id="ag3b-v-avg" style="color:#f59e0b;">600 ms</strong>
+        <input id="ag3b-s-avg" type="range" min="200" max="1500" step="50" value="600" style="width:100%;accent-color:#f59e0b;margin-top:4px;">
+      </label>
+    </div>
+
+    <div style="background:#090b10;border:1px solid var(--border);border-radius:10px;padding:12px;">
+      <canvas id="ag3b-canvas" width="760" height="320" style="display:block;width:100%;max-width:760px;height:auto;margin:0 auto;"></canvas>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px;">
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">SEQUENTIAL TOTAL</div>
+        <div id="ag3b-m-seq" style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#fca5a5;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">PARALLEL TOTAL</div>
+        <div id="ag3b-m-par" style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#86efac;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">SPEEDUP FACTOR</div>
+        <div id="ag3b-m-spd" style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#2dd4bf;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">EFFICIENCY VS IDEAL</div>
+        <div id="ag3b-m-eff" style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#f59e0b;margin-top:2px;">-</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag3b-viz');
+  var cv = document.getElementById('ag3b-canvas');
+  if (!root || !cv) return;
+
+  function ensureCanvasDPI(canvas, W, H) {
+    if (typeof window.fixCanvasDPI === 'function') {
+      return window.fixCanvasDPI(canvas, W, H);
+    }
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width = '100%';
+    canvas.style.maxWidth = W + 'px';
+    canvas.style.height = 'auto';
+    canvas.style.aspectRatio = W + ' / ' + H;
+    canvas._lw = W;
+    canvas._lh = H;
+    var c = canvas.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: c, W: W, H: H };
+  }
+
+  var W = 760, H = 320, prof = 'skew';
+  var sN = document.getElementById('ag3b-s-n');
+  var sC = document.getElementById('ag3b-s-c');
+  var sAvg = document.getElementById('ag3b-s-avg');
+  var profBtns = root.querySelectorAll('[data-ag3b-prof]');
+  var factors = [0.65, 1.05, 1.48, 0.72, 1.22, 0.88, 0.78, 1.38, 0.92, 0.82, 1.18, 0.92];
+  var barColors = ['#7c6dfa', '#2dd4bf', '#f59e0b', '#60a5fa', '#a78bfa', '#4ade80'];
+
+  function render() {
+    var N = parseInt(sN.value, 10);
+    var C = parseInt(sC.value, 10);
+    var avg = parseInt(sAvg.value, 10);
+    document.getElementById('ag3b-v-n').textContent = String(N);
+    document.getElementById('ag3b-v-c').textContent = String(C);
+    document.getElementById('ag3b-v-avg').textContent = avg + ' ms';
+
+    var durs = [];
+    if (prof === 'uniform') {
+      for (var i = 0; i < N; i++) durs.push(avg);
+    } else {
+      var sumF = 0;
+      for (var j = 0; j < N; j++) sumF += factors[j % factors.length];
+      for (var k = 0; k < N; k++) durs.push(Math.round(avg * (factors[k % factors.length] / (sumF / N))));
+    }
+
+    var seqTotal = 0;
+    var seqBars = [];
+    for (var s = 0; s < N; s++) {
+      seqBars.push({ idx: s, start: seqTotal, dur: durs[s] });
+      seqTotal += durs[s];
+    }
+
+    var activeLanes = Math.min(C, N);
+    var laneEnds = [];
+    for (var l = 0; l < activeLanes; l++) laneEnds.push(0);
+    var parBars = [];
+    for (var t = 0; t < N; t++) {
+      var bestLane = 0;
+      for (var ll = 1; ll < activeLanes; ll++) {
+        if (laneEnds[ll] < laneEnds[bestLane]) bestLane = ll;
+      }
+      var st = laneEnds[bestLane];
+      parBars.push({ idx: t, lane: bestLane, start: st, dur: durs[t] });
+      laneEnds[bestLane] = st + durs[t];
+    }
+    var parTotal = 0;
+    laneEnds.forEach(function(e) { if (e > parTotal) parTotal = e; });
+
+    var env = ensureCanvasDPI(cv, W, H);
+    var ctx = env.ctx;
+    ctx.clearRect(0, 0, W, H);
+
+    var padL = 78, padR = 26, chartW = W - padL - padR;
+    function tx(ms) { return padL + (ms / Math.max(1, seqTotal)) * chartW; }
+
+    // Grid lines
+    var ticks = 5;
+    for (var g = 0; g <= ticks; g++) {
+      var ms = Math.round((seqTotal / ticks) * g);
+      var gx = tx(ms);
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(gx, 32);
+      ctx.lineTo(gx, H - 30);
+      ctx.stroke();
+      ctx.fillStyle = '#5a5a6a';
+      ctx.font = '9.5px IBM Plex Mono, monospace';
+      ctx.textAlign = g === ticks ? 'right' : (g === 0 ? 'left' : 'center');
+      ctx.fillText(ms + 'ms', gx, H - 12);
+    }
+
+    // Sequential band
+    ctx.fillStyle = '#fca5a5';
+    ctx.font = '600 10.5px IBM Plex Mono, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('SEQUENTIAL (1 worker) — ' + seqTotal + 'ms', padL, 26);
+
+    seqBars.forEach(function(b) {
+      var bx = tx(b.start), bw = Math.max(2, tx(b.start + b.dur) - bx - 1.5);
+      ctx.fillStyle = 'rgba(248,113,113,0.28)';
+      ctx.strokeStyle = 'rgba(248,113,113,0.8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(bx, 38, bw, 28, 4);
+      ctx.fill();
+      ctx.stroke();
+      if (bw >= 24) {
+        ctx.fillStyle = '#fee2e2';
+        ctx.font = '600 9px IBM Plex Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('T' + (b.idx + 1), bx + bw / 2, 56);
+      }
+    });
+
+    ctx.fillStyle = '#9999aa';
+    ctx.font = '9.5px IBM Plex Mono, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('Serial', padL - 10, 56);
+
+    // Parallel band
+    var parTop = 104, parAreaH = H - 38 - parTop;
+    ctx.fillStyle = '#86efac';
+    ctx.font = '600 10.5px IBM Plex Mono, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('PARALLEL FAN-OUT / FAN-IN (Semaphore=' + C + ') — ' + parTotal + 'ms', padL, parTop - 12);
+
+    var laneGap = 4;
+    var laneH = Math.max(12, Math.min(28, Math.floor((parAreaH - (activeLanes - 1) * laneGap) / activeLanes)));
+
+    for (var ln = 0; ln < activeLanes; ln++) {
+      var ly = parTop + ln * (laneH + laneGap);
+      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      ctx.fillRect(padL, ly, chartW, laneH);
+      ctx.fillStyle = '#9999aa';
+      ctx.font = '9px IBM Plex Mono, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('Slot ' + (ln + 1), padL - 10, ly + laneH / 2 + 3);
+      // Idle gap before fan-in barrier
+      var idleStart = laneEnds[ln];
+      if (idleStart < parTotal) {
+        ctx.fillStyle = 'rgba(245,158,11,0.09)';
+        ctx.fillRect(tx(idleStart), ly + 1, tx(parTotal) - tx(idleStart), laneH - 2);
+      }
+    }
+
+    parBars.forEach(function(b) {
+      var bx = tx(b.start), bw = Math.max(2, tx(b.start + b.dur) - bx - 1.5);
+      var by = parTop + b.lane * (laneH + laneGap);
+      var col = barColors[b.idx % barColors.length];
+      ctx.fillStyle = col;
+      ctx.globalAlpha = 0.28;
+      ctx.beginPath();
+      ctx.roundRect(bx, by + 1, bw, laneH - 2, 4);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      if (bw >= 28 && laneH >= 13) {
+        ctx.fillStyle = '#e8e8ec';
+        ctx.font = '600 8.5px IBM Plex Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('T' + (b.idx + 1), bx + bw / 2, by + laneH / 2 + 3);
+      }
+    });
+
+    // Fan-out and Fan-in barriers
+    var fanInX = tx(parTotal);
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(fanInX, parTop - 4);
+    ctx.lineTo(fanInX, parTop + activeLanes * (laneH + laneGap));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#4ade80';
+    ctx.font = '600 9px IBM Plex Mono, monospace';
+    ctx.textAlign = fanInX > W - 95 ? 'right' : 'left';
+    ctx.fillText('Fan-In', fanInX > W - 95 ? fanInX - 4 : fanInX + 4, parTop + 10);
+
+    var speedup = seqTotal / Math.max(1, parTotal);
+    var eff = (speedup / activeLanes) * 100;
+    document.getElementById('ag3b-m-seq').textContent = seqTotal + ' ms';
+    document.getElementById('ag3b-m-par').textContent = parTotal + ' ms';
+    document.getElementById('ag3b-m-spd').textContent = speedup.toFixed(2) + 'x';
+    document.getElementById('ag3b-m-eff').textContent = Math.round(eff) + '%';
+
+    profBtns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-ag3b-prof') === prof); });
+  }
+
+  [sN, sC, sAvg].forEach(function(el) { el.addEventListener('input', render); });
+  profBtns.forEach(function(b) { b.addEventListener('click', function() { prof = b.getAttribute('data-ag3b-prof'); render(); }); });
+  window.addEventListener('resize', render);
+  render();
+})();
+</script>
 <div class="callout warn"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div class="ctxt"><strong>Rate limiting penting</strong>Semakin banyak concurrent agents, semakin banyak API calls per detik. Anthropic API punya rate limits — selalu gunakan Semaphore. Cek rate limit tier-mu di console.anthropic.com.</div></div>
 </div><!-- /s3b -->
 
@@ -234,6 +487,147 @@ Use delegate_to tool to assign tasks."""</span>
 <div class="gc"><h4>Transport Layer</h4><p>MCP mendukung dua transport aktif: <strong>stdio</strong> (local process, lebih cepat) dan <strong>Streamable HTTP</strong> (remote server lewat satu endpoint <code>/mcp</code>; stateless di spec <code>2026-07-28</code>). Transport HTTP+SSE lama (<code>2024-11-05</code>) sudah di-deprecate sejak spec <code>2025-03-26</code> — gunakan Streamable HTTP untuk server baru.</p></div>
 <div class="gc"><h4>Resources &amp; Prompts</h4><p>Selain tools, MCP juga bisa expose resources (data yang bisa dibaca) dan prompts (template instruksi). Tiga primitif ini membuat MCP lebih kaya dari sekadar tool calling.</p></div>
 </div>
+
+<div class="viz-wrap" id="ag3c-viz">
+  <div class="viz-title">MCP Host–Client–Server Architecture &amp; Trust Boundaries</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="cs-pill-btn active" data-ag3c-tr="stdio">stdio (Local Process)</button>
+        <button type="button" class="cs-pill-btn" data-ag3c-tr="http">Streamable HTTP (Remote /mcp)</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="cs-pill-btn active" data-ag3c-prim="all">All</button>
+        <button type="button" class="cs-pill-btn" data-ag3c-prim="tools">Tools</button>
+        <button type="button" class="cs-pill-btn" data-ag3c-prim="resources">Resources</button>
+        <button type="button" class="cs-pill-btn" data-ag3c-prim="prompts">Prompts</button>
+      </div>
+    </div>
+
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="ag3c-svg" viewBox="0 0 840 308" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MCP Host, Client, Transport, and Server architecture diagram">
+        <defs>
+          <marker id="ag3c-arr-ac" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#7c6dfa"/>
+          </marker>
+          <marker id="ag3c-arr-tl" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#2dd4bf"/>
+          </marker>
+          <marker id="ag3c-arr-am" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f59e0b"/>
+          </marker>
+        </defs>
+
+        <!-- MCP Host Container -->
+        <rect x="18" y="20" width="234" height="256" rx="12" fill="rgba(124,109,250,0.06)" stroke="rgba(124,109,250,0.45)" stroke-width="1.5"/>
+        <text x="135" y="42" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#c4b5fd">MCP HOST (App / IDE)</text>
+
+        <rect x="34" y="60" width="202" height="58" rx="8" fill="#141418" stroke="rgba(124,109,250,0.4)"/>
+        <text x="135" y="84" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">LLM Reasoning Engine</text>
+        <text x="135" y="102" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">selects tool / context</text>
+
+        <rect id="ag3c-perm-box" x="34" y="136" width="202" height="58" rx="8" fill="rgba(245,158,11,0.1)" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="135" y="159" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#fde68a">Permission Prompt Gate</text>
+        <text x="135" y="177" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">Allow / Deny side-effects</text>
+
+        <rect x="34" y="210" width="202" height="48" rx="8" fill="#141418" stroke="rgba(45,212,191,0.45)"/>
+        <text x="135" y="232" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#5eead4">MCP Client (1:1)</text>
+        <text x="135" y="247" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">JSON-RPC 2.0 session</text>
+
+        <line x1="135" y1="118" x2="135" y2="134" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#ag3c-arr-am)"/>
+        <line x1="135" y1="194" x2="135" y2="208" stroke="#2dd4bf" stroke-width="1.5" marker-end="url(#ag3c-arr-tl)"/>
+
+        <!-- Transport & Auth Boundary -->
+        <rect id="ag3c-auth-zone" x="284" y="42" width="246" height="218" rx="12" fill="rgba(45,212,191,0.05)" stroke="rgba(45,212,191,0.5)" stroke-width="1.5" stroke-dasharray="6,4"/>
+        <text id="ag3c-tr-title" x="407" y="66" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#5eead4">TRANSPORT: STDIO (LOCAL)</text>
+
+        <rect id="ag3c-tr-box" x="306" y="102" width="202" height="68" rx="8" fill="#141418" stroke="#2dd4bf" stroke-width="1.5"/>
+        <text id="ag3c-tr-l1" x="407" y="128" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#e8e8ec">stdin / stdout Pipes</text>
+        <text id="ag3c-tr-l2" x="407" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">child subprocess (no port)</text>
+
+        <rect id="ag3c-auth-box" x="306" y="186" width="202" height="54" rx="8" fill="#141418" stroke="rgba(248,113,113,0.4)"/>
+        <text id="ag3c-auth-l1" x="407" y="209" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#fca5a5">Auth Boundary: OS Env</text>
+        <text id="ag3c-auth-l2" x="407" y="226" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9999aa">scoped env vars &amp; FS path</text>
+
+        <!-- Client <-> Transport <-> Server arrows -->
+        <line x1="236" y1="234" x2="284" y2="146" stroke="#2dd4bf" stroke-width="2" marker-end="url(#ag3c-arr-tl)"/>
+        <line x1="530" y1="146" x2="562" y2="146" stroke="#2dd4bf" stroke-width="2" marker-end="url(#ag3c-arr-tl)"/>
+
+        <!-- MCP Server Container -->
+        <rect x="564" y="20" width="258" height="256" rx="12" fill="rgba(74,222,128,0.05)" stroke="rgba(74,222,128,0.4)" stroke-width="1.5"/>
+        <text x="693" y="42" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#86efac">MCP SERVER (notes-mcp)</text>
+
+        <g id="ag3c-p-tools" style="cursor:pointer;">
+          <rect x="582" y="62" width="222" height="58" rx="8" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="1.6"/>
+          <text x="693" y="85" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#fde68a">TOOLS (model-controlled)</text>
+          <text x="693" y="103" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">list_notes, create_note</text>
+        </g>
+
+        <g id="ag3c-p-resources" style="cursor:pointer;">
+          <rect x="582" y="134" width="222" height="58" rx="8" fill="rgba(45,212,191,0.12)" stroke="#2dd4bf" stroke-width="1.6"/>
+          <text x="693" y="157" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#5eead4">RESOURCES (app-controlled)</text>
+          <text x="693" y="175" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">notes://recent, file://docs</text>
+        </g>
+
+        <g id="ag3c-p-prompts" style="cursor:pointer;">
+          <rect x="582" y="206" width="222" height="56" rx="8" fill="rgba(124,109,250,0.14)" stroke="#7c6dfa" stroke-width="1.6"/>
+          <text x="693" y="229" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#c4b5fd">PROMPTS (user-controlled)</text>
+          <text x="693" y="246" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">/summarize_tag template</text>
+        </g>
+
+        <text x="420" y="296" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#5a5a6a">HTTP+SSE lama (2024-11-05) deprecated — gunakan Streamable HTTP (/mcp) untuk server remote baru.</text>
+      </svg>
+    </div>
+
+    <div class="cs-console" id="ag3c-console" style="margin-top:12px;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag3c-viz');
+  if (!root) return;
+  var tr = 'stdio', prim = 'all';
+  var trBtns = root.querySelectorAll('[data-ag3c-tr]');
+  var primBtns = root.querySelectorAll('[data-ag3c-prim]');
+  var details = {
+    all: 'JSON-RPC 2.0 Lifecycle:\n1. initialize -> capabilities handshake (tools, resources, prompts)\n2. Host prompts user before executing state-changing tools\n3. Server enforces scoped auth (OS env for stdio, OAuth 2.1 Bearer + Origin check for Streamable HTTP)',
+    tools: 'Method: "tools/call" (model-controlled, gated by Permission Prompt)\n{\n  "jsonrpc": "2.0", "id": 7,\n  "method": "tools/call",\n  "params": { "name": "create_note", "arguments": { "title": "Spec", "content": "..." } }\n}',
+    resources: 'Method: "resources/read" (application-controlled read-only context)\n{\n  "jsonrpc": "2.0", "id": 8,\n  "method": "resources/read",\n  "params": { "uri": "notes://recent?limit=5" }\n}',
+    prompts: 'Method: "prompts/get" (user-controlled reusable workflow template)\n{\n  "jsonrpc": "2.0", "id": 9,\n  "method": "prompts/get",\n  "params": { "name": "summarize_tag", "arguments": { "tag": "arch" } }\n}'
+  };
+
+  function render() {
+    var isHttp = (tr === 'http');
+    document.getElementById('ag3c-tr-title').textContent = isHttp ? 'TRANSPORT: STREAMABLE HTTP' : 'TRANSPORT: STDIO (LOCAL)';
+    document.getElementById('ag3c-tr-l1').textContent = isHttp ? 'POST / GET /mcp (TLS)' : 'stdin / stdout Pipes';
+    document.getElementById('ag3c-tr-l2').textContent = isHttp ? 'stateless spec 2026-07-28' : 'child subprocess (no port)';
+    document.getElementById('ag3c-auth-l1').textContent = isHttp ? 'OAuth 2.1 / Bearer Token' : 'Auth Boundary: OS Env';
+    document.getElementById('ag3c-auth-l2').textContent = isHttp ? 'PKCE + Origin check + TLS' : 'scoped env vars & FS path';
+    document.getElementById('ag3c-auth-zone').setAttribute('stroke', isHttp ? 'rgba(248,113,113,0.65)' : 'rgba(45,212,191,0.5)');
+    document.getElementById('ag3c-tr-box').setAttribute('stroke', isHttp ? '#f59e0b' : '#2dd4bf');
+
+    ['tools', 'resources', 'prompts'].forEach(function(k) {
+      var g = document.getElementById('ag3c-p-' + k);
+      if (g) g.setAttribute('opacity', (prim === 'all' || prim === k) ? '1' : '0.28');
+    });
+
+    trBtns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-ag3c-tr') === tr); });
+    primBtns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-ag3c-prim') === prim); });
+    var header = isHttp
+      ? '[Remote Streamable HTTP /mcp | Authorization: Bearer <oauth-token>]\n'
+      : '[Local stdio subprocess | No open TCP port]\n';
+    document.getElementById('ag3c-console').textContent = header + details[prim];
+  }
+
+  trBtns.forEach(function(b) { b.addEventListener('click', function() { tr = b.getAttribute('data-ag3c-tr'); render(); }); });
+  primBtns.forEach(function(b) { b.addEventListener('click', function() { prim = b.getAttribute('data-ag3c-prim'); render(); }); });
+  ['tools', 'resources', 'prompts'].forEach(function(k) {
+    var g = document.getElementById('ag3c-p-' + k);
+    if (g) g.addEventListener('click', function() { prim = (prim === k) ? 'all' : k; render(); });
+  });
+  render();
+})();
+</script>
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">minimal_mcp_server.py</span></div>
 <div class="cbb"><pre><span class="kw">from</span> mcp.server <span class="kw">import</span> Server
@@ -360,6 +754,223 @@ asyncio.<span class="fn">run</span>(<span class="fn">main</span>())</pre></div><
 <div class="gc"><h4>Blackboard Pattern</h4><p>Shared "blackboard" di mana agents bisa post dan read partial solutions. Orchestrator memonitor blackboard dan koordinasi. Klasik untuk collaborative problem solving.</p></div>
 <div class="gc"><h4>Context Passing (Recommended)</h4><p>Orchestrator secara eksplisit pass context yang relevan ke setiap subagent saat delegation. Paling simple dan transparent — tidak ada implicit global state. Mulai di sini.</p></div>
 </div>
+
+<div class="viz-wrap" id="ag3e-viz">
+  <div class="viz-title">Multi-Agent Coordination Topology — Conflict Risk &amp; Traceability</div>
+  <div class="viz-body">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="cs-pill-btn active" data-ag3e-topo="orch">Orchestrator-Worker</button>
+        <button type="button" class="cs-pill-btn" data-ag3e-topo="queue">Queue / Message Passing</button>
+        <button type="button" class="cs-pill-btn" data-ag3e-topo="shared">Blackboard / Shared State</button>
+      </div>
+      <button type="button" class="cs-pill-btn" id="ag3e-race-btn">Simulate Concurrent Write</button>
+    </div>
+
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="ag3e-svg" viewBox="0 0 820 264" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Multi-agent topology comparison diagram">
+        <defs>
+          <marker id="ag3e-arr-ac" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#7c6dfa"/>
+          </marker>
+          <marker id="ag3e-arr-tl" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#2dd4bf"/>
+          </marker>
+          <marker id="ag3e-arr-rd" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f87171"/>
+          </marker>
+        </defs>
+
+        <!-- Layer 1: Orchestrator-Worker -->
+        <g id="ag3e-l-orch">
+          <text x="26" y="30" font-family="IBM Plex Mono, monospace" font-size="11" fill="#86efac">ORCHESTRATOR-WORKER (EXPLICIT CONTEXT PASSING — SINGLE WRITER)</text>
+          <line x1="230" y1="130" x2="368" y2="74" stroke="#7c6dfa" stroke-width="1.8" marker-end="url(#ag3e-arr-ac)"/>
+          <line x1="230" y1="136" x2="368" y2="136" stroke="#7c6dfa" stroke-width="1.8" marker-end="url(#ag3e-arr-ac)"/>
+          <line x1="230" y1="142" x2="368" y2="198" stroke="#7c6dfa" stroke-width="1.8" marker-end="url(#ag3e-arr-ac)"/>
+
+          <line x1="518" y1="74" x2="626" y2="128" stroke="#2dd4bf" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#ag3e-arr-tl)"/>
+          <line x1="518" y1="136" x2="626" y2="136" stroke="#2dd4bf" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#ag3e-arr-tl)"/>
+          <line x1="518" y1="198" x2="626" y2="144" stroke="#2dd4bf" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#ag3e-arr-tl)"/>
+
+          <rect x="46" y="102" width="182" height="68" rx="10" fill="rgba(124,109,250,0.16)" stroke="#7c6dfa" stroke-width="1.8"/>
+          <text x="137" y="132" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e8e8ec">Orchestrator</text>
+          <text x="137" y="150" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">explicit snapshot + merge</text>
+
+          <rect x="370" y="48" width="146" height="50" rx="8" fill="#141418" stroke="#2dd4bf"/>
+          <text x="443" y="72" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#e8e8ec">Worker: Research</text>
+          <text x="443" y="87" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9999aa">isolated ctx</text>
+
+          <rect x="370" y="111" width="146" height="50" rx="8" fill="#141418" stroke="#2dd4bf"/>
+          <text x="443" y="135" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#e8e8ec">Worker: Code</text>
+          <text x="443" y="150" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9999aa">isolated ctx</text>
+
+          <rect x="370" y="174" width="146" height="50" rx="8" fill="#141418" stroke="#2dd4bf"/>
+          <text x="443" y="198" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#e8e8ec">Worker: Analyst</text>
+          <text x="443" y="213" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9999aa">isolated ctx</text>
+
+          <rect x="628" y="102" width="164" height="68" rx="10" fill="rgba(74,222,128,0.12)" stroke="#4ade80" stroke-width="1.6"/>
+          <text x="710" y="132" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#86efac">Typed Merge</text>
+          <text x="710" y="150" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">1 authoritative state</text>
+
+          <g id="ag3e-race-orch" style="display:none;">
+            <rect x="224" y="228" width="388" height="24" rx="6" fill="rgba(74,222,128,0.12)" stroke="#4ade80"/>
+            <text x="418" y="244" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#86efac">AMAN: Worker return terpisah -> Orchestrator merge tanpa race condition</text>
+          </g>
+        </g>
+
+        <!-- Layer 2: Queue / Message Passing -->
+        <g id="ag3e-l-queue" style="display:none;">
+          <text x="26" y="30" font-family="IBM Plex Mono, monospace" font-size="11" fill="#5eead4">QUEUE / MESSAGE PASSING (DECOUPLED FIFO + CORRELATION ID)</text>
+          <line x1="184" y1="84" x2="296" y2="122" stroke="#2dd4bf" stroke-width="1.8" marker-end="url(#ag3e-arr-tl)"/>
+          <line x1="184" y1="182" x2="296" y2="148" stroke="#2dd4bf" stroke-width="1.8" marker-end="url(#ag3e-arr-tl)"/>
+          <line x1="524" y1="126" x2="626" y2="86" stroke="#7c6dfa" stroke-width="1.8" marker-end="url(#ag3e-arr-ac)"/>
+          <line x1="524" y1="146" x2="626" y2="184" stroke="#7c6dfa" stroke-width="1.8" marker-end="url(#ag3e-arr-ac)"/>
+
+          <rect x="34" y="56" width="148" height="54" rx="8" fill="#141418" stroke="#2dd4bf"/>
+          <text x="108" y="81" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">Agent A</text>
+          <text x="108" y="97" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">publish(event)</text>
+
+          <rect x="34" y="156" width="148" height="54" rx="8" fill="#141418" stroke="#2dd4bf"/>
+          <text x="108" y="181" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">Agent B</text>
+          <text x="108" y="197" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">publish(event)</text>
+
+          <rect x="298" y="96" width="224" height="78" rx="10" fill="rgba(45,212,191,0.1)" stroke="#2dd4bf" stroke-width="1.8"/>
+          <text x="410" y="118" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#5eead4">Message Broker / Queue</text>
+          <rect x="316" y="128" width="58" height="28" rx="5" fill="#141418" stroke="rgba(45,212,191,0.5)"/>
+          <text x="345" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#e8e8ec">#101</text>
+          <rect x="381" y="128" width="58" height="28" rx="5" fill="#141418" stroke="rgba(45,212,191,0.5)"/>
+          <text x="410" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#e8e8ec">#102</text>
+          <rect x="446" y="128" width="58" height="28" rx="5" fill="#141418" stroke="rgba(45,212,191,0.5)"/>
+          <text x="475" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#e8e8ec">#103</text>
+
+          <rect x="628" y="56" width="156" height="54" rx="8" fill="#141418" stroke="#7c6dfa"/>
+          <text x="706" y="81" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">Consumer C</text>
+          <text x="706" y="97" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">trace_id=tx-9a</text>
+
+          <rect x="628" y="156" width="156" height="54" rx="8" fill="#141418" stroke="#7c6dfa"/>
+          <text x="706" y="181" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">Consumer D</text>
+          <text x="706" y="197" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9999aa">idempotent ack</text>
+
+          <g id="ag3e-race-queue" style="display:none;">
+            <rect x="206" y="226" width="414" height="26" rx="6" fill="rgba(45,212,191,0.12)" stroke="#2dd4bf"/>
+            <text x="413" y="243" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#5eead4">TERURUT: #101 lalu #102 di-buffer FIFO — 0 lost update, eventual consistency</text>
+          </g>
+        </g>
+
+        <!-- Layer 3: Blackboard / Shared State -->
+        <g id="ag3e-l-shared" style="display:none;">
+          <text x="26" y="30" font-family="IBM Plex Mono, monospace" font-size="11" fill="#fca5a5">BLACKBOARD / SHARED STATE (ALL AGENTS READ &amp; WRITE SAME KEY)</text>
+          <line id="ag3e-sh-e1" x1="204" y1="90" x2="322" y2="124" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#ag3e-arr-rd)"/>
+          <line id="ag3e-sh-e2" x1="204" y1="186" x2="322" y2="148" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#ag3e-arr-rd)"/>
+          <line id="ag3e-sh-e3" x1="612" y1="136" x2="498" y2="136" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#ag3e-arr-rd)"/>
+
+          <rect x="40" y="56" width="162" height="58" rx="8" fill="#141418" stroke="rgba(245,158,11,0.6)"/>
+          <text x="121" y="81" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">Researcher</text>
+          <text x="121" y="99" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fde68a">SET plan = "vA"</text>
+
+          <rect x="40" y="158" width="162" height="58" rx="8" fill="#141418" stroke="rgba(245,158,11,0.6)"/>
+          <text x="121" y="183" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">Coder</text>
+          <text x="121" y="201" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fde68a">SET plan = "vB"</text>
+
+          <rect id="ag3e-sh-store" x="324" y="88" width="172" height="96" rx="12" fill="rgba(248,113,113,0.1)" stroke="#f87171" stroke-width="2"/>
+          <text x="410" y="122" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#fca5a5">Shared Store</text>
+          <text x="410" y="140" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9999aa">Redis / Dict / BB</text>
+          <text id="ag3e-sh-val" x="410" y="162" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#e8e8ec">key["plan"] = ?</text>
+
+          <rect x="614" y="108" width="166" height="58" rx="8" fill="#141418" stroke="rgba(245,158,11,0.6)"/>
+          <text x="697" y="133" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#e8e8ec">Analyst</text>
+          <text x="697" y="151" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fde68a">GET / SET plan</text>
+
+          <g id="ag3e-race-shared" style="display:none;">
+            <rect x="174" y="226" width="474" height="26" rx="6" fill="rgba(248,113,113,0.16)" stroke="#f87171"/>
+            <text x="411" y="243" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#fecaca">RACE CONDITION: "vB" menimpa "vA" tanpa optimistic lock / CAS!</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px;">
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">CONFLICT RISK</div>
+        <div id="ag3e-m-risk" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#4ade80;margin-top:2px;">-</div>
+        <div class="cs-meter-track"><div id="ag3e-b-risk" class="cs-meter-fill" style="width:12%;background:#4ade80;"></div></div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">TRACEABILITY</div>
+        <div id="ag3e-m-trace" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#4ade80;margin-top:2px;">-</div>
+        <div class="cs-meter-track"><div id="ag3e-b-trace" class="cs-meter-fill" style="width:94%;background:#4ade80;"></div></div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">COUPLING</div>
+        <div id="ag3e-m-coup" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#2dd4bf;margin-top:2px;">-</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);">BEST FOR</div>
+        <div id="ag3e-m-best" style="font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--text);margin-top:2px;">-</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('ag3e-viz');
+  if (!root) return;
+  var topo = 'orch', raceOn = false;
+  var info = {
+    orch: {
+      risk: 'Sangat Rendah', riskW: '12%', riskC: '#4ade80',
+      trace: 'Sangat Tinggi', traceW: '95%', traceC: '#4ade80',
+      coup: 'Sedang (hub)', best: 'Default starting point'
+    },
+    queue: {
+      risk: 'Rendah', riskW: '28%', riskC: '#2dd4bf',
+      trace: 'Tinggi (event log)', traceW: '80%', traceC: '#2dd4bf',
+      coup: 'Rendah (decoupled)', best: 'Async scale & event bus'
+    },
+    shared: {
+      risk: 'Tinggi (race risk)', riskW: '88%', riskC: '#f87171',
+      trace: 'Rendah (overwrite)', traceW: '32%', traceC: '#f87171',
+      coup: 'Tinggi (global key)', best: 'Iterative blackboard + lock'
+    }
+  };
+  var btns = root.querySelectorAll('[data-ag3e-topo]');
+  var raceBtn = document.getElementById('ag3e-race-btn');
+
+  function render() {
+    ['orch', 'queue', 'shared'].forEach(function(k) {
+      var l = document.getElementById('ag3e-l-' + k);
+      if (l) l.style.display = (k === topo) ? 'inline' : 'none';
+      var r = document.getElementById('ag3e-race-' + k);
+      if (r) r.style.display = (k === topo && raceOn) ? 'inline' : 'none';
+    });
+    var shVal = document.getElementById('ag3e-sh-val');
+    var shStore = document.getElementById('ag3e-sh-store');
+    if (shVal && shStore) {
+      shVal.textContent = (raceOn && topo === 'shared') ? 'LOST: "vA" -> "vB"!' : 'key["plan"] = ?';
+      shStore.setAttribute('fill', (raceOn && topo === 'shared') ? 'rgba(248,113,113,0.24)' : 'rgba(248,113,113,0.1)');
+    }
+    var m = info[topo];
+    var mr = document.getElementById('ag3e-m-risk');
+    mr.textContent = m.risk; mr.style.color = m.riskC;
+    var br = document.getElementById('ag3e-b-risk');
+    br.style.width = m.riskW; br.style.background = m.riskC;
+    var mt = document.getElementById('ag3e-m-trace');
+    mt.textContent = m.trace; mt.style.color = m.traceC;
+    var bt = document.getElementById('ag3e-b-trace');
+    bt.style.width = m.traceW; bt.style.background = m.traceC;
+    document.getElementById('ag3e-m-coup').textContent = m.coup;
+    document.getElementById('ag3e-m-best').textContent = m.best;
+
+    btns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-ag3e-topo') === topo); });
+    raceBtn.classList.toggle('active', raceOn);
+    raceBtn.textContent = raceOn ? 'Reset Simulation' : 'Simulate Concurrent Write';
+  }
+
+  btns.forEach(function(b) { b.addEventListener('click', function() { topo = b.getAttribute('data-ag3e-topo'); render(); }); });
+  raceBtn.addEventListener('click', function() { raceOn = !raceOn; render(); });
+  render();
+})();
+</script>
 <div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><div class="ctxt"><strong>Rekomendasi</strong>Gunakan context passing sampai kamu benar-benar butuh shared state. Implicit global state membuat debugging multi-agent system jauh lebih sulit — terutama ketika race conditions muncul di production.</div></div>
 </div><!-- /s3e -->
 

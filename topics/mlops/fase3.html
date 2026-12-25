@@ -658,10 +658,31 @@ spec:
       roundRectK8s(ctx,px,py,podW,podH,5);
       ctx.fill();ctx.stroke();
 
-      // Pod icon
-      ctx.fillStyle= isRunning?'rgba(45,212,191,'+(0.6+alpha*0.3)+')' : isPending?'rgba(124,109,250,0.5)':'rgba(245,158,11,0.3)';
-      ctx.font='16px sans-serif';ctx.textAlign='center';
-      ctx.fillText(isRunning?'⬡':isPending?'⊕':'⬡', px+podW/2, py+22);
+      // Pod icon (crisp vector hexagon drawn in Canvas 2D)
+      var hcx = px + podW / 2, hcy = py + 17, hr = 8;
+      ctx.beginPath();
+      for (var hi = 0; hi < 6; hi++) {
+        var hang = (Math.PI / 3) * hi - Math.PI / 2;
+        var hx = hcx + hr * Math.cos(hang);
+        var hy = hcy + hr * Math.sin(hang);
+        if (hi === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.fillStyle = isRunning ? 'rgba(45,212,191,' + (0.18 + alpha * 0.2) + ')' : isPending ? 'rgba(124,109,250,0.16)' : 'rgba(245,158,11,0.12)';
+      ctx.strokeStyle = isRunning ? 'rgba(45,212,191,' + (0.65 + alpha * 0.3) + ')' : isPending ? 'rgba(124,109,250,0.85)' : 'rgba(245,158,11,0.55)';
+      ctx.lineWidth = 1.4;
+      if (isPending) ctx.setLineDash([2, 2]);
+      ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+      if (isPending) {
+        ctx.beginPath();
+        ctx.moveTo(hcx - 3.5, hcy); ctx.lineTo(hcx + 3.5, hcy);
+        ctx.moveTo(hcx, hcy - 3.5); ctx.lineTo(hcx, hcy + 3.5);
+        ctx.strokeStyle = 'rgba(196,181,253,0.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(hcx, hcy, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = isRunning ? 'rgba(45,212,191,0.95)' : 'rgba(245,158,11,0.6)'; ctx.fill();
+      }
 
       ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='7px IBM Plex Mono,monospace';ctx.textAlign='center';
       var label = isRunning?'Running':isPending?'Pending':'Term';

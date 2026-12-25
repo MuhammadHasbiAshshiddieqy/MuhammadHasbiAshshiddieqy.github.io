@@ -23,6 +23,7 @@ function syncResponsiveCanvases(root) {
   var dpr = window.devicePixelRatio || 1;
   root.querySelectorAll('canvas').forEach(function(c) {
     if (!c.width || !c.height) return;
+    if (!c._lw && !c._logicalW && c.width === 300 && c.height === 150 && !c.getAttribute('width')) return;
     var lw = c._lw || c._logicalW || Math.round(c.width / dpr);
     var lh = c._lh || c._logicalH || Math.round(c.height / dpr);
     if (!lw || !lh) return;
@@ -139,7 +140,7 @@ function loadFase(faseId) {
   if (!file || !containerId) return Promise.resolve();
   var container = document.getElementById(containerId);
   if (!container) return Promise.resolve();
-  loadedFases[faseId] = fetch(file)
+  loadedFases[faseId] = fetch(file, { cache: 'no-cache' })
     .then(function(r){ return r.text(); })
     .then(function(html){
       var scripts = [];
@@ -544,7 +545,7 @@ function sbPhase(id, label, fi, items) {
 }
 
 function sbGlossary() {
-  return '<div style="padding:4px 16px 2px;"><a class="sit" style="display:block;padding:5px 0;font-size:11px;color:var(--text3);" href="#glossary" onclick="goToPage(\'glossary\');return false;">📖 Glosarium</a></div>';
+  return '<div style="padding:4px 16px 2px;"><a class="sit" style="display:flex;align-items:center;gap:6px;padding:5px 0;font-size:11px;color:var(--text3);" href="#glossary" onclick="goToPage(\'glossary\');return false;"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Glosarium</a></div>';
 }
 
 // ── AI FUNDAMENTALS Topics ────────────────────────────────────────────────────
@@ -1281,7 +1282,7 @@ function enterCurriculum(id, label) {
   var ASSET_ID = 'Panduan-Praktis-Cybersecurity-A-Z.pdf';
   var ASSET_EN = 'Practical-Cybersecurity-Guide-A-Z.pdf';
   var CACHE_KEY = 'pts_pdf_dl_v1';
-  var CACHE_TTL_MS = 5 * 60 * 1000;
+  var CACHE_TTL_MS = 30 * 1000;
 
   function formatCount(n, lang) {
     var num = Number(n);
@@ -1313,52 +1314,65 @@ function enterCurriculum(id, label) {
 
   function fetchShieldFallback(assetName) {
     var url = 'https://img.shields.io/github/downloads/' + OWNER_REPO + '/' + TAG + '/' + assetName + '.json';
-    return fetch(url)
+    return fetch(url, { cache: 'no-store' })
       .then(function(r) { return r.ok ? r.json() : null; })
       .then(function(data) {
         if (!data || typeof data.value !== 'string') return null;
         var clean = data.value.trim();
-        if (/^\d+$/.test(clean)) return parseInt(clean, 10);
-        if (/^\d+(?:\.\d+)?[kKmM]$/.test(clean)) return clean;
-        return null;
+        var m = clean.match(/^(\d+(?:\.\d+)?[kKmM]?)\b/);
+        if (!m) return null;
+        if (/^\d+$/.test(m[1])) return parseInt(m[1], 10);
+        return m[1];
       })
       .catch(function() { return null; });
   }
 
-  var cached = readCache();
-  if (cached) {
-    renderCounts(cached.id, cached.en);
-    return;
+  function fetchCounts(force) {
+    if (!force) {
+      var cached = readCache();
+      if (cached) {
+        renderCounts(cached.id, cached.en);
+        return;
+      }
+    }
+    fetch('https://api.github.com/repos/' + OWNER_REPO + '/releases/tags/' + TAG, {
+      headers: { 'Accept': 'application/vnd.github+json' },
+      cache: 'no-store'
+    })
+      .then(function(r) {
+        if (!r.ok) throw new Error('GH API ' + r.status);
+        return r.json();
+      })
+      .then(function(release) {
+        var idCount = null, enCount = null;
+        (release.assets || []).forEach(function(a) {
+          if (a.name === ASSET_ID && typeof a.download_count === 'number') idCount = a.download_count;
+          if (a.name === ASSET_EN && typeof a.download_count === 'number') enCount = a.download_count;
+        });
+        if (idCount !== null || enCount !== null) {
+          renderCounts(idCount, enCount);
+          writeCache(idCount, enCount);
+        }
+      })
+      .catch(function() {
+        Promise.all([fetchShieldFallback(ASSET_ID), fetchShieldFallback(ASSET_EN)]).then(function(res) {
+          var idVal = res[0], enVal = res[1];
+          if (typeof idVal === 'number' || typeof enVal === 'number') {
+            renderCounts(idVal, enVal);
+            writeCache(idVal, enVal);
+          } else {
+            if (elId && typeof idVal === 'string') elId.textContent = idVal + ' unduhan';
+            if (elEn && typeof enVal === 'string') elEn.textContent = enVal + ' downloads';
+          }
+        });
+      });
   }
 
-  fetch('https://api.github.com/repos/' + OWNER_REPO + '/releases/tags/' + TAG, {
-    headers: { 'Accept': 'application/vnd.github+json' }
-  })
-    .then(function(r) {
-      if (!r.ok) throw new Error('GH API ' + r.status);
-      return r.json();
-    })
-    .then(function(release) {
-      var idCount = null, enCount = null;
-      (release.assets || []).forEach(function(a) {
-        if (a.name === ASSET_ID && typeof a.download_count === 'number') idCount = a.download_count;
-        if (a.name === ASSET_EN && typeof a.download_count === 'number') enCount = a.download_count;
-      });
-      if (idCount !== null || enCount !== null) {
-        renderCounts(idCount, enCount);
-        writeCache(idCount, enCount);
-      }
-    })
-    .catch(function() {
-      Promise.all([fetchShieldFallback(ASSET_ID), fetchShieldFallback(ASSET_EN)]).then(function(res) {
-        var idVal = res[0], enVal = res[1];
-        if (typeof idVal === 'number' || typeof enVal === 'number') {
-          renderCounts(idVal, enVal);
-          writeCache(idVal, enVal);
-        } else {
-          if (elId && typeof idVal === 'string') elId.textContent = idVal + ' unduhan';
-          if (elEn && typeof enVal === 'string') elEn.textContent = enVal + ' downloads';
-        }
-      });
-    });
+  window.handlePdfDownloadClick = function() {
+    try { sessionStorage.removeItem(CACHE_KEY); } catch (e) {}
+    setTimeout(function() { fetchCounts(true); }, 4000);
+    setTimeout(function() { fetchCounts(true); }, 10000);
+  };
+
+  fetchCounts(false);
 })();

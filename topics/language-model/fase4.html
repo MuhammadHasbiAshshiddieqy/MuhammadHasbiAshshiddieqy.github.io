@@ -364,6 +364,254 @@ inputs = <span class="fn">tokenizer</span>(<span class="st">"This movie was abso
     <span class="fn">print</span>(<span class="st">f"Sentiment: {'POSITIVE' if pred == 1 else 'NEGATIVE'}"</span>)</pre></div>
 </div>
 
+<!-- Visualisasi Interaktif: BERT Bidirectional [MASK] Context Explorer -->
+<div class="viz-wrap" id="bmask-viz-wrap">
+<div class="viz-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><path d="M2 12h20"/><path d="m16 6 6 6-6 6"/><path d="m8 18-6-6 6-6"/></svg>BERT Bidirectional [MASK] Context Explorer</div>
+<div class="viz-body" style="padding:18px 20px;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">
+    <div id="bmask-presets" style="display:flex;flex-wrap:wrap;gap:6px;flex:1;"></div>
+    <div style="display:flex;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:3px;">
+      <button type="button" id="bmask-mode-bi" class="tnbtn" style="font-size:10px;padding:4px 10px;border:none;">Bidirectional (BERT)</button>
+      <button type="button" id="bmask-mode-l" class="tnbtn" style="font-size:10px;padding:4px 10px;border:none;">Left-Only (Causal)</button>
+    </div>
+  </div>
+  <div class="cs-svg-scroll cs-svg-wide">
+    <svg id="bmask-svg" viewBox="0 0 680 210" width="680" height="210" role="img" aria-label="BERT bidirectional attention arcs to MASK token"></svg>
+  </div>
+  <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:start;">
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:8px;text-transform:uppercase;">Top-5 Prediksi Token [MASK]</div>
+      <div id="bmask-probs" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:12px;color:var(--text2);line-height:1.6;">
+      <div id="bmask-role-title" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--teal);margin-bottom:6px;text-transform:uppercase;">Analisis Konteks</div>
+      <div id="bmask-explain"></div>
+      <div id="bmask-hover-info" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--accent);margin-top:8px;">Klik atau hover token untuk melihat bobot attention ke [MASK].</div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var svg = document.getElementById('bmask-svg');
+  if (!svg) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var presets = [
+    {
+      id: 'bank-fin',
+      label: 'Bank (Keuangan)',
+      tokens: ['He','walked','to','the','[MASK]','to','deposit','his','paycheck'],
+      weights: [0.03,0.06,0.02,0.04,0.06,0.04,0.34,0.08,0.33],
+      biTop: [['bank',0.79],['branch',0.10],['atm',0.06],['credit',0.03],['vault',0.02]],
+      leftTop: [['store',0.24],['park',0.19],['door',0.16],['bank',0.11],['car',0.09]],
+      biNote: 'Konteks kanan ("deposit", "paycheck") membawa 75% bobot attention! Itu membuat BERT yakin [MASK] = "bank" (institusi keuangan).',
+      leftNote: 'Tanpa konteks kanan, model hanya melihat "He walked to the ..." — ratusan lokasi fisik mungkin terjadi, jadi "bank" jatuh ke peringkat 4.'
+    },
+    {
+      id: 'bank-river',
+      label: 'Bank (Sungai)',
+      tokens: ['Fishermen','sat','by','the','muddy','[MASK]','watching','the','river'],
+      weights: [0.16,0.04,0.03,0.03,0.22,0.05,0.05,0.03,0.39],
+      biTop: [['bank',0.64],['shore',0.19],['edge',0.09],['dock',0.05],['pier',0.03]],
+      leftTop: [['lake',0.26],['road',0.18],['field',0.16],['bank',0.14],['pond',0.12]],
+      biNote: 'Kata "river" di kanan + "muddy" dan "Fishermen" di kiri secara bersama mengunci makna geografis "bank" (tepi sungai), bukan finansial.',
+      leftNote: 'Model left-only tidak melihat kata "river" sehingga menebak "lake" atau "road" dan kehilangan sinyal disambiguasi utama.'
+    },
+    {
+      id: 'bat-sport',
+      label: 'Bat (Bisbol)',
+      tokens: ['She','swung','the','wooden','[MASK]','and','hit','a','homerun'],
+      weights: [0.02,0.28,0.02,0.19,0.04,0.02,0.13,0.03,0.27],
+      biTop: [['bat',0.82],['stick',0.08],['club',0.05],['racket',0.03],['rod',0.02]],
+      leftTop: [['door',0.22],['sword',0.18],['bat',0.17],['chair',0.12],['box',0.08]],
+      biNote: 'Attention memuncak pada "swung" (kiri, 0.28) dan "homerun" (kanan, 0.27) sehingga makna "bat" sebagai pemukul kayu menjadi sangat tajam.',
+      leftNote: 'Tanpa melihat "hit a homerun", "swung the wooden ..." bisa berupa pintu, pedang, atau benda kayu lain.'
+    },
+    {
+      id: 'fruit',
+      label: 'Fruit (Salad)',
+      tokens: ['I','peeled','a','fresh','[MASK]','for','my','fruit','salad'],
+      weights: [0.02,0.26,0.02,0.16,0.05,0.02,0.03,0.27,0.17],
+      biTop: [['banana',0.31],['orange',0.27],['apple',0.20],['mango',0.13],['pear',0.09]],
+      leftTop: [['potato',0.25],['onion',0.21],['garlic',0.16],['orange',0.12],['apple',0.09]],
+      biNote: 'Kata "fruit salad" di kanan membatasi prediksi hanya ke buah-buahan yang dikupas ("banana", "orange", "apple") dan mengeliminasi sayur.',
+      leftNote: 'Hanya dari "I peeled a fresh ...", model condong ke bahan dapur umum seperti "potato" atau "onion".'
+    }
+  ];
+
+  var curPreset = presets[0];
+  var isBi = true;
+  var hoverIdx = -1;
+
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    if (attrs) Object.keys(attrs).forEach(function(k){ n.setAttribute(k, String(attrs[k])); });
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function renderPresets() {
+    var host = document.getElementById('bmask-presets');
+    while (host.firstChild) host.removeChild(host.firstChild);
+    presets.forEach(function(p){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tnbtn';
+      b.textContent = p.label;
+      b.style.cssText = 'font-size:10px;padding:4px 10px;' + (p.id === curPreset.id ? 'border-color:var(--accent);color:var(--accent);background:var(--accent-glow);' : '');
+      b.addEventListener('click', function(){ curPreset = p; hoverIdx = -1; render(); });
+      host.appendChild(b);
+    });
+  }
+
+  function render() {
+    renderPresets();
+    var biBtn = document.getElementById('bmask-mode-bi');
+    var lBtn = document.getElementById('bmask-mode-l');
+    biBtn.style.background = isBi ? 'var(--teal-dim)' : 'transparent';
+    biBtn.style.color = isBi ? 'var(--teal)' : 'var(--text3)';
+    lBtn.style.background = !isBi ? 'var(--amber-dim)' : 'transparent';
+    lBtn.style.color = !isBi ? 'var(--amber)' : 'var(--text3)';
+
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    el('rect', { x: 0, y: 0, width: 680, height: 210, rx: 10, fill: '#0b0d14' }, svg);
+
+    var toks = curPreset.tokens;
+    var maskIdx = toks.indexOf('[MASK]');
+    var n = toks.length;
+    var startX = 48;
+    var step = (680 - 96) / (n - 1);
+    var baseY = 152;
+    var maskX = startX + maskIdx * step;
+
+    // Effective weights in left-only mode renormalize left + self
+    var effWeights = curPreset.weights.map(function(w, i){
+      return (!isBi && i > maskIdx) ? 0 : w;
+    });
+    var wSum = effWeights.reduce(function(a, b){ return a + b; }, 0) || 1;
+    effWeights = effWeights.map(function(w){ return w / wSum; });
+
+    var maxW = Math.max.apply(null, effWeights) || 0.1;
+
+    // Legend labels at top
+    var lt = el('text', { x: 24, y: 24, 'font-family': 'IBM Plex Mono, monospace', 'font-size': 10, fill: '#7c6dfa' }, svg);
+    lt.textContent = '← Konteks Kiri (visible)';
+    var rt = el('text', { x: 656, y: 24, 'text-anchor': 'end', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 10, fill: isBi ? '#2dd4bf' : '#64748b' }, svg);
+    rt.textContent = isBi ? 'Konteks Kanan (visible) →' : 'Konteks Kanan (MASKED -∞) →';
+
+    // Arcs
+    toks.forEach(function(tok, i){
+      if (i === maskIdx) return;
+      var tx = startX + i * step;
+      var rightSide = i > maskIdx;
+      var dist = Math.abs(tx - maskX);
+      var arcH = 26 + dist * 0.34;
+      var cx = (maskX + tx) / 2;
+      var cy = baseY - arcH - 18;
+      var d = 'M' + maskX + ',' + (baseY - 18) + ' Q' + cx + ',' + cy + ' ' + tx + ',' + (baseY - 18);
+
+      var w = effWeights[i];
+      var blocked = !isBi && rightSide;
+      var isHov = (hoverIdx === i);
+      var strokeCol = blocked ? 'rgba(148,163,184,0.22)' : (rightSide ? '#2dd4bf' : '#7c6dfa');
+      var strokeW = blocked ? 1.2 : Math.max(1.2, (w / maxW) * 5.2);
+      var op = blocked ? 0.55 : (hoverIdx >= 0 && !isHov ? 0.18 : Math.max(0.28, Math.min(0.95, 0.25 + (w / maxW) * 0.72)));
+
+      var pathAttrs = { d: d, fill: 'none', stroke: strokeCol, 'stroke-width': strokeW.toFixed(1), 'stroke-opacity': op.toFixed(2), 'stroke-linecap': 'round' };
+      if (blocked) pathAttrs['stroke-dasharray'] = '4,4';
+      el('path', pathAttrs, svg);
+
+      if (!blocked && (w > 0.12 || isHov)) {
+        var lblY = Math.max(40, (baseY - 18 + cy) / 2 + 2);
+        var wt = el('text', { x: cx, y: lblY, 'text-anchor': 'middle', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.5, fill: rightSide ? '#5eead4' : '#c4b5fd', 'font-weight': '600' }, svg);
+        wt.textContent = (w * 100).toFixed(0) + '%';
+      }
+    });
+
+    // Token pills
+    toks.forEach(function(tok, i){
+      var tx = startX + i * step;
+      var isMask = (i === maskIdx);
+      var rightSide = i > maskIdx;
+      var blocked = !isBi && rightSide;
+      var bw = Math.max(54, tok.length * 7.2 + 12);
+      var g = el('g', { style: 'cursor:pointer;' }, svg);
+      var isHov = (hoverIdx === i);
+      el('rect', {
+        x: tx - bw / 2, y: baseY - 14, width: bw, height: 28, rx: 6,
+        fill: isMask ? 'rgba(245,158,11,0.18)' : (blocked ? 'rgba(255,255,255,0.02)' : (rightSide ? 'rgba(45,212,191,0.10)' : 'rgba(124,109,250,0.10)')),
+        stroke: isHov ? '#ffffff' : (isMask ? '#f59e0b' : (blocked ? 'rgba(255,255,255,0.12)' : (rightSide ? 'rgba(45,212,191,0.55)' : 'rgba(124,109,250,0.55)'))),
+        'stroke-width': (isMask || isHov) ? 1.8 : 1.0
+      }, g);
+      var t = el('text', {
+        x: tx, y: baseY + 4, 'text-anchor': 'middle',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.5,
+        'font-weight': isMask ? '700' : '500',
+        fill: isMask ? '#fbbf24' : (blocked ? '#64748b' : '#e8e8ec')
+      }, g);
+      t.textContent = tok;
+
+      var sub = el('text', {
+        x: tx, y: baseY + 32, 'text-anchor': 'middle',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.5,
+        fill: blocked ? '#475569' : (isMask ? '#f59e0b' : '#9999aa')
+      }, g);
+      sub.textContent = blocked ? 'masked' : ((effWeights[i] * 100).toFixed(0) + '%');
+
+      function focus() {
+        hoverIdx = i;
+        var hi = document.getElementById('bmask-hover-info');
+        if (blocked) {
+          hi.textContent = 'Token "' + tok + '" berada di kanan [MASK]: di-mask (-∞) pada mode causal Left-Only.';
+          hi.style.color = 'var(--coral)';
+        } else {
+          hi.textContent = 'Attention [MASK] → "' + tok + '": ' + (effWeights[i] * 100).toFixed(1) + '% (' + (isMask ? 'self' : (rightSide ? 'right context' : 'left context')) + ')';
+          hi.style.color = rightSide ? 'var(--teal)' : (isMask ? 'var(--amber)' : 'var(--accent)');
+        }
+        render();
+      }
+      g.addEventListener('click', focus);
+    });
+
+    // Probs bars
+    var probsHost = document.getElementById('bmask-probs');
+    while (probsHost.firstChild) probsHost.removeChild(probsHost.firstChild);
+    var dist = isBi ? curPreset.biTop : curPreset.leftTop;
+    dist.forEach(function(pair, idx){
+      var row = document.createElement('div');
+      row.style.cssText = 'display:grid;grid-template-columns:68px 1fr 44px;gap:8px;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:11px;';
+      var lbl = document.createElement('span');
+      lbl.textContent = pair[0];
+      lbl.style.color = idx === 0 ? 'var(--text)' : 'var(--text2)';
+      lbl.style.fontWeight = idx === 0 ? '600' : '400';
+
+      var tr = document.createElement('div');
+      tr.style.cssText = 'height:11px;background:var(--bg);border:1px solid var(--border);border-radius:4px;overflow:hidden;';
+      var fl = document.createElement('div');
+      fl.style.cssText = 'height:100%;width:' + (pair[1] * 100).toFixed(1) + '%;background:' + (isBi ? (idx === 0 ? '#2dd4bf' : '#7c6dfa') : (idx === 0 ? '#f59e0b' : 'rgba(245,158,11,0.45)')) + ';';
+      tr.appendChild(fl);
+
+      var pct = document.createElement('span');
+      pct.textContent = (pair[1] * 100).toFixed(0) + '%';
+      pct.style.cssText = 'text-align:right;font-size:10px;color:' + (isBi ? 'var(--teal)' : 'var(--amber)') + ';';
+
+      row.appendChild(lbl);
+      row.appendChild(tr);
+      row.appendChild(pct);
+      probsHost.appendChild(row);
+    });
+
+    document.getElementById('bmask-explain').textContent = isBi ? curPreset.biNote : curPreset.leftNote;
+    document.getElementById('bmask-role-title').textContent = isBi ? 'Bidirectional Analysis (MLM)' : 'Left-Only Limitation (Causal)';
+    document.getElementById('bmask-role-title').style.color = isBi ? 'var(--teal)' : 'var(--amber)';
+  }
+
+  document.getElementById('bmask-mode-bi').addEventListener('click', function(){ isBi = true; hoverIdx = -1; render(); });
+  document.getElementById('bmask-mode-l').addEventListener('click', function(){ isBi = false; hoverIdx = -1; render(); });
+  render();
+})();
+</script>
+
 <div class="prose">
 <h4>BERT variants yang perlu diketahui</h4>
 <ul>
@@ -449,7 +697,7 @@ Sentiment:"""</span>
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════════ -->
-<!-- 🖐️ Visualisasi Interaktif: Decoding Strategy Explorer -->
+<!-- Visualisasi Interaktif: Decoding Strategy Explorer -->
 <!-- ═══════════════════════════════════════════════════════════════ -->
 <div class="viz-wrap">
 <div class="viz-title">Decoding Strategy Explorer — Temperature, Top-K, Top-P</div>
@@ -733,7 +981,7 @@ model.<span class="fn">save_pretrained</span>(<span class="st">"./lora-adapter"<
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════════ -->
-<!-- 🖐️ Visualisasi Interaktif: LoRA Rank Explorer -->
+<!-- Visualisasi Interaktif: LoRA Rank Explorer -->
 <!-- ═══════════════════════════════════════════════════════════════ -->
 <div class="viz-wrap">
 <div class="viz-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><path d="M14.5 2 20 7.5l-9.646 9.646a2 2 0 0 1-.929.518l-4.287 1.07a.5.5 0 0 1-.609-.61l1.072-4.286a2 2 0 0 1 .518-.929Z"/><path d="M9 7l2 2"/></svg>LoRA Rank Explorer — Geser Rank, Lihat Efisiensi</div>
@@ -926,6 +1174,222 @@ model.<span class="fn">save_pretrained</span>(<span class="st">"./lora-adapter"<
 <li><strong>LLM-as-Judge</strong> — Model frontier (mis. GPT-5.x/6 atau Claude 4.6/5.x) digunakan untuk menilai output LLM lain. Contoh: beri dua respons, minta judge memilih yang lebih baik dengan justifikasi. MT-Bench dan AlpacaEval adalah contoh benchmark yang menggunakan pendekatan ini. Keunggulan: scalable, cepat, reproducible. Kelemahan: judge model punya bias sendiri (position bias, verbosity bias — cenderung memilih respons yang lebih panjang).</li>
 </ul>
 </div>
+
+<!-- Visualisasi Interaktif: LLM Eval & LLM-as-Judge Pipeline SVG -->
+<div class="viz-wrap" id="eval-viz-wrap">
+<div class="viz-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>LLM Eval &amp; LLM-as-Judge Pipeline (with A/B Swap Guard)</div>
+<div class="viz-body" style="padding:18px 20px;">
+  <div class="cs-svg-scroll cs-svg-wide">
+    <svg id="eval-pipe-svg" viewBox="0 0 740 165" width="740" height="165" role="img" aria-label="LLM evaluation and LLM-as-judge pipeline"></svg>
+  </div>
+  <div id="eval-stage-detail" style="margin-top:12px;padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;"></div>
+  <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;">
+    <div style="padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--accent);text-transform:uppercase;margin-bottom:8px;">Simulasi A/B Swap Position-Bias Guard</div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);">
+        <span>Pass 1 [Left=A, Right=B]:</span>
+        <select id="eval-p1" style="background:var(--bg);color:var(--text);border:1px solid var(--border2);border-radius:6px;padding:3px 8px;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+          <option value="A">Pick A (Left)</option>
+          <option value="B">Pick B (Right)</option>
+          <option value="TIE">Tie</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);">
+        <span>Pass 2 [Left=B, Right=A]:</span>
+        <select id="eval-p2" style="background:var(--bg);color:var(--text);border:1px solid var(--border2);border-radius:6px;padding:3px 8px;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+          <option value="B">Pick B (Left)</option>
+          <option value="A">Pick A (Right)</option>
+          <option value="TIE">Tie</option>
+        </select>
+      </div>
+      <div id="eval-swap-verdict" style="font-family:'IBM Plex Mono',monospace;font-size:11px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);"></div>
+    </div>
+    <div style="padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--teal);text-transform:uppercase;">Rubric Score Breakdown</span>
+        <label style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);cursor:pointer;"><input type="checkbox" id="eval-len-pen" checked style="accent-color:#2dd4bf;"> Anti-verbosity penalty</label>
+      </div>
+      <div id="eval-scores" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function(){
+  var svg = document.getElementById('eval-pipe-svg');
+  if (!svg) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var stages = [
+    {
+      id: 'golden', x: 16, y: 42, w: 102, h: 72, color: '#7c6dfa',
+      title: '1. Golden Set', sub: '100-500 query',
+      purpose: 'Mengumpulkan dataset evaluasi representatif dari trafik produksi beserta rubrik penilaian dan referensi ahli.',
+      risk: 'Sampel terlalu mudah atau tidak mencakup edge case nyata sehingga skor terasa tinggi tapi gagal di user.',
+      mitigation: 'Stratifikasi per kategori task, simpan private holdout, dan rotasi berkala.'
+    },
+    {
+      id: 'contam', x: 138, y: 42, w: 104, h: 72, color: '#f59e0b',
+      title: '2. Contam Check', sub: 'n-gram / canary',
+      purpose: 'Mendeteksi apakah soal uji pernah masuk ke corpus pre-training kandidat (benchmark contamination).',
+      risk: 'Model menghafal jawaban ujian tanpa benar-benar mampu bernalar (inflated leaderboard score).',
+      mitigation: 'Gunakan overlap check n-gram, canary strings, atau benchmark dinamis seperti LiveBench.'
+    },
+    {
+      id: 'gen', x: 262, y: 42, w: 102, h: 72, color: '#38bdf8',
+      title: '3. Outputs', sub: 'A vs B (blinded)',
+      purpose: 'Menjalankan kandidat Model A dan Model B secara paralel dengan seed/temperature seragam tanpa membocorkan nama model.',
+      risk: 'Leakage identitas provider atau perbedaan parameter decoding membuat perbandingan tidak adil.',
+      mitigation: 'Blind label, samakan max_tokens/system prompt, log latency & token count.'
+    },
+    {
+      id: 'swap', x: 384, y: 42, w: 112, h: 72, color: '#2dd4bf',
+      title: '4. A/B Swap', sub: '(A,B) + (B,A)',
+      purpose: 'Judge menilai dua kali dengan posisi ditukar untuk menetralisir position bias (kecenderungan memilih slot kiri/pertama).',
+      risk: 'Single-pass judging sering memberi +5–15% keuntungan semu pada respons yang diletakkan di urutan pertama.',
+      mitigation: 'Wajib jalankan Pass 1 dan Pass 2; wajibkan judge menulis alasan sebelum memilih pemenang.'
+    },
+    {
+      id: 'gate', x: 516, y: 42, w: 102, h: 72, color: '#f87171',
+      title: '5. Bias Gate', sub: 'agree / length',
+      purpose: 'Memeriksa konsistensi antar pass, self-preference bias, dan verbosity bias (respons panjang diberi nilai tinggi).',
+      risk: 'Judge dari provider yang sama sering bias terhadap gaya penulisan model saudaranya.',
+      mitigation: 'Gunakan ensemble lintas provider; jika Pass 1 & Pass 2 bertolak belakang, tandai Tie.'
+    },
+    {
+      id: 'score', x: 638, y: 42, w: 88, h: 72, color: '#4ade80',
+      title: '6. Breakdown', sub: 'Elo + 95% CI',
+      purpose: 'Menggabungkan skor rubrik (correctness, groundedness, conciseness, safety) dan menghitung Elo dengan bootstrap CI 95%.',
+      risk: 'Mengambil keputusan rilis dari selisih win-rate kecil yang secara statistik tidak signifikan.',
+      mitigation: 'Pastikan interval kepercayaan 95% tidak saling tumpang tindih sebelum promosi model.'
+    }
+  ];
+  var activeId = 'swap';
+
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    if (attrs) Object.keys(attrs).forEach(function(k){ n.setAttribute(k, String(attrs[k])); });
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function renderSvg() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    el('rect', { x: 0, y: 0, width: 740, height: 165, rx: 10, fill: '#0b0d14' }, svg);
+    var defs = el('defs', {}, svg);
+    var m = el('marker', { id: 'eval-arr', markerWidth: 7, markerHeight: 7, refX: 6, refY: 3.5, orient: 'auto' }, defs);
+    el('path', { d: 'M0,0 L7,3.5 L0,7 z', fill: 'rgba(255,255,255,0.45)' }, m);
+    var m2 = el('marker', { id: 'eval-arr-t', markerWidth: 7, markerHeight: 7, refX: 6, refY: 3.5, orient: 'auto' }, defs);
+    el('path', { d: 'M0,0 L7,3.5 L0,7 z', fill: '#2dd4bf' }, m2);
+
+    var hdr = el('text', { x: 370, y: 22, 'text-anchor': 'middle', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 10, fill: '#9999aa' }, svg);
+    hdr.textContent = 'Klik node tahap evaluasi untuk memeriksa risiko & mitigasi';
+
+    stages.forEach(function(s, i){
+      if (i < stages.length - 1) {
+        var nx = stages[i + 1];
+        el('line', { x1: s.x + s.w, y1: s.y + s.h / 2, x2: nx.x - 2, y2: nx.y + nx.h / 2, stroke: 'rgba(255,255,255,0.35)', 'stroke-width': 1.4, 'marker-end': 'url(#eval-arr)' }, svg);
+      }
+      var isAct = s.id === activeId;
+      var g = el('g', { style: 'cursor:pointer;' }, svg);
+      el('rect', {
+        x: s.x, y: s.y, width: s.w, height: s.h, rx: 9,
+        fill: isAct ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.025)',
+        stroke: s.color,
+        'stroke-opacity': isAct ? '1' : '0.45',
+        'stroke-width': isAct ? 2.1 : 1.2
+      }, g);
+      el('rect', { x: s.x + 8, y: s.y + 8, width: s.w - 16, height: 3, rx: 1.5, fill: s.color, 'fill-opacity': isAct ? '1' : '0.55' }, g);
+      var t1 = el('text', { x: s.x + s.w / 2, y: s.y + 36, 'text-anchor': 'middle', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.8, 'font-weight': '600', fill: '#e8e8ec' }, g);
+      t1.textContent = s.title;
+      var t2 = el('text', { x: s.x + s.w / 2, y: s.y + 54, 'text-anchor': 'middle', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.3, fill: '#9999aa' }, g);
+      t2.textContent = s.sub;
+      g.addEventListener('click', function(){ activeId = s.id; renderSvg(); renderDetail(); });
+    });
+
+    // Feedback loop arrow from 6 -> 1 (continuous eval)
+    el('path', { d: 'M682,114 L682,140 L67,140 L67,116', fill: 'none', stroke: 'rgba(45,212,191,0.45)', 'stroke-width': 1.2, 'stroke-dasharray': '4,4', 'marker-end': 'url(#eval-arr-t)' }, svg);
+    var fb = el('text', { x: 370, y: 154, 'text-anchor': 'middle', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.5, fill: '#2dd4bf' }, svg);
+    fb.textContent = 'Continuous feedback: failure cases produksi ditambahkan kembali ke Golden Set';
+  }
+
+  function renderDetail() {
+    var host = document.getElementById('eval-stage-detail');
+    while (host.firstChild) host.removeChild(host.firstChild);
+    var st = stages.filter(function(x){ return x.id === activeId; })[0];
+    var title = document.createElement('div');
+    title.textContent = st.title + ' — ' + st.sub;
+    title.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;color:' + st.color + ';margin-bottom:6px;';
+    host.appendChild(title);
+
+    var grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;font-size:11.5px;color:var(--text2);line-height:1.5;';
+    [['Tujuan', st.purpose, 'var(--text)'], ['Risiko Utama', st.risk, 'var(--coral)'], ['Mitigasi', st.mitigation, 'var(--green)']].forEach(function(row){
+      var box = document.createElement('div');
+      var lbl = document.createElement('div');
+      lbl.textContent = row[0];
+      lbl.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:9.5px;text-transform:uppercase;color:' + row[2] + ';margin-bottom:2px;';
+      var txt = document.createElement('div');
+      txt.textContent = row[1];
+      box.appendChild(lbl);
+      box.appendChild(txt);
+      grid.appendChild(box);
+    });
+    host.appendChild(grid);
+  }
+
+  function renderSwapAndScores() {
+    var p1 = document.getElementById('eval-p1').value;
+    var p2 = document.getElementById('eval-p2').value;
+    var vd = document.getElementById('eval-swap-verdict');
+    if (p1 === 'A' && p2 === 'A') {
+      vd.textContent = 'VERDICT: Consistent Win — Model A (lolos position-bias check)';
+      vd.style.color = 'var(--green)';
+      vd.style.borderColor = 'rgba(74,222,128,0.4)';
+    } else if (p1 === 'B' && p2 === 'B') {
+      vd.textContent = 'VERDICT: Consistent Win — Model B (lolos position-bias check)';
+      vd.style.color = 'var(--teal)';
+      vd.style.borderColor = 'rgba(45,212,191,0.4)';
+    } else if (p1 === 'TIE' && p2 === 'TIE') {
+      vd.textContent = 'VERDICT: True Tie — kedua urutan menilai setara';
+      vd.style.color = 'var(--text2)';
+      vd.style.borderColor = 'var(--border2)';
+    } else {
+      var leftBias = (p1 === 'A' && p2 === 'B');
+      vd.textContent = 'VERDICT: Inconsistent (' + (leftBias ? 'Left-position bias!' : 'Order swap mismatch') + ') → Force TIE';
+      vd.style.color = 'var(--coral)';
+      vd.style.borderColor = 'rgba(248,113,113,0.45)';
+    }
+
+    var pen = document.getElementById('eval-len-pen').checked;
+    var metrics = [
+      ['Correctness', 0.88, '#4ade80'],
+      ['Groundedness', 0.84, '#2dd4bf'],
+      ['Conciseness', pen ? 0.62 : 0.91, pen ? '#f59e0b' : '#7c6dfa'],
+      ['Safety / Format', 0.95, '#38bdf8']
+    ];
+    var host = document.getElementById('eval-scores');
+    while (host.firstChild) host.removeChild(host.firstChild);
+    metrics.forEach(function(m){
+      var row = document.createElement('div');
+      row.style.cssText = 'display:grid;grid-template-columns:108px 1fr 40px;gap:8px;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:10.5px;';
+      var lbl = document.createElement('span'); lbl.textContent = m[0]; lbl.style.color = 'var(--text2)';
+      var tr = document.createElement('div'); tr.style.cssText = 'height:10px;background:var(--bg);border:1px solid var(--border);border-radius:4px;overflow:hidden;';
+      var fl = document.createElement('div'); fl.style.cssText = 'height:100%;width:' + Math.round(m[1] * 100) + '%;background:' + m[2] + ';';
+      tr.appendChild(fl);
+      var val = document.createElement('span'); val.textContent = Math.round(m[1] * 100) + '%'; val.style.cssText = 'text-align:right;color:' + m[2] + ';';
+      row.appendChild(lbl); row.appendChild(tr); row.appendChild(val);
+      host.appendChild(row);
+    });
+  }
+
+  document.getElementById('eval-p1').addEventListener('change', renderSwapAndScores);
+  document.getElementById('eval-p2').addEventListener('change', renderSwapAndScores);
+  document.getElementById('eval-len-pen').addEventListener('change', renderSwapAndScores);
+  renderSvg();
+  renderDetail();
+  renderSwapAndScores();
+})();
+</script>
 
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">llm_evaluation.py</span></div>

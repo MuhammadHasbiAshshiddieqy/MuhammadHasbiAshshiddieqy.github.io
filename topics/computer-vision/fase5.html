@@ -271,6 +271,187 @@ client = grpcclient.<span class="fn">InferenceServerClient</span>(url=<span clas
         <span class="cm"># triton_detect_async: helper async serupa triton_detect</span>
         tasks = [<span class="fn">triton_detect_async</span>(ac, dummy) <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(n_requests)]
         results = <span class="kw">await</span> asyncio.<span class="fn">gather</span>(*tasks)</pre></div></div>
+<div class="viz-wrap" id="cv5b-viz">
+  <div class="viz-title">Interaktif — Triton Dynamic Batching Queue Simulator</div>
+  <div class="viz-body" style="padding:18px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-bottom:14px;">
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#38bdf8;display:flex;flex-direction:column;gap:4px;">
+        <span>Request Rate: <strong id="cv5b-rps-val" style="color:#e2e8f0;">160 RPS</strong></span>
+        <input id="cv5b-rps" type="range" min="20" max="440" step="10" value="160" style="accent-color:#38bdf8;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#a78bfa;display:flex;flex-direction:column;gap:4px;">
+        <span>max_batch_size: <strong id="cv5b-bs-val" style="color:#e2e8f0;">16</strong></span>
+        <input id="cv5b-bs" type="range" min="1" max="32" step="1" value="16" style="accent-color:#a78bfa;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#f59e0b;display:flex;flex-direction:column;gap:4px;">
+        <span>max_queue_delay_ms: <strong id="cv5b-qd-val" style="color:#e2e8f0;">10 ms</strong></span>
+        <input id="cv5b-qd" type="range" min="0" max="50" step="1" value="10" style="accent-color:#f59e0b;">
+      </label>
+    </div>
+    <canvas id="cv5b-canvas" style="width:100%;max-width:720px;height:auto;display:block;margin:0 auto;border-radius:10px;background:#0a0b10;border:1px solid rgba(255,255,255,.07);"></canvas>
+    <div id="cv5b-stats" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;"></div>
+    <div style="margin-top:8px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);text-align:center;">Model analitik ilustratif: T_inf(B) = 4.0 ms (fixed launch) + 2.2 ms * B. Bandingkan B=1 (overhead tinggi) vs B=16/32 (amortisasi GPU).</div>
+  </div>
+</div>
+<script>
+(function(){
+  var cv = document.getElementById('cv5b-canvas');
+  var rpsEl = document.getElementById('cv5b-rps');
+  var bsEl = document.getElementById('cv5b-bs');
+  var qdEl = document.getElementById('cv5b-qd');
+  var rpsVal = document.getElementById('cv5b-rps-val');
+  var bsVal = document.getElementById('cv5b-bs-val');
+  var qdVal = document.getElementById('cv5b-qd-val');
+  var statsEl = document.getElementById('cv5b-stats');
+  if (!cv || !rpsEl || !bsEl || !qdEl || !statsEl) return;
+
+  var T0 = 4.0, T1 = 2.2, SLA = 50.0;
+
+  function ensureCanvas(c, w, h) {
+    if (typeof fixCanvasDPI === 'function') return fixCanvasDPI(c, w, h);
+    var dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+    c.style.width = '100%';
+    c.style.maxWidth = w + 'px';
+    c.style.height = 'auto';
+    c.style.aspectRatio = w + ' / ' + h;
+    c._lw = w; c._lh = h;
+    var ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, W: w, H: h };
+  }
+
+  function infTime(b) { return T0 + T1 * b; }
+  function capAt(b) { return (1000 * b) / infTime(b); }
+
+  function badge(txt, cls) {
+    var s = document.createElement('span');
+    s.className = cls; s.style.fontSize = '11px'; s.style.padding = '4px 10px';
+    s.textContent = txt;
+    return s;
+  }
+
+  function draw() {
+    var rps = parseInt(rpsEl.value, 10);
+    var maxB = parseInt(bsEl.value, 10);
+    var maxD = parseInt(qdEl.value, 10);
+    rpsVal.textContent = rps + ' RPS';
+    bsVal.textContent = String(maxB);
+    qdVal.textContent = maxD + ' ms';
+
+    var lam = rps / 1000; // req per ms
+    var bArr = Math.min(maxB, Math.max(1, 1 + lam * maxD));
+    var capArr = capAt(bArr);
+    var capMax = capAt(maxB);
+    var overloaded = rps > capMax;
+    var bEff = overloaded ? maxB : (rps > capArr * 0.85 ? Math.min(maxB, Math.max(bArr, (T0 * lam) / Math.max(0.01, 1 - T1 * lam))) : bArr);
+    var effCap = capAt(bEff);
+    var achieved = Math.min(rps, capMax);
+    var util = Math.min(1, rps / effCap);
+
+    var wForm = maxB === 1 ? 0 : Math.min(maxD, (maxB - 1) / lam);
+    var compMs = infTime(bEff);
+    var qJitter = overloaded ? 65 : Math.min(55, (util * util / Math.max(0.1, 1 - util)) * 6.5);
+    var p50 = wForm * 0.5 + compMs + qJitter * 0.25;
+    var p99 = wForm + compMs * 1.15 + qJitter;
+
+    var sz = ensureCanvas(cv, 720, 272);
+    var ctx = sz.ctx, W = sz.W, H = sz.H;
+    ctx.fillStyle = '#0a0b10';
+    ctx.fillRect(0, 0, W, H);
+
+    // Top row: Dynamic batch queue visualization
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Simulasi Antrian Batch (avg batch = ' + bEff.toFixed(1) + ' / max ' + maxB + ')', 26, 24);
+    ctx.fillStyle = overloaded ? '#f87171' : '#94a3b8'; ctx.font = '10px IBM Plex Mono, monospace'; ctx.textAlign = 'right';
+    ctx.fillText(overloaded ? 'OVERLOAD: Antrian menumpuk' : 'Delay pembentukan batch: ~' + wForm.toFixed(1) + ' ms', W - 26, 24);
+
+    var slots = Math.max(1, maxB);
+    var boxAreaX = 26, boxAreaW = W - 52, gap = slots > 16 ? 3 : 5;
+    var sw = Math.max(10, (boxAreaW - (slots - 1) * gap) / slots);
+    var filled = Math.min(slots, Math.round(bEff));
+    for (var i = 0; i < slots; i++) {
+      var bx = boxAreaX + i * (sw + gap);
+      var isFill = i < filled;
+      ctx.fillStyle = isFill ? (overloaded ? '#f87171' : '#7c6dfa') : 'rgba(255,255,255,0.05)';
+      ctx.beginPath(); ctx.roundRect(bx, 38, sw, 32, 4); ctx.fill();
+      if (sw >= 22) {
+        ctx.fillStyle = isFill ? '#f8fafc' : '#475569';
+        ctx.font = '9px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+        ctx.fillText('R' + (i + 1), bx + sw / 2, 57);
+      }
+    }
+
+    // Bottom left: Throughput vs Capacity
+    var lx = 26, lw = 318, by = 114;
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Throughput vs Kapasitas GPU', lx, by - 10);
+
+    var maxThr = 460;
+    var barsT = [
+      { label: 'Target RPS', val: rps, color: '#38bdf8' },
+      { label: 'Achieved', val: achieved, color: overloaded ? '#f87171' : '#4ade80' },
+      { label: 'Max Cap @B=' + maxB, val: capMax, color: '#a78bfa' }
+    ];
+    barsT.forEach(function(b, idx){
+      var y = by + 10 + idx * 42;
+      ctx.fillStyle = '#94a3b8'; ctx.font = '10px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+      ctx.fillText(b.label, lx, y + 12);
+      ctx.fillStyle = '#e2e8f0'; ctx.textAlign = 'right';
+      ctx.fillText(b.val.toFixed(0) + ' img/s', lx + lw, y + 12);
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.beginPath(); ctx.roundRect(lx, y + 18, lw, 12, 4); ctx.fill();
+      ctx.fillStyle = b.color;
+      ctx.beginPath(); ctx.roundRect(lx, y + 18, Math.max(4, lw * Math.min(1, b.val / maxThr)), 12, 4); ctx.fill();
+    });
+
+    // Bottom right: Latency P50 / P99 vs 50ms SLA
+    var rx = 382, rw = 312;
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Latency P50 & P99 (vs SLA 50 ms)', rx, by - 10);
+
+    var maxLat = Math.max(80, p99 * 1.15);
+    var slaX = rx + (SLA / maxLat) * rw;
+    var barsL = [
+      { label: 'Queue Wait (max)', val: wForm, color: '#f59e0b' },
+      { label: 'P50 End-to-End', val: p50, color: p50 <= SLA ? '#38bdf8' : '#f87171' },
+      { label: 'P99 End-to-End', val: p99, color: p99 <= SLA ? '#4ade80' : '#f87171' }
+    ];
+    barsL.forEach(function(b, idx){
+      var y = by + 10 + idx * 42;
+      ctx.fillStyle = '#94a3b8'; ctx.font = '10px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+      ctx.fillText(b.label, rx, y + 12);
+      ctx.fillStyle = '#e2e8f0'; ctx.textAlign = 'right';
+      ctx.fillText(b.val.toFixed(1) + ' ms', rx + rw, y + 12);
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.beginPath(); ctx.roundRect(rx, y + 18, rw, 12, 4); ctx.fill();
+      ctx.fillStyle = b.color;
+      ctx.beginPath(); ctx.roundRect(rx, y + 18, Math.max(4, rw * Math.min(1, b.val / maxLat)), 12, 4); ctx.fill();
+    });
+
+    // SLA dashed line
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(248,113,113,0.75)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(slaX, by + 6); ctx.lineTo(slaX, by + 132); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#fca5a5'; ctx.font = '9px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('SLA 50ms', slaX, by + 146);
+
+    statsEl.replaceChildren(
+      badge('GPU Util: ' + Math.round(util * 100) + '%', util > 0.92 ? 'cs-badge-red' : 'cs-badge-blue'),
+      badge('Avg Batch: ' + bEff.toFixed(1), 'cs-badge-purple'),
+      badge('Compute/Batch: ' + compMs.toFixed(1) + ' ms', 'cs-badge-amber'),
+      badge(overloaded ? 'Status: OVERLOAD' : (p99 <= SLA ? 'Status: SLA OK' : 'Status: P99 > SLA'), (overloaded || p99 > SLA) ? 'cs-badge-red' : 'cs-badge-green')
+    );
+  }
+
+  rpsEl.addEventListener('input', draw);
+  bsEl.addEventListener('input', draw);
+  qdEl.addEventListener('input', draw);
+  window.addEventListener('resize', draw);
+  draw();
+})();
+</script>
 </div><!-- /cv5b -->
 
 <div class="divider"></div>
@@ -339,6 +520,260 @@ IMAGE_BRIGHTNESS  = <span class="fn">Gauge</span>(<span class="st">'cv_image_mea
             <span class="st">'too blurry'</span> <span class="kw">if</span> blur_var <= <span class="nm">100</span> <span class="kw">else</span> <span class="kw">None</span>,
         ] <span class="kw">if</span> msg]
     }</pre></div></div>
+<div class="viz-wrap" id="cv5c-viz">
+  <div class="viz-title">Interaktif — Vision Data Drift Simulator (PSI &amp; Confidence Drop Gauge)</div>
+  <div class="viz-body" style="padding:18px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:12px;align-items:end;">
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#f59e0b;display:flex;flex-direction:column;gap:4px;">
+        <span>Brightness Shift: <strong id="cv5c-br-val" style="color:#e2e8f0;">0</strong></span>
+        <input id="cv5c-br" type="range" min="-80" max="80" step="5" value="0" style="accent-color:#f59e0b;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#38bdf8;display:flex;flex-direction:column;gap:4px;">
+        <span>Gaussian Blur (sigma): <strong id="cv5c-bl-val" style="color:#e2e8f0;">0.0</strong></span>
+        <input id="cv5c-bl" type="range" min="0" max="4" step="0.2" value="0" style="accent-color:#38bdf8;">
+      </label>
+      <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#f87171;display:flex;flex-direction:column;gap:4px;">
+        <span>Occlusion: <strong id="cv5c-oc-val" style="color:#e2e8f0;">0%</strong></span>
+        <input id="cv5c-oc" type="range" min="0" max="60" step="5" value="0" style="accent-color:#f87171;">
+      </label>
+      <button type="button" class="cs-pill-btn" id="cv5c-reset" style="justify-self:start;">Reset Normal</button>
+    </div>
+    <canvas id="cv5c-canvas" style="width:100%;max-width:720px;height:auto;display:block;margin:0 auto;border-radius:10px;background:#0a0b10;border:1px solid rgba(255,255,255,.07);"></canvas>
+    <div id="cv5c-readout" style="margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#cbd5e1;text-align:center;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var cv = document.getElementById('cv5c-canvas');
+  var brEl = document.getElementById('cv5c-br');
+  var blEl = document.getElementById('cv5c-bl');
+  var ocEl = document.getElementById('cv5c-oc');
+  var brVal = document.getElementById('cv5c-br-val');
+  var blVal = document.getElementById('cv5c-bl-val');
+  var ocVal = document.getElementById('cv5c-oc-val');
+  var resetBtn = document.getElementById('cv5c-reset');
+  var readout = document.getElementById('cv5c-readout');
+  if (!cv || !brEl || !blEl || !ocEl || !readout) return;
+
+  var IW = 176, IH = 136;
+  var srcCanvas = document.createElement('canvas');
+  srcCanvas.width = IW; srcCanvas.height = IH;
+  var sCtx = srcCanvas.getContext('2d');
+  // Paint synthetic camera scene once
+  var bg = sCtx.createLinearGradient(0, 0, 0, IH);
+  bg.addColorStop(0, '#223348'); bg.addColorStop(0.58, '#2d3b4e'); bg.addColorStop(0.59, '#262930'); bg.addColorStop(1, '#1a1c22');
+  sCtx.fillStyle = bg; sCtx.fillRect(0, 0, IW, IH);
+  // Road lane dashes
+  sCtx.fillStyle = '#94a3b8';
+  for (var dx = 8; dx < IW; dx += 32) sCtx.fillRect(dx, 102, 16, 4);
+  // Synthetic object (box/vehicle)
+  sCtx.fillStyle = '#38bdf8';
+  sCtx.fillRect(46, 56, 84, 38);
+  sCtx.fillStyle = '#7dd3fc';
+  sCtx.fillRect(60, 40, 52, 20);
+  sCtx.fillStyle = '#0f172a';
+  sCtx.beginPath(); sCtx.arc(64, 96, 10, 0, Math.PI * 2); sCtx.arc(112, 96, 10, 0, Math.PI * 2); sCtx.fill();
+  sCtx.fillStyle = '#fde68a';
+  sCtx.fillRect(124, 68, 6, 8);
+  var basePixels = sCtx.getImageData(0, 0, IW, IH).data;
+
+  var dstCanvas = document.createElement('canvas');
+  dstCanvas.width = IW; dstCanvas.height = IH;
+  var dCtx = dstCanvas.getContext('2d');
+  var tmpBuf = new Float32Array(IW * IH * 3);
+  var outBuf = new Float32Array(IW * IH * 3);
+  var outImg = dCtx.createImageData(IW, IH);
+
+  function ensureCanvas(c, w, h) {
+    if (typeof fixCanvasDPI === 'function') return fixCanvasDPI(c, w, h);
+    var dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+    c.style.width = '100%';
+    c.style.maxWidth = w + 'px';
+    c.style.height = 'auto';
+    c.style.aspectRatio = w + ' / ' + h;
+    c._lw = w; c._lh = h;
+    var ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, W: w, H: h };
+  }
+
+  function applyDistortions(bright, sigma, occPct) {
+    var rad = Math.round(sigma * 1.4);
+    for (var i = 0; i < IW * IH; i++) {
+      var p = i * 4, o = i * 3;
+      tmpBuf[o] = Math.max(0, Math.min(255, basePixels[p] + bright));
+      tmpBuf[o + 1] = Math.max(0, Math.min(255, basePixels[p + 1] + bright));
+      tmpBuf[o + 2] = Math.max(0, Math.min(255, basePixels[p + 2] + bright));
+    }
+
+    if (rad > 0) {
+      // Horizontal box blur pass
+      for (var y = 0; y < IH; y++) {
+        for (var x = 0; x < IW; x++) {
+          var r = 0, g = 0, b = 0, cnt = 0;
+          for (var k = -rad; k <= rad; k++) {
+            var xx = Math.max(0, Math.min(IW - 1, x + k));
+            var ii = (y * IW + xx) * 3;
+            r += tmpBuf[ii]; g += tmpBuf[ii + 1]; b += tmpBuf[ii + 2]; cnt++;
+          }
+          var oi = (y * IW + x) * 3;
+          outBuf[oi] = r / cnt; outBuf[oi + 1] = g / cnt; outBuf[oi + 2] = b / cnt;
+        }
+      }
+      // Vertical box blur pass
+      for (var y2 = 0; y2 < IH; y2++) {
+        for (var x2 = 0; x2 < IW; x2++) {
+          var r2 = 0, g2 = 0, b2 = 0, cnt2 = 0;
+          for (var k2 = -rad; k2 <= rad; k2++) {
+            var yy = Math.max(0, Math.min(IH - 1, y2 + k2));
+            var ii2 = (yy * IW + x2) * 3;
+            r2 += outBuf[ii2]; g2 += outBuf[ii2 + 1]; b2 += outBuf[ii2 + 2]; cnt2++;
+          }
+          var oi2 = (y2 * IW + x2) * 4;
+          outImg.data[oi2] = Math.round(r2 / cnt2);
+          outImg.data[oi2 + 1] = Math.round(g2 / cnt2);
+          outImg.data[oi2 + 2] = Math.round(b2 / cnt2);
+          outImg.data[oi2 + 3] = 255;
+        }
+      }
+    } else {
+      for (var j = 0; j < IW * IH; j++) {
+        var o3 = j * 3, o4 = j * 4;
+        outImg.data[o4] = Math.round(tmpBuf[o3]);
+        outImg.data[o4 + 1] = Math.round(tmpBuf[o3 + 1]);
+        outImg.data[o4 + 2] = Math.round(tmpBuf[o3 + 2]);
+        outImg.data[o4 + 3] = 255;
+      }
+    }
+    dCtx.putImageData(outImg, 0, 0);
+
+    if (occPct > 0) {
+      var ow = 90 * (occPct / 100);
+      dCtx.fillStyle = '#090a0d';
+      dCtx.fillRect(42, 36, ow, 72);
+      dCtx.strokeStyle = 'rgba(248,113,113,0.6)';
+      dCtx.strokeRect(42, 36, ow, 72);
+    }
+  }
+
+  function gaussBins(mean, sd) {
+    var bins = [];
+    var sum = 0;
+    for (var i = 0; i < 10; i++) {
+      var c = i * 0.1 + 0.05;
+      var v = Math.exp(-0.5 * Math.pow((c - mean) / sd, 2)) + 0.0005;
+      bins.push(v); sum += v;
+    }
+    return bins.map(function(v){ return v / sum; });
+  }
+
+  function draw() {
+    var br = parseInt(brEl.value, 10);
+    var bl = parseFloat(blEl.value);
+    var oc = parseInt(ocEl.value, 10);
+    brVal.textContent = (br > 0 ? '+' : '') + br;
+    blVal.textContent = bl.toFixed(1);
+    ocVal.textContent = oc + '%';
+
+    applyDistortions(br, bl, oc);
+
+    var refMean = 0.86, refSd = 0.08;
+    var drop = (Math.abs(br) / 80) * 0.14 + (bl / 4) * 0.22 + (oc / 60) * 0.26;
+    var prodMean = Math.max(0.22, refMean - drop);
+    var prodSd = refSd + (Math.abs(br) / 80) * 0.05 + (bl / 4) * 0.06 + (oc / 60) * 0.07;
+
+    var refB = gaussBins(refMean, refSd);
+    var prodB = gaussBins(prodMean, prodSd);
+    var psi = 0;
+    for (var i = 0; i < 10; i++) {
+      psi += (prodB[i] - refB[i]) * Math.log(prodB[i] / refB[i]);
+    }
+    var status = psi < 0.10 ? 'STABIL' : psi < 0.25 ? 'DRIFT SEDANG' : 'DRIFT KRITIS';
+    var stCol = psi < 0.10 ? '#4ade80' : psi < 0.25 ? '#f59e0b' : '#f87171';
+
+    var sz = ensureCanvas(cv, 720, 248);
+    var ctx = sz.ctx, W = sz.W, H = sz.H;
+    ctx.fillStyle = '#0a0b10';
+    ctx.fillRect(0, 0, W, H);
+
+    // Panel 1: Sample frame
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10.5px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('1. Frame Kamera (Prod)', 114, 28);
+    ctx.drawImage(dstCanvas, 26, 44, IW, IH);
+    // Detection box styled by confidence drop
+    ctx.strokeStyle = stCol; ctx.lineWidth = 1.6;
+    ctx.strokeRect(66, 78, 92, 66);
+    ctx.fillStyle = stCol; ctx.font = 'bold 9px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('obj ' + prodMean.toFixed(2), 68, 74);
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1; ctx.strokeRect(26, 44, IW, IH);
+
+    // Panel 2: Confidence histogram Ref vs Prod
+    var hx = 232, hy = 44, hw = 250, hh = 136;
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10.5px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('2. Distribusi Confidence', hx + hw / 2, 28);
+    ctx.fillStyle = '#0f121b'; ctx.fillRect(hx, hy, hw, hh);
+    var maxP = Math.max(0.55, Math.max.apply(null, refB), Math.max.apply(null, prodB));
+    var bw = (hw - 20) / 10;
+    for (var b = 0; b < 10; b++) {
+      var bx = hx + 10 + b * bw;
+      var rh = (refB[b] / maxP) * (hh - 20);
+      var ph = (prodB[b] / maxP) * (hh - 20);
+      ctx.fillStyle = 'rgba(56,189,248,0.45)';
+      ctx.fillRect(bx + 1, hy + hh - 10 - rh, bw * 0.44, rh);
+      ctx.fillStyle = stCol + 'cc';
+      ctx.fillRect(bx + bw * 0.47, hy + hh - 10 - ph, bw * 0.44, ph);
+    }
+    ctx.strokeStyle = '#334155'; ctx.strokeRect(hx, hy, hw, hh);
+    ctx.fillStyle = '#38bdf8'; ctx.font = '9px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Ref (0.86)', hx, hy + hh + 16);
+    ctx.fillStyle = stCol; ctx.textAlign = 'right';
+    ctx.fillText('Prod (' + prodMean.toFixed(2) + ')', hx + hw, hy + hh + 16);
+
+    // Panel 3: PSI gauge arc
+    var gx = 602, gy = 140, gr = 68;
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10.5px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('3. PSI Drift Gauge', gx, 28);
+    ctx.lineWidth = 14; ctx.lineCap = 'butt';
+    // Green / Amber / Red segments mapped over PSI 0..1.0
+    var segs = [
+      { a0: Math.PI, a1: Math.PI * 1.15, col: 'rgba(74,222,128,0.35)' },
+      { a0: Math.PI * 1.15, a1: Math.PI * 1.38, col: 'rgba(245,158,11,0.35)' },
+      { a0: Math.PI * 1.38, a1: Math.PI * 2, col: 'rgba(248,113,113,0.35)' }
+    ];
+    segs.forEach(function(sg){
+      ctx.strokeStyle = sg.col;
+      ctx.beginPath(); ctx.arc(gx, gy, gr, sg.a0, sg.a1); ctx.stroke();
+    });
+    // Needle
+    var normPsi = Math.min(1, psi / 1.0);
+    var ang = Math.PI + normPsi * Math.PI;
+    ctx.strokeStyle = stCol; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(ang) * (gr - 8), gy + Math.sin(ang) * (gr - 8)); ctx.stroke();
+    ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(gx, gy, 5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = stCol; ctx.font = 'bold 18px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(psi.toFixed(2), gx, gy + 28);
+    ctx.font = 'bold 10px IBM Plex Mono, monospace';
+    ctx.fillText(status, gx, gy + 44);
+    ctx.fillStyle = '#64748b'; ctx.font = '8.5px IBM Plex Mono, monospace';
+    ctx.fillText('<0.10 OK | 0.10-0.25 Warn | >=0.25 Alert', gx, gy + 62);
+
+    var dropPct = ((refMean - prodMean) / refMean) * 100;
+    readout.textContent = 'Mean Conf: ' + refMean.toFixed(2) + ' -> ' + prodMean.toFixed(2) +
+      ' (turun ' + dropPct.toFixed(1) + '%) | PSI = ' + psi.toFixed(3) + ' -> ' + status +
+      (psi >= 0.25 ? ' (Trigger alert & kumpulkan sampel untuk active learning)' : '');
+  }
+
+  brEl.addEventListener('input', draw);
+  blEl.addEventListener('input', draw);
+  ocEl.addEventListener('input', draw);
+  resetBtn.addEventListener('click', function(){ brEl.value = '0'; blEl.value = '0'; ocEl.value = '0'; draw(); });
+  window.addEventListener('resize', draw);
+  draw();
+})();
+</script>
 </div><!-- /cv5c -->
 
 <div class="divider"></div>
@@ -406,6 +841,165 @@ IMAGE_BRIGHTNESS  = <span class="fn">Gauge</span>(<span class="st">'cv_image_mea
         masks, scores, _ = sam_predictor.<span class="fn">predict</span>(box=box.<span class="fn">cpu</span>().<span class="fn">numpy</span>(), multimask_output=<span class="kw">False</span>)
         proposals.<span class="fn">append</span>({<span class="st">'box'</span>: box.<span class="fn">tolist</span>(), <span class="st">'class'</span>: <span class="fn">int</span>(cls), <span class="st">'confidence'</span>: <span class="fn">float</span>(conf), <span class="st">'mask'</span>: masks[<span class="nm">0</span>]})
     <span class="kw">return</span> proposals  <span class="cm"># kirim ke annotation platform untuk review</span></pre></div></div>
+<div class="viz-wrap" id="cv5d-viz">
+  <div class="viz-title">Interaktif — Active Learning Data Flywheel (Hemat Biaya Anotasi)</div>
+  <div class="viz-body" style="padding:18px;">
+    <div style="font-size:12px;color:var(--text2);margin-bottom:10px;">Klik tiap langkah siklus flywheel untuk melihat peran, tooling, dan dampaknya pada biaya labeling.</div>
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="cv5d-svg" viewBox="0 0 760 278" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Active learning data flywheel loop">
+        <defs>
+          <marker id="cv5d-arr" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+            <polygon points="0 0, 7 2.5, 0 5" fill="#64748b"/>
+          </marker>
+        </defs>
+        <!-- Flywheel ring arrows -->
+        <g stroke="#475569" stroke-width="2" fill="none">
+          <path d="M 192 64 L 296 64" marker-end="url(#cv5d-arr)"/>
+          <path d="M 464 64 L 568 64" marker-end="url(#cv5d-arr)"/>
+          <path d="M 642 96 L 642 174" marker-end="url(#cv5d-arr)"/>
+          <path d="M 568 206 L 464 206" marker-end="url(#cv5d-arr)"/>
+          <path d="M 296 206 L 192 206" marker-end="url(#cv5d-arr)"/>
+          <path d="M 118 174 L 118 96" marker-end="url(#cv5d-arr)"/>
+        </g>
+        <!-- Center hub -->
+        <rect x="278" y="110" width="204" height="52" rx="26" fill="#131624" stroke="#7c6dfa" stroke-width="1.6"/>
+        <text x="380" y="133" fill="#e2e8f0" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" text-anchor="middle">Data Flywheel Loop</text>
+        <text x="380" y="149" fill="#86efac" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">hemat ~60-75% biaya label</text>
+
+        <!-- 6 Clickable Step Nodes -->
+        <g class="cv5d-node" data-step="infer" tabindex="0" role="button" style="cursor:pointer;">
+          <rect x="38" y="34" width="152" height="60" rx="10" fill="#13222b" stroke="#38bdf8" stroke-width="1.8"/>
+          <text x="114" y="60" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" text-anchor="middle">1. Infer</text>
+          <text x="114" y="77" fill="#7dd3fc" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">Triton / Edge stream</text>
+        </g>
+        <g class="cv5d-node" data-step="sample" tabindex="0" role="button" style="cursor:pointer;">
+          <rect x="298" y="34" width="164" height="60" rx="10" fill="#231c30" stroke="#a78bfa" stroke-width="1.8"/>
+          <text x="380" y="60" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" text-anchor="middle">2. Uncertainty Sample</text>
+          <text x="380" y="77" fill="#c4b5fd" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">Entropy / Core-set</text>
+        </g>
+        <g class="cv5d-node" data-step="label" tabindex="0" role="button" style="cursor:pointer;">
+          <rect x="568" y="34" width="152" height="60" rx="10" fill="#241c10" stroke="#f59e0b" stroke-width="1.8"/>
+          <text x="644" y="60" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" text-anchor="middle">3. Label</text>
+          <text x="644" y="77" fill="#fde68a" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">CVAT / SAM-assisted</text>
+        </g>
+        <g class="cv5d-node" data-step="retrain" tabindex="0" role="button" style="cursor:pointer;">
+          <rect x="568" y="176" width="152" height="60" rx="10" fill="#13261b" stroke="#4ade80" stroke-width="1.8"/>
+          <text x="644" y="202" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" text-anchor="middle">4. Retrain</text>
+          <text x="644" y="219" fill="#86efac" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">Fine-tune + version</text>
+        </g>
+        <g class="cv5d-node" data-step="eval" tabindex="0" role="button" style="cursor:pointer;">
+          <rect x="298" y="176" width="164" height="60" rx="10" fill="#122625" stroke="#2dd4bf" stroke-width="1.8"/>
+          <text x="380" y="202" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" text-anchor="middle">5. Eval (Holdout)</text>
+          <text x="380" y="219" fill="#99f6e4" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">Slice metrics / Shadow</text>
+        </g>
+        <g class="cv5d-node" data-step="deploy" tabindex="0" role="button" style="cursor:pointer;">
+          <rect x="38" y="176" width="152" height="60" rx="10" fill="#28161a" stroke="#f87171" stroke-width="1.8"/>
+          <text x="114" y="202" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" text-anchor="middle">6. Deploy</text>
+          <text x="114" y="219" fill="#fca5a5" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">Canary + rollback</text>
+        </g>
+      </svg>
+    </div>
+    <div id="cv5d-detail" style="margin-top:12px;background:#0d0f16;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:12px 14px;"></div>
+    <div style="margin-top:12px;background:#0d0f16;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:12px 14px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:#e2e8f0;">Ilustrasi mAP vs Budget Anotasi (Active Learning vs Random)</span>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#94a3b8;">Hijau: Active Learning | Abu: Random Sampling</span>
+      </div>
+      <div id="cv5d-bars" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var svg = document.getElementById('cv5d-svg');
+  var detail = document.getElementById('cv5d-detail');
+  var barsEl = document.getElementById('cv5d-bars');
+  if (!svg || !detail || !barsEl) return;
+
+  var nodes = svg.querySelectorAll('.cv5d-node');
+  var STEPS = {
+    infer: { title: '1. Infer (Production Traffic)', tool: 'Triton / TensorRT / DeepStream', cost: 'Simpan hanya frame yang memenuhi filter (low-conf, jarang muncul, atau drift alert) agar biaya storage S3/GCS tidak membengkak.', watch: 'Rate-limit sampling per kamera agar satu kamera kotor tidak mendominasi kandidat.' },
+    sample: { title: '2. Uncertainty & Diversity Sampling', tool: 'Confidence score, Entropy, Core-set (k-means embedding)', cost: 'Mengurangi ~60-75% data redundan dibanding random labeling karena fokus pada kasus batas keputusan.', watch: 'Hindari hanya memilih outlier/noise rusak; kombinasikan uncertainty + cluster diversity.' },
+    label: { title: '3. Label (Human-in-the-Loop)', tool: 'Label Studio, CVAT, Roboflow + SAM 1/2/3 auto-mask', cost: 'SAM-assisted annotation menurunkan waktu klik polygon/mask hingga 3-5x; manusia cukup meninjau & memperbaiki.', watch: 'Jaga konsistensi guidlines anotator dan ukur Inter-Annotator Agreement.' },
+    retrain: { title: '4. Retrain & Data Versioning', tool: 'PyTorch DDP + DVC / W&B / LakeFS', cost: 'Gabungkan hard examples baru dengan sampel replay dari data lama agar model tidak catastrophic forgetting.', watch: 'Versikan dataset dan bobot secara atomik agar eksperimen reproducible.' },
+    eval: { title: '5. Evaluation (Holdout & Shadow)', tool: 'Golden holdout set, slice eval (malam/hujan/oklusi)', cost: 'Mencegah regresi mahal di produksi dengan membandingkan model kandidat paralel terhadap baseline aktif.', watch: 'Pastikan holdout set TIDAK pernah tercampur ke pool active learning.' },
+    deploy: { title: '6. Deploy (Canary / Rollout)', tool: 'Triton model repository + Prometheus/Grafana alerts', cost: 'Rollout bertahap (10% -> 50% -> 100%) dengan fallback instan bila error/drift naik.', watch: 'Catat versi model di tiap log prediksi agar siklus flywheel berikutnya akurat.' }
+  };
+
+  function row(lbl, txt, col) {
+    var d = document.createElement('div');
+    d.style.cssText = 'font-size:12px;line-height:1.55;color:#cbd5e1;margin-top:4px;';
+    var b = document.createElement('span');
+    b.textContent = lbl + ': ';
+    b.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:600;color:' + col + ';';
+    var t = document.createElement('span');
+    t.textContent = txt;
+    d.appendChild(b); d.appendChild(t);
+    return d;
+  }
+
+  function select(key) {
+    var info = STEPS[key] || STEPS.sample;
+    nodes.forEach(function(n){
+      var act = n.getAttribute('data-step') === key;
+      var rect = n.querySelector('rect');
+      if (rect) rect.setAttribute('stroke-width', act ? '2.8' : '1.6');
+      n.style.opacity = act ? '1' : '0.78';
+    });
+    var title = document.createElement('div');
+    title.textContent = info.title;
+    title.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:600;color:#f8fafc;margin-bottom:4px;';
+    detail.replaceChildren(
+      title,
+      row('Tooling', info.tool, '#38bdf8'),
+      row('Penghematan Biaya', info.cost, '#4ade80'),
+      row('Risiko / Watchout', info.watch, '#f59e0b')
+    );
+  }
+
+  nodes.forEach(function(n){
+    n.addEventListener('click', function(){ select(n.getAttribute('data-step')); });
+    n.addEventListener('keydown', function(ev){
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(n.getAttribute('data-step')); }
+    });
+  });
+
+  // Render illustrative budget vs mAP comparison bars
+  var BUDGETS = [
+    { label: '10% Budget', al: 68, rnd: 52 },
+    { label: '25% Budget', al: 78, rnd: 64 },
+    { label: '50% Budget', al: 84, rnd: 75 },
+    { label: '100% Budget', al: 86, rnd: 85 }
+  ];
+  BUDGETS.forEach(function(item){
+    var g = document.createElement('div');
+    g.style.cssText = 'display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:10px;';
+    var lb = document.createElement('span');
+    lb.textContent = item.label; lb.style.color = '#94a3b8';
+    var stack = document.createElement('div');
+    stack.style.cssText = 'display:flex;flex-direction:column;gap:3px;';
+    function mkBar(val, col, tag) {
+      var r = document.createElement('div');
+      r.style.cssText = 'display:grid;grid-template-columns:1fr 62px;gap:6px;align-items:center;';
+      var tr = document.createElement('div');
+      tr.style.cssText = 'height:7px;background:rgba(255,255,255,0.06);border-radius:99px;overflow:hidden;';
+      var fl = document.createElement('div');
+      fl.style.cssText = 'height:100%;border-radius:99px;background:' + col + ';width:' + val + '%;';
+      tr.appendChild(fl);
+      var vt = document.createElement('span');
+      vt.textContent = val + '% ' + tag; vt.style.color = col;
+      r.appendChild(tr); r.appendChild(vt);
+      return r;
+    }
+    stack.appendChild(mkBar(item.al, '#4ade80', 'AL'));
+    stack.appendChild(mkBar(item.rnd, '#64748b', 'Rnd'));
+    g.appendChild(lb); g.appendChild(stack);
+    barsEl.appendChild(g);
+  });
+
+  select('sample');
+})();
+</script>
 </div><!-- /cv5d -->
 
 <div class="divider"></div>
@@ -417,7 +1011,33 @@ IMAGE_BRIGHTNESS  = <span class="fn">Gauge</span>(<span class="st">'cv_image_mea
 <p>Ini adalah checklist komprehensif kemampuan yang diharapkan dari seorang CV Engineer yang siap production. Review ini secara jujur — area mana yang masih perlu penguatan?</p>
 </div>
 
-<div class="cc"><h3>Image Processing &amp; Fondasi</h3>
+<style>
+#cv5e .cc ul.cl { background: transparent; border: none; padding: 0; }
+#cv5e .cc ul.cl > li { padding-left: 0; }
+#cv5e .cc ul.cl > li::before { content: none; }
+</style>
+<div class="viz-wrap" id="cv5e-viz" style="margin-bottom:20px;">
+  <div class="viz-title">Interaktif — Progress Kesiapan Production CV Engineer</div>
+  <div class="viz-body" style="padding:18px;">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+      <div>
+        <div id="cv5e-pct" style="font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:600;color:#f8fafc;">0%</div>
+        <div id="cv5e-count" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#94a3b8;">0 / 25 kemampuan dikuasai</div>
+      </div>
+      <div class="cs-ctrl-row" style="margin-bottom:0;">
+        <button type="button" class="cs-pill-btn" id="cv5e-check-all">Centang Semua</button>
+        <button type="button" class="cs-pill-btn" id="cv5e-reset">Reset</button>
+      </div>
+    </div>
+    <div class="cs-meter-track" style="height:12px;">
+      <div id="cv5e-meter" class="cs-meter-fill" style="width:0%;background:#f87171;"></div>
+    </div>
+    <div id="cv5e-cats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:14px;"></div>
+    <div id="cv5e-weak" style="margin-top:12px;background:#0d0f16;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 14px;font-size:12px;color:#cbd5e1;"></div>
+  </div>
+</div>
+
+<div class="cc" data-cv5e-cat="img"><h3>Image Processing &amp; Fondasi</h3>
 <ul class="cl">
   <li>Representasi gambar sebagai NumPy array, manipulasi channel BGR/RGB/HSV</li>
   <li>Implementasi filter konvolusi manual dengan numpy (tanpa library CV)</li>
@@ -426,7 +1046,7 @@ IMAGE_BRIGHTNESS  = <span class="fn">Gauge</span>(<span class="st">'cv_image_mea
 </ul>
 </div>
 
-<div class="cc"><h3>Deep Learning CV</h3>
+<div class="cc" data-cv5e-cat="dl"><h3>Deep Learning CV</h3>
 <ul class="cl">
   <li>Implementasi CNN dengan BatchNorm, skip connections, dan AdaptiveAvgPool dari scratch</li>
   <li>Fine-tune pretrained model (ResNet, EfficientNet, ViT) dengan layer-wise learning rate</li>
@@ -435,7 +1055,7 @@ IMAGE_BRIGHTNESS  = <span class="fn">Gauge</span>(<span class="st">'cv_image_mea
 </ul>
 </div>
 
-<div class="cc"><h3>Detection &amp; Segmentation</h3>
+<div class="cc" data-cv5e-cat="det"><h3>Detection &amp; Segmentation</h3>
 <ul class="cl">
   <li>Training YOLO26/YOLO11/YOLOv8 pada dataset custom (pahami dual license AGPL-3.0 / komersial Ultralytics), anotasi dengan Roboflow, CVAT, atau Label Studio</li>
   <li>Implementasi dan debug pipeline NMS secara manual (serta pahami head NMS-free YOLO26)</li>
@@ -445,7 +1065,7 @@ IMAGE_BRIGHTNESS  = <span class="fn">Gauge</span>(<span class="st">'cv_image_mea
 </ul>
 </div>
 
-<div class="cc"><h3>Spesialisasi &amp; Production</h3>
+<div class="cc" data-cv5e-cat="prod"><h3>Spesialisasi &amp; Production</h3>
 <ul class="cl">
   <li>Export model ke ONNX, verifikasi output konsisten, inference dengan ONNX Runtime</li>
   <li>Quantization INT8 atau FP16, benchmark latency sebelum dan sesudah</li>
@@ -457,7 +1077,7 @@ IMAGE_BRIGHTNESS  = <span class="fn">Gauge</span>(<span class="st">'cv_image_mea
 </ul>
 </div>
 
-<div class="cc"><h3>Generative CV (Opsional tapi direkomendasikan)</h3>
+<div class="cc" data-cv5e-cat="gen"><h3>Generative CV (Opsional tapi direkomendasikan)</h3>
 <ul class="cl">
   <li>Zero-shot classification dengan CLIP, image-text similarity search</li>
   <li>Generate gambar dengan FLUX.2 atau Stable Diffusion, eksperimen dengan CFG/guidance scale dan step count</li>
@@ -466,6 +1086,153 @@ IMAGE_BRIGHTNESS  = <span class="fn">Gauge</span>(<span class="st">'cv_image_mea
   <li>Generate video pendek dengan Wan2.2, CogVideoX, atau AnimateDiff</li>
 </ul>
 </div>
+
+<script>
+(function(){
+  var root = document.getElementById('cv5e');
+  var pctEl = document.getElementById('cv5e-pct');
+  var countEl = document.getElementById('cv5e-count');
+  var meterEl = document.getElementById('cv5e-meter');
+  var catsEl = document.getElementById('cv5e-cats');
+  var weakEl = document.getElementById('cv5e-weak');
+  var resetBtn = document.getElementById('cv5e-reset');
+  var allBtn = document.getElementById('cv5e-check-all');
+  if (!root || !pctEl || !meterEl || !catsEl || !weakEl) return;
+
+  var STORE_KEY = 'cv5e_readiness_v1';
+  var CAT_META = {
+    img:  { name: 'Image Processing', fase: 'Fase 1', color: '#38bdf8' },
+    dl:   { name: 'Deep Learning CV', fase: 'Fase 2', color: '#a78bfa' },
+    det:  { name: 'Detection & Seg',  fase: 'Fase 3', color: '#f59e0b' },
+    prod: { name: 'Production & MLOps', fase: 'Fase 4A & 5', color: '#4ade80' },
+    gen:  { name: 'Generative CV',    fase: 'Fase 4B', color: '#2dd4bf' }
+  };
+
+  function loadState() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+  function saveState(st) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+
+  var saved = loadState();
+  var checkboxes = [];
+  var catBoxes = root.querySelectorAll('[data-cv5e-cat]');
+  var globalIdx = 0;
+
+  catBoxes.forEach(function(box){
+    var catKey = box.getAttribute('data-cv5e-cat');
+    var items = box.querySelectorAll('ul.cl > li');
+    var ul = box.querySelector('ul.cl');
+    if (ul) ul.style.background = 'transparent';
+    if (ul) ul.style.border = 'none';
+    items.forEach(function(li){
+      var id = 'cv5e-chk-' + globalIdx;
+      var text = li.textContent.trim();
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.id = id;
+      cb.checked = !!saved[id];
+      cb.style.cssText = 'accent-color:#4ade80;margin-top:3px;flex-shrink:0;width:15px;height:15px;cursor:pointer;';
+
+      var lbl = document.createElement('label');
+      lbl.setAttribute('for', id);
+      lbl.style.cssText = 'display:flex;align-items:flex-start;gap:10px;cursor:pointer;line-height:1.5;color:#cbd5e1;font-size:13px;';
+      var span = document.createElement('span');
+      span.textContent = text;
+      lbl.appendChild(cb);
+      lbl.appendChild(span);
+
+      li.style.paddingLeft = '0';
+      li.replaceChildren(lbl);
+      checkboxes.push({ id: id, cb: cb, span: span, cat: catKey });
+      globalIdx++;
+    });
+  });
+
+  function update() {
+    var total = checkboxes.length;
+    var done = 0;
+    var perCat = {};
+    Object.keys(CAT_META).forEach(function(k){ perCat[k] = { done: 0, total: 0 }; });
+    var st = {};
+
+    checkboxes.forEach(function(item){
+      perCat[item.cat].total++;
+      if (item.cb.checked) {
+        done++;
+        perCat[item.cat].done++;
+        st[item.id] = 1;
+        item.span.style.color = '#86efac';
+        item.span.style.textDecoration = 'line-through';
+        item.span.style.opacity = '0.78';
+      } else {
+        item.span.style.color = '#cbd5e1';
+        item.span.style.textDecoration = 'none';
+        item.span.style.opacity = '1';
+      }
+    });
+    saveState(st);
+
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    pctEl.textContent = pct + '%';
+    countEl.textContent = done + ' / ' + total + ' kemampuan dikuasai';
+    meterEl.style.width = pct + '%';
+    meterEl.style.background = pct >= 75 ? '#4ade80' : (pct >= 40 ? '#f59e0b' : '#f87171');
+
+    var cards = Object.keys(CAT_META).map(function(k){
+      var m = CAT_META[k], c = perCat[k];
+      var cp = c.total ? Math.round((c.done / c.total) * 100) : 0;
+      var box = document.createElement('div');
+      box.style.cssText = 'background:#0d0f16;border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:9px 11px;';
+      var top = document.createElement('div');
+      top.style.cssText = 'display:flex;justify-content:space-between;font-family:"IBM Plex Mono",monospace;font-size:10px;color:#cbd5e1;';
+      var nm = document.createElement('span'); nm.textContent = m.name;
+      var vl = document.createElement('span'); vl.textContent = c.done + '/' + c.total; vl.style.color = m.color;
+      top.appendChild(nm); top.appendChild(vl);
+      var tr = document.createElement('div');
+      tr.className = 'cs-meter-track'; tr.style.height = '6px';
+      var fl = document.createElement('div');
+      fl.className = 'cs-meter-fill'; fl.style.width = cp + '%'; fl.style.background = m.color;
+      tr.appendChild(fl);
+      box.appendChild(top); box.appendChild(tr);
+      return box;
+    });
+    catsEl.replaceChildren.apply(catsEl, cards);
+
+    // Weak-area summary
+    var ranked = Object.keys(CAT_META).map(function(k){
+      var c = perCat[k];
+      return { key: k, pct: c.total ? c.done / c.total : 1, done: c.done, total: c.total, meta: CAT_META[k] };
+    }).sort(function(a, b){ return a.pct - b.pct; });
+
+    var weak = ranked.filter(function(r){ return r.pct < 1; }).slice(0, 2);
+    if (!weak.length) {
+      weakEl.style.borderColor = 'rgba(74,222,128,.35)';
+      weakEl.textContent = 'Semua ' + total + ' kompetensi siap produksi telah dicentang! Lanjutkan dengan membangun proyek portofolio end-to-end (data -> training -> TensorRT/Triton -> monitoring).';
+    } else {
+      weakEl.style.borderColor = 'rgba(245,158,11,.28)';
+      var desc = weak.map(function(w){
+        return w.meta.name + ' (' + Math.round(w.pct * 100) + '%, ulangi ' + w.meta.fase + ')';
+      }).join(' dan ');
+      weakEl.textContent = 'Prioritas penguatan berikutnya: ' + desc + '.';
+    }
+  }
+
+  checkboxes.forEach(function(item){ item.cb.addEventListener('change', update); });
+  resetBtn.addEventListener('click', function(){
+    checkboxes.forEach(function(item){ item.cb.checked = false; });
+    update();
+  });
+  allBtn.addEventListener('click', function(){
+    checkboxes.forEach(function(item){ item.cb.checked = true; });
+    update();
+  });
+
+  update();
+})();
+</script>
 
 <div class="topic-nav" style="margin-top:32px;">
   <div class="topic-nav-info">

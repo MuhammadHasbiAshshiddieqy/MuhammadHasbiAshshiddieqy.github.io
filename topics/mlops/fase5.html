@@ -155,10 +155,10 @@
     latency_ok = challenger_latency <= champion_latency * <span class="nm">1.10</span>   <span class="cm"># max +10%</span>
 
     <span class="kw">if</span> f1_improved <span class="kw">and</span> latency_ok:
-        <span class="fn">print</span>(<span class="st">"✅ Challenger wins — promoting to staging"</span>)
+        <span class="fn">print</span>(<span class="st">"[PASS] Challenger wins — promoting to staging"</span>)
         <span class="kw">return</span> <span class="kw">True</span>
     <span class="kw">else</span>:
-        <span class="fn">print</span>(<span class="st">"❌ Champion retained"</span>)
+        <span class="fn">print</span>(<span class="st">"[KEEP] Champion retained"</span>)
         <span class="kw">return</span> <span class="kw">False</span>
 
 <span class="kw">if</span> __name__ == <span class="st">'__main__'</span>:
@@ -975,56 +975,138 @@ app = <span class="fn">FastAPI</span>()
 <h4>Production Readiness Checklist — sebelum deploy model ke production</h4>
 </div>
 
-<div class="viz-wrap">
-<div class="viz-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><path d="M20 6 9 17l-5-5"/></svg>Pre-Production Checklist</div>
+<style>
+#mlopsfase5 .ml5-pre-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; font-size:12px; }
+#mlopsfase5 .ml5-pre-grp { font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.08em; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
+#mlopsfase5 .ml5-pre-list { display:flex; flex-direction:column; gap:6px; color:var(--text2); line-height:1.45; }
+#mlopsfase5 .ml5-pre-item { display:flex; align-items:flex-start; gap:8px; padding:6px 8px; border-radius:7px; border:1px solid transparent; background:rgba(255,255,255,0.015); cursor:pointer; transition:all .15s ease; }
+#mlopsfase5 .ml5-pre-item:hover { background:var(--bg3); border-color:var(--border2); }
+#mlopsfase5 .ml5-pre-item.done { border-color:rgba(74,222,128,.3); background:rgba(74,222,128,.06); color:var(--text3); }
+#mlopsfase5 .ml5-pre-item.done span { text-decoration:line-through; }
+#mlopsfase5 .ml5-pre-item input { accent-color:var(--green); width:14px; height:14px; margin:2px 0 0; flex-shrink:0; cursor:pointer; }
+@media (max-width:640px) { #mlopsfase5 .ml5-pre-grid { grid-template-columns:1fr; } }
+</style>
+<div class="viz-wrap" id="ml5_pre_wrap">
+<div class="viz-title" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+  <span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><path d="M20 6 9 17l-5-5"/></svg>Pre-Production Checklist (Interaktif)</span>
+  <span id="ml5_pre_badge" class="cs-badge-red">0 / 23 SIAP</span>
+</div>
 <div class="viz-body">
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:12px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+    <div style="flex:1;min-width:180px;">
+      <div style="display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);margin-bottom:4px;">
+        <span id="ml5_pre_status">Status: Belum siap deploy</span>
+        <strong id="ml5_pre_pct" style="color:var(--text);">0%</strong>
+      </div>
+      <div class="cs-meter-track" style="margin:0;"><div class="cs-meter-fill" id="ml5_pre_fill" style="width:0%;background:var(--coral);"></div></div>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button type="button" class="cs-pill-btn" id="ml5_pre_all">Centang Semua</button>
+      <button type="button" class="cs-pill-btn" id="ml5_pre_reset">Reset</button>
+    </div>
+  </div>
+  <div class="ml5-pre-grid">
     <div>
-      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--teal);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">Model</div>
-      <div style="display:flex;flex-direction:column;gap:6px;color:var(--text2);line-height:1.5;">
-        <div>☐ Offline eval metrics memenuhi threshold</div>
-        <div>☐ Behavioral tests lulus (MFT, INV, DIR)</div>
-        <div>☐ Fairness evaluation per sub-group</div>
-        <div>☐ Model terdaftar di registry dengan metadata</div>
-        <div>☐ Inference latency P99 &lt; SLA threshold</div>
-        <div>☐ Memory footprint dalam batas GPU budget</div>
+      <div class="ml5-pre-grp" style="color:var(--teal);"><span>Model</span><span id="ml5_pre_c_model">0/6</span></div>
+      <div class="ml5-pre-list">
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="model"><span>Offline eval metrics memenuhi threshold</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="model"><span>Behavioral tests lulus (MFT, INV, DIR)</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="model"><span>Fairness evaluation per sub-group</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="model"><span>Model terdaftar di registry dengan metadata</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="model"><span>Inference latency P99 &lt; SLA threshold</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="model"><span>Memory footprint dalam batas GPU budget</span></label>
       </div>
     </div>
     <div>
-      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">Data</div>
-      <div style="display:flex;flex-direction:column;gap:6px;color:var(--text2);line-height:1.5;">
-        <div>☐ Data validation lulus (schema + distribusi)</div>
-        <div>☐ Training/serving skew diidentifikasi</div>
-        <div>☐ Data lineage terdokumentasi di DVC</div>
-        <div>☐ PII handling sesuai compliance</div>
-        <div>☐ Baseline distribusi tersimpan untuk monitoring</div>
+      <div class="ml5-pre-grp" style="color:var(--accent);"><span>Data</span><span id="ml5_pre_c_data">0/5</span></div>
+      <div class="ml5-pre-list">
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="data"><span>Data validation lulus (schema + distribusi)</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="data"><span>Training/serving skew diidentifikasi</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="data"><span>Data lineage terdokumentasi di DVC</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="data"><span>PII handling sesuai compliance</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="data"><span>Baseline distribusi tersimpan untuk monitoring</span></label>
       </div>
     </div>
     <div>
-      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--amber);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">Infrastructure</div>
-      <div style="display:flex;flex-direction:column;gap:6px;color:var(--text2);line-height:1.5;">
-        <div>☐ Docker image build reproducible</div>
-        <div>☐ Health check endpoint tersedia</div>
-        <div>☐ Graceful shutdown diimplementasikan</div>
-        <div>☐ Resource limits (CPU/memory/GPU) di-set</div>
-        <div>☐ HPA policy dikonfigurasi</div>
-        <div>☐ Rollback procedure ditest</div>
+      <div class="ml5-pre-grp" style="color:var(--amber);"><span>Infrastructure</span><span id="ml5_pre_c_infra">0/6</span></div>
+      <div class="ml5-pre-list">
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="infra"><span>Docker image build reproducible</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="infra"><span>Health check endpoint tersedia</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="infra"><span>Graceful shutdown diimplementasikan</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="infra"><span>Resource limits (CPU/memory/GPU) di-set</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="infra"><span>HPA policy dikonfigurasi</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="infra"><span>Rollback procedure ditest</span></label>
       </div>
     </div>
     <div>
-      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--green);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">Monitoring</div>
-      <div style="display:flex;flex-direction:column;gap:6px;color:var(--text2);line-height:1.5;">
-        <div>☐ Prometheus metrics terkonfigurasi</div>
-        <div>☐ Grafana dashboard dibuat</div>
-        <div>☐ Alert rules dengan threshold yang tepat</div>
-        <div>☐ On-call runbook tersedia</div>
-        <div>☐ Drift detection baseline disimpan</div>
-        <div>☐ Log structured dan searchable</div>
+      <div class="ml5-pre-grp" style="color:var(--green);"><span>Monitoring</span><span id="ml5_pre_c_mon">0/6</span></div>
+      <div class="ml5-pre-list">
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="mon"><span>Prometheus metrics terkonfigurasi</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="mon"><span>Grafana dashboard dibuat</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="mon"><span>Alert rules dengan threshold yang tepat</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="mon"><span>On-call runbook tersedia</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="mon"><span>Drift detection baseline disimpan</span></label>
+        <label class="ml5-pre-item"><input type="checkbox" data-grp="mon"><span>Log structured dan searchable</span></label>
       </div>
     </div>
   </div>
 </div>
 </div>
+<script>
+(function () {
+  'use strict';
+  var wrap = document.getElementById('ml5_pre_wrap');
+  if (!wrap) return;
+  var boxes = wrap.querySelectorAll('input[type="checkbox"][data-grp]');
+  var total = boxes.length;
+
+  function updatePre() {
+    var done = 0;
+    var grps = { model: [0, 0], data: [0, 0], infra: [0, 0], mon: [0, 0] };
+    for (var i = 0; i < boxes.length; i++) {
+      var cb = boxes[i];
+      var g = cb.getAttribute('data-grp');
+      grps[g][1]++;
+      if (cb.checked) { done++; grps[g][0]++; }
+      cb.parentElement.classList.toggle('done', cb.checked);
+    }
+    var pct = total ? Math.round(done / total * 100) : 0;
+    document.getElementById('ml5_pre_pct').textContent = pct + '%';
+    var fill = document.getElementById('ml5_pre_fill');
+    var badge = document.getElementById('ml5_pre_badge');
+    var st = document.getElementById('ml5_pre_status');
+    fill.style.width = pct + '%';
+    if (pct === 100) {
+      fill.style.background = '#4ade80'; badge.className = 'cs-badge-green'; badge.textContent = done + ' / ' + total + ' SIAP DEPLOY';
+      st.textContent = 'Status: Siap masuk production (canary disarankan)';
+    } else if (pct >= 70) {
+      fill.style.background = '#2dd4bf'; badge.className = 'cs-badge-blue'; badge.textContent = done + ' / ' + total + ' HAMPIR SIAP';
+      st.textContent = 'Status: Hampir siap — lengkapi item tersisa sebelum rollout';
+    } else if (pct >= 30) {
+      fill.style.background = '#f59e0b'; badge.className = 'cs-badge-amber'; badge.textContent = done + ' / ' + total + ' PROGRES';
+      st.textContent = 'Status: Sebagian siap — masih perlu validasi tambahan';
+    } else {
+      fill.style.background = '#f87171'; badge.className = 'cs-badge-red'; badge.textContent = done + ' / ' + total + ' BELUM SIAP';
+      st.textContent = 'Status: Belum siap deploy ke production';
+    }
+    Object.keys(grps).forEach(function (k) {
+      var el = document.getElementById('ml5_pre_c_' + k);
+      if (el) el.textContent = grps[k][0] + '/' + grps[k][1];
+    });
+  }
+
+  for (var i = 0; i < boxes.length; i++) boxes[i].addEventListener('change', updatePre);
+  document.getElementById('ml5_pre_all').addEventListener('click', function () {
+    for (var i = 0; i < boxes.length; i++) boxes[i].checked = true;
+    updatePre();
+  });
+  document.getElementById('ml5_pre_reset').addEventListener('click', function () {
+    for (var i = 0; i < boxes.length; i++) boxes[i].checked = false;
+    updatePre();
+  });
+  updatePre();
+})();
+</script>
 
 <div class="callout tip">
 <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></span>

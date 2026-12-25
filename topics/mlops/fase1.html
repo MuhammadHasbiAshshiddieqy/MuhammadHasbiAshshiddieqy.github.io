@@ -117,6 +117,257 @@ validation_result = validation_def.<span class="fn">run</span>(batch_parameters=
 <span class="fn">print</span>(validation_result.statistics)  <span class="cm"># {"evaluated_expectations": 8, "successful_expectations": 8, "unsuccessful_expectations": 0, ...}</span></pre></div>
 </div>
 
+<style>
+#mlopsfase1 .ml1-dq-box {
+  background: var(--bg2); border: 1px solid var(--border2); border-radius: 12px;
+  padding: 16px; margin: 20px 0;
+}
+#mlopsfase1 .ml1-dq-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+}
+#mlopsfase1 .ml1-dq-title {
+  font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600;
+  color: var(--teal); letter-spacing: .03em;
+}
+#mlopsfase1 .ml1-dq-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 8px; margin-bottom: 14px;
+}
+#mlopsfase1 .ml1-dq-ctrl {
+  background: var(--bg); border: 1px solid var(--border2); border-radius: 8px;
+  padding: 9px 11px; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--text2);
+}
+#mlopsfase1 .ml1-dq-ctrl label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+#mlopsfase1 .ml1-dq-ctrl input[type="checkbox"] { accent-color: var(--coral); margin: 0; cursor: pointer; }
+#mlopsfase1 .ml1-dq-ctrl input[type="range"] { width: 100%; accent-color: var(--amber); margin-top: 6px; cursor: pointer; }
+#mlopsfase1 .ml1-dq-gate {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--bg);
+  border: 1px solid var(--border2); margin-bottom: 12px;
+}
+#mlopsfase1 .ml1-dq-rows {
+  display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px;
+}
+#mlopsfase1 .ml1-dq-row {
+  display: grid; grid-template-columns: minmax(190px, 1.8fr) 74px minmax(90px, 1fr) 82px 62px;
+  gap: 8px; align-items: center; padding: 8px 10px; border-radius: 8px;
+  background: var(--bg); border: 1px solid var(--border);
+  font-family: 'IBM Plex Mono', monospace; font-size: 10.5px;
+}
+#mlopsfase1 .ml1-dq-name { color: var(--text); word-break: break-word; }
+#mlopsfase1 .ml1-dq-sev { font-size: 9px; text-transform: uppercase; color: var(--text3); }
+#mlopsfase1 .ml1-dq-obs { text-align: right; color: var(--text2); font-size: 10px; }
+#mlopsfase1 .ml1-dq-st { text-align: center; }
+@media (max-width: 640px) {
+  #mlopsfase1 .ml1-dq-row { grid-template-columns: 1fr auto; }
+  #mlopsfase1 .ml1-dq-sev, #mlopsfase1 .ml1-dq-obs { display: none; }
+}
+</style>
+
+<div class="ml1-dq-box" id="ml1_dq_lab">
+  <div class="ml1-dq-head">
+    <div class="ml1-dq-title">Simulator Interaktif — Great Expectations 1.0 Validation Gate</div>
+    <div class="cs-ctrl-row" style="margin-bottom:0;" id="ml1_dq_presets">
+      <button type="button" class="cs-pill-btn active" data-p="clean">Data Sehat</button>
+      <button type="button" class="cs-pill-btn" data-p="warn">Minor Warning</button>
+      <button type="button" class="cs-pill-btn" data-p="corrupt">Corrupt Kritis (Block)</button>
+    </div>
+  </div>
+
+  <div class="ml1-dq-grid">
+    <div class="ml1-dq-ctrl">
+      <label><input type="checkbox" id="ml1_dq_null_on"> Inject Null Spike (<code>amount</code>)</label>
+      <div style="margin-top:4px;font-size:10px;color:var(--text3);">Rate: <strong id="ml1_dq_null_lbl" style="color:var(--text);">0.3%</strong> (limit &le; 1.0%)</div>
+      <input type="range" id="ml1_dq_null_rate" min="0" max="15" step="0.1" value="0.3">
+    </div>
+    <div class="ml1-dq-ctrl" style="display:flex;flex-direction:column;gap:6px;">
+      <label><input type="checkbox" id="ml1_dq_schema"> Schema Mismatch (<code>amount</code> -&gt; str)</label>
+      <label><input type="checkbox" id="ml1_dq_missing_col"> Hapus Kolom <code>customer_id</code></label>
+    </div>
+    <div class="ml1-dq-ctrl" style="display:flex;flex-direction:column;gap:6px;">
+      <label><input type="checkbox" id="ml1_dq_outlier"> Outlier Ekstrem (<code>-500</code> / <code>2.5M</code>)</label>
+      <label><input type="checkbox" id="ml1_dq_dup"> Duplikat / Low Unique ID (&lt;1000)</label>
+    </div>
+    <div class="ml1-dq-ctrl" style="display:flex;flex-direction:column;gap:6px;">
+      <label><input type="checkbox" id="ml1_dq_cat"> Kategori Baru (<code>"legacy_free"</code>)</label>
+      <div style="font-size:9.5px;color:var(--text3);">Batch: 10,000 baris parquet mingguan</div>
+    </div>
+  </div>
+
+  <div class="ml1-dq-gate">
+    <div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;">Keputusan Pipeline Gate</div>
+      <div id="ml1_dq_verdict" style="font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:700;color:var(--green);margin-top:2px;">PASS — Lanjut ke Training</div>
+    </div>
+    <div style="text-align:right;min-width:150px;">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);"><strong id="ml1_dq_pass_cnt">8</strong> / 8 Expectations Lulus (<span id="ml1_dq_pct">100.0%</span>)</div>
+      <div class="cs-meter-track"><div class="cs-meter-fill" id="ml1_dq_bar" style="width:100%;background:var(--green);"></div></div>
+    </div>
+  </div>
+
+  <div class="ml1-dq-rows" id="ml1_dq_rows"></div>
+  <div class="cs-console" id="ml1_dq_stats"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var rowsEl = document.getElementById('ml1_dq_rows');
+  if (!rowsEl) return;
+
+  var nullOn = document.getElementById('ml1_dq_null_on');
+  var nullRate = document.getElementById('ml1_dq_null_rate');
+  var nullLbl = document.getElementById('ml1_dq_null_lbl');
+  var schemaEl = document.getElementById('ml1_dq_schema');
+  var missColEl = document.getElementById('ml1_dq_missing_col');
+  var outEl = document.getElementById('ml1_dq_outlier');
+  var dupEl = document.getElementById('ml1_dq_dup');
+  var catEl = document.getElementById('ml1_dq_cat');
+  var presetBtns = document.querySelectorAll('#ml1_dq_presets .cs-pill-btn');
+
+  function evalGate() {
+    var nr = parseFloat(nullRate.value) || 0;
+    if (nullOn.checked && nr < 2.5) { nr = 4.5; nullRate.value = '4.5'; }
+    if (!nullOn.checked && nr > 1.0) { nullOn.checked = true; }
+    nullLbl.textContent = nr.toFixed(1) + '%';
+
+    var idExists = !missColEl.checked;
+    var amtTypeOk = !schemaEl.checked;
+    var amtRangePct = outEl.checked ? 96.2 : 100.0;
+    var idNotNullPct = missColEl.checked ? 0.0 : 100.0;
+    var amtNotNullPct = Math.max(0, 100.0 - nr);
+    var uniqIds = missColEl.checked ? 0 : (dupEl.checked ? 420 : 8420);
+    var catPct = catEl.checked ? 98.4 : 100.0;
+
+    var exps = [
+      { name: 'ExpectColumnToExist("customer_id")', sev: 'BLOCKING', ok: idExists, pct: idExists ? 100 : 0, obs: idExists ? 'present' : 'missing' },
+      { name: 'ExpectColumnToExist("amount")', sev: 'BLOCKING', ok: true, pct: 100, obs: 'present' },
+      { name: 'ExpectColumnValuesToBeOfType("amount", "float64")', sev: 'BLOCKING', ok: amtTypeOk, pct: amtTypeOk ? 100 : 0, obs: amtTypeOk ? 'float64' : 'object/str' },
+      { name: 'ExpectColumnValuesToBeBetween("amount", 0.01..100k)', sev: 'WARNING', ok: !outEl.checked, pct: amtRangePct, obs: outEl.checked ? '3.8% outlier' : '0% outlier' },
+      { name: 'ExpectColumnValuesToNotBeNull("customer_id")', sev: 'BLOCKING', ok: idExists, pct: idNotNullPct, obs: idExists ? '0.0% null' : 'col missing' },
+      { name: 'ExpectColumnValuesToNotBeNull("amount", mostly=0.99)', sev: nr > 5 ? 'BLOCKING' : 'WARNING', ok: amtNotNullPct >= 99.0, pct: amtNotNullPct, obs: nr.toFixed(1) + '% null' },
+      { name: 'ExpectColumnUniqueValueCount("customer_id" >= 1000)', sev: 'WARNING', ok: uniqIds >= 1000, pct: Math.min(100, uniqIds / 1000 * 100), obs: uniqIds + ' uniq' },
+      { name: 'ExpectColumnValuesToBeInSet("plan_type")', sev: 'INFO', ok: !catEl.checked, pct: catPct, obs: catEl.checked ? '1.6% unknown' : '100% valid' }
+    ];
+
+    var passCount = 0, blockFail = 0, warnFail = 0;
+    while (rowsEl.firstChild) rowsEl.removeChild(rowsEl.firstChild);
+
+    exps.forEach(function (ex) {
+      if (ex.ok) passCount++;
+      else if (ex.sev === 'BLOCKING') blockFail++;
+      else if (ex.sev === 'WARNING') warnFail++;
+
+      var row = document.createElement('div');
+      row.className = 'ml1-dq-row';
+
+      var nm = document.createElement('div');
+      nm.className = 'ml1-dq-name';
+      nm.textContent = ex.name;
+
+      var sv = document.createElement('div');
+      sv.className = 'ml1-dq-sev';
+      sv.textContent = ex.sev;
+      sv.style.color = ex.sev === 'BLOCKING' ? '#fca5a5' : (ex.sev === 'WARNING' ? '#fde68a' : '#93c5fd');
+
+      var track = document.createElement('div');
+      track.className = 'cs-meter-track';
+      track.style.margin = '0';
+      var fill = document.createElement('div');
+      fill.className = 'cs-meter-fill';
+      fill.style.width = Math.max(0, Math.min(100, ex.pct)).toFixed(1) + '%';
+      fill.style.background = ex.ok ? '#4ade80' : (ex.sev === 'BLOCKING' ? '#f87171' : (ex.sev === 'WARNING' ? '#f59e0b' : '#60a5fa'));
+      track.appendChild(fill);
+
+      var ob = document.createElement('div');
+      ob.className = 'ml1-dq-obs';
+      ob.textContent = ex.obs;
+
+      var st = document.createElement('div');
+      st.className = 'ml1-dq-st';
+      var b = document.createElement('span');
+      if (ex.ok) { b.className = 'cs-badge-green'; b.textContent = 'PASS'; }
+      else if (ex.sev === 'BLOCKING') { b.className = 'cs-badge-red'; b.textContent = 'FAIL'; }
+      else if (ex.sev === 'WARNING') { b.className = 'cs-badge-amber'; b.textContent = 'WARN'; }
+      else { b.className = 'cs-badge-blue'; b.textContent = 'INFO'; }
+      st.appendChild(b);
+
+      row.appendChild(nm); row.appendChild(sv); row.appendChild(track); row.appendChild(ob); row.appendChild(st);
+      rowsEl.appendChild(row);
+    });
+
+    var pct = passCount / exps.length * 100;
+    document.getElementById('ml1_dq_pass_cnt').textContent = String(passCount);
+    document.getElementById('ml1_dq_pct').textContent = pct.toFixed(1) + '%';
+    var bar = document.getElementById('ml1_dq_bar');
+    bar.style.width = pct + '%';
+
+    var vEl = document.getElementById('ml1_dq_verdict');
+    var gateAction;
+    if (blockFail > 0) {
+      vEl.textContent = 'BLOCK — Pipeline Dihentikan (' + blockFail + ' error kritis)';
+      vEl.style.color = '#f87171'; bar.style.background = '#f87171';
+      gateAction = 'EXIT_CODE=1 (alert on-call + karantina batch)';
+    } else if (warnFail > 0) {
+      vEl.textContent = 'WARNING — Lanjut dengan Alert (' + warnFail + ' peringatan)';
+      vEl.style.color = '#fbbf24'; bar.style.background = '#f59e0b';
+      gateAction = 'EXIT_CODE=0 (kirim Slack alert + log metadata)';
+    } else if (passCount < exps.length) {
+      vEl.textContent = 'PASS (INFO) — Catat Audit Kategori Baru';
+      vEl.style.color = '#60a5fa'; bar.style.background = '#60a5fa';
+      gateAction = 'EXIT_CODE=0 (update audit log)';
+    } else {
+      vEl.textContent = 'PASS — Lanjut ke Training';
+      vEl.style.color = '#4ade80'; bar.style.background = '#4ade80';
+      gateAction = 'EXIT_CODE=0 (promosi batch ke pipeline training)';
+    }
+
+    var stats = {
+      success: passCount === exps.length,
+      evaluated_expectations: exps.length,
+      successful_expectations: passCount,
+      unsuccessful_expectations: exps.length - passCount,
+      success_percent: Number(pct.toFixed(2)),
+      gate_action: gateAction
+    };
+    document.getElementById('ml1_dq_stats').textContent = 'validation_result.statistics = ' + JSON.stringify(stats, null, 2);
+  }
+
+  function applyPreset(name) {
+    if (name === 'clean') {
+      nullOn.checked = false; nullRate.value = '0.3';
+      schemaEl.checked = false; missColEl.checked = false; outEl.checked = false; dupEl.checked = false; catEl.checked = false;
+    } else if (name === 'warn') {
+      nullOn.checked = true; nullRate.value = '3.2';
+      schemaEl.checked = false; missColEl.checked = false; outEl.checked = true; dupEl.checked = false; catEl.checked = true;
+    } else {
+      nullOn.checked = true; nullRate.value = '8.5';
+      schemaEl.checked = true; missColEl.checked = true; outEl.checked = true; dupEl.checked = true; catEl.checked = true;
+    }
+    evalGate();
+  }
+
+  for (var i = 0; i < presetBtns.length; i++) {
+    presetBtns[i].addEventListener('click', function () {
+      for (var j = 0; j < presetBtns.length; j++) presetBtns[j].classList.toggle('active', presetBtns[j] === this);
+      applyPreset(this.getAttribute('data-p'));
+    });
+  }
+  nullOn.addEventListener('change', function () {
+    if (!this.checked) nullRate.value = '0.3';
+    else if (parseFloat(nullRate.value) <= 1.0) nullRate.value = '4.5';
+    evalGate();
+  });
+  nullRate.addEventListener('input', function () {
+    nullOn.checked = parseFloat(this.value) > 1.0;
+    evalGate();
+  });
+  [schemaEl, missColEl, outEl, dupEl, catEl].forEach(function (el) { el.addEventListener('change', evalGate); });
+  evalGate();
+})();
+</script>
+
 <div class="callout danger">
 <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
 <div class="ctxt"><strong>Data validation sendiri tidak cukup</strong>Validation gates penting, tapi jangan bikin pipeline terlalu rigid sehingga menolak data yang sebenarnya valid hanya karena sedikit di luar ekspektasi. Klasifikasikan failure ke dalam: <strong>blocking</strong> (harus gagal total — e.g. kolom wajib hilang), <strong>warning</strong> (lanjut tapi alert — e.g. null rate naik dari 0.1% ke 0.5%), dan <strong>informational</strong> (catat untuk audit — e.g. distribusi sedikit berubah tapi masih dalam threshold).</div>
@@ -1027,36 +1278,36 @@ client.<span class="fn">set_registered_model_alias</span>(
 <div class="cmpc" style="padding:16px;">
   <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--teal);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Prefect (Pilihan Utama)</div>
   <ul style="font-size:12px;line-height:1.8;color:var(--text2);padding-left:0;list-style:none;margin:0;">
-    <li>✓ Python-native, no YAML boilerplate</li>
-    <li>✓ Deploy anywhere: local, Docker, K8s</li>
-    <li>✓ Built-in retry, caching, logging</li>
-    <li>✓ UI modern, observability bagus</li>
-    <li>✓ Prefect Cloud: hosted orchestration</li>
-    <li>✗ Lebih muda dari Airflow, ecosystem lebih kecil</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--green);">+</span>Python-native, no YAML boilerplate</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--green);">+</span>Deploy anywhere: local, Docker, K8s</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--green);">+</span>Built-in retry, caching, logging</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--green);">+</span>UI modern, observability bagus</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--green);">+</span>Prefect Cloud: hosted orchestration</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--coral);">-</span>Lebih muda dari Airflow, ecosystem lebih kecil</li>
   </ul>
   <div style="margin-top:10px;font-size:10px;color:var(--text3);font-family:'IBM Plex Mono',monospace;">Best for: tim baru, modern Python stack</div>
 </div>
 <div class="cmpc" style="padding:16px;">
   <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--amber);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Apache Airflow</div>
   <ul style="font-size:12px;line-height:1.8;color:var(--text2);padding-left:0;list-style:none;margin:0;">
-    <li>✓ Paling mature, ecosystem terbesar</li>
-    <li>✓ Widely deployed di perusahaan besar</li>
-    <li>✓ Ribuan provider dan operator</li>
-    <li>✗ Setup kompleks (perlu Celery/K8s)</li>
-    <li>✗ DAG-as-Python tapi terasa verbose</li>
-    <li>✗ Dynamic DAG support baru di 2.x</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--green);">+</span>Paling mature, ecosystem terbesar</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--green);">+</span>Widely deployed di perusahaan besar</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--green);">+</span>Ribuan provider dan operator</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--coral);">-</span>Setup kompleks (perlu Celery/K8s)</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--coral);">-</span>DAG-as-Python tapi terasa verbose</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--coral);">-</span>Dynamic DAG support baru di 2.x</li>
   </ul>
   <div style="margin-top:10px;font-size:10px;color:var(--text3);font-family:'IBM Plex Mono',monospace;">Best for: tim dengan Airflow experience</div>
 </div>
 <div class="cmpc" style="padding:16px;">
   <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">ZenML</div>
   <ul style="font-size:12px;line-height:1.8;color:var(--text2);padding-left:0;list-style:none;margin:0;">
-    <li>✓ Dirancang khusus untuk ML pipelines</li>
-    <li>✓ Integrasi built-in: MLflow, DVC, dll</li>
-    <li>✓ Stack-agnostic (local → cloud)</li>
-    <li>✗ Opinionated — kurang fleksibel</li>
-    <li>✗ Bukan general-purpose orchestrator</li>
-    <li>✗ Community lebih kecil</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--green);">+</span>Dirancang khusus untuk ML pipelines</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--green);">+</span>Integrasi built-in: MLflow, DVC, dll</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--green);">+</span>Stack-agnostic (local → cloud)</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--coral);">-</span>Opinionated — kurang fleksibel</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--coral);">-</span>Bukan general-purpose orchestrator</li>
+    <li><span style="display:inline-block;width:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--coral);">-</span>Community lebih kecil</li>
   </ul>
   <div style="margin-top:10px;font-size:10px;color:var(--text3);font-family:'IBM Plex Mono',monospace;">Best for: ML-first teams, quick start</div>
 </div>

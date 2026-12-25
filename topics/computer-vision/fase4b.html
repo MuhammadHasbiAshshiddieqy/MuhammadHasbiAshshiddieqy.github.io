@@ -89,6 +89,224 @@ text_inputs = processor(text=[<span class="st">"sunset at the beach"</span>], re
 text_emb = F.<span class="fn">normalize</span>(text_emb, dim=<span class="nm">-1</span>)
 <span class="cm"># image_embeddings: tensor [N, D] dari get_img_embedding()</span>
 similarities = (image_embeddings @ text_emb.T).<span class="fn">squeeze</span>()   <span class="cm"># cosine sim</span></pre></div></div>
+<div class="viz-wrap" id="cv4ba-viz">
+  <div class="viz-title">Interaktif — CLIP Image-Text Cosine Similarity Heatmap Matrix</div>
+  <div class="viz-body" style="padding:18px;">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div class="cs-ctrl-row" style="margin-bottom:0;" id="cv4ba-presets">
+        <button type="button" class="cs-pill-btn active" data-cv4ba-set="basic">Objek Dasar</button>
+        <button type="button" class="cs-pill-btn" data-cv4ba-set="style">Atribut &amp; Gaya</button>
+        <button type="button" class="cs-pill-btn" data-cv4ba-set="hard">Domain Shift (Hard)</button>
+      </div>
+      <div class="cs-ctrl-row" style="margin-bottom:0;">
+        <button type="button" class="cs-pill-btn active" id="cv4ba-mode-cos">Cosine Sim</button>
+        <button type="button" class="cs-pill-btn" id="cv4ba-mode-sm">Softmax Prob</button>
+      </div>
+    </div>
+    <label style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text2);display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+      <span>Logit Scale (1 / tau)</span>
+      <input id="cv4ba-scale" type="range" min="5" max="40" step="1" value="18" style="flex:1;max-width:260px;accent-color:#a78bfa;">
+      <span id="cv4ba-scale-val" style="color:#e2e8f0;">18</span>
+    </label>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+      <table id="cv4ba-table" style="width:100%;min-width:500px;border-collapse:separate;border-spacing:6px;font-family:'IBM Plex Mono',monospace;font-size:11px;"></table>
+    </div>
+    <div id="cv4ba-inspector" style="margin-top:12px;background:#0d0f16;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:12px 14px;font-size:12px;color:#cbd5e1;"></div>
+    <div style="margin-top:8px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);text-align:center;">Vektor embedding 6-dimensi ilustratif dinormalisasi L2: dot product = cosine similarity persis, lalu softmax baris dengan skala logit.</div>
+  </div>
+</div>
+<script>
+(function(){
+  var tableEl = document.getElementById('cv4ba-table');
+  var inspEl = document.getElementById('cv4ba-inspector');
+  var scaleEl = document.getElementById('cv4ba-scale');
+  var scaleValEl = document.getElementById('cv4ba-scale-val');
+  var btnCos = document.getElementById('cv4ba-mode-cos');
+  var btnSm = document.getElementById('cv4ba-mode-sm');
+  var presetBtns = document.querySelectorAll('[data-cv4ba-set]');
+  if (!tableEl || !inspEl || !scaleEl) return;
+
+  var DIMS = ['Feline', 'Canine', 'Vehicle', 'Nature', 'WarmLight', 'Stylized'];
+  var SETS = {
+    basic: {
+      imgs: [
+        { label: 'Img A: Kucing', vec: [0.95, 0.16, 0.02, 0.08, 0.18, 0.05] },
+        { label: 'Img B: Anjing', vec: [0.18, 0.94, 0.03, 0.14, 0.20, 0.04] },
+        { label: 'Img C: Mobil',  vec: [0.02, 0.02, 0.96, 0.04, 0.15, 0.12] },
+        { label: 'Img D: Pantai', vec: [0.03, 0.04, 0.05, 0.88, 0.72, 0.06] }
+      ],
+      txts: [
+        { label: '"photo of a cat"',       vec: [0.96, 0.14, 0.01, 0.05, 0.12, 0.03] },
+        { label: '"photo of a dog"',       vec: [0.15, 0.96, 0.02, 0.10, 0.14, 0.02] },
+        { label: '"street car parked"',    vec: [0.01, 0.02, 0.95, 0.05, 0.10, 0.10] },
+        { label: '"sunset at the beach"',  vec: [0.02, 0.03, 0.04, 0.84, 0.78, 0.08] }
+      ]
+    },
+    style: {
+      imgs: [
+        { label: 'Img A: Kucing Cat Air', vec: [0.82, 0.12, 0.02, 0.10, 0.30, 0.78] },
+        { label: 'Img B: Golden Retr.',   vec: [0.14, 0.88, 0.02, 0.30, 0.62, 0.08] },
+        { label: 'Img C: Mobil Neon',     vec: [0.02, 0.02, 0.88, 0.04, 0.22, 0.74] },
+        { label: 'Img D: Gunung Kabut',   vec: [0.04, 0.05, 0.04, 0.95, 0.18, 0.24] }
+      ],
+      txts: [
+        { label: '"watercolor cat art"',   vec: [0.80, 0.10, 0.02, 0.08, 0.24, 0.82] },
+        { label: '"golden retriever sun"', vec: [0.12, 0.86, 0.02, 0.26, 0.66, 0.05] },
+        { label: '"cyberpunk sports car"', vec: [0.01, 0.02, 0.86, 0.04, 0.20, 0.78] },
+        { label: '"misty mountain peak"',  vec: [0.02, 0.04, 0.02, 0.96, 0.14, 0.18] }
+      ]
+    },
+    hard: {
+      imgs: [
+        { label: 'Img A: Anak Kucing', vec: [0.76, 0.42, 0.06, 0.14, 0.26, 0.10] },
+        { label: 'Img B: Serigala Salju', vec: [0.22, 0.82, 0.04, 0.66, 0.10, 0.06] },
+        { label: 'Img C: Mobil Mainan', vec: [0.05, 0.05, 0.74, 0.06, 0.32, 0.62] },
+        { label: 'Img D: Langit Oranye', vec: [0.03, 0.04, 0.06, 0.68, 0.90, 0.18] }
+      ],
+      txts: [
+        { label: '"small furry pet"',     vec: [0.72, 0.62, 0.02, 0.12, 0.20, 0.08] },
+        { label: '"wild wolf in snow"',   vec: [0.18, 0.78, 0.02, 0.72, 0.08, 0.04] },
+        { label: '"plastic toy car"',     vec: [0.04, 0.04, 0.72, 0.04, 0.24, 0.68] },
+        { label: '"dramatic warm sky"',   vec: [0.02, 0.02, 0.04, 0.62, 0.92, 0.22] }
+      ]
+    }
+  };
+
+  var curSet = 'basic';
+  var mode = 'cos';
+  var selI = 0, selJ = 0;
+
+  function norm(v) {
+    var s = 0;
+    for (var i = 0; i < v.length; i++) s += v[i] * v[i];
+    var d = Math.sqrt(s) || 1;
+    return v.map(function(x){ return x / d; });
+  }
+  function dot(a, b) {
+    var s = 0;
+    for (var i = 0; i < a.length; i++) s += a[i] * b[i];
+    return s;
+  }
+  function softmaxRow(cosRow, scale) {
+    var logits = cosRow.map(function(v){ return v * scale; });
+    var mx = Math.max.apply(null, logits);
+    var exps = logits.map(function(v){ return Math.exp(v - mx); });
+    var sum = exps.reduce(function(a, b){ return a + b; }, 0);
+    return exps.map(function(e){ return e / sum; });
+  }
+
+  function heatColor(val) {
+    var v = Math.max(0, Math.min(1, val));
+    var r = Math.round(24 + v * 120);
+    var g = Math.round(28 + v * 92);
+    var b = Math.round(52 + v * 198);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + (0.28 + v * 0.68).toFixed(2) + ')';
+  }
+
+  function render() {
+    var ds = SETS[curSet];
+    var scale = parseFloat(scaleEl.value);
+    scaleValEl.textContent = String(scale);
+    var imgVecs = ds.imgs.map(function(x){ return norm(x.vec); });
+    var txtVecs = ds.txts.map(function(x){ return norm(x.vec); });
+    var cosMat = imgVecs.map(function(iv){ return txtVecs.map(function(tv){ return dot(iv, tv); }); });
+    var smMat = cosMat.map(function(row){ return softmaxRow(row, scale); });
+
+    var thead = document.createElement('thead');
+    var hr = document.createElement('tr');
+    var corner = document.createElement('th');
+    corner.textContent = 'Img \\ Text';
+    corner.style.cssText = 'color:#64748b;font-weight:500;text-align:left;padding:6px;font-size:10px;';
+    hr.appendChild(corner);
+    ds.txts.forEach(function(t) {
+      var th = document.createElement('th');
+      th.textContent = t.label;
+      th.style.cssText = 'color:#cbd5e1;font-weight:500;padding:6px;font-size:10px;text-align:center;';
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+
+    var tbody = document.createElement('tbody');
+    ds.imgs.forEach(function(im, i) {
+      var tr = document.createElement('tr');
+      var th = document.createElement('th');
+      th.textContent = im.label;
+      th.style.cssText = 'color:#cbd5e1;font-weight:500;text-align:left;padding:6px 8px;white-space:nowrap;font-size:10.5px;';
+      tr.appendChild(th);
+
+      var bestJ = smMat[i].indexOf(Math.max.apply(null, smMat[i]));
+      ds.txts.forEach(function(_, j) {
+        var td = document.createElement('td');
+        var raw = mode === 'cos' ? cosMat[i][j] : smMat[i][j];
+        var isSel = i === selI && j === selJ;
+        td.style.cssText = 'background:' + heatColor(raw) + ';border-radius:8px;padding:12px 6px;text-align:center;cursor:pointer;color:#f8fafc;border:' +
+          (isSel ? '2px solid #f8fafc' : (j === bestJ ? '1px solid rgba(74,222,128,0.6)' : '1px solid rgba(255,255,255,0.06)')) + ';';
+        td.textContent = mode === 'cos' ? raw.toFixed(2) : (raw * 100).toFixed(1) + '%';
+        td.addEventListener('click', function(){ selI = i; selJ = j; render(); });
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+
+    tableEl.replaceChildren(thead, tbody);
+
+    var cVal = cosMat[selI][selJ];
+    var pVal = smMat[selI][selJ];
+    var predJ = smMat[selI].indexOf(Math.max.apply(null, smMat[selI]));
+
+    var top = document.createElement('div');
+    top.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px;font-family:"IBM Plex Mono",monospace;font-size:11px;';
+    var pair = document.createElement('span');
+    pair.textContent = ds.imgs[selI].label + '  x  ' + ds.txts[selJ].label;
+    pair.style.color = '#f8fafc';
+    var metrics = document.createElement('span');
+    metrics.textContent = 'cos=' + cVal.toFixed(3) + ' | logit=' + (cVal * scale).toFixed(2) + ' | p=' + (pVal * 100).toFixed(1) + '%';
+    metrics.style.color = '#a78bfa';
+    top.appendChild(pair); top.appendChild(metrics);
+
+    var contrib = document.createElement('div');
+    contrib.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin-bottom:8px;';
+    DIMS.forEach(function(d, k) {
+      var prod = imgVecs[selI][k] * txtVecs[selJ][k];
+      var cell = document.createElement('div');
+      cell.style.cssText = 'background:rgba(255,255,255,0.03);border-radius:6px;padding:6px 8px;font-family:"IBM Plex Mono",monospace;font-size:10px;';
+      var lbl = document.createElement('div');
+      lbl.textContent = d + ': +' + prod.toFixed(3);
+      lbl.style.color = prod > 0.25 ? '#86efac' : '#94a3b8';
+      var trk = document.createElement('div');
+      trk.style.cssText = 'height:4px;background:rgba(255,255,255,0.08);border-radius:99px;margin-top:4px;overflow:hidden;';
+      var fl = document.createElement('div');
+      fl.style.cssText = 'height:100%;background:#7c6dfa;width:' + Math.min(100, prod * 110).toFixed(1) + '%;';
+      trk.appendChild(fl);
+      cell.appendChild(lbl); cell.appendChild(trk);
+      contrib.appendChild(cell);
+    });
+
+    var pred = document.createElement('div');
+    pred.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:' + (predJ === selI ? '#4ade80' : '#f59e0b') + ';';
+    pred.textContent = 'Zero-shot argmax untuk ' + ds.imgs[selI].label + ': ' + ds.txts[predJ].label +
+      ' (' + (smMat[selI][predJ] * 100).toFixed(1) + '%)';
+
+    inspEl.replaceChildren(top, contrib, pred);
+  }
+
+  presetBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      curSet = btn.getAttribute('data-cv4ba-set');
+      presetBtns.forEach(function(b){ b.classList.toggle('active', b === btn); });
+      render();
+    });
+  });
+  btnCos.addEventListener('click', function(){
+    mode = 'cos'; btnCos.classList.add('active'); btnSm.classList.remove('active'); render();
+  });
+  btnSm.addEventListener('click', function(){
+    mode = 'sm'; btnSm.classList.add('active'); btnCos.classList.remove('active'); render();
+  });
+  scaleEl.addEventListener('input', render);
+  render();
+})();
+</script>
 </div><!-- /cv4ba -->
 
 <div class="divider"></div>
@@ -148,6 +366,272 @@ img = pipe_turbo(
     num_inference_steps=<span class="nm">4</span>,
     guidance_scale=<span class="nm">0.0</span>
 ).images[<span class="nm">0</span>]</pre></div></div>
+<div class="viz-wrap" id="cv4bb-viz">
+  <div class="viz-title">Interaktif — Forward &amp; Reverse Diffusion Noise Schedule (alpha-bar &amp; x_t)</div>
+  <div class="viz-body" style="padding:18px;">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div class="cs-ctrl-row" style="margin-bottom:0;">
+        <button type="button" class="cs-pill-btn active" data-cv4bb-sched="both">Bandingkan</button>
+        <button type="button" class="cs-pill-btn" data-cv4bb-sched="linear">Linear (DDPM)</button>
+        <button type="button" class="cs-pill-btn" data-cv4bb-sched="cosine">Cosine (IDDPM)</button>
+      </div>
+      <div class="cs-ctrl-row" style="margin-bottom:0;">
+        <button type="button" class="cs-pill-btn" id="cv4bb-play-fwd">Play Forward</button>
+        <button type="button" class="cs-pill-btn" id="cv4bb-play-rev">Play Reverse</button>
+      </div>
+    </div>
+    <label style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+      <span>Timestep t</span>
+      <input id="cv4bb-t" type="range" min="0" max="1000" step="10" value="300" style="flex:1;accent-color:#a78bfa;">
+      <span id="cv4bb-t-val" style="color:#e2e8f0;min-width:60px;text-align:right;">t = 300</span>
+    </label>
+    <canvas id="cv4bb-canvas" style="width:100%;max-width:720px;height:auto;display:block;margin:0 auto;border-radius:10px;background:#0a0b10;border:1px solid rgba(255,255,255,.07);"></canvas>
+    <div id="cv4bb-stats" style="margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#cbd5e1;text-align:center;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var cv = document.getElementById('cv4bb-canvas');
+  var slider = document.getElementById('cv4bb-t');
+  var tValEl = document.getElementById('cv4bb-t-val');
+  var statsEl = document.getElementById('cv4bb-stats');
+  var schedBtns = document.querySelectorAll('[data-cv4bb-sched]');
+  var btnFwd = document.getElementById('cv4bb-play-fwd');
+  var btnRev = document.getElementById('cv4bb-play-rev');
+  if (!cv || !slider || !statsEl) return;
+
+  var T = 1000;
+  var sched = 'both';
+  var timer = null;
+
+  // Exact Linear DDPM schedule: beta 1e-4 -> 0.02
+  var abLin = new Float64Array(T + 1);
+  abLin[0] = 1.0;
+  var prod = 1.0;
+  for (var t = 1; t <= T; t++) {
+    var beta = 0.0001 + (0.02 - 0.0001) * ((t - 1) / (T - 1));
+    prod *= (1 - beta);
+    abLin[t] = prod;
+  }
+
+  // Exact Cosine schedule (Nichol & Dhariwal 2021, s = 0.008)
+  var abCos = new Float64Array(T + 1);
+  var s0 = 0.008;
+  var f0 = Math.pow(Math.cos((s0 / (1 + s0)) * Math.PI / 2), 2);
+  for (var k = 0; k <= T; k++) {
+    var fk = Math.pow(Math.cos((((k / T) + s0) / (1 + s0)) * Math.PI / 2), 2);
+    abCos[k] = Math.max(0.00001, Math.min(1, fk / f0));
+  }
+
+  // Deterministic geometric patch (48x48 RGB in [-1, 1]) + seeded Gaussian noise
+  var N = 48;
+  var x0 = new Float32Array(N * N * 3);
+  var eps = new Float32Array(N * N * 3);
+  var seed = 4219;
+  function rand() {
+    seed = (seed + 0x6D2B79F5) | 0;
+    var z = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    z = (z + Math.imul(z ^ (z >>> 7), 61 | z)) ^ z;
+    return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
+  }
+  function randn() {
+    var u1 = Math.max(1e-6, rand());
+    var u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  }
+
+  for (var py = 0; py < N; py++) {
+    for (var px = 0; px < N; px++) {
+      var idx = (py * N + px) * 3;
+      var nx = (px - N / 2) / (N / 2);
+      var ny = (py - N / 2) / (N / 2);
+      var r = Math.sqrt(nx * nx + ny * ny);
+      // Sky + sun + mountain silhouette
+      var red = 0.16 + 0.25 * (1 - py / N);
+      var grn = 0.22 + 0.30 * (1 - py / N);
+      var blu = 0.62 + 0.26 * (1 - py / N);
+      if (Math.hypot(nx - 0.25, ny + 0.35) < 0.24) {
+        red = 0.98; grn = 0.78; blu = 0.28;
+      }
+      var ridge = 0.22 + 0.18 * Math.sin(nx * 3.1 + 0.5) - 0.10 * Math.cos(nx * 6.0);
+      if (ny > ridge) {
+        red = 0.10; grn = 0.42; blu = 0.38;
+      }
+      if (r < 0.95 && py > N - 8) {
+        red = 0.08; grn = 0.26; blu = 0.55;
+      }
+      x0[idx] = red * 2 - 1;
+      x0[idx + 1] = grn * 2 - 1;
+      x0[idx + 2] = blu * 2 - 1;
+      eps[idx] = randn();
+      eps[idx + 1] = randn();
+      eps[idx + 2] = randn();
+    }
+  }
+
+  var off = document.createElement('canvas');
+  off.width = N; off.height = N;
+  var offCtx = off.getContext('2d');
+  var imgData = offCtx.createImageData(N, N);
+
+  function ensureCanvas(c, w, h) {
+    if (typeof fixCanvasDPI === 'function') return fixCanvasDPI(c, w, h);
+    var dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+    c.style.width = '100%';
+    c.style.maxWidth = w + 'px';
+    c.style.height = 'auto';
+    c.style.aspectRatio = w + ' / ' + h;
+    c._lw = w; c._lh = h;
+    var ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, W: w, H: h };
+  }
+
+  function renderPatch(abVal, ctx, dx, dy, sz, title, color) {
+    var sig = Math.sqrt(abVal);
+    var noi = Math.sqrt(Math.max(0, 1 - abVal));
+    var d = imgData.data;
+    for (var i = 0; i < N * N; i++) {
+      var o = i * 3, p = i * 4;
+      for (var ch = 0; ch < 3; ch++) {
+        var val = sig * x0[o + ch] + noi * eps[o + ch];
+        d[p + ch] = Math.max(0, Math.min(255, Math.round((val * 0.5 + 0.5) * 255)));
+      }
+      d[p + 3] = 255;
+    }
+    offCtx.putImageData(imgData, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, dx, dy, sz, sz);
+    ctx.imageSmoothingEnabled = true;
+    ctx.strokeStyle = color; ctx.lineWidth = 1.6;
+    ctx.strokeRect(dx, dy, sz, sz);
+    ctx.fillStyle = color; ctx.font = 'bold 10px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(title, dx + sz / 2, dy - 7);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '9.5px IBM Plex Mono, monospace';
+    ctx.fillText('a_bar=' + abVal.toFixed(3), dx + sz / 2, dy + sz + 14);
+  }
+
+  function draw() {
+    var step = parseInt(slider.value, 10);
+    tValEl.textContent = 't = ' + step;
+    var sz = ensureCanvas(cv, 720, 270);
+    var ctx = sz.ctx, W = sz.W, H = sz.H;
+    ctx.fillStyle = '#0a0b10';
+    ctx.fillRect(0, 0, W, H);
+
+    // Left: alpha_bar curve
+    var padL = 48, padT = 36, pW = 350, pH = H - 78;
+    function tx(tv) { return padL + (tv / T) * pW; }
+    function ty(v) { return padT + pH - v * pH; }
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(function(gv){
+      ctx.beginPath(); ctx.moveTo(padL, ty(gv)); ctx.lineTo(padL + pW, ty(gv)); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.font = '9.5px IBM Plex Mono, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(gv.toFixed(2), padL - 6, ty(gv) + 3);
+    });
+    [0, 250, 500, 750, 1000].forEach(function(gt){
+      ctx.beginPath(); ctx.moveTo(tx(gt), padT); ctx.lineTo(tx(gt), padT + pH); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.font = '9.5px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(String(gt), tx(gt), padT + pH + 15);
+    });
+
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('alpha_bar(t) — Sisa Sinyal x_0', padL, 20);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '9.5px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('Timestep t (0 = bersih, 1000 = noise murni)', padL + pW / 2, H - 10);
+
+    if (sched === 'linear' || sched === 'both') {
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (var i = 0; i <= T; i += 5) {
+        if (i === 0) ctx.moveTo(tx(i), ty(abLin[i])); else ctx.lineTo(tx(i), ty(abLin[i]));
+      }
+      ctx.stroke();
+    }
+    if (sched === 'cosine' || sched === 'both') {
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (var j = 0; j <= T; j += 5) {
+        if (j === 0) ctx.moveTo(tx(j), ty(abCos[j])); else ctx.lineTo(tx(j), ty(abCos[j]));
+      }
+      ctx.stroke();
+    }
+
+    // Cursor line
+    var cx = tx(step);
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(226,232,240,0.45)';
+    ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + pH); ctx.stroke();
+    ctx.restore();
+
+    if (sched === 'linear' || sched === 'both') {
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(cx, ty(abLin[step]), 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+    if (sched === 'cosine' || sched === 'both') {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(cx, ty(abCos[step]), 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Right: visual patches
+    if (sched === 'both') {
+      renderPatch(abLin[step], ctx, 434, 62, 122, 'Linear (DDPM)', '#f59e0b');
+      renderPatch(abCos[step], ctx, 574, 62, 122, 'Cosine (IDDPM)', '#38bdf8');
+    } else if (sched === 'linear') {
+      renderPatch(abLin[step], ctx, 488, 52, 146, 'Linear (DDPM)', '#f59e0b');
+    } else {
+      renderPatch(abCos[step], ctx, 488, 52, 146, 'Cosine (IDDPM)', '#38bdf8');
+    }
+
+    ctx.fillStyle = '#94a3b8'; ctx.font = '9.5px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('x_t = sqrt(a_bar)*x_0 + sqrt(1-a_bar)*eps', 565, H - 18);
+
+    var curAb = sched === 'linear' ? abLin[step] : abCos[step];
+    var snrDb = curAb >= 0.9999 ? '> +40 dB' : (10 * Math.log10(curAb / Math.max(1e-6, 1 - curAb))).toFixed(1) + ' dB';
+    statsEl.textContent = (sched === 'both'
+      ? 't=' + step + ' | Linear a_bar=' + abLin[step].toFixed(4) + ' vs Cosine a_bar=' + abCos[step].toFixed(4) + ' (Cosine menjaga struktur lebih lama di mid-steps)'
+      : 't=' + step + ' | sqrt(a_bar)=' + Math.sqrt(curAb).toFixed(3) + ' | sqrt(1-a_bar)=' + Math.sqrt(Math.max(0, 1 - curAb)).toFixed(3) + ' | SNR=' + snrDb);
+  }
+
+  function stopAnim() {
+    if (timer) { clearInterval(timer); timer = null; }
+    btnFwd.textContent = 'Play Forward';
+    btnRev.textContent = 'Play Reverse';
+  }
+  function startAnim(dir) {
+    var wasSame = timer && ((dir > 0 && btnFwd.textContent === 'Stop') || (dir < 0 && btnRev.textContent === 'Stop'));
+    stopAnim();
+    if (wasSame) return;
+    if (dir > 0 && parseInt(slider.value, 10) >= 1000) slider.value = '0';
+    if (dir < 0 && parseInt(slider.value, 10) <= 0) slider.value = '1000';
+    (dir > 0 ? btnFwd : btnRev).textContent = 'Stop';
+    timer = setInterval(function() {
+      var next = parseInt(slider.value, 10) + dir * 20;
+      if (next >= 1000 || next <= 0) {
+        slider.value = String(Math.max(0, Math.min(1000, next)));
+        draw(); stopAnim(); return;
+      }
+      slider.value = String(next);
+      draw();
+    }, 55);
+  }
+
+  schedBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      sched = btn.getAttribute('data-cv4bb-sched');
+      schedBtns.forEach(function(b){ b.classList.toggle('active', b === btn); });
+      draw();
+    });
+  });
+  btnFwd.addEventListener('click', function(){ startAnim(1); });
+  btnRev.addEventListener('click', function(){ startAnim(-1); });
+  slider.addEventListener('input', function(){ stopAnim(); draw(); });
+  window.addEventListener('resize', draw);
+  draw();
+})();
+</script>
 </div><!-- /cv4bb -->
 
 <div class="divider"></div>
@@ -200,6 +684,163 @@ optimizer = torch.optim.<span class="fn">AdamW</span>(unet_with_lora.<span class
 
 <span class="cm"># Save LoRA weights saja (~few MB)</span>
 unet_with_lora.<span class="fn">save_pretrained</span>(<span class="st">"lora_weights"</span>)</pre></div></div>
+<div class="viz-wrap" id="cv4bc-viz">
+  <div class="viz-title">Interaktif — Arsitektur Latent Diffusion + Injeksi LoRA / ControlNet / IP-Adapter</div>
+  <div class="viz-body" style="padding:18px;">
+    <div class="cs-ctrl-row" style="margin-bottom:12px;">
+      <button type="button" class="cs-pill-btn active" id="cv4bc-tog-lora">LoRA (W + BA)</button>
+      <button type="button" class="cs-pill-btn" id="cv4bc-tog-cn">ControlNet (Spatial)</button>
+      <button type="button" class="cs-pill-btn" id="cv4bc-tog-ip">IP-Adapter (Image Ref)</button>
+      <button type="button" class="cs-pill-btn" id="cv4bc-reset">Base Only</button>
+    </div>
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="cv4bc-svg" viewBox="0 0 780 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Latent diffusion architecture with LoRA ControlNet and IP-Adapter injection points">
+        <defs>
+          <marker id="cv4bc-arr" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+            <polygon points="0 0, 7 2.5, 0 5" fill="#64748b"/>
+          </marker>
+          <marker id="cv4bc-arr-green" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+            <polygon points="0 0, 7 2.5, 0 5" fill="#4ade80"/>
+          </marker>
+          <marker id="cv4bc-arr-amber" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+            <polygon points="0 0, 7 2.5, 0 5" fill="#f59e0b"/>
+          </marker>
+          <marker id="cv4bc-arr-teal" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+            <polygon points="0 0, 7 2.5, 0 5" fill="#2dd4bf"/>
+          </marker>
+        </defs>
+
+        <!-- Base backbone -->
+        <g stroke="#475569" stroke-width="1.8" fill="none">
+          <path d="M 118 148 L 154 148" marker-end="url(#cv4bc-arr)"/>
+          <path d="M 248 148 L 282 148" marker-end="url(#cv4bc-arr)"/>
+          <path d="M 508 148 L 542 148" marker-end="url(#cv4bc-arr)"/>
+          <path d="M 636 148 L 670 148" marker-end="url(#cv4bc-arr)"/>
+          <path d="M 395 66 L 395 96" marker-end="url(#cv4bc-arr)"/>
+        </g>
+
+        <!-- Pixel Input -->
+        <rect x="20" y="114" width="98" height="68" rx="9" fill="#141824" stroke="#64748b" stroke-width="1.5"/>
+        <text x="69" y="143" fill="#e2e8f0" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">Pixel Input</text>
+        <text x="69" y="159" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="9" text-anchor="middle">512x512x3</text>
+
+        <!-- VAE Encoder -->
+        <rect x="156" y="110" width="92" height="76" rx="9" fill="#171b2d" stroke="#38bdf8" stroke-width="1.6"/>
+        <text x="202" y="139" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">VAE Enc</text>
+        <text x="202" y="155" fill="#7dd3fc" font-family="IBM Plex Mono, monospace" font-size="9" text-anchor="middle">8x down</text>
+        <text x="202" y="170" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="8.5" text-anchor="middle">64x64x4</text>
+
+        <!-- Text Encoder -->
+        <rect x="315" y="18" width="160" height="48" rx="9" fill="#1c162b" stroke="#a78bfa" stroke-width="1.6"/>
+        <text x="395" y="38" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">CLIP / T5 Text Enc</text>
+        <text x="395" y="54" fill="#c4b5fd" font-family="IBM Plex Mono, monospace" font-size="9" text-anchor="middle">Prompt -&gt; K, V tokens</text>
+
+        <!-- Central U-Net / DiT -->
+        <rect x="284" y="98" width="222" height="104" rx="11" fill="#131624" stroke="#7c6dfa" stroke-width="2"/>
+        <text x="395" y="118" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" text-anchor="middle">U-Net / DiT Denoiser</text>
+        <rect x="298" y="128" width="62" height="36" rx="6" fill="#1d2238" stroke="#475569"/>
+        <text x="329" y="149" fill="#cbd5e1" font-family="IBM Plex Mono, monospace" font-size="8.5" text-anchor="middle">ResNet/FFN</text>
+        <rect x="366" y="128" width="62" height="36" rx="6" fill="#1d2238" stroke="#475569"/>
+        <text x="397" y="144" fill="#cbd5e1" font-family="IBM Plex Mono, monospace" font-size="8.5" text-anchor="middle">Self-Attn</text>
+        <text x="397" y="156" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="7.5" text-anchor="middle">Q K V Out</text>
+        <rect x="434" y="128" width="60" height="36" rx="6" fill="#231c3a" stroke="#a78bfa"/>
+        <text x="464" y="144" fill="#e9d5ff" font-family="IBM Plex Mono, monospace" font-size="8.5" text-anchor="middle">Cross-Attn</text>
+        <text x="464" y="156" fill="#c4b5fd" font-family="IBM Plex Mono, monospace" font-size="7.5" text-anchor="middle">Text K,V</text>
+        <text x="395" y="186" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="8.5" text-anchor="middle">48x lebih kecil dari pixel space | frozen base</text>
+
+        <!-- VAE Decoder -->
+        <rect x="544" y="110" width="92" height="76" rx="9" fill="#171b2d" stroke="#38bdf8" stroke-width="1.6"/>
+        <text x="590" y="139" fill="#f8fafc" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">VAE Dec</text>
+        <text x="590" y="155" fill="#7dd3fc" font-family="IBM Plex Mono, monospace" font-size="9" text-anchor="middle">8x up</text>
+        <text x="590" y="170" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="8.5" text-anchor="middle">512x512x3</text>
+
+        <!-- Output Image -->
+        <rect x="672" y="114" width="88" height="68" rx="9" fill="#141824" stroke="#64748b" stroke-width="1.5"/>
+        <text x="716" y="143" fill="#e2e8f0" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">Output</text>
+        <text x="716" y="159" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="9" text-anchor="middle">Generated</text>
+
+        <!-- LoRA Overlay Branch -->
+        <g id="cv4bc-layer-lora">
+          <rect x="356" y="220" width="124" height="44" rx="8" fill="#12261a" stroke="#4ade80" stroke-width="1.8"/>
+          <text x="418" y="239" fill="#86efac" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" text-anchor="middle">LoRA Bypass</text>
+          <text x="418" y="253" fill="#4ade80" font-family="IBM Plex Mono, monospace" font-size="8.5" text-anchor="middle">dW = (a/r) * B * A</text>
+          <path d="M 397 220 L 397 166" stroke="#4ade80" stroke-width="2" stroke-dasharray="4 3" fill="none" marker-end="url(#cv4bc-arr-green)"/>
+          <path d="M 456 220 L 456 166" stroke="#4ade80" stroke-width="2" stroke-dasharray="4 3" fill="none" marker-end="url(#cv4bc-arr-green)"/>
+        </g>
+
+        <!-- ControlNet Overlay Branch -->
+        <g id="cv4bc-layer-cn" opacity="0.16">
+          <rect x="44" y="242" width="114" height="54" rx="8" fill="#261e10" stroke="#f59e0b" stroke-width="1.8"/>
+          <text x="101" y="264" fill="#fde68a" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" text-anchor="middle">Spatial Cond</text>
+          <text x="101" y="280" fill="#f59e0b" font-family="IBM Plex Mono, monospace" font-size="8.5" text-anchor="middle">Canny/Depth/Pose</text>
+          <rect x="190" y="242" width="132" height="54" rx="8" fill="#261e10" stroke="#f59e0b" stroke-width="1.8"/>
+          <text x="256" y="264" fill="#fde68a" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" text-anchor="middle">ControlNet Copy</text>
+          <text x="256" y="280" fill="#f59e0b" font-family="IBM Plex Mono, monospace" font-size="8.5" text-anchor="middle">1x1 zero-conv skips</text>
+          <path d="M 158 269 L 188 269" stroke="#f59e0b" stroke-width="2" fill="none" marker-end="url(#cv4bc-arr-amber)"/>
+          <path d="M 322 252 L 329 204" stroke="#f59e0b" stroke-width="2.1" fill="none" marker-end="url(#cv4bc-arr-amber)"/>
+        </g>
+
+        <!-- IP-Adapter Overlay Branch -->
+        <g id="cv4bc-layer-ip" opacity="0.16">
+          <rect x="524" y="18" width="176" height="48" rx="9" fill="#102523" stroke="#2dd4bf" stroke-width="1.8"/>
+          <text x="612" y="38" fill="#99f6e4" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" text-anchor="middle">IP-Adapter (Image Ref)</text>
+          <text x="612" y="54" fill="#2dd4bf" font-family="IBM Plex Mono, monospace" font-size="8.5" text-anchor="middle">CLIP Img -&gt; decoupled K',V'</text>
+          <path d="M 560 66 C 538 88, 492 98, 480 126" stroke="#2dd4bf" stroke-width="2.1" stroke-dasharray="4 3" fill="none" marker-end="url(#cv4bc-arr-teal)"/>
+        </g>
+      </svg>
+    </div>
+    <div id="cv4bc-summary" style="margin-top:12px;background:#0d0f16;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:12px 14px;font-size:12px;color:#cbd5e1;line-height:1.6;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var btnLora = document.getElementById('cv4bc-tog-lora');
+  var btnCn = document.getElementById('cv4bc-tog-cn');
+  var btnIp = document.getElementById('cv4bc-tog-ip');
+  var btnReset = document.getElementById('cv4bc-reset');
+  var layerLora = document.getElementById('cv4bc-layer-lora');
+  var layerCn = document.getElementById('cv4bc-layer-cn');
+  var layerIp = document.getElementById('cv4bc-layer-ip');
+  var sumEl = document.getElementById('cv4bc-summary');
+  if (!btnLora || !layerLora || !sumEl) return;
+
+  var state = { lora: true, cn: false, ip: false };
+
+  function makeLine(tag, txt, color) {
+    var d = document.createElement('div');
+    d.style.marginTop = '4px';
+    var b = document.createElement('span');
+    b.textContent = tag + ': ';
+    b.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:600;color:' + color + ';';
+    var t = document.createElement('span');
+    t.textContent = txt;
+    d.appendChild(b); d.appendChild(t);
+    return d;
+  }
+
+  function render() {
+    btnLora.classList.toggle('active', state.lora);
+    btnCn.classList.toggle('active', state.cn);
+    btnIp.classList.toggle('active', state.ip);
+    layerLora.setAttribute('opacity', state.lora ? '1' : '0.14');
+    layerCn.setAttribute('opacity', state.cn ? '1' : '0.14');
+    layerIp.setAttribute('opacity', state.ip ? '1' : '0.14');
+
+    var rows = [makeLine('Base LDM', 'VAE 8x kompresi spasial (512x512x3 -> 64x64x4 = 48x lebih ringan). Bobot base tetap frozen.', '#7dd3fc')];
+    if (state.lora) rows.push(makeLine('LoRA', 'Injeksi low-rank B*A ke proyeksi Q/K/V/Out (biasanya ~0.1%-1% param trainable, file 50-200 MB).', '#4ade80'));
+    if (state.cn) rows.push(makeLine('ControlNet', 'Salinan encoder trainable membaca peta Canny/Depth/Pose, diinjeksi lewat 1x1 zero-convolution skips (+~35% VRAM inference).', '#f59e0b'));
+    if (state.ip) rows.push(makeLine('IP-Adapter', 'Embedding gambar referensi CLIP diproyeksikan menjadi K\',V\' terpisah di dalam decoupled Cross-Attention.', '#2dd4bf'));
+    if (!state.lora && !state.cn && !state.ip) rows.push(makeLine('Mode Base', 'Hanya text-to-image/latent denoising dasar tanpa adapter tambahan.', '#94a3b8'));
+    sumEl.replaceChildren.apply(sumEl, rows);
+  }
+
+  btnLora.addEventListener('click', function(){ state.lora = !state.lora; render(); });
+  btnCn.addEventListener('click', function(){ state.cn = !state.cn; render(); });
+  btnIp.addEventListener('click', function(){ state.ip = !state.ip; render(); });
+  btnReset.addEventListener('click', function(){ state.lora = false; state.cn = false; state.ip = false; render(); });
+  render();
+})();
+</script>
 </div><!-- /cv4bc -->
 
 <div class="divider"></div>
@@ -254,6 +895,242 @@ controlled = pipe_cn(
     image=edges_rgb,
     controlnet_conditioning_scale=<span class="nm">0.8</span>
 ).images[<span class="nm">0</span>]</pre></div></div>
+<div class="viz-wrap" id="cv4bd-viz">
+  <div class="viz-title">Interaktif — Mask Inpainting &amp; CFG Guidance Scale Trade-off</div>
+  <div class="viz-body" style="padding:18px;">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div class="cs-ctrl-row" style="margin-bottom:0;" id="cv4bd-masks">
+        <button type="button" class="cs-pill-btn active" data-cv4bd-mask="center">Objek Tengah</button>
+        <button type="button" class="cs-pill-btn" data-cv4bd-mask="outpaint">Outpaint Bingkai</button>
+        <button type="button" class="cs-pill-btn" data-cv4bd-mask="sky">Langit / Atas</button>
+        <button type="button" class="cs-pill-btn" data-cv4bd-mask="corner">Sudut Kanan</button>
+      </div>
+      <button type="button" class="cs-pill-btn active" id="cv4bd-show-mask">Overlay Mask: ON</button>
+    </div>
+    <label style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+      <span>CFG Scale (s)</span>
+      <input id="cv4bd-cfg" type="range" min="1" max="20" step="0.5" value="7.5" style="flex:1;accent-color:#a78bfa;">
+      <span id="cv4bd-cfg-val" style="color:#e2e8f0;min-width:68px;text-align:right;">s = 7.5</span>
+    </label>
+    <canvas id="cv4bd-canvas" style="width:100%;max-width:720px;height:auto;display:block;margin:0 auto;border-radius:10px;background:#0a0b10;border:1px solid rgba(255,255,255,.07);"></canvas>
+    <div id="cv4bd-note" style="margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#cbd5e1;text-align:center;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var cv = document.getElementById('cv4bd-canvas');
+  var cfgEl = document.getElementById('cv4bd-cfg');
+  var cfgValEl = document.getElementById('cv4bd-cfg-val');
+  var noteEl = document.getElementById('cv4bd-note');
+  var maskBtns = document.querySelectorAll('[data-cv4bd-mask]');
+  var toggleMaskBtn = document.getElementById('cv4bd-show-mask');
+  if (!cv || !cfgEl || !noteEl) return;
+
+  var maskType = 'center';
+  var showMask = true;
+
+  function ensureCanvas(c, w, h) {
+    if (typeof fixCanvasDPI === 'function') return fixCanvasDPI(c, w, h);
+    var dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+    c.style.width = '100%';
+    c.style.maxWidth = w + 'px';
+    c.style.height = 'auto';
+    c.style.aspectRatio = w + ' / ' + h;
+    c._lw = w; c._lh = h;
+    var ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, W: w, H: h };
+  }
+
+  function clipMask(ctx, x, y, w, h) {
+    ctx.beginPath();
+    if (maskType === 'center') {
+      ctx.roundRect(x + w * 0.28, y + h * 0.30, w * 0.44, h * 0.48, 12);
+    } else if (maskType === 'sky') {
+      ctx.rect(x, y, w, h * 0.44);
+    } else if (maskType === 'corner') {
+      ctx.roundRect(x + w * 0.56, y + h * 0.46, w * 0.38, h * 0.46, 10);
+    } else {
+      // Outpaint outer border ring
+      ctx.rect(x, y, w, h);
+      ctx.rect(x + w * 0.16, y + h * 0.16, w * 0.68, h * 0.68);
+    }
+  }
+
+  function drawBaseScene(ctx, x, y, w, h) {
+    var sky = ctx.createLinearGradient(x, y, x, y + h * 0.58);
+    sky.addColorStop(0, '#1e3a5f'); sky.addColorStop(1, '#3b6b94');
+    ctx.fillStyle = sky; ctx.fillRect(x, y, w, h * 0.58);
+    var gnd = ctx.createLinearGradient(x, y + h * 0.52, x, y + h);
+    gnd.addColorStop(0, '#1e463a'); gnd.addColorStop(1, '#102620');
+    ctx.fillStyle = gnd; ctx.fillRect(x, y + h * 0.52, w, h * 0.48);
+    // Distant hills
+    ctx.fillStyle = '#183838';
+    ctx.beginPath(); ctx.moveTo(x, y + h * 0.55); ctx.lineTo(x + w * 0.3, y + h * 0.36); ctx.lineTo(x + w * 0.62, y + h * 0.52); ctx.lineTo(x + w * 0.85, y + h * 0.39); ctx.lineTo(x + w, y + h * 0.55); ctx.closePath(); ctx.fill();
+    // Simple block subject (original object)
+    ctx.fillStyle = '#64748b'; ctx.fillRect(x + w * 0.36, y + h * 0.44, w * 0.28, h * 0.28);
+    ctx.fillStyle = '#94a3b8'; ctx.fillRect(x + w * 0.40, y + h * 0.49, w * 0.08, h * 0.08);
+    ctx.fillRect(x + w * 0.52, y + h * 0.49, w * 0.08, h * 0.08);
+  }
+
+  function clamp255(v) { return Math.max(0, Math.min(255, Math.round(v))); }
+  function gradeColor(r, g, b, cfg) {
+    // Low CFG: desaturated/washed. Sweet spot ~7.5: balanced. High CFG: oversaturated + contrast burn.
+    var lum = 0.3 * r + 0.59 * g + 0.11 * b;
+    var sat = cfg < 7.5 ? 0.25 + (cfg - 1) * 0.115 : 1.0 + (cfg - 7.5) * 0.14;
+    var con = cfg < 7.5 ? 0.65 + (cfg - 1) * 0.054 : 1.0 + (cfg - 7.5) * 0.12;
+    var nr = lum + (r - lum) * sat;
+    var ng = lum + (g - lum) * sat;
+    var nb = lum + (b - lum) * sat;
+    nr = (nr - 128) * con + 128;
+    ng = (ng - 128) * con + 128;
+    nb = (nb - 128) * con + 128;
+    return 'rgb(' + clamp255(nr) + ',' + clamp255(ng) + ',' + clamp255(nb) + ')';
+  }
+
+  function drawInpaintSubject(ctx, x, y, w, h, cfg) {
+    ctx.save();
+    clipMask(ctx, x, y, w, h);
+    if (maskType === 'outpaint') ctx.clip('evenodd'); else ctx.clip();
+
+    // Synthesize "garden flowers / warm dusk sky" inside mask, modulated by CFG
+    ctx.fillStyle = gradeColor(42, 68, 128, cfg);
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = gradeColor(34, 138, 92, cfg);
+    ctx.fillRect(x, y + h * 0.50, w, h * 0.50);
+    // Warm sun / glow
+    ctx.fillStyle = gradeColor(246, 178, 64, cfg);
+    ctx.beginPath(); ctx.arc(x + w * 0.52, y + h * 0.34, 22, 0, Math.PI * 2); ctx.fill();
+    // Stylized blossoms (adherence rises with cfg)
+    var pts = [[0.34,0.62,10],[0.48,0.58,13],[0.62,0.64,11],[0.41,0.70,9],[0.56,0.72,10],[0.70,0.58,8],[0.80,0.72,11],[0.14,0.74,10]];
+    pts.forEach(function(p, i){
+      var col = i % 2 === 0 ? gradeColor(232, 92, 138, cfg) : gradeColor(248, 198, 72, cfg);
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(x + w * p[0], y + h * p[1], p[2] * (0.75 + Math.min(0.4, cfg * 0.02)), 0, Math.PI * 2); ctx.fill();
+    });
+    // High-CFG burn/halo artifact
+    if (cfg > 12.5) {
+      var artAlpha = Math.min(0.48, (cfg - 12.5) * 0.06);
+      ctx.strokeStyle = 'rgba(255, 72, 190, ' + artAlpha.toFixed(2) + ')';
+      ctx.lineWidth = 4;
+      for (var r = 0; r < 6; r++) {
+        ctx.strokeRect(x + 8 + r * 28, y + 10 + (r % 3) * 44, 22, 22);
+      }
+    }
+    ctx.restore();
+  }
+
+  function adherence(s) { return 1 - 0.85 * Math.exp(-0.24 * (s - 1)); }
+  function quality(s) {
+    return Math.max(0.18, 0.95 - 0.0085 * Math.pow(s - 7.5, 2) - (s > 12 ? 0.015 * (s - 12) : 0));
+  }
+
+  function draw() {
+    var cfg = parseFloat(cfgEl.value);
+    cfgValEl.textContent = 's = ' + cfg.toFixed(1);
+    var sz = ensureCanvas(cv, 720, 250);
+    var ctx = sz.ctx, W = sz.W, H = sz.H;
+    ctx.fillStyle = '#0a0b10';
+    ctx.fillRect(0, 0, W, H);
+
+    var pw = 198, ph = 162, py = 46;
+    // Panel 1: Original + Mask
+    var p1x = 22;
+    drawBaseScene(ctx, p1x, py, pw, ph);
+    if (showMask) {
+      ctx.save();
+      clipMask(ctx, p1x, py, pw, ph);
+      ctx.fillStyle = 'rgba(255,255,255,0.68)';
+      if (maskType === 'outpaint') ctx.fill('evenodd'); else ctx.fill();
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = '#f87171'; ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2; ctx.strokeRect(p1x, py, pw, ph);
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10.5px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('1. Original + Mask', p1x + pw / 2, 30);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '9px IBM Plex Mono, monospace';
+    ctx.fillText('Putih = area diedit', p1x + pw / 2, py + ph + 16);
+
+    // Panel 2: Inpainted result
+    var p2x = 240;
+    drawBaseScene(ctx, p2x, py, pw, ph);
+    drawInpaintSubject(ctx, p2x, py, pw, ph, cfg);
+    ctx.strokeStyle = cfg > 13 ? '#f87171' : (cfg < 4 ? '#f59e0b' : '#4ade80');
+    ctx.lineWidth = 1.6; ctx.strokeRect(p2x, py, pw, ph);
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10.5px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('2. Simulasi CFG s=' + cfg.toFixed(1), p2x + pw / 2, 30);
+    var regime = cfg < 4 ? 'Terlalu bebas / pudar' : cfg <= 10.5 ? 'Sweet spot seimbang' : cfg <= 14 ? 'Kontras keras / jenuh' : 'Oversaturasi / artefak';
+    ctx.fillStyle = cfg > 13 ? '#fca5a5' : (cfg < 4 ? '#fde68a' : '#86efac');
+    ctx.font = '9px IBM Plex Mono, monospace';
+    ctx.fillText(regime, p2x + pw / 2, py + ph + 16);
+
+    // Panel 3: CFG curve
+    var gx = 480, gy = py, gw = 216, gh = ph;
+    function tx(s) { return gx + ((s - 1) / 19) * gw; }
+    function ty(v) { return gy + gh - v * gh; }
+    ctx.fillStyle = '#0f121b'; ctx.fillRect(gx, gy, gw, gh);
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+    [0.25, 0.5, 0.75].forEach(function(g){
+      ctx.beginPath(); ctx.moveTo(gx, ty(g)); ctx.lineTo(gx + gw, ty(g)); ctx.stroke();
+    });
+    // Sweet spot band 5..10
+    ctx.fillStyle = 'rgba(74,222,128,0.08)';
+    ctx.fillRect(tx(5), gy, tx(10) - tx(5), gh);
+
+    // Adherence line
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
+    for (var s = 1; s <= 20; s += 0.5) {
+      if (s === 1) ctx.moveTo(tx(s), ty(adherence(s))); else ctx.lineTo(tx(s), ty(adherence(s)));
+    }
+    ctx.stroke();
+
+    // Quality line
+    ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2; ctx.beginPath();
+    for (var s2 = 1; s2 <= 20; s2 += 0.5) {
+      if (s2 === 1) ctx.moveTo(tx(s2), ty(quality(s2))); else ctx.lineTo(tx(s2), ty(quality(s2)));
+    }
+    ctx.stroke();
+
+    // Cursor
+    ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(226,232,240,0.45)';
+    ctx.beginPath(); ctx.moveTo(tx(cfg), gy); ctx.lineTo(tx(cfg), gy + gh); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(tx(cfg), ty(adherence(cfg)), 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.arc(tx(cfg), ty(quality(cfg)), 4, 0, Math.PI * 2); ctx.fill();
+
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2; ctx.strokeRect(gx, gy, gw, gh);
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10.5px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('3. Adherence vs Kualitas', gx + gw / 2, 30);
+    ctx.fillStyle = '#38bdf8'; ctx.font = '8.5px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Biru: Adherence', gx, gy + gh + 16);
+    ctx.fillStyle = '#4ade80'; ctx.textAlign = 'right';
+    ctx.fillText('Hijau: Kualitas', gx + gw, gy + gh + 16);
+
+    noteEl.textContent = 'Rumus CFG: eps_hat = eps_uncond + ' + cfg.toFixed(1) + ' * (eps_cond - eps_uncond) | Est. Adherence ' +
+      (adherence(cfg) * 100).toFixed(0) + '% | Est. Kualitas ' + (quality(cfg) * 100).toFixed(0) + '% (simulasi ilustratif).';
+  }
+
+  maskBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      maskType = btn.getAttribute('data-cv4bd-mask');
+      maskBtns.forEach(function(b){ b.classList.toggle('active', b === btn); });
+      draw();
+    });
+  });
+  toggleMaskBtn.addEventListener('click', function(){
+    showMask = !showMask;
+    toggleMaskBtn.classList.toggle('active', showMask);
+    toggleMaskBtn.textContent = showMask ? 'Overlay Mask: ON' : 'Overlay Mask: OFF';
+    draw();
+  });
+  cfgEl.addEventListener('input', draw);
+  window.addEventListener('resize', draw);
+  draw();
+})();
+</script>
 </div><!-- /cv4bd -->
 
 <div class="divider"></div>
@@ -313,6 +1190,162 @@ pipe_cog = CogVideoXPipeline.<span class="fn">from_pretrained</span>(
 )
 pipe_cog.<span class="fn">enable_sequential_cpu_offload</span>()  <span class="cm"># offload ke CPU saat tidak dipakai</span>
 pipe_cog.vae.<span class="fn">enable_tiling</span>()</pre></div></div>
+<div class="viz-wrap" id="cv4be-viz">
+  <div class="viz-title">Interaktif — Video Diffusion: Spatial vs Temporal vs 3D Full Attention</div>
+  <div class="viz-body" style="padding:18px;">
+    <div class="cs-ctrl-row" style="margin-bottom:12px;" id="cv4be-modes">
+      <button type="button" class="cs-pill-btn active" data-cv4be-mode="spatial">Spatial Self-Attn</button>
+      <button type="button" class="cs-pill-btn" data-cv4be-mode="temporal">Temporal Cross-Frame</button>
+      <button type="button" class="cs-pill-btn" data-cv4be-mode="full3d">3D Full Attn</button>
+    </div>
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="cv4be-svg" viewBox="0 0 760 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Video diffusion spatial vs temporal vs 3D full attention across T=4 frames"></svg>
+    </div>
+    <div id="cv4be-summary" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;"></div>
+    <div id="cv4be-note" style="margin-top:8px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;text-align:center;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var svg = document.getElementById('cv4be-svg');
+  var sumEl = document.getElementById('cv4be-summary');
+  var noteEl = document.getElementById('cv4be-note');
+  var btns = document.querySelectorAll('[data-cv4be-mode]');
+  if (!svg || !sumEl || !noteEl) return;
+
+  var NS = 'http://www.w3.org/2000/svg';
+  var mode = 'spatial';
+  var T_SHOW = 4, G = 3;
+  var anchorT = 1, anchorR = 1, anchorC = 1;
+
+  function el(tag, attrs, text) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) {
+      if (Object.prototype.hasOwnProperty.call(attrs, k)) n.setAttribute(k, String(attrs[k]));
+    }
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function card(label, val, sub, color) {
+    var b = document.createElement('div');
+    b.style.cssText = 'background:#0d0f16;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:10px 12px;';
+    var k = document.createElement('div');
+    k.textContent = label;
+    k.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:10px;color:#64748b;text-transform:uppercase;';
+    var v = document.createElement('div');
+    v.textContent = val;
+    v.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:14px;font-weight:600;margin-top:3px;color:' + color + ';';
+    var s = document.createElement('div');
+    s.textContent = sub;
+    s.style.cssText = 'font-size:11px;color:#94a3b8;margin-top:2px;';
+    b.appendChild(k); b.appendChild(v); b.appendChild(s);
+    return b;
+  }
+
+  function draw() {
+    var children = [];
+    var cell = 34, gap = 6;
+    var frameW = G * cell + (G - 1) * gap;
+    var frameGap = 54;
+    var startX = 76, startY = 66;
+
+    function center(t, r, c) {
+      return {
+        x: startX + t * (frameW + frameGap) + c * (cell + gap) + cell / 2,
+        y: startY + r * (cell + gap) + cell / 2
+      };
+    }
+
+    var anc = center(anchorT, anchorR, anchorC);
+    var edges = [];
+
+    // Draw frames and patches (keep anchor Q above edges)
+    var patches = [];
+    var anchorNodes = [];
+    for (var t = 0; t < T_SHOW; t++) {
+      var fx = startX + t * (frameW + frameGap);
+      children.push(el('rect', { x: fx - 10, y: startY - 12, width: frameW + 20, height: frameW + 24, rx: 10, fill: '#121520', stroke: t === anchorT ? '#475569' : '#232838', 'stroke-width': 1.4 }));
+      children.push(el('text', { x: fx + frameW / 2, y: startY - 22, fill: t === anchorT ? '#e2e8f0' : '#94a3b8', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 11, 'font-weight': 600, 'text-anchor': 'middle' }, 'Frame t=' + t));
+
+      for (var r = 0; r < G; r++) {
+        for (var c = 0; c < G; c++) {
+          var px = fx + c * (cell + gap);
+          var py = startY + r * (cell + gap);
+          var isAnchor = (t === anchorT && r === anchorR && c === anchorC);
+          var attends = false;
+          var lineCol = '#38bdf8';
+          if (mode === 'spatial') {
+            attends = (t === anchorT && !isAnchor);
+            lineCol = '#38bdf8';
+          } else if (mode === 'temporal') {
+            attends = (r === anchorR && c === anchorC && !isAnchor);
+            lineCol = '#4ade80';
+          } else {
+            attends = !isAnchor;
+            lineCol = '#a78bfa';
+          }
+
+          if (attends) {
+            var tgt = center(t, r, c);
+            edges.push(el('line', { x1: anc.x, y1: anc.y, x2: tgt.x, y2: tgt.y, stroke: lineCol, 'stroke-width': mode === 'full3d' ? 1.15 : 2.1, 'stroke-opacity': mode === 'full3d' ? 0.55 : 0.9 }));
+          }
+
+          if (isAnchor) {
+            anchorNodes.push(el('rect', {
+              x: px, y: py, width: cell, height: cell, rx: 5,
+              fill: '#f59e0b', stroke: '#fef3c7', 'stroke-width': 2.2
+            }));
+            anchorNodes.push(el('text', { x: px + cell / 2, y: py + cell / 2 + 3.5, fill: '#0b0d12', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.5, 'font-weight': 700, 'text-anchor': 'middle' }, 'Q'));
+          } else {
+            patches.push(el('rect', {
+              x: px, y: py, width: cell, height: cell, rx: 5,
+              fill: attends ? lineCol + '33' : '#1b2030',
+              stroke: attends ? lineCol : '#334155',
+              'stroke-width': attends ? 1.5 : 1
+            }));
+          }
+        }
+      }
+    }
+
+    var legendTxt = mode === 'spatial'
+      ? 'Token Q hanya melihat patch dalam frame t=1 (detail kuat, rawan flicker antar frame).'
+      : mode === 'temporal'
+        ? 'Token Q hanya melihat koordinat (r=1,c=1) lintas frame t=0..3 (hemat VRAM, contoh AnimateDiff).'
+        : 'Token Q melihat SEMUA patch di SEMUA frame (gerak & fisika terbaik, memori kuadratik).';
+    children.push(el('text', { x: 380, y: 228, fill: '#94a3b8', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 10.5, 'text-anchor': 'middle' }, legendTxt));
+
+    svg.replaceChildren.apply(svg, children.concat(patches, edges, anchorNodes));
+
+    // Exact complexity for T=16, H=32, W=32 latent tokens
+    var T = 16, HW = 32 * 32;
+    var spatialPairs = T * HW * HW;
+    var tempPairs = HW * T * T;
+    var fullPairs = (T * HW) * (T * HW);
+    var curPairs = mode === 'spatial' ? spatialPairs : mode === 'temporal' ? tempPairs : fullPairs;
+    var curLabel = (curPairs / 1e6).toFixed(2) + 'M pairs';
+    var ratio = (fullPairs / (spatialPairs + tempPairs)).toFixed(1) + 'x';
+
+    sumEl.replaceChildren(
+      card('Mode Aktif', mode === 'spatial' ? 'Spatial' : mode === 'temporal' ? 'Temporal' : '3D Full', mode === 'spatial' ? 'O(T * (HW)^2)' : mode === 'temporal' ? 'O(HW * T^2)' : 'O((T * HW)^2)', mode === 'spatial' ? '#38bdf8' : mode === 'temporal' ? '#4ade80' : '#a78bfa'),
+      card('Pasangan Attn @ 16x32x32', curLabel, 'Factorized total: ' + ((spatialPairs + tempPairs) / 1e6).toFixed(2) + 'M', '#e2e8f0'),
+      card('Rasio 3D vs Factorized', ratio, '268.44M vs 17.04M pairs', '#f59e0b'),
+      card('Contoh Model', mode === 'spatial' ? 'SD 1.5 / SDXL' : mode === 'temporal' ? 'AnimateDiff' : 'CogVideoX / Wan2.2', mode === 'temporal' ? 'Motion adapter' : mode === 'full3d' ? 'Video DiT / MoE' : 'Per-frame prior', '#2dd4bf')
+    );
+    noteEl.textContent = 'Node kuning "Q" = patch anchor (t=1, r=1, c=1). Perhitungan pasangan attention eksak untuk latent T=16, H=32, W=32.';
+  }
+
+  btns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      mode = btn.getAttribute('data-cv4be-mode');
+      btns.forEach(function(b){ b.classList.toggle('active', b === btn); });
+      draw();
+    });
+  });
+  draw();
+})();
+</script>
 </div><!-- /cv4be -->
 
 </section><!-- /cvfase4 -->

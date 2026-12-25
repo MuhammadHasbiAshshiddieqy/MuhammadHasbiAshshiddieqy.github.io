@@ -128,10 +128,10 @@
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════════ -->
-<!-- 🖐️ Visualisasi Interaktif: Interactive Attention Heatmap -->
+<!-- Visualisasi Interaktif: Interactive Attention Heatmap -->
 <!-- ═══════════════════════════════════════════════════════════════ -->
 <div class="viz-wrap">
-<div class="viz-title">🎯 Interactive Attention Explorer — Hover untuk Lihat Koneksi</div>
+<div class="viz-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Interactive Attention Explorer — Hover untuk Lihat Koneksi</div>
 <div class="viz-body" style="padding:0;">
   <div class="viz-canvas-wrap" style="padding:16px 20px;">
     <canvas id="attn-canvas" width="380" height="280"></canvas>
@@ -511,10 +511,10 @@
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════════ -->
-<!-- 🖐️ Visualisasi Interaktif: Positional Encoding Wave Explorer -->
+<!-- Visualisasi Interaktif: Positional Encoding Wave Explorer -->
 <!-- ═══════════════════════════════════════════════════════════════ -->
 <div class="viz-wrap">
-<div class="viz-title">🌊 Positional Encoding Wave Explorer — Sin & Cos per Dimensi</div>
+<div class="viz-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>Positional Encoding Wave Explorer — Sin &amp; Cos per Dimensi</div>
 <div class="viz-body" style="padding:0;">
   <div class="viz-canvas-wrap" style="padding:16px 20px;">
     <canvas id="pe-canvas" width="400" height="260"></canvas>
@@ -789,6 +789,221 @@
 <div class="gc"><h4>Encoder-Decoder (T5 style)</h4><p><strong>Encoder: bidirectional, Decoder: causal + cross-attention.</strong> Dilatih dengan denoising objectives. Kekuatan: sangat baik untuk conditional generation (translation, summarization, Q&A) karena encoder membangun representasi input yang kaya. Contoh: T5, BART, mBART, Flan-T5.</p></div>
 <div class="gc"><h4>Kapan memilih mana?</h4><p>Classification, NER, extractive QA → Encoder-only. Text generation, chat, code, reasoning → Decoder-only. Translation, summarization, structured generation → Encoder-decoder. Di era modern (2024–2026), decoder-only model besar sering mengungguli encoder-decoder di hampir semua task berkat scale, RLHF/RLVR, dan arsitektur MoE.</p></div>
 </div>
+
+<!-- Visualisasi Interaktif: Transformer Family Switcher SVG -->
+<div class="viz-wrap" id="tfam-viz-wrap">
+<div class="viz-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Transformer Family Switcher — Arsitektur &amp; Attention Mask</div>
+<div class="viz-body" style="padding:18px 20px;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+    <button type="button" id="tfam-btn-enc" class="tnbtn" style="font-size:11px;padding:6px 14px;">Encoder-Only (BERT)</button>
+    <button type="button" id="tfam-btn-dec" class="tnbtn" style="font-size:11px;padding:6px 14px;">Decoder-Only (GPT / Claude / Llama)</button>
+    <button type="button" id="tfam-btn-encdec" class="tnbtn" style="font-size:11px;padding:6px 14px;">Encoder-Decoder (T5 / BART)</button>
+  </div>
+  <div class="cs-svg-scroll cs-svg-wide">
+    <svg id="tfam-svg" viewBox="0 0 700 280" width="700" height="280" role="img" aria-label="Transformer architecture family and attention mask"></svg>
+  </div>
+  <div id="tfam-mask-readout" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--teal);margin-top:8px;">Klik atau hover sel matriks attention untuk memeriksa izin akses Query → Key.</div>
+  <div id="tfam-meta" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-family:'IBM Plex Mono',monospace;font-size:11px;"></div>
+</div>
+</div>
+<script>
+(function(){
+  var svg = document.getElementById('tfam-svg');
+  if (!svg) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var activeFam = 'dec';
+  var selectedCell = null;
+
+  var families = {
+    enc: {
+      btn: 'tfam-btn-enc',
+      color: '#7c6dfa',
+      objective: 'Masked LM (MLM)',
+      attention: 'Bidirectional penuh (5×5 terbuka)',
+      strength: 'Understanding, NER, Sentiment, Embeddings',
+      examples: 'BERT, RoBERTa, DeBERTa, ELECTRA'
+    },
+    dec: {
+      btn: 'tfam-btn-dec',
+      color: '#2dd4bf',
+      objective: 'Causal Next-Token Prediction',
+      attention: 'Causal / lower-triangular (future masked -∞)',
+      strength: 'Generation, Chat, Code, Reasoning, ICL',
+      examples: 'GPT-5/6, Claude, Llama 4, Gemini, Qwen 3'
+    },
+    encdec: {
+      btn: 'tfam-btn-encdec',
+      color: '#f59e0b',
+      objective: 'Seq2Seq Denoising (Span Corruption)',
+      attention: 'Enc bidirectional + Dec causal + Cross-Attn',
+      strength: 'Translation, Summarization, Conditional Gen',
+      examples: 'T5, Flan-T5, BART, mBART'
+    }
+  };
+
+  function el(tag, attrs, parent) {
+    var node = document.createElementNS(NS, tag);
+    if (attrs) Object.keys(attrs).forEach(function(k){ node.setAttribute(k, String(attrs[k])); });
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function addText(x, y, txt, size, fill, anchor, weight, parent) {
+    var t = el('text', {
+      x: x, y: y,
+      'font-family': 'IBM Plex Mono, monospace',
+      'font-size': size,
+      fill: fill,
+      'text-anchor': anchor || 'middle',
+      'font-weight': weight || 'normal'
+    }, parent);
+    t.textContent = txt;
+    return t;
+  }
+
+  function drawDefs() {
+    var defs = el('defs', {}, svg);
+    [['tfam-arr-p','#7c6dfa'],['tfam-arr-t','#2dd4bf'],['tfam-arr-a','#f59e0b']].forEach(function(pair){
+      var m = el('marker', { id: pair[0], markerWidth: 7, markerHeight: 7, refX: 6, refY: 3.5, orient: 'auto' }, defs);
+      el('path', { d: 'M0,0 L7,3.5 L0,7 z', fill: pair[1] }, m);
+    });
+  }
+
+  function drawBox(x, y, w, h, title, sub, stroke, fill, parent) {
+    el('rect', { x: x, y: y, width: w, height: h, rx: 8, fill: fill, stroke: stroke, 'stroke-width': 1.4 }, parent);
+    addText(x + w / 2, y + (sub ? h / 2 - 3 : h / 2 + 4), title, 10.5, '#e8e8ec', 'middle', '600', parent);
+    if (sub) addText(x + w / 2, y + h / 2 + 12, sub, 8.5, '#9999aa', 'middle', 'normal', parent);
+  }
+
+  function drawMatrix(gx, gy, tokensQ, tokensK, cellSz, label, isAllowedFn, accent, parent) {
+    addText(gx + (tokensK.length * cellSz) / 2, gy - 26, label, 10, accent, 'middle', '600', parent);
+    tokensK.forEach(function(tok, j){
+      addText(gx + j * cellSz + cellSz / 2, gy - 8, tok, 8.5, '#9999aa', 'middle', 'normal', parent);
+    });
+    tokensQ.forEach(function(tok, i){
+      addText(gx - 8, gy + i * cellSz + cellSz / 2 + 3, tok, 8.5, '#9999aa', 'end', 'normal', parent);
+      tokensK.forEach(function(ktok, j){
+        var allowed = isAllowedFn(i, j);
+        var cx = gx + j * cellSz;
+        var cy = gy + i * cellSz;
+        var gCell = el('g', { style: 'cursor:pointer;' }, parent);
+        var isSel = selectedCell && selectedCell.label === label && selectedCell.i === i && selectedCell.j === j;
+        el('rect', {
+          x: cx + 1.5, y: cy + 1.5, width: cellSz - 3, height: cellSz - 3, rx: 4,
+          fill: allowed ? accent : 'rgba(255,255,255,0.03)',
+          'fill-opacity': allowed ? (i === j ? '0.68' : '0.42') : '1',
+          stroke: isSel ? '#ffffff' : (allowed ? accent : 'rgba(255,255,255,0.12)'),
+          'stroke-width': isSel ? 1.8 : 0.9
+        }, gCell);
+        addText(cx + cellSz / 2, cy + cellSz / 2 + 3, allowed ? 'OK' : '-∞', 8, allowed ? '#f8fafc' : '#64748b', 'middle', '600', gCell);
+        function show() {
+          selectedCell = { label: label, i: i, j: j };
+          var rd = document.getElementById('tfam-mask-readout');
+          rd.textContent = '[' + label + '] Query "' + tok + '" → Key "' + ktok + '": ' + (allowed ? 'ALLOWED (softmax weight > 0)' : 'MASKED (-∞ sebelum softmax → weight = 0)');
+          rd.style.color = allowed ? 'var(--green)' : 'var(--coral)';
+        }
+        gCell.addEventListener('mouseenter', show);
+        gCell.addEventListener('click', show);
+      });
+    });
+  }
+
+  function render() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    drawDefs();
+    el('rect', { x: 0, y: 0, width: 700, height: 280, rx: 10, fill: '#0b0d14' }, svg);
+    el('line', { x1: 350, y1: 18, x2: 350, y2: 262, stroke: 'rgba(255,255,255,0.08)', 'stroke-dasharray': '4,4' }, svg);
+
+    Object.keys(families).forEach(function(k){
+      var b = document.getElementById(families[k].btn);
+      if (k === activeFam) {
+        b.style.borderColor = families[k].color;
+        b.style.color = families[k].color;
+        b.style.background = 'rgba(255,255,255,0.05)';
+      } else {
+        b.style.borderColor = '';
+        b.style.color = '';
+        b.style.background = '';
+      }
+    });
+
+    var gLeft = el('g', {}, svg);
+    var gRight = el('g', {}, svg);
+    var f = families[activeFam];
+    addText(175, 28, 'BLOK ARSITEKTUR', 10, '#9999aa', 'middle', '600', gLeft);
+    addText(525, 28, 'ATTENTION MASK (Q baris → K kolom)', 10, '#9999aa', 'middle', '600', gRight);
+
+    if (activeFam === 'enc') {
+      drawBox(65, 206, 220, 42, 'Input + Pos Embedding', '"The" "cat" [MASK] "on" "mat"', '#7c6dfa', 'rgba(124,109,250,0.08)', gLeft);
+      el('line', { x1: 175, y1: 206, x2: 175, y2: 178, stroke: '#7c6dfa', 'stroke-width': 1.6, 'marker-end': 'url(#tfam-arr-p)' }, gLeft);
+      drawBox(55, 132, 240, 44, 'Bidirectional Self-Attention', 'Semua token lihat kiri & kanan', '#7c6dfa', 'rgba(124,109,250,0.16)', gLeft);
+      el('line', { x1: 175, y1: 132, x2: 175, y2: 108, stroke: '#7c6dfa', 'stroke-width': 1.6, 'marker-end': 'url(#tfam-arr-p)' }, gLeft);
+      drawBox(75, 62, 200, 44, 'FFN + Norm (×N Layer)', 'Prediksi [MASK] / [CLS] head', '#7c6dfa', 'rgba(124,109,250,0.10)', gLeft);
+      var toksE = ['The','cat','[M]','on','mat'];
+      drawMatrix(438, 86, toksE, toksE, 34, 'Self-Attention (Bidirectional)', function(){ return true; }, '#7c6dfa', gRight);
+    } else if (activeFam === 'dec') {
+      drawBox(65, 206, 220, 42, 'Input + Pos / RoPE', '"The" "cat" "sat" "on" ...', '#2dd4bf', 'rgba(45,212,191,0.08)', gLeft);
+      el('line', { x1: 175, y1: 206, x2: 175, y2: 178, stroke: '#2dd4bf', 'stroke-width': 1.6, 'marker-end': 'url(#tfam-arr-t)' }, gLeft);
+      drawBox(55, 132, 240, 44, 'Causal Self-Attention', 'Hanya lihat token ≤ posisi saat ini', '#2dd4bf', 'rgba(45,212,191,0.16)', gLeft);
+      el('line', { x1: 175, y1: 132, x2: 175, y2: 108, stroke: '#2dd4bf', 'stroke-width': 1.6, 'marker-end': 'url(#tfam-arr-t)' }, gLeft);
+      drawBox(75, 62, 200, 44, 'FFN + RMSNorm (×N Layer)', 'Next-token LM Head (autoregressive)', '#2dd4bf', 'rgba(45,212,191,0.10)', gLeft);
+      var toksD = ['The','cat','sat','on','the'];
+      drawMatrix(438, 86, toksD, toksD, 34, 'Causal Self-Attention Mask', function(i, j){ return j <= i; }, '#2dd4bf', gRight);
+    } else {
+      drawBox(24, 188, 128, 48, 'Encoder Input', '"Ich liebe NLP"', '#7c6dfa', 'rgba(124,109,250,0.09)', gLeft);
+      el('line', { x1: 88, y1: 188, x2: 88, y2: 158, stroke: '#7c6dfa', 'stroke-width': 1.5, 'marker-end': 'url(#tfam-arr-p)' }, gLeft);
+      drawBox(24, 108, 128, 48, 'Bidir Encoder', 'Self-Attn + FFN', '#7c6dfa', 'rgba(124,109,250,0.16)', gLeft);
+
+      drawBox(194, 188, 132, 48, 'Decoder Input', '"<s/> I love"', '#f59e0b', 'rgba(245,158,11,0.09)', gLeft);
+      el('line', { x1: 260, y1: 188, x2: 260, y2: 158, stroke: '#f59e0b', 'stroke-width': 1.5, 'marker-end': 'url(#tfam-arr-a)' }, gLeft);
+      drawBox(194, 108, 132, 48, 'Causal Decoder', 'Self + Cross-Attn', '#f59e0b', 'rgba(245,158,11,0.16)', gLeft);
+
+      el('line', { x1: 152, y1: 132, x2: 192, y2: 132, stroke: '#2dd4bf', 'stroke-width': 1.7, 'marker-end': 'url(#tfam-arr-t)' }, gLeft);
+      addText(172, 123, 'K,V', 8.5, '#2dd4bf', 'middle', '600', gLeft);
+
+      el('line', { x1: 260, y1: 108, x2: 260, y2: 84, stroke: '#f59e0b', 'stroke-width': 1.5, 'marker-end': 'url(#tfam-arr-a)' }, gLeft);
+      drawBox(194, 42, 132, 40, 'Seq2Seq Output', '"I love NLP"', '#4ade80', 'rgba(74,222,128,0.10)', gLeft);
+
+      var tgt = ['<s/>','I','love','NLP'];
+      var src = ['Ich','lie','be','NLP'];
+      drawMatrix(392, 100, tgt, tgt, 27, 'Dec Causal Self', function(i, j){ return j <= i; }, '#f59e0b', gRight);
+      drawMatrix(554, 100, tgt, src, 27, 'Cross-Attn (K,V Enc)', function(){ return true; }, '#2dd4bf', gRight);
+    }
+
+    var meta = document.getElementById('tfam-meta');
+    while (meta.firstChild) meta.removeChild(meta.firstChild);
+    [
+      ['Objective', f.objective, f.color],
+      ['Attention Pattern', f.attention, 'var(--text)'],
+      ['Kekuatan Utama', f.strength, 'var(--text2)'],
+      ['Contoh Model', f.examples, 'var(--text2)']
+    ].forEach(function(item){
+      var card = document.createElement('div');
+      card.style.cssText = 'background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;';
+      var lbl = document.createElement('div');
+      lbl.textContent = item[0];
+      lbl.style.cssText = 'font-size:9px;color:var(--text3);text-transform:uppercase;margin-bottom:3px;';
+      var val = document.createElement('div');
+      val.textContent = item[1];
+      val.style.cssText = 'color:' + item[2] + ';line-height:1.4;';
+      card.appendChild(lbl);
+      card.appendChild(val);
+      meta.appendChild(card);
+    });
+  }
+
+  Object.keys(families).forEach(function(k){
+    document.getElementById(families[k].btn).addEventListener('click', function(){
+      activeFam = k;
+      selectedCell = null;
+      document.getElementById('tfam-mask-readout').textContent = 'Klik atau hover sel matriks attention untuk memeriksa izin akses Query → Key.';
+      document.getElementById('tfam-mask-readout').style.color = 'var(--teal)';
+      render();
+    });
+  });
+  render();
+})();
+</script>
 
 <div class="cmp">
 <div class="cmpc good">
