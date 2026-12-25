@@ -146,7 +146,7 @@ var I18N = {
 
     // ── Author bar, CTA & footer ──
     'builtby.label':         'Author &amp; Kolaborator',
-    'builtby.names':         'Hasbi (Author) · Faiz &amp; Usamah (Reviewers &amp; Collaborators)',
+    'builtby.names':         'Hasbi (Author) · Faiz, Usamah, Mushlih &amp; Naufal (Reviewers)',
     'cta.kicker':            'Kerjasama',
     'cta.h2':                'Bawa <em class="cta-em" style="font-style:italic;background:linear-gradient(90deg,#58b4ff 0%,#9cdcfe 30%,#4ec9b0 55%,#d2a8ff 80%,#58b4ff 100%);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer-slide 4s linear infinite;">AI &amp; Security literacy</em> ke organisasimu',
     'cta.desc':              'Dari seminar singkat hingga program kelas intensif — kami membantu tim dan organisasimu memahami AI, engineering, dan keamanan siber secara mendalam, bukan sekadar hype. Materi berbasis kurikulum yang terstruktur, disampaikan oleh praktisi yang membangun sistem production dan keamanan nyata.',
@@ -243,11 +243,12 @@ var I18N = {
     'team.usamah.badge':     'AI &amp; ML Reviewer · Project Collaborator',
     'team.usamah.role':      'AI Engineer · ML Systems Builder',
     'team.usamah.bio':       'Berpengalaman dalam AI/ML engineering, computer vision, LLM systems, dan deployment solusi AI dari riset ke production. Meninjau akurasi teknis materi AI/ML dan berkolaborasi pada proyek serta pelatihan.',
-    'team.cyber.badge':      'Cybersecurity Track · Open for Peer Review',
-    'team.cyber.name':       'Cybersecurity Peer Reviewers',
-    'team.cyber.role':       'Red Team · Blue Team · AppSec · Cloud Security',
-    'team.cyber.bio':        'Jalur Cybersecurity dan e-book A–Z disusun dari praktik rekayasa agentic security serta standar terbuka (NIST, OWASP, PTES, MITRE ATT&amp;CK). Terbuka bagi praktisi keamanan siber yang ingin bergabung sebagai peer reviewer.',
-    'team.cyber.cta':        'Ajukan Peer Review',
+    'team.mushlih.badge':    'Cybersecurity Reviewer',
+    'team.mushlih.role':     'Cyber Security Consultant · Penetration Tester',
+    'team.mushlih.bio':      'Konsultan keamanan siber dan penetration tester berpengalaman dalam security assessment aplikasi web, mobile, dan infrastruktur, serta founder Pentester.ID. Meninjau akurasi teknis dan kedalaman praktik pada materi Cybersecurity.',
+    'team.naufal.badge':     'Cybersecurity Reviewer',
+    'team.naufal.role':      'Software Engineer at VyPr AI · Agentic Security &amp; Pentesting',
+    'team.naufal.bio':       'Membangun sistem agentic keamanan siber otonom bersama di VyPr AI sekaligus fokus mendalami penetration testing, keamanan aplikasi, dan jaringan internal. Meninjau ketepatan teknis serta praktik lapangan pada materi Cybersecurity.',
     'team.copy':             '© 2026 Principal Tech Sage',
     'team.footer.back':      '← Principal Tech Sage',
 
@@ -429,7 +430,7 @@ var I18N = {
 
     // ── Author bar, CTA & footer ──
     'builtby.label':         'Author &amp; Collaborators',
-    'builtby.names':         'Hasbi (Author) · Faiz &amp; Usamah (Reviewers &amp; Collaborators)',
+    'builtby.names':         'Hasbi (Author) · Faiz, Usamah, Mushlih &amp; Naufal (Reviewers)',
     'cta.kicker':            'Collaboration',
     'cta.h2':                'Bring <em class="cta-em" style="font-style:italic;background:linear-gradient(90deg,#58b4ff 0%,#9cdcfe 30%,#4ec9b0 55%,#d2a8ff 80%,#58b4ff 100%);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer-slide 4s linear infinite;">AI &amp; Security literacy</em> to your organization',
     'cta.desc':              'From short seminars to intensive cohorts — we help your teams deeply understand AI, engineering, and cybersecurity beyond the hype. Structured curriculum-based material delivered by practitioners building real production and security systems.',
@@ -526,11 +527,12 @@ var I18N = {
     'team.usamah.badge':     'AI &amp; ML Reviewer · Project Collaborator',
     'team.usamah.role':      'AI Engineer · ML Systems Builder',
     'team.usamah.bio':       'Experienced in AI/ML engineering, computer vision, LLM systems, and deploying AI solutions from research to production. Reviews technical accuracy across AI/ML tracks and collaborates on projects and workshops.',
-    'team.cyber.badge':      'Cybersecurity Track · Open for Peer Review',
-    'team.cyber.name':       'Cybersecurity Peer Reviewers',
-    'team.cyber.role':       'Red Team · Blue Team · AppSec · Cloud Security',
-    'team.cyber.bio':        'The Cybersecurity tracks and A–Z field guide draw from hands-on agentic security engineering and open standards (NIST, OWASP, PTES, MITRE ATT&amp;CK). Open to security practitioners who would like to join as peer reviewers.',
-    'team.cyber.cta':        'Join as Reviewer',
+    'team.mushlih.badge':    'Cybersecurity Reviewer',
+    'team.mushlih.role':     'Cyber Security Consultant · Penetration Tester',
+    'team.mushlih.bio':      'Cybersecurity consultant and penetration tester experienced in web application, mobile, and infrastructure security assessments, and founder of Pentester.ID. Reviews technical accuracy and hands-on depth across the Cybersecurity tracks.',
+    'team.naufal.badge':     'Cybersecurity Reviewer',
+    'team.naufal.role':      'Software Engineer at VyPr AI · Agentic Security &amp; Pentesting',
+    'team.naufal.bio':       'Co-building autonomous agentic cybersecurity systems at VyPr AI while focusing on penetration testing, application security, and internal network assessments. Reviews technical accuracy and operational realism across the Cybersecurity tracks.',
     'team.copy':             '© 2026 Principal Tech Sage',
     'team.footer.back':      '← Principal Tech Sage',
 
