@@ -443,8 +443,7 @@ function renderSidebar(curriculum) {
         ['cs6c','6.3 Honeypot &amp; Deception'],
         ['cs6d','6.4 Incident Response (PICERL)'],
         ['cs6e','6.5 Report, STRIDE &amp; Glosarium']
-      ]),
-      '<div style="padding:10px 16px 4px;margin-top:6px;border-top:1px solid var(--border);"><a class="sit" style="margin:0;padding:6px 8px;font-size:11px;color:#93c5fd;border-left:none;" href="pdfs/Panduan-Praktis-Cybersecurity-A-Z.pdf" target="_blank" rel="noopener">↗ Buka E-Book PDF (ID · 83 Hal)</a><a class="sit" style="margin:0;padding:6px 8px;font-size:11px;color:#c4b5fd;border-left:none;" href="pdfs/Practical-Cybersecurity-Guide-A-Z.pdf" target="_blank" rel="noopener">↗ Open E-Book PDF (EN · 79p)</a></div>'
+      ])
     ].join('');
   } else {
     sc.innerHTML = [
