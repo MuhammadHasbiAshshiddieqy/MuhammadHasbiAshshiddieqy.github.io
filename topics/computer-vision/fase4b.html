@@ -32,10 +32,10 @@
 <p>Fokus pada generative AI berbasis vision: dari CLIP dan vision-language models hingga diffusion models, fine-tuning Stable Diffusion, dan video generation.</p>
 <ul>
 <li><strong>4B.1 CLIP & VLM</strong> — contrastive learning, zero-shot classification, image-text matching</li>
-<li><strong>4B.2 Diffusion Fundamentals</strong> — DDPM, U-Net backbone, denoising process</li>
-<li><strong>4B.3 SD Fine-tuning</strong> — DreamBooth, LoRA, ControlNet untuk custom generation</li>
-<li><strong>4B.4 Image Editing</strong> — inpainting, outpainting, img2img, ControlNet</li>
-<li><strong>4B.5 Video Generation</strong> — AnimateDiff, SVD, temporal consistency</li>
+<li><strong>4B.2 Diffusion &amp; Flow Models</strong> — DDPM, U-Net hingga DiT/Flow Matching (FLUX)</li>
+<li><strong>4B.3 Fine-tuning</strong> — DreamBooth, LoRA, ControlNet untuk custom generation</li>
+<li><strong>4B.4 Image Editing</strong> — inpainting, outpainting, img2img, FLUX.1 Fill / FLUX.2</li>
+<li><strong>4B.5 Video Generation</strong> — Wan2.2, CogVideoX, AnimateDiff, Google Veo, temporal consistency</li>
 </ul></div>
 
 <div class="callout info" style="margin:12px 60px 20px;">
@@ -57,6 +57,7 @@
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">clip_vlm.py</span></div>
 <div class="cbb"><pre><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn.functional <span class="kw">as</span> F
 <span class="kw">from</span> transformers <span class="kw">import</span> CLIPModel, CLIPProcessor
 <span class="kw">from</span> PIL <span class="kw">import</span> Image
 
@@ -79,13 +80,14 @@ probs = outputs.logits_per_image.<span class="fn">softmax</span>(dim=<span class
     inputs = processor(images=img, return_tensors=<span class="st">"pt"</span>)
     <span class="kw">with</span> torch.<span class="fn">no_grad</span>():
         emb = model.<span class="fn">get_image_features</span>(**inputs)
-    <span class="kw">return</span> nn.functional.<span class="fn">normalize</span>(emb, dim=<span class="nm">-1</span>)
+    <span class="kw">return</span> F.<span class="fn">normalize</span>(emb, dim=<span class="nm">-1</span>)
 
 <span class="cm"># Cari gambar paling mirip dengan text query</span>
 text_inputs = processor(text=[<span class="st">"sunset at the beach"</span>], return_tensors=<span class="st">"pt"</span>)
 <span class="kw">with</span> torch.<span class="fn">no_grad</span>():
     text_emb = model.<span class="fn">get_text_features</span>(**text_inputs)
-text_emb = nn.functional.<span class="fn">normalize</span>(text_emb, dim=<span class="nm">-1</span>)
+text_emb = F.<span class="fn">normalize</span>(text_emb, dim=<span class="nm">-1</span>)
+<span class="cm"># image_embeddings: tensor [N, D] dari get_img_embedding()</span>
 similarities = (image_embeddings @ text_emb.T).<span class="fn">squeeze</span>()   <span class="cm"># cosine sim</span></pre></div></div>
 </div><!-- /cv4ba -->
 
@@ -95,15 +97,15 @@ similarities = (image_embeddings @ text_emb.T).<span class="fn">squeeze</span>()
 <div class="sub" id="cv4bb">
 <div class="subtit"><span class="ac">4B.2</span> Diffusion Model Fundamentals <span class="subid">// belajar dari noise</span></div>
 <div class="prose">
-<p>Diffusion models adalah keluarga generative model yang mendominasi image generation sejak 2022. Ide utama: tambahkan noise Gaussian bertahap ke gambar (forward process) hingga jadi pure noise, kemudian train neural network untuk membalikkan proses ini (reverse process). Di inference time: mulai dari pure noise, ulangi denoising step, dapatkan gambar.</p>
+<p>Diffusion models adalah keluarga generative model yang mendominasi image generation sejak 2022. Ide utama: tambahkan noise Gaussian bertahap ke gambar (forward process) hingga jadi pure noise, kemudian train neural network untuk membalikkan proses ini (reverse process). Generasi modern (<strong>SD 3.5, FLUX.1 / FLUX.2</strong> dari Black Forest Labs) berevolusi ke <strong>Diffusion Transformer (DiT/MMDiT)</strong> dengan <em>flow matching</em>, namun prinsip denoising tetap sama.</p>
 </div>
 <div class="grid2">
 <div class="gc"><h4>Komponen utama</h4>
 <ul style="margin:0;padding-left:16px;font-size:13px;">
-<li><strong>U-Net denoiser</strong>: memprediksi noise yang harus dihilangkan. Menggunakan time embedding untuk tahu "seberapa banyak noise" saat ini</li>
-<li><strong>Noise scheduler</strong>: mengontrol jadwal penambahan/pengurangan noise (DDPM, DDIM, DPM-Solver). DDIM jauh lebih cepat dari DDPM</li>
-<li><strong>VAE</strong>: latent diffusion bekerja di compressed latent space, bukan pixel space — 4× lebih efisien</li>
-<li><strong>Text encoder</strong>: CLIP atau T5 mengkonvert text prompt ke kondisi untuk guiding denoising</li>
+<li><strong>Denoiser (U-Net / DiT)</strong>: memprediksi noise atau velocity yang harus dihilangkan. U-Net dipakai di SD 1.5/SDXL; DiT/MMDiT dipakai di model modern (SD 3.5, FLUX.1/FLUX.2)</li>
+<li><strong>Noise scheduler</strong>: mengontrol jadwal penambahan/pengurangan noise (DDPM, DDIM, DPM-Solver, atau flow-matching Euler). DDIM/DPM-Solver jauh lebih cepat dari DDPM</li>
+<li><strong>VAE</strong>: latent diffusion bekerja di compressed latent space — VAE SD 1.5 melakukan downsampling spasial 8× (<code>512×512×3</code> → <code>64×64×4</code>), yaitu <strong>48× lebih sedikit elemen</strong></li>
+<li><strong>Text encoder</strong>: CLIP atau T5 (maupun LLM encoder) mengkonversi text prompt ke conditioning vector</li>
 </ul>
 </div>
 <div class="gc"><h4>Sampling dan guidance</h4>
@@ -115,9 +117,11 @@ similarities = (image_embeddings @ text_emb.T).<span class="fn">squeeze</span>()
 <div class="cbb"><pre><span class="kw">from</span> diffusers <span class="kw">import</span> StableDiffusionPipeline, DPMSolverMultistepScheduler
 <span class="kw">import</span> torch
 
-<span class="cm"># Load Stable Diffusion dengan fast scheduler</span>
+<span class="cm"># Load Stable Diffusion v1.5 (baseline historis belajar; mirror resmi eks-runwayml)</span>
+<span class="cm"># Catatan: di pipeline diffusers tetap gunakan torch_dtype= (bukan dtype=).</span>
+<span class="cm"># Untuk model modern 2025–2026: lihat FLUX.2 ([dev]/[klein]) dari Black Forest Labs.</span>
 pipe = StableDiffusionPipeline.<span class="fn">from_pretrained</span>(
-    <span class="st">"runwayml/stable-diffusion-v1-5"</span>,
+    <span class="st">"sd-legacy/stable-diffusion-v1-5"</span>,
     torch_dtype=torch.float16
 ).<span class="fn">to</span>(<span class="st">"cuda"</span>)
 pipe.scheduler = DPMSolverMultistepScheduler.<span class="fn">from_config</span>(pipe.scheduler.config)
@@ -156,7 +160,7 @@ img = pipe_turbo(
 </div>
 <div class="grid2">
 <div class="gc"><h4>LoRA (Low-Rank Adaptation)</h4>
-<p>Tambahkan low-rank weight matrix ke layer attention U-Net, hanya train weight tambahan ini (~0.5–1% parameter asli). Hasil: file LoRA kecil (~50–200MB) yang bisa digunakan bersama model base apa pun. Bisa combine beberapa LoRA sekaligus. Paling populer karena efisien dan fleksibel.</p>
+<p>Tambahkan low-rank weight matrix ke layer attention U-Net (atau blok Transformer pada model DiT modern seperti FLUX/SD 3.5), hanya train weight tambahan ini (~0.5–1% parameter asli). Hasil: file LoRA kecil (~50–200MB) yang bisa digunakan bersama model base apa pun. Bisa combine beberapa LoRA sekaligus. Paling populer karena efisien dan fleksibel.</p>
 </div>
 <div class="gc"><h4>DreamBooth</h4>
 <p>Fine-tune seluruh model SD (~2GB) pada 5–30 foto subjek + rare token identifier ("sks dog"). Butuh VRAM lebih besar dan training lebih lama. Hasil: konsistensi subjek yang sangat kuat — model "ingat" wajah/objek spesifik. Gunakan "prior preservation loss" untuk mencegah language drift pada kelas umum.</p>
@@ -167,6 +171,7 @@ img = pipe_turbo(
 <div class="cbb"><pre><span class="kw">from</span> diffusers <span class="kw">import</span> StableDiffusionPipeline
 <span class="kw">from</span> peft <span class="kw">import</span> LoraConfig, get_peft_model
 <span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn.functional <span class="kw">as</span> F
 
 <span class="cm"># Setup LoRA untuk U-Net attention layers</span>
 lora_config = <span class="fn">LoraConfig</span>(
@@ -176,7 +181,7 @@ lora_config = <span class="fn">LoraConfig</span>(
     lora_dropout=<span class="nm">0.05</span>
 )
 
-pipe = StableDiffusionPipeline.<span class="fn">from_pretrained</span>(<span class="st">"runwayml/stable-diffusion-v1-5"</span>)
+pipe = StableDiffusionPipeline.<span class="fn">from_pretrained</span>(<span class="st">"sd-legacy/stable-diffusion-v1-5"</span>)
 unet_with_lora = <span class="fn">get_peft_model</span>(pipe.unet, lora_config)
 unet_with_lora.<span class="fn">print_trainable_parameters</span>()
 <span class="cm"># trainable params: ~800K || all params: 860M || trainable%: 0.09%</span>
@@ -184,13 +189,13 @@ unet_with_lora.<span class="fn">print_trainable_parameters</span>()
 <span class="cm"># Training loop</span>
 optimizer = torch.optim.<span class="fn">AdamW</span>(unet_with_lora.<span class="fn">parameters</span>(), lr=<span class="nm">1e-4</span>)
 <span class="kw">for</span> step, batch <span class="kw">in</span> <span class="fn">enumerate</span>(train_loader):
-    latents  = pipe.vae.<span class="fn">encode</span>(batch[<span class="st">"pixel_values"</span>]).latent_dist.<span class="fn">sample</span>() * <span class="nm">0.18215</span>
+    latents  = pipe.vae.<span class="fn">encode</span>(batch[<span class="st">"pixel_values"</span>]).latent_dist.<span class="fn">sample</span>() * pipe.vae.config.scaling_factor
     noise    = torch.<span class="fn">randn_like</span>(latents)
-    timesteps = torch.<span class="fn">randint</span>(<span class="nm">0</span>, <span class="nm">1000</span>, (latents.<span class="fn">shape</span>[<span class="nm">0</span>],))
+    timesteps = torch.<span class="fn">randint</span>(<span class="nm">0</span>, <span class="nm">1000</span>, (latents.<span class="fn">shape</span>[<span class="nm">0</span>],), device=latents.device)
     noisy_l  = pipe.scheduler.<span class="fn">add_noise</span>(latents, noise, timesteps)
     enc_out  = pipe.text_encoder(batch[<span class="st">"input_ids"</span>])[<span class="nm">0</span>]
     noise_pred = unet_with_lora(noisy_l, timesteps, encoder_hidden_states=enc_out).sample
-    loss = nn.functional.<span class="fn">mse_loss</span>(noise_pred, noise)
+    loss = F.<span class="fn">mse_loss</span>(noise_pred, noise)
     loss.<span class="fn">backward</span>(); optimizer.<span class="fn">step</span>(); optimizer.<span class="fn">zero_grad</span>()
 
 <span class="cm"># Save LoRA weights saja (~few MB)</span>
@@ -207,7 +212,7 @@ unet_with_lora.<span class="fn">save_pretrained</span>(<span class="st">"lora_we
 </div>
 <div class="grid2">
 <div class="gc"><h4>Inpainting pipeline</h4>
-<p>Berikan gambar asli + mask (putih = area yang diedit, hitam = yang dipertahankan). Diffusion process hanya berjalan di area masked. Penting: inpainting model khusus (fine-tuned untuk task ini) jauh lebih baik dari model general purpose. SDXL Inpainting atau SD2 Inpainting adalah pilihan terbaik.</p>
+<p>Berikan gambar asli + mask (putih = area yang diedit, hitam = yang dipertahankan). Diffusion process hanya berjalan di area masked. Untuk baseline klasik gunakan <strong>SDXL Inpainting</strong>; untuk kualitas modern (2025–2026) gunakan model flow/DiT seperti <strong>FLUX.1 Fill</strong> (<code>FluxFillPipeline</code>) atau editing multi-reference bawaan <strong>FLUX.2</strong>.</p>
 </div>
 <div class="gc"><h4>ControlNet</h4>
 <p>ControlNet menambahkan spatial conditioning ke diffusion — kontrol posisi, struktur, dan konten gambar. Input conditioning bisa: pose keypoints, depth map, canny edge, segmentation mask, atau sketsa. Satu model ControlNet bisa di-stack dengan ControlNet lain untuk multiple conditioning. Sangat powerful untuk generating consistent characters atau scenes.</p>
@@ -219,9 +224,9 @@ unet_with_lora.<span class="fn">save_pretrained</span>(<span class="st">"lora_we
 <span class="kw">import</span> torch
 <span class="kw">from</span> PIL <span class="kw">import</span> Image
 
-<span class="cm"># Inpainting</span>
+<span class="cm"># Inpainting klasik (mirror resmi eks-runwayml; alternatif modern: FluxFillPipeline / FLUX.1-Fill-dev)</span>
 pipe = StableDiffusionInpaintPipeline.<span class="fn">from_pretrained</span>(
-    <span class="st">"runwayml/stable-diffusion-inpainting"</span>, torch_dtype=torch.float16
+    <span class="st">"sd-legacy/stable-diffusion-inpainting"</span>, torch_dtype=torch.float16
 ).<span class="fn">to</span>(<span class="st">"cuda"</span>)
 original = Image.<span class="fn">open</span>(<span class="st">"photo.jpg"</span>).<span class="fn">resize</span>((<span class="nm">512</span>,<span class="nm">512</span>))
 mask = Image.<span class="fn">open</span>(<span class="st">"mask.png"</span>).<span class="fn">resize</span>((<span class="nm">512</span>,<span class="nm">512</span>))  <span class="cm"># putih = area yang diedit</span>
@@ -238,7 +243,7 @@ controlnet = ControlNetModel.<span class="fn">from_pretrained</span>(
     <span class="st">"lllyasviel/sd-controlnet-canny"</span>, torch_dtype=torch.float16
 )
 pipe_cn = StableDiffusionControlNetPipeline.<span class="fn">from_pretrained</span>(
-    <span class="st">"runwayml/stable-diffusion-v1-5"</span>, controlnet=controlnet, torch_dtype=torch.float16
+    <span class="st">"sd-legacy/stable-diffusion-v1-5"</span>, controlnet=controlnet, torch_dtype=torch.float16
 ).<span class="fn">to</span>(<span class="st">"cuda"</span>)
 
 img_np = np.<span class="fn">array</span>(original)
@@ -257,16 +262,17 @@ controlled = pipe_cn(
 <div class="sub" id="cv4be">
 <div class="subtit"><span class="ac">4B.5</span> Video Generation <span class="subid">// diffusion di dimensi temporal</span></div>
 <div class="prose">
-<p>Video generation adalah frontier terbaru generative CV. Model seperti Sora (OpenAI), CogVideoX, AnimateDiff, dan Wan2.1 memperluas diffusion ke dimensi waktu. Challenge utama: temporal consistency (objek tidak berubah antar frame), motion quality, dan computational cost yang jauh lebih tinggi dari image generation.</p>
+<p>Video generation memperluas diffusion/flow models ke dimensi waktu. Ekosistem open-weights modern dipimpin oleh <strong>Wan2.2</strong> (MoE, T2V &amp; I2V) dan <strong>CogVideoX</strong>, sementara <strong>Google Veo</strong> memimpin lini komersial/enterprise. Challenge utama: temporal consistency (objek tidak berubah antar frame), motion quality, dan kebutuhan komputasi yang jauh lebih tinggi dari image generation.</p>
 </div>
 <div class="grid2">
 <div class="gc"><h4>Pendekatan video generation</h4>
 <ul style="margin:0;padding-left:16px;font-size:13px;">
-<li><strong>AnimateDiff</strong>: tambahkan temporal attention ke SD weights, generate video 16 frame</li>
-<li><strong>SVD (Stable Video Diffusion)</strong>: image-to-video dari satu frame seed</li>
-<li><strong>CogVideoX</strong>: open-source, text-to-video 720p, 49 frames</li>
-<li><strong>Wan2.1</strong> (2025): state-of-the-art open-source, bisa T2V dan I2V</li>
-<li><strong>Sora</strong>: closed, OpenAI, world model dengan physical consistency</li>
+<li><strong>AnimateDiff</strong> (klasik): tambahkan temporal attention ke SD 1.5 weights (16 frame)</li>
+<li><strong>SVD (Stable Video Diffusion)</strong> (historis): image-to-video dari satu frame seed</li>
+<li><strong>CogVideoX</strong> (<code>zai-org</code>): open-source, T2V/I2V (720×480 pada varian 2B, 49 frame)</li>
+<li><strong>Wan2.2</strong> (penerus Wan2.1, 2025): open-weights <strong>MoE</strong> T2V/I2V 720p/24fps via <code>WanPipeline</code> di <code>diffusers</code></li>
+<li><strong>Google Veo</strong>: closed/enterprise, kualitas sinematik tinggi</li>
+<li><strong>OpenAI Sora</strong> (<em>dihentikan</em>): tonggak historis world-model video; aplikasi konsumen ditutup April 2026 &amp; API resmi dimatikan September 2026</li>
 </ul>
 </div>
 <div class="gc"><h4>Practical constraints</h4>
@@ -300,13 +306,13 @@ output = pipe(
 )
 <span class="fn">export_to_gif</span>(output.frames[<span class="nm">0</span>], <span class="st">"video.gif"</span>)
 
-<span class="cm"># CogVideoX — text-to-video 720p (butuh lebih banyak VRAM)</span>
+<span class="cm"># CogVideoX — text-to-video (jangan panggil .to("cuda") sebelum cpu offload!)</span>
 <span class="kw">from</span> diffusers <span class="kw">import</span> CogVideoXPipeline
 pipe_cog = CogVideoXPipeline.<span class="fn">from_pretrained</span>(
-    <span class="st">"THUDM/CogVideoX-2b"</span>, torch_dtype=torch.bfloat16
-).<span class="fn">to</span>(<span class="st">"cuda"</span>)
+    <span class="st">"zai-org/CogVideoX-2b"</span>, torch_dtype=torch.bfloat16
+)
 pipe_cog.<span class="fn">enable_sequential_cpu_offload</span>()  <span class="cm"># offload ke CPU saat tidak dipakai</span>
-pipe_cog.<span class="fn">enable_tiling</span>()</pre></div></div>
+pipe_cog.vae.<span class="fn">enable_tiling</span>()</pre></div></div>
 </div><!-- /cv4be -->
 
 </section><!-- /cvfase4 -->

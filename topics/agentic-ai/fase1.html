@@ -40,7 +40,7 @@
 </div>
 <div class="cc"><h3>Tiga konsep kunci yang perlu dipahami agent builder</h3><ul>
 <li><strong>Context window</strong> adalah "working memory" agent — semua yang perlu diketahui model saat itu harus ada di sini. Tidak ada "hidden memory" di luar context.</li>
-<li><strong>Temperature &amp; sampling</strong> mengontrol determinisme. Temperature 0.0 memakai greedy decoding (selalu pilih token dengan probabilitas tertinggi) — hasilnya konsisten, tapi bukan berarti optimal untuk semua task. <strong>Ikuti panduan provider</strong> untuk model yang kamu pakai: setiap model (dan mode reasoning vs non-reasoning) punya recommended setting berbeda. Untuk evaluasi pada task tertentu, jalankan dengan setting yang direkomendasikan beberapa kali dan hitung confidence interval — bukan memaksa 0.0 demi konsistensi palsu.</li>
+<li><strong>Temperature &amp; sampling</strong> mengontrol determinisme. Temperature 0.0 memakai greedy decoding (selalu pilih token dengan probabilitas tertinggi) — hasilnya konsisten, tapi bukan berarti optimal untuk semua task. <strong>Ikuti panduan provider</strong> untuk model yang kamu pakai: setiap model (dan mode reasoning vs non-reasoning) punya recommended setting berbeda. Pada versi API <strong>Claude 5.x terbaru</strong>, parameter <code>temperature</code>, <code>top_p</code>, dan <code>top_k</code> sudah deprecated — cek dokumentasi model sebelum mengirimkannya. Untuk evaluasi pada task tertentu, jalankan dengan setting yang direkomendasikan beberapa kali dan hitung confidence interval — bukan memaksa 0.0 demi konsistensi palsu.</li>
 <li><strong>stop_reason</strong> menentukan kapan model berhenti. Nilai <code>end_turn</code> = model selesai. Nilai <code>tool_use</code> = model minta tool dipanggil. Harness wajib cek ini setiap iterasi. <em>Catatan vendor:</em> ini adalah konvensi Anthropic API — OpenAI menggunakan <code>finish_reason == "tool_calls"</code> dengan struktur payload berbeda. Harness yang ingin multi-model harus mengabstraksi layer ini.</li>
 </ul></div>
 <div class="dblock">
@@ -229,7 +229,8 @@ Rules:
 <span class="cm"># ✅ Return yang informatif</span>
 <span class="kw">def</span> <span class="fn">read_file_good</span>(path: <span class="tp">str</span>, max_lines: <span class="tp">int</span> = <span class="nm">200</span>) -> <span class="tp">dict</span>:
     <span class="kw">try</span>:
-        content = <span class="fn">open</span>(path).<span class="fn">readlines</span>()
+        <span class="kw">with</span> <span class="fn">open</span>(path) <span class="kw">as</span> f:
+            content = f.<span class="fn">readlines</span>()
         truncated = <span class="fn">len</span>(content) > max_lines
         <span class="kw">return</span> {
             <span class="st">"success"</span>: <span class="kw">True</span>,
@@ -435,7 +436,7 @@ Iterasi 3: hitung 10.000 token lagi + history
 Iterasi 30: hitung 10.000 token lagi + semua
 
 Total: 30 × full computation
-Cost: ~$0.90 hanya untuk system prompt</pre></div>
+Cost: ~$0.90 (basis $3/1M Sonnet 4.6)</pre></div>
     </div>
     <div class="cmpc good">
       <div class="cmph">Dengan Prompt Caching</div>
@@ -445,8 +446,8 @@ Iterasi 3: cache HIT — skip 10.000 token
 ...
 Iterasi 30: cache HIT — skip 10.000 token
 
-Total: 1× full + 29× cache read
-Cost: ~$0.09 — hemat 90%</pre></div>
+Total: 1× cache write + 29× cache read
+Cost: ~$0.12 — hemat ~86% (1.25× write, 0.1× read)</pre></div>
     </div>
   </div>
 </div>
@@ -529,7 +530,7 @@ client = anthropic.<span class="fn">Anthropic</span>()
     <span class="kw">return</span> response.input_tokens
 
 <span class="kw">class</span> <span class="fn">BudgetedAgent</span>:
-    CONTEXT_LIMIT = <span class="nm">200_000</span>   <span class="cm"># claude-sonnet-4-6 context window</span>
+    CONTEXT_LIMIT = <span class="nm">200_000</span>   <span class="cm"># Budget praktis (claude-sonnet-4-6 mendukung hingga 1M token context)</span>
     WARN_THRESHOLD = <span class="nm">0.70</span>    <span class="cm"># mulai compress di 70%</span>
     HARD_LIMIT = <span class="nm">0.85</span>        <span class="cm"># evict aggressively di 85%</span>
 
@@ -541,8 +542,8 @@ client = anthropic.<span class="fn">Anthropic</span>()
             <span class="cm"># Aggressive: ringkas seluruh history jadi summary</span>
             messages = self.<span class="fn">summarize_history</span>(messages)
         <span class="kw">elif</span> ratio > self.WARN_THRESHOLD:
-            <span class="cm"># Soft: buang messages lama, pertahankan N terbaru</span>
-            messages = messages[-<span class="nm">10</span>:]  <span class="cm"># keep last 10 turns</span>
+            <span class="cm"># Soft: buang messages lama; pastikan slice mulai dari user &amp; tidak memutus pasangan tool_use/tool_result</span>
+            messages = messages[-<span class="nm">10</span>:]  <span class="cm"># keep last 10 messages</span>
 
         <span class="kw">return</span> messages, used
 
@@ -556,6 +557,7 @@ client = anthropic.<span class="fn">Anthropic</span>()
             <span class="st">f"Summarize this agent conversation history concisely:\n{history_text}"</span>
         )
         <span class="cm"># Ganti history lama dengan summary + pertahankan 4 messages terakhir</span>
+        <span class="cm"># (catatan: pastikan messages[-4:] tidak memutus pasangan tool_use/tool_result)</span>
         <span class="kw">return</span> [
             {<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">f"[Previous context summary]\n{summary}"</span>},
             {<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: <span class="st">"Understood."</span>}
@@ -568,20 +570,21 @@ client = anthropic.<span class="fn">Anthropic</span>()
   <div style="display:flex;gap:16px;flex-wrap:wrap;padding:16px 20px;align-items:flex-start;">
     <div style="flex:1;min-width:200px;">
       <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">System + Tools: <span id="tb-sys-val" style="color:var(--accent);">10K</span></label>
-      <input type="range" id="tb-sys" min="0" max="100" value="25" style="width:100%;margin:4px 0 8px;accent-color:var(--accent);">
+      <input type="range" id="tb-sys" min="0" max="100" value="5" style="width:100%;margin:4px 0 8px;accent-color:var(--accent);">
       <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Conversation History: <span id="tb-hist-val" style="color:var(--teal);">12K</span></label>
-      <input type="range" id="tb-hist" min="0" max="100" value="30" style="width:100%;margin:4px 0 8px;accent-color:var(--teal);">
+      <input type="range" id="tb-hist" min="0" max="100" value="6" style="width:100%;margin:4px 0 8px;accent-color:var(--teal);">
       <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Tool Results: <span id="tb-tool-val" style="color:var(--amber);">12K</span></label>
-      <input type="range" id="tb-tool" min="0" max="100" value="30" style="width:100%;margin:4px 0 8px;accent-color:var(--amber);">
+      <input type="range" id="tb-tool" min="0" max="100" value="6" style="width:100%;margin:4px 0 8px;accent-color:var(--amber);">
       <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Response Buffer: <span id="tb-resp-val" style="color:var(--green);">8K</span></label>
-      <input type="range" id="tb-resp" min="0" max="100" value="20" style="width:100%;margin:4px 0 0;accent-color:var(--green);">
+      <input type="range" id="tb-resp" min="0" max="100" value="4" style="width:100%;margin:4px 0 0;accent-color:var(--green);">
     </div>
     <div style="flex:1;min-width:240px;">
       <canvas id="tb-canvas" width="300" height="180" style="border:1px solid var(--border);border-radius:8px;background:var(--bg);max-width:100%;"></canvas>
       <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;text-align:center;margin-top:10px;" id="tb-summary">
-        Used: <strong id="tb-used" style="color:var(--accent);">42K</strong> / 200K &nbsp;|&nbsp; Free: <strong id="tb-free" style="color:var(--green);">158K</strong>
+        Used: <strong id="tb-used" style="color:var(--accent);">42K</strong> / 200K budget &nbsp;|&nbsp; Free: <strong id="tb-free" style="color:var(--green);">158K</strong>
       </div>
       <div id="tb-warning" style="font-size:10px;text-align:center;color:var(--green);margin-top:4px;">Aman — baru 21% terpakai</div>
+      <div style="font-size:9px;text-align:center;color:var(--text3);margin-top:4px;">Simulasi budget 200K (claude-sonnet-4-6 &amp; 5.x mendukung hingga 1M token context)</div>
     </div>
   </div>
 </div>
@@ -589,7 +592,7 @@ client = anthropic.<span class="fn">Anthropic</span>()
 <script>
 (function(){
   var cv,ctx,CONTEXT=200000;
-  function initTB(){cv=document.getElementById('tb-canvas');if(!cv)return;var W=300,H=180,dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function initTB(){cv=document.getElementById('tb-canvas');if(!cv)return;var W=300,H=180,dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
   function drawTB(){
     if(!ctx)return;
     var p=[parseInt(document.getElementById('tb-sys').value),parseInt(document.getElementById('tb-hist').value),parseInt(document.getElementById('tb-tool').value),parseInt(document.getElementById('tb-resp').value)];

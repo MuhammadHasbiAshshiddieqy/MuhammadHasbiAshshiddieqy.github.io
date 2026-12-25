@@ -111,7 +111,7 @@
   function srvDpr(cv, lw, lh) {
     var dpr = window.devicePixelRatio || 1;
     cv.width = lw * dpr; cv.height = lh * dpr;
-    cv.style.width = lw + 'px'; cv.style.height = lh + 'px';
+    cv.style.width = '100%'; cv.style.maxWidth = lw + 'px'; cv.style.height = 'auto'; cv.style.aspectRatio = lw + ' / ' + lh;
     var ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cv._lw = lw; cv._lh = lh;
@@ -158,7 +158,7 @@
     ctx.fillText('Throughput (QPS)', W/2-40, 12);
 
     // Draw latency curve (blue/accent)
-    ctx.strokeStyle='var(--accent)'; ctx.lineWidth=2;
+    ctx.strokeStyle='#7c6dfa'; ctx.lineWidth=2;
     ctx.beginPath();
     for(var b=1;b<=64;b++){
       var l = 10 + Math.sqrt(b) * 2.2 * (1 + (cc-1)*0.08);
@@ -169,7 +169,7 @@
     ctx.stroke();
 
     // Draw throughput curve (teal)
-    ctx.strokeStyle='var(--teal)'; ctx.lineWidth=2;
+    ctx.strokeStyle='#2dd4bf'; ctx.lineWidth=2;
     ctx.beginPath();
     for(var b2=1;b2<=64;b2++){
       var l2 = 10 + Math.sqrt(b2) * 2.2 * (1 + (cc-1)*0.08);
@@ -185,13 +185,13 @@
     var curLatY = H - 20 - Math.min(lat/40*(H-40), H-40);
     var curQps = Math.min((bs*cc*1000)/lat, 600);
     var curThrY = H - 20 - (curQps/600)*(H-40);
-    ctx.fillStyle='var(--accent)'; ctx.beginPath(); ctx.arc(curX, curLatY, 5, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle='var(--teal)'; ctx.beginPath(); ctx.arc(curX, curThrY, 5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle='#7c6dfa'; ctx.beginPath(); ctx.arc(curX, curLatY, 5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle='#2dd4bf'; ctx.beginPath(); ctx.arc(curX, curThrY, 5, 0, Math.PI*2); ctx.fill();
 
     // legend
-    ctx.fillStyle='var(--accent)'; ctx.fillRect(W-120,20,12,2);
+    ctx.fillStyle='#7c6dfa'; ctx.fillRect(W-120,20,12,2);
     ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.font='9px IBM Plex Mono,monospace'; ctx.fillText('Latency', W-104, 24);
-    ctx.fillStyle='var(--teal)'; ctx.fillRect(W-120,34,12,2);
+    ctx.fillStyle='#2dd4bf'; ctx.fillRect(W-120,34,12,2);
     ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.fillText('Throughput', W-104, 38);
   }
   document.getElementById('srv-bs').addEventListener('input', drawSrvLat);
@@ -219,9 +219,9 @@
     for(var gy=0;gy<=H;gy+=40){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
 
     var bars = [
-      {label:'GPU util',val:gpuUtil,max:100,color:'var(--teal)'},
-      {label:'Lat/sample',val:Math.min(latPerSample*10,100),max:100,color:'var(--accent)'},
-      {label:'Throughput',val:Math.min(throughput/20,100),max:100,color:'var(--amber)'},
+      {label:'GPU util',val:gpuUtil,max:100,color:'#2dd4bf'},
+      {label:'Lat/sample',val:Math.min(latPerSample*10,100),max:100,color:'#7c6dfa'},
+      {label:'Throughput',val:Math.min(throughput/20,100),max:100,color:'#f59e0b'},
     ];
     bars.forEach(function(b, i) {
       var y = 40 + i * 60;
@@ -468,7 +468,8 @@ model_state = <span class="fn">ModelState</span>()
     <span class="kw">yield</span>
     <span class="cm"># SHUTDOWN: cleanup resources</span>
     <span class="kw">del</span> model_state.model
-    torch.cuda.<span class="fn">empty_cache</span>()
+    <span class="kw">if</span> torch.cuda.<span class="fn">is_available</span>():
+        torch.cuda.<span class="fn">empty_cache</span>()
 
 app = <span class="fn">FastAPI</span>(title=<span class="st">"ML Prediction API"</span>, version=<span class="st">"2.1.0"</span>, lifespan=lifespan)
 
@@ -498,7 +499,7 @@ app = <span class="fn">FastAPI</span>(title=<span class="st">"ML Prediction API"
 
 <div class="callout info">
 <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
-<div class="ctxt"><strong>Async vs Sync endpoint untuk ML inference</strong>Untuk CPU-bound ML inference, <code>async def</code> endpoint di FastAPI tidak memberikan concurrency nyata — Python GIL tetap membatasi. Gunakan <code>asyncio.get_event_loop().run_in_executor(None, sync_fn)</code> atau run inference di thread pool untuk tidak memblokir event loop. Untuk GPU inference yang lambat (&gt;50ms), selalu offload ke thread pool agar FastAPI bisa terus melayani health check dan request lain saat inference berjalan.</div>
+<div class="ctxt"><strong>Async vs Sync endpoint untuk ML inference</strong>Untuk CPU-bound ML inference, <code>async def</code> endpoint di FastAPI tidak memberikan concurrency nyata — Python GIL tetap membatasi. Gunakan <code>asyncio.get_running_loop().run_in_executor(None, sync_fn)</code> atau run inference di thread pool untuk tidak memblokir event loop. Untuk GPU inference yang lambat (&gt;50ms), selalu offload ke thread pool agar FastAPI bisa terus melayani health check dan request lain saat inference berjalan.</div>
 </div>
 
 <div class="cb">
@@ -520,7 +521,7 @@ executor = <span class="fn">ThreadPoolExecutor</span>(max_workers=<span class="n
 <span class="kw">async def</span> <span class="fn">predict_async</span>(req: <span class="fn">PredictRequest</span>):
     <span class="st">"""Async endpoint yang tidak memblokir event loop saat inference."""</span>
     x = torch.<span class="fn">tensor</span>(req.features, dtype=torch.float32)
-    loop = asyncio.<span class="fn">get_event_loop</span>()
+    loop = asyncio.<span class="fn">get_running_loop</span>()
     <span class="cm"># run_in_executor: jalankan di thread pool, await hasilnya</span>
     output = <span class="kw">await</span> loop.<span class="fn">run_in_executor</span>(
         executor,
@@ -530,13 +531,15 @@ executor = <span class="fn">ThreadPoolExecutor</span>(max_workers=<span class="n
     )
     <span class="kw">return</span> {<span class="st">"predictions"</span>: output.<span class="fn">argmax</span>(dim=-<span class="nm">1</span>).<span class="fn">tolist</span>()}
 
-<span class="cm"># Jalankan dengan Gunicorn + Uvicorn workers untuk production:</span>
+<span class="cm"># Jalankan dengan Gunicorn + uvicorn-worker (uvicorn 0.30+: pip install uvicorn-worker)</span>
+<span class="cm"># Catatan: uvicorn.workers.UvicornWorker sudah deprecated sejak uvicorn 0.30</span>
 <span class="cm"># gunicorn ml_api:app \</span>
 <span class="cm">#   --workers 4 \</span>
-<span class="cm">#   --worker-class uvicorn.workers.UvicornWorker \</span>
+<span class="cm">#   --worker-class uvicorn_worker.UvicornWorker \</span>
 <span class="cm">#   --bind 0.0.0.0:8000 \</span>
 <span class="cm">#   --timeout 60 \</span>
-<span class="cm">#   --graceful-timeout 30</span></pre></div>
+<span class="cm">#   --graceful-timeout 30</span>
+<span class="cm"># Alternatif container/K8s: uvicorn ml_api:app --host 0.0.0.0 --port 8000 --workers 4</span></pre></div>
 </div>
 
 <div class="viz-wrap">
@@ -757,7 +760,7 @@ batch_logits = client.<span class="fn">predict</span>(batch_input)</pre></div>
         dummy_input,
         save_path,
         export_params=<span class="kw">True</span>,
-        opset_version=<span class="nm">17</span>,         <span class="cm"># gunakan opset terbaru untuk support operator terlengkap</span>
+        opset_version=<span class="nm">17</span>,         <span class="cm"># opset stabil (sesuaikan dengan versi ONNX Runtime)</span>
         do_constant_folding=<span class="kw">True</span>, <span class="cm"># fold constant ops — mengurangi graph size</span>
         input_names=[<span class="st">"input_ids"</span>],
         output_names=[<span class="st">"logits"</span>],
@@ -831,10 +834,10 @@ batch_logits = client.<span class="fn">predict</span>(batch_input)</pre></div>
     ):
         logger = trt.<span class="fn">Logger</span>(trt.Logger.<span class="fn">WARNING</span>)
         builder = trt.<span class="fn">Builder</span>(logger)
-        network = builder.<span class="fn">create_network</span>(
-            <span class="nm">1</span> &lt;&lt; <span class="fn">int</span>(trt.NetworkDefinitionCreationFlag.<span class="fn">EXPLICIT_BATCH</span>)
-        )
-        parser = trt.OnnxParser.<span class="fn">OnnxParser</span>(network, logger)
+        <span class="cm"># TensorRT 10+: explicit batch selalu default (0 = default flags)</span>
+        <span class="cm"># Legacy TRT 8.x: 1 &lt;&lt; int(trt.NetworkDefinitionCreationFlag.EXPLICIT_BATCH)</span>
+        network = builder.<span class="fn">create_network</span>(<span class="nm">0</span>)
+        parser = trt.<span class="fn">OnnxParser</span>(network, logger)
 
         <span class="kw">with</span> <span class="fn">open</span>(onnx_path, <span class="st">"rb"</span>) <span class="kw">as</span> f:
             <span class="kw">assert</span> parser.<span class="fn">parse</span>(f.<span class="fn">read</span>()), <span class="st">"ONNX parse failed"</span>
@@ -845,8 +848,9 @@ batch_logits = client.<span class="fn">predict</span>(batch_input)</pre></div>
         <span class="kw">if</span> precision == <span class="st">"fp16"</span>:
             config.<span class="fn">set_flag</span>(trt.BuilderFlag.<span class="fn">FP16</span>)
         <span class="kw">elif</span> precision == <span class="st">"int8"</span>:
+            <span class="cm"># Catatan TRT 10+: explicit quantization (Q/DQ nodes di ONNX) lebih disarankan dibanding legacy calibrator</span>
             config.<span class="fn">set_flag</span>(trt.BuilderFlag.<span class="fn">INT8</span>)
-            config.int8_calibrator = self.<span class="fn">_create_calibrator</span>()  <span class="cm"># WAJIB untuk INT8</span>
+            config.int8_calibrator = self.<span class="fn">_create_calibrator</span>()  <span class="cm"># WAJIB untuk PTQ legacy</span>
 
         <span class="cm"># Dynamic shape profiles</span>
         profile = builder.<span class="fn">create_optimization_profile</span>()
@@ -914,9 +918,9 @@ batch_logits = client.<span class="fn">predict</span>(batch_input)</pre></div>
 <script>
 (function(){
   var cv,ctx,W=420,H=240;
-  var precisions=[{name:'FP32',acc:94.2,lat:10,size:350,mem:2.8,tp:100,color:'var(--accent)'},{name:'FP16',acc:94.1,lat:8,size:175,mem:1.4,tp:160,color:'var(--teal)'},{name:'INT8',acc:93.5,lat:5,size:88,mem:0.7,tp:300,color:'var(--amber)'},{name:'INT4',acc:91.8,lat:3.5,size:44,mem:0.35,tp:500,color:'var(--coral)'}];
+  var precisions=[{name:'FP32',acc:94.2,lat:10,size:350,mem:2.8,tp:100,color:'#7c6dfa'},{name:'FP16',acc:94.1,lat:8,size:175,mem:1.4,tp:160,color:'#2dd4bf'},{name:'INT8',acc:93.5,lat:5,size:88,mem:0.7,tp:300,color:'#f59e0b'},{name:'INT4',acc:91.8,lat:3.5,size:44,mem:0.35,tp:500,color:'#f87171'}];
   var applied=null;
-  function initQt(){cv=document.getElementById('quant-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function initQt(){cv=document.getElementById('quant-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
   function drawQt(){
     if(!ctx)return;
     var pi=parseInt(document.getElementById('qt-prec').value);
@@ -932,22 +936,25 @@ batch_logits = client.<span class="fn">predict</span>(batch_input)</pre></div>
     for(var gx=0;gx<W;gx+=40){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
     for(var gy=0;gy<H;gy+=30){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
     var metrics=[
-      {label:'Accuracy',vals:precisions.map(function(x){return x.acc;}),max:95,unit:'%',color:'var(--accent)'},
-      {label:'Latency',vals:precisions.map(function(x){return 12-x.lat;}),max:12,unit:'ms',color:'var(--teal)',inv:true},
-      {label:'Size',vals:precisions.map(function(x){return 400-x.size;}),max:400,unit:'MB',color:'var(--amber)',inv:true},
-      {label:'Throughput',vals:precisions.map(function(x){return x.tp;}),max:550,unit:'r/s',color:'var(--coral)'}
+      {label:'Accuracy',vals:precisions.map(function(x){return x.acc;}),max:95,unit:'%',color:'#7c6dfa'},
+      {label:'Latency',vals:precisions.map(function(x){return 12-x.lat;}),max:12,unit:'ms',color:'#2dd4bf',inv:true},
+      {label:'Size',vals:precisions.map(function(x){return 400-x.size;}),max:400,unit:'MB',color:'#f59e0b',inv:true},
+      {label:'Throughput',vals:precisions.map(function(x){return x.tp;}),max:550,unit:'r/s',color:'#f87171'}
     ];
     metrics.forEach(function(m,i){
       var y=30+i*50;
-      ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='right';
-      ctx.fillText(m.label,48,y+16);
+      ctx.fillStyle='rgba(255,255,255,0.45)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='right';
+      ctx.fillText(m.label,54,y+16);
       for(var j=0;j<4;j++){
-        var h=(m.vals[j]/m.max)*40,bx=60+j*85;
-        ctx.fillStyle=j===pi?precisions[j].color.replace('var(','').replace(')',''):'rgba(255,255,255,0.1)';
-        ctx.fillRect(bx,y+20-h,70,h);
-        ctx.fillStyle=j===pi?'#fff':'rgba(255,255,255,0.3)';
-        ctx.font='7px IBM Plex Mono,monospace';ctx.textAlign='center';
-        ctx.fillText(m.inv?(m.max-precisions[j][{Accuracy:'acc',Latency:'lat',Size:'size',Throughput:'tp'}[m.label]]).toFixed(0)+m.unit:precisions[j][{Accuracy:'acc',Latency:'lat',Size:'size',Throughput:'tp'}[m.label]]+m.unit,bx+35,y+16);
+        var h=(m.vals[j]/m.max)*36,bx=62+j*84;
+        ctx.fillStyle='rgba(255,255,255,0.06)';
+        ctx.fillRect(bx,y-14,70,36);
+        ctx.fillStyle=j===pi?precisions[j].color:'rgba(255,255,255,0.16)';
+        ctx.fillRect(bx,y+22-h,70,h);
+        var rawKey={Accuracy:'acc',Latency:'lat',Size:'size',Throughput:'tp'}[m.label];
+        ctx.fillStyle=j===pi?'#fff':'rgba(255,255,255,0.55)';
+        ctx.font='7.5px IBM Plex Mono,monospace';ctx.textAlign='center';
+        ctx.fillText(precisions[j][rawKey]+m.unit,bx+35,y+12);
       }
     });
     // FP labels
@@ -984,16 +991,16 @@ batch_logits = client.<span class="fn">predict</span>(batch_input)</pre></div>
 <div class="viz-body">
 <svg class="arch-svg" viewBox="0 0 700 340" xmlns="http://www.w3.org/2000/svg" style="max-height:360px;">
   <defs>
-    <marker id="sarr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+    <marker id="mlops-sarr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
       <path d="M0,0 L0,6 L7,3 z" fill="rgba(124,109,250,0.6)"/>
     </marker>
-    <marker id="sarr2" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+    <marker id="mlops-sarr2" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
       <path d="M0,0 L0,6 L7,3 z" fill="rgba(45,212,191,0.6)"/>
     </marker>
-    <marker id="sarr3" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+    <marker id="mlops-sarr3" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
       <path d="M0,0 L0,6 L7,3 z" fill="rgba(245,158,11,0.6)"/>
     </marker>
-    <marker id="sarr4" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+    <marker id="mlops-sarr4" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
       <path d="M0,0 L0,6 L7,3 z" fill="rgba(248,113,113,0.5)"/>
     </marker>
   </defs>
@@ -1003,7 +1010,7 @@ batch_logits = client.<span class="fn">predict</span>(batch_input)</pre></div>
   <rect x="10" y="26" width="55" height="28" rx="5" fill="rgba(45,212,191,0.1)" stroke="rgba(45,212,191,0.4)"/>
   <text x="37" y="38" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="var(--teal)">Traffic</text>
   <text x="37" y="50" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#5a5a6a">100%</text>
-  <line x1="65" y1="40" x2="88" y2="40" stroke="rgba(45,212,191,0.5)" stroke-width="1.5" marker-end="url(#sarr2)"/>
+  <line x1="65" y1="40" x2="88" y2="40" stroke="rgba(45,212,191,0.5)" stroke-width="1.5" marker-end="url(#mlops-sarr2)"/>
   <rect x="90" y="26" width="55" height="28" rx="5" fill="rgba(45,212,191,0.15)" stroke="rgba(45,212,191,0.6)"/>
   <text x="117" y="38" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="var(--teal)">BLUE</text>
   <text x="117" y="50" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#5a5a6a">v1.0 live</text>
@@ -1018,8 +1025,8 @@ batch_logits = client.<span class="fn">predict</span>(batch_input)</pre></div>
   <rect x="10" y="106" width="55" height="28" rx="5" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.4)"/>
   <text x="37" y="118" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="var(--amber)">Traffic</text>
   <text x="37" y="130" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#5a5a6a">100%</text>
-  <line x1="65" y1="120" x2="88" y2="112" stroke="rgba(245,158,11,0.4)" stroke-width="1.5" marker-end="url(#sarr3)"/>
-  <line x1="65" y1="120" x2="88" y2="128" stroke="rgba(124,109,250,0.4)" stroke-width="1.5" marker-end="url(#sarr)"/>
+  <line x1="65" y1="120" x2="88" y2="112" stroke="rgba(245,158,11,0.4)" stroke-width="1.5" marker-end="url(#mlops-sarr3)"/>
+  <line x1="65" y1="120" x2="88" y2="128" stroke="rgba(124,109,250,0.4)" stroke-width="1.5" marker-end="url(#mlops-sarr)"/>
   <rect x="90" y="100" width="60" height="24" rx="5" fill="rgba(245,158,11,0.12)" stroke="rgba(245,158,11,0.5)"/>
   <text x="120" y="113" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="var(--amber)">v1.0 — 95%</text>
   <rect x="90" y="126" width="60" height="24" rx="5" fill="rgba(124,109,250,0.12)" stroke="rgba(124,109,250,0.5)"/>
@@ -1031,8 +1038,8 @@ batch_logits = client.<span class="fn">predict</span>(batch_input)</pre></div>
   <rect x="10" y="186" width="55" height="28" rx="5" fill="rgba(248,113,113,0.08)" stroke="rgba(248,113,113,0.3)"/>
   <text x="37" y="198" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="rgba(248,113,113,0.8)">Traffic</text>
   <text x="37" y="210" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#5a5a6a">100%</text>
-  <line x1="65" y1="200" x2="88" y2="195" stroke="rgba(45,212,191,0.5)" stroke-width="1.5" marker-end="url(#sarr2)"/>
-  <line x1="65" y1="200" x2="88" y2="210" stroke="rgba(248,113,113,0.3)" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#sarr4)"/>
+  <line x1="65" y1="200" x2="88" y2="195" stroke="rgba(45,212,191,0.5)" stroke-width="1.5" marker-end="url(#mlops-sarr2)"/>
+  <line x1="65" y1="200" x2="88" y2="210" stroke="rgba(248,113,113,0.3)" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#mlops-sarr4)"/>
   <rect x="90" y="183" width="60" height="24" rx="5" fill="rgba(45,212,191,0.12)" stroke="rgba(45,212,191,0.5)"/>
   <text x="120" y="196" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="var(--teal)">v1.0 live</text>
   <rect x="90" y="199" width="60" height="24" rx="5" fill="rgba(248,113,113,0.08)" stroke="rgba(248,113,113,0.3)" stroke-dasharray="3,2"/>
@@ -1045,8 +1052,8 @@ batch_logits = client.<span class="fn">predict</span>(batch_input)</pre></div>
   <rect x="10" y="266" width="55" height="28" rx="5" fill="rgba(124,109,250,0.1)" stroke="rgba(124,109,250,0.4)"/>
   <text x="37" y="278" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="var(--accent)">Users</text>
   <text x="37" y="290" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#5a5a6a">split by ID</text>
-  <line x1="65" y1="280" x2="88" y2="272" stroke="rgba(124,109,250,0.5)" stroke-width="1.5" marker-end="url(#sarr)"/>
-  <line x1="65" y1="280" x2="88" y2="292" stroke="rgba(45,212,191,0.5)" stroke-width="1.5" marker-end="url(#sarr2)"/>
+  <line x1="65" y1="280" x2="88" y2="272" stroke="rgba(124,109,250,0.5)" stroke-width="1.5" marker-end="url(#mlops-sarr)"/>
+  <line x1="65" y1="280" x2="88" y2="292" stroke="rgba(45,212,191,0.5)" stroke-width="1.5" marker-end="url(#mlops-sarr2)"/>
   <rect x="90" y="260" width="60" height="24" rx="5" fill="rgba(124,109,250,0.12)" stroke="rgba(124,109,250,0.5)"/>
   <text x="120" y="273" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="var(--accent)">Group A — v1</text>
   <rect x="90" y="280" width="60" height="24" rx="5" fill="rgba(45,212,191,0.12)" stroke="rgba(45,212,191,0.5)"/>
@@ -1055,7 +1062,7 @@ batch_logits = client.<span class="fn">predict</span>(batch_input)</pre></div>
   <text x="165" y="289" font-family="IBM Plex Mono" font-size="7" fill="#4a4a5a">user-consistent, statistical significance</text>
 
   <!-- Legend bottom -->
-  <text x="10" y="330" font-family="IBM Plex Mono" font-size="8" fill="#5a5a6a">Risk level:  Blue-Green (medium) &lt; Canary (low) &lt; Shadow (none)  |  A/B: untuk keputusan bisnis, bukan safety</text>
+  <text x="10" y="330" font-family="IBM Plex Mono" font-size="8" fill="#5a5a6a">Risk level:  Shadow (none) &lt; Canary (low) &lt; Blue-Green (medium)  |  A/B: untuk keputusan bisnis, bukan safety</text>
 </svg>
 </div>
 </div>
@@ -1103,7 +1110,7 @@ batch_logits = client.<span class="fn">predict</span>(batch_input)</pre></div>
 
         prod_result = <span class="kw">await</span> prod_task
         <span class="cm"># Shadow: fire and forget — tidak delay response ke user</span>
-        asyncio.<span class="fn">ensure_future</span>(self.<span class="fn">_log_shadow</span>(shadow_task, prod_result))
+        asyncio.<span class="fn">create_task</span>(self.<span class="fn">_log_shadow</span>(shadow_task, prod_result))
         <span class="kw">return</span> prod_result  <span class="cm"># hanya return production result ke user</span>
 
     <span class="kw">async def</span> <span class="fn">_log_shadow</span>(self, shadow_task, prod_result):
@@ -1193,7 +1200,7 @@ error_counter = <span class="fn">Counter</span>(
 <div class="topic-nav">
   <div class="topic-nav-info">
     <div class="topic-nav-counter">Fase 2 selesai · 10 topik</div>
-    <div class="topic-nav-title">Lanjut ke: Fase 3 — Monitoring &amp; Observability</div>
+    <div class="topic-nav-title">Lanjut ke: Fase 3 — Infrastructure &amp; Containerization</div>
   </div>
   <div class="topic-nav-btns">
     <button class="tnbtn" onclick="goToPage('mlopsfi1')">← Fase 1</button>

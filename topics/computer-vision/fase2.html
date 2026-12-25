@@ -176,7 +176,7 @@ scheduler = torch.optim.lr_scheduler.<span class="fn">OneCycleLR</span>(
     steps_per_epoch=<span class="fn">len</span>(train_loader), epochs=<span class="nm">20</span>,
     pct_start=<span class="nm">0.1</span>  <span class="cm"># 10% warmup</span>
 )</pre></div></div>
-<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Model mana yang dipilih?</strong>Untuk classification umum: <strong>EfficientNet-B0/B3</strong> (ringan-akurat), <strong>ResNet50</strong> (baseline proven), <strong>ConvNeXt-Tiny</strong> (modern, performa tinggi). Untuk mobile/edge: <strong>MobileNetV3</strong> atau <strong>EfficientNet-Lite</strong>. Semua tersedia di <code>torchvision.models</code> dengan pretrained weights.</div></div>
+<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Model mana yang dipilih?</strong>Untuk classification umum: <strong>EfficientNet-B0/B3</strong> (ringan-akurat), <strong>ResNet50</strong> (baseline proven), <strong>ConvNeXt-Tiny</strong> (modern, performa tinggi). Untuk mobile/edge: <strong>MobileNetV3</strong> atau <strong>EfficientNet-B0</strong> (tersedia di <code>torchvision.models</code> dengan pretrained weights); varian <strong>EfficientNet-Lite</strong> tersedia via <code>timm</code> atau LiteRT.</div></div>
 </div><!-- /cv2b -->
 
 <div class="divider"></div>
@@ -199,7 +199,7 @@ scheduler = torch.optim.lr_scheduler.<span class="fn">OneCycleLR</span>(
 </ol>
 </div>
 <div class="gc"><h4>ViT vs CNN: kapan pakai apa?</h4>
-<p><strong>ViT unggul</strong>: data besar (>1M sampel), task butuh long-range dependencies (hubungan antara bagian gambar yang jauh), dan ketika pretrained pada dataset besar (ImageNet-21k, JFT). <strong>CNN unggul</strong>: data kecil-sedang, training dari nol, atau butuh efisiensi tinggi. <strong>Hybrid</strong> (CNN + Transformer): DeiT, Swin Transformer — best of both worlds.</p>
+<p><strong>ViT unggul</strong>: data besar (>1M sampel), task butuh long-range dependencies (hubungan antara bagian gambar yang jauh), dan ketika pretrained pada dataset besar (ImageNet-21k, JFT, atau self-supervised seperti DINOv2/DINOv3). <strong>CNN unggul</strong>: data kecil-sedang, training dari nol, atau butuh efisiensi tinggi. <strong>Hierarchical / Hybrid</strong>: Swin Transformer (hierarchical shifted-window ViT), CoAtNet &amp; MobileViT (hybrid CNN + Transformer) — menggabungkan efisiensi lokal dan global attention. (Catatan: <em>DeiT</em> adalah ViT murni dengan distillation token, bukan hybrid CNN.)</p>
 </div>
 </div>
 <div class="cb">
@@ -231,7 +231,7 @@ pred = logits.<span class="fn">argmax</span>(dim=-<span class="nm">1</span>)
 <span class="kw">import</span> torchvision.models <span class="kw">as</span> models
 swin = models.<span class="fn">swin_t</span>(weights=models.Swin_T_Weights.IMAGENET1K_V1)
 <span class="cm"># Ganti head terakhir:</span>
-swin.head = torch.nn.<span class="fn">Linear</span>(swin.head.in_features, num_labels=<span class="nm">5</span>)</pre></div></div>
+swin.head = torch.nn.<span class="fn">Linear</span>(swin.head.in_features, <span class="nm">5</span>)</pre></div></div>
 </div><!-- /cv2c -->
 
 <div class="divider"></div>
@@ -246,8 +246,8 @@ swin.head = torch.nn.<span class="fn">Linear</span>(swin.head.in_features, num_l
 <div class="gc"><h4>Augmentasi dasar vs advanced</h4>
 <p><strong>Dasar</strong>: flip horizontal, rotasi kecil, brightness/contrast jitter, crop acak — hampir selalu safe untuk semua task.<br><br><strong>Advanced</strong>: CutMix (gabung dua gambar + label), MixUp (blend dua gambar + soft label), RandAugment (pilih augmentasi secara random dari set besar), Mosaic (YOLO) — gabung 4 gambar. Hasilnya bisa signifikan tapi perlu tuning.</p>
 </div>
-<div class="gc"><h4>Albumentations vs torchvision</h4>
-<p><strong>torchvision.transforms</strong>: simpel, terintegrasi, tapi lambat (CPU only). <strong>Albumentations</strong>: 4–10x lebih cepat, 70+ augmentasi, support joint transform untuk gambar + mask + bounding box (krusial untuk detection dan segmentation). Untuk production: selalu pakai Albumentations.</p>
+<div class="gc"><h4>Albumentations vs torchvision v2</h4>
+<p><strong>torchvision.transforms.v2</strong>: modern, mendukung tensor GPU serta joint transform gambar + mask + bounding box via <code>tv_tensors</code> (berbeda dari v1 lama yang CPU-only). <strong>Albumentations</strong> (v2 API): sangat cepat di CPU DataLoader worker (berbasis OpenCV/NumPy), 70+ augmentasi khusus, dan joint transform untuk box/mask/keypoints (termasuk OBB).</p>
 </div>
 </div>
 <div class="cb">
@@ -255,14 +255,15 @@ swin.head = torch.nn.<span class="fn">Linear</span>(swin.head.in_features, num_l
 <div class="cbb"><pre><span class="kw">import</span> albumentations <span class="kw">as</span> A
 <span class="kw">from</span> albumentations.pytorch <span class="kw">import</span> ToTensorV2
 <span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> torch
 
-<span class="cm"># Pipeline augmentasi untuk classification</span>
+<span class="cm"># Pipeline augmentasi untuk classification (Albumentations v2 API)</span>
 train_transform = A.<span class="fn">Compose</span>([
-    A.<span class="fn">RandomResizedCrop</span>(<span class="nm">224</span>, <span class="nm">224</span>, scale=(<span class="nm">0.7</span>, <span class="nm">1.0</span>)),
+    A.<span class="fn">RandomResizedCrop</span>(size=(<span class="nm">224</span>, <span class="nm">224</span>), scale=(<span class="nm">0.7</span>, <span class="nm">1.0</span>)),
     A.<span class="fn">HorizontalFlip</span>(p=<span class="nm">0.5</span>),
     A.<span class="fn">RandomBrightnessContrast</span>(p=<span class="nm">0.3</span>),
     A.<span class="fn">HueSaturationValue</span>(p=<span class="nm">0.3</span>),
-    A.<span class="fn">GaussNoise</span>(p=<span class="nm">0.2</span>),
+    A.<span class="fn">GaussNoise</span>(std_range=(<span class="nm">0.05</span>, <span class="nm">0.15</span>), p=<span class="nm">0.2</span>),  <span class="cm"># pengganti var_limit di v2</span>
     A.<span class="fn">Normalize</span>(mean=[<span class="nm">0.485</span>,<span class="nm">0.456</span>,<span class="nm">0.406</span>],
                 std=[<span class="nm">0.229</span>,<span class="nm">0.224</span>,<span class="nm">0.225</span>]),
     <span class="fn">ToTensorV2</span>(),
@@ -270,7 +271,7 @@ train_transform = A.<span class="fn">Compose</span>([
 
 <span class="cm"># Pipeline untuk object detection — augmentasi bbox ikut transform!</span>
 det_transform = A.<span class="fn">Compose</span>([
-    A.<span class="fn">RandomResizedCrop</span>(<span class="nm">640</span>, <span class="nm">640</span>),
+    A.<span class="fn">RandomResizedCrop</span>(size=(<span class="nm">640</span>, <span class="nm">640</span>)),
     A.<span class="fn">HorizontalFlip</span>(p=<span class="nm">0.5</span>),
     A.<span class="fn">RandomBrightnessContrast</span>(p=<span class="nm">0.3</span>),
     A.<span class="fn">Normalize</span>(mean=[<span class="nm">0</span>,<span class="nm">0</span>,<span class="nm">0</span>], std=[<span class="nm">1</span>,<span class="nm">1</span>,<span class="nm">1</span>]),
@@ -281,7 +282,7 @@ det_transform = A.<span class="fn">Compose</span>([
 <span class="kw">def</span> <span class="fn">cutmix</span>(imgs, labels, alpha=<span class="nm">1.0</span>):
     lam = np.random.<span class="fn">beta</span>(alpha, alpha)
     B = imgs.<span class="fn">size</span>(<span class="nm">0</span>)
-    idx = torch.<span class="fn">randperm</span>(B)
+    idx = torch.<span class="fn">randperm</span>(B, device=imgs.device)
     h, w = imgs.shape[-<span class="nm">2</span>:]
     cut_h = <span class="fn">int</span>(h * np.sqrt(<span class="nm">1</span> - lam))
     cut_w = <span class="fn">int</span>(w * np.sqrt(<span class="nm">1</span> - lam))
@@ -620,10 +621,14 @@ function draw(){
       totalPred+=cm[ii][selected.c];totalAct+=cm[selected.r][ii];
       for(var jj=0;jj<n;jj++)totalAll+=cm[ii][jj];
     }
-    var acc=(totalAll>0?(tp/totalAll*100).toFixed(1):'--');
+    var share=(totalAll>0?(tp/totalAll*100).toFixed(1):'--');
     var prec=(totalPred>0?(tp/totalPred*100).toFixed(1):'--');
     var rec=(totalAct>0?(tp/totalAct*100).toFixed(1):'--');
-    document.getElementById('cvCmStats').innerHTML='<span style="color:var(--teal)">'+classes[selected.r]+' → '+classes[selected.c]+'</span> | Accuracy: '+acc+'% | Precision: '+prec+'% | Recall: '+rec+'%';
+    if(selected.r===selected.c){
+      document.getElementById('cvCmStats').innerHTML='<span style="color:var(--teal)">'+classes[selected.r]+' (TP='+tp+')</span> | Share: '+share+'% | Precision: '+prec+'% | Recall: '+rec+'%';
+    } else {
+      document.getElementById('cvCmStats').innerHTML='<span style="color:var(--coral)">Actual '+classes[selected.r]+' → Pred '+classes[selected.c]+' ('+tp+')</span> | Share: '+share+'% | % of Pred: '+prec+'% | % of Actual: '+rec+'%';
+    }
   } else {
     var correct=0;for(var k=0;k<n;k++)correct+=cm[k][k];
     var total=0;for(var a=0;a<n;a++)for(var b=0;b<n;b++)total+=cm[a][b];

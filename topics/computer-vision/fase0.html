@@ -47,7 +47,7 @@
 <p>Manusia bisa mengenali wajah dari sudut berbeda, cahaya berbeda, dan sebagian tertutup — secara instan. Komputer harus belajar ini dari data. Tantangan utama: <strong>variasi intra-class</strong> (anjing bermacam bentuk), <strong>inter-class similarity</strong> (serigala vs husky), <strong>occlusion</strong> (objek tertutup), dan <strong>viewpoint variation</strong>. Pre-deep learning, pendekatan hand-crafted features (SIFT, HOG) efektif tapi terbatas.</p>
 </div>
 <div class="gc"><h4>Revolusi Deep Learning untuk CV</h4>
-<p>2012 adalah titik balik: AlexNet menang ImageNet dengan margin besar menggunakan CNN. Sejak itu akurasi terus meningkat pesat. 2020: Vision Transformer (ViT) menunjukkan bahwa arsitektur Transformer yang sukses di NLP juga bekerja untuk vision. 2021–2024: CLIP, DALL-E, Stable Diffusion, SAM — model generatif dan multimodal mendefinisikan ulang apa yang mungkin.</p>
+<p>2012 adalah titik balik: AlexNet menang ImageNet dengan margin besar menggunakan CNN. Sejak itu akurasi terus meningkat pesat. 2020: Vision Transformer (ViT) menunjukkan bahwa arsitektur Transformer yang sukses di NLP juga bekerja untuk vision. 2021–2024: CLIP, DALL-E, Stable Diffusion, SAM — model generatif dan multimodal mendefinisikan ulang apa yang mungkin. 2025–2026: FLUX.2, SAM 3/3.1, Wan2.2, dan YOLO26 membawa editing multi-reference, open-vocabulary segmentation, video generation, dan deteksi NMS-free end-to-end ke produksi.</p>
 </div>
 <div class="gc"><h4>Task utama dalam CV</h4>
 <ul style="margin:0;padding-left:16px;font-size:13px;">
@@ -88,7 +88,7 @@
 <div class="viz-block">
   <div class="viz-title">Visualisasi — Pipeline Computer Vision: dari Piksel ke Pemahaman</div>
   <div class="viz-body" style="padding:16px;">
-    <canvas id="cvPipeCanvas" style="width:100%;max-width:640px;height:200px;display:block;margin:0 auto;border-radius:8px;background:#0a0a0d;"></canvas>
+    <canvas id="cvPipeCanvas" style="width:100%;max-width:640px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#0a0a0d;"></canvas>
     <div style="display:flex;justify-content:center;margin-top:8px;">
       <button class="tnbtn primary" id="cvPipeBtn" style="font-size:11px;padding:4px 16px;">▶ Jalankan Pipeline</button>
     </div>
@@ -102,10 +102,11 @@ var step=-1,steps=['Input Image','Preprocessing','Feature Extraction','Classific
 var timer=null;
 function fitC(canvas,defW,defH){
   var dpr=window.devicePixelRatio||1;
-  var pw=canvas.parentElement?canvas.parentElement.clientWidth:defW;
-  var w=Math.min(defW,Math.max(200,pw-32));var h=defH;
+  var pw=canvas.parentElement?canvas.parentElement.clientWidth:0;
+  var w=Math.min(defW,Math.max(200,(pw>40?pw:defW)-32));var h=defH;
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
-  canvas.style.width=w+'px';canvas.style.height=h+'px';
+  canvas.style.width='100%';canvas.style.maxWidth=w+'px';canvas.style.height='auto';canvas.style.aspectRatio=w+' / '+h;
+  canvas._lw=w;canvas._lh=h;
   var ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
   return {ctx:ctx,W:w,H:h};
 }

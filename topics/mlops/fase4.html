@@ -163,16 +163,20 @@ logger = logging.<span class="fn">getLogger</span>(<span class="nm">__name__</sp
 
     <span class="kw">def</span> <span class="fn">compute_psi</span>(self, baseline: np.ndarray, current: np.ndarray,
                     n_bins: <span class="tp">int</span> = <span class="nm">10</span>) -> <span class="tp">float</span>:
-        <span class="st">"""Population Stability Index: PSI < 0.1 = stabil, 0.1-0.2 = perlu investigasi, > 0.2 = drift signifikan."""</span>
-        bins = np.<span class="fn">percentile</span>(baseline, np.<span class="fn">linspace</span>(<span class="nm">0</span>, <span class="nm">100</span>, n_bins + <span class="nm">1</span>))
-        bins[<span class="nm">0</span>] -= <span class="nm">1e-8</span>; bins[-<span class="nm">1</span>] += <span class="nm">1e-8</span>
+        <span class="st">"""Population Stability Index: PSI &lt; 0.1 = stabil, 0.1-0.2 = perlu investigasi, &gt; 0.2 = drift signifikan."""</span>
+        bins = np.<span class="fn">unique</span>(np.<span class="fn">percentile</span>(baseline, np.<span class="fn">linspace</span>(<span class="nm">0</span>, <span class="nm">100</span>, n_bins + <span class="nm">1</span>)))
+        <span class="kw">if</span> <span class="tp">len</span>(bins) &lt; <span class="nm">2</span>:
+            <span class="kw">return</span> <span class="nm">0.0</span>
+        bins[<span class="nm">0</span>] = -np.inf; bins[-<span class="nm">1</span>] = np.inf  <span class="cm"># sertakan nilai current di luar rentang baseline</span>
 
-        base_dist, _ = np.<span class="fn">histogram</span>(baseline, bins=bins, density=<span class="kw">False</span>)
-        curr_dist, _ = np.<span class="fn">histogram</span>(current, bins=bins, density=<span class="kw">False</span>)
+        base_dist, _ = np.<span class="fn">histogram</span>(baseline, bins=bins)
+        curr_dist, _ = np.<span class="fn">histogram</span>(current, bins=bins)
 
-        <span class="cm"># Normalize ke proporsi, hindari log(0)</span>
-        base_pct = (base_dist + <span class="nm">1e-8</span>) / (<span class="tp">len</span>(baseline) + <span class="nm">1e-8</span>)
-        curr_pct = (curr_dist + <span class="nm">1e-8</span>) / (<span class="tp">len</span>(current) + <span class="nm">1e-8</span>)
+        <span class="cm"># Laplace smoothing &amp; normalize sehingga jumlah proporsi = 1.0</span>
+        base_smooth = base_dist + <span class="nm">1e-8</span>
+        curr_smooth = curr_dist + <span class="nm">1e-8</span>
+        base_pct = base_smooth / base_smooth.<span class="fn">sum</span>()
+        curr_pct = curr_smooth / curr_smooth.<span class="fn">sum</span>()
 
         psi = np.<span class="fn">sum</span>((curr_pct - base_pct) * np.<span class="fn">log</span>(curr_pct / base_pct))
         <span class="kw">return</span> <span class="tp">float</span>(psi)
@@ -203,7 +207,7 @@ logger = logging.<span class="fn">getLogger</span>(<span class="nm">__name__</sp
 <div class="cbb"><pre><span class="kw">import</span> time
 <span class="kw">import</span> structlog
 <span class="kw">from</span> collections <span class="kw">import</span> defaultdict
-<span class="kw">from</span> typing <span class="kw">import</span> Any, Dict
+<span class="kw">from</span> typing <span class="kw">import</span> Any, Dict, Optional
 
 log = structlog.<span class="fn">get_logger</span>()
 
@@ -281,8 +285,8 @@ log = structlog.<span class="fn">get_logger</span>()
       <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Sample Size: <span id="dr-n-val" style="color:var(--amber);">1000</span></label>
       <input type="range" id="dr-n" min="1" max="5" value="3" style="width:100%;margin:4px 0 12px;accent-color:var(--amber);">
       <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;line-height:2;padding:10px;background:var(--bg3);border-radius:8px;">
-        <div>PSI: <strong id="dr-psi" style="color:var(--accent);">0.02</strong></div>
-        <div>KS p-value: <strong id="dr-ks" style="color:var(--teal);">0.85</strong></div>
+        <div>PSI: <strong id="dr-psi" style="color:var(--accent);">0.000</strong></div>
+        <div>KS p-value: <strong id="dr-ks" style="color:var(--teal);">1.00</strong></div>
         <div style="margin-top:2px;">Status: <strong id="dr-status" style="color:var(--green);">Stable</strong></div>
         <div style="font-size:8px;color:var(--text3);margin-top:4px;">PSI &lt;0.1 = stable | 0.1-0.2 = warning | &gt;0.2 = drift</div>
       </div>
@@ -293,7 +297,7 @@ log = structlog.<span class="fn">get_logger</span>()
 <script>
 (function(){
   var cv,ctx,W=420,H=240,nSizes=[100,500,1000,5000,10000];
-  function initDr(){cv=document.getElementById('drift-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function initDr(){cv=document.getElementById('drift-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
   function drawDr(){
     if(!ctx)return;
     var meanShift=parseInt(document.getElementById('dr-mean').value)/10;
@@ -302,11 +306,30 @@ log = structlog.<span class="fn">get_logger</span>()
     document.getElementById('dr-mean-val').textContent=meanShift.toFixed(1)+'σ';
     document.getElementById('dr-std-val').textContent=stdChange.toFixed(1)+'×';
     document.getElementById('dr-n-val').textContent=n.toLocaleString();
-    // Simulate PSI and KS
-    var psi=(meanShift*meanShift*2.5+Math.abs(stdChange-1)*4)*0.6;
-    var ksP=Math.max(0.001,1-meanShift*0.25-Math.abs(stdChange-1)*1.2);
+    // Analytical Gaussian Jeffreys divergence (continuous limit of PSI) &amp; two-sample KS p-value
+    var s2 = stdChange * stdChange;
+    var psi = ((s2 - 1) * (s2 - 1) + meanShift * meanShift * (s2 + 1)) / (2 * s2);
+    function erf(z){
+      var sign = z >= 0 ? 1 : -1; z = Math.abs(z);
+      var a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+      var t = 1/(1+p*z);
+      return sign*(1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-z*z));
+    }
+    var maxD = 0;
+    for(var gx_i=-6; gx_i<=6; gx_i+=0.1){
+      var c0 = 0.5*(1+erf(gx_i/Math.SQRT2));
+      var c1 = 0.5*(1+erf((gx_i-meanShift)/(stdChange*Math.SQRT2)));
+      maxD = Math.max(maxD, Math.abs(c0-c1));
+    }
+    var lam = (Math.sqrt(n/2) + 0.12 + 0.11/Math.sqrt(n/2)) * maxD;
+    var ksP = 0;
+    if(lam < 0.05) ksP = 1;
+    else {
+      for(var k=1; k<=10; k++) ksP += 2 * Math.pow(-1, k-1) * Math.exp(-2*k*k*lam*lam);
+      ksP = Math.max(0.0001, Math.min(1, ksP));
+    }
     document.getElementById('dr-psi').textContent=psi.toFixed(3);
-    document.getElementById('dr-ks').textContent=ksP.toFixed(2);
+    document.getElementById('dr-ks').textContent=ksP<0.001?'<0.001':ksP.toFixed(2);
     var status=document.getElementById('dr-status');
     if(psi>0.2){status.textContent='Drift Detected!';status.style.color='var(--coral)';}
     else if(psi>0.1){status.textContent='Warning';status.style.color='var(--amber)';}
@@ -323,7 +346,7 @@ log = structlog.<span class="fn">get_logger</span>()
     }
     // Current distribution (accent)
     var curMean=W/2+meanShift*40,curStd=40*stdChange;
-    ctx.fillStyle='rgba(124,109,250,0.25)';ctx.strokeStyle='var(--accent)';ctx.lineWidth=2;
+    ctx.fillStyle='rgba(124,109,250,0.25)';ctx.strokeStyle='#7c6dfa';ctx.lineWidth=2;
     ctx.beginPath();
     for(var x=0;x<W;x++){
       var curY=Math.exp(-Math.pow((x-curMean)/curStd,2)/2)*180*40/curStd;
@@ -333,19 +356,21 @@ log = structlog.<span class="fn">get_logger</span>()
     // Legend
     ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='left';
     ctx.fillText('━ Baseline (training)',W-150,16);
-    ctx.fillStyle='var(--accent)';ctx.fillText('━ Current (production)',W-150,30);
-    // PSI threshold lines
-    var psiBarX=W-60,psiBarW=20,psiBarH=H-60;
-    ctx.fillStyle='rgba(74,222,128,0.3)';ctx.fillRect(psiBarX,30,psiBarW,psiBarH*0.5);
-    ctx.fillStyle='rgba(245,158,11,0.3)';ctx.fillRect(psiBarX,30+psiBarH*0.5,psiBarW,psiBarH*0.5);
-    ctx.fillStyle='rgba(248,113,113,0.3)';ctx.fillRect(psiBarX,30+psiBarH,psiBarW,0);
-    var psiY=30+Math.min(psi/0.4*psiBarH,psiBarH);
-    ctx.fillStyle='#fff';ctx.fillRect(psiBarX-2,psiY-1,psiBarW+4,3);
-    ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillStyle='#7c6dfa';ctx.fillText('━ Current (production)',W-150,30);
+    // PSI threshold bar (bottom=0.0, top=0.4)
+    var psiBarX=W-54,psiBarW=18,psiBarH=H-60,psiTop=30;
+    ctx.fillStyle='rgba(248,113,113,0.35)';ctx.fillRect(psiBarX,psiTop,psiBarW,psiBarH*0.5);            // 0.2 - 0.4
+    ctx.fillStyle='rgba(245,158,11,0.35)';ctx.fillRect(psiBarX,psiTop+psiBarH*0.5,psiBarW,psiBarH*0.25); // 0.1 - 0.2
+    ctx.fillStyle='rgba(74,222,128,0.35)';ctx.fillRect(psiBarX,psiTop+psiBarH*0.75,psiBarW,psiBarH*0.25); // 0.0 - 0.1
+    var psiY=psiTop+psiBarH-Math.min(psi/0.4,1)*psiBarH;
+    ctx.fillStyle='#ffffff';ctx.fillRect(psiBarX-2,psiY-1,psiBarW+4,3);
+    ctx.fillStyle='rgba(255,255,255,0.6)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='center';
     ctx.fillText('PSI',psiBarX+psiBarW/2,20);
-    ctx.fillText('0.2',psiBarX+psiBarW/2,30+psiBarH*0.5+12);
-    ctx.fillText('0.1',psiBarX+psiBarW/2,30+psiBarH+8);
-    ctx.fillText('0',psiBarX+psiBarW/2,H-22);
+    ctx.textAlign='left';
+    ctx.fillText('0.4',psiBarX+psiBarW+4,psiTop+4);
+    ctx.fillText('0.2',psiBarX+psiBarW+4,psiTop+psiBarH*0.5+3);
+    ctx.fillText('0.1',psiBarX+psiBarW+4,psiTop+psiBarH*0.75+3);
+    ctx.fillText('0',psiBarX+psiBarW+4,psiTop+psiBarH+3);
   }
   initDr();drawDr();
   ['dr-mean','dr-std','dr-n'].forEach(function(id){document.getElementById(id).addEventListener('input',drawDr);});
@@ -366,7 +391,7 @@ log = structlog.<span class="fn">get_logger</span>()
 </div>
 
 <div class="viz-wrap">
-<div class="viz-title">Arsitektur Evidently — Report vs Test Suite</div>
+<div class="viz-title">Arsitektur Evidently 0.7/0.8+ — Report vs Report dengan include_tests=True</div>
 <div class="viz-body">
   <div class="cmp">
     <div class="cmpc good">
@@ -384,76 +409,83 @@ Contoh use case:
 - Post-incident analysis
 - New data cohort exploration
 
-from evidently.report import Report
-from evidently.metric_preset import (
+from evidently import (
+  Report, Dataset, DataDefinition
+)
+from evidently.presets import (
   DataDriftPreset,
-  DataQualityPreset
+  DataSummaryPreset,
 )
 
 report = Report(metrics=[
   DataDriftPreset(),
-  DataQualityPreset(),
+  DataSummaryPreset(),
 ])
-report.run(ref, curr)
-report.save_html("report.html")</pre></div>
+snapshot = report.run(curr_ds, ref_ds)
+snapshot.save_html("report.html")</pre></div>
     </div>
     <div class="cmpc good">
-      <div class="cmph">Test Suite — Automated Checks</div>
+      <div class="cmph">Report(include_tests=True) — Automated Checks</div>
       <div class="cmpb"><pre>Untuk: CI/CD, automated
 pipeline, alerting triggers.
 
 Output: PASS/FAIL per test
-dengan detail kondisi. Bisa
-di-parse programmatically.
-Cocok untuk automation.
+di snapshot.dict()["tests"].
+Menggantikan TestSuite lama
+pada Evidently 0.7/0.8+.
 
 Contoh use case:
 - Pre-deployment validation
 - Nightly health check
 - Retraining trigger logic
 
-from evidently.test_suite import TestSuite
-from evidently.test_preset import (
-  DataStabilityTestPreset,
-  DataDriftTestPreset
+from evidently import Report
+from evidently.presets import (
+  DataDriftPreset,
+  DataSummaryPreset,
 )
 
-suite = TestSuite(tests=[
-  DataStabilityTestPreset(),
-  DataDriftTestPreset(),
-])
-suite.run(ref, curr)
-result = suite.as_dict()
+report = Report(
+  metrics=[
+    DataDriftPreset(),
+    DataSummaryPreset(),
+  ],
+  include_tests=True,
+)
+snapshot = report.run(curr_ds, ref_ds)
+result = snapshot.dict()
 failed = [t for t in result["tests"]
           if t["status"] == "FAIL"]</pre></div>
     </div>
   </div>
+  <p style="font-size:11px;color:var(--text3);margin-top:12px;font-family:'IBM Plex Mono',monospace;">Catatan: Legacy <code>evidently&lt;=0.6.7</code> memakai <code>evidently.report.Report</code>, <code>evidently.metric_preset</code>, <code>evidently.test_suite.TestSuite</code>, dan <code>ColumnMapping</code> (breaking change di 0.7/0.8+).</p>
 </div>
 </div>
 
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">evidently_drift_report.py</span></div>
 <div class="cbb"><pre><span class="kw">import</span> pandas <span class="kw">as</span> pd
-<span class="kw">import</span> numpy <span class="kw">as</span> np
-<span class="kw">from</span> evidently.report <span class="kw">import</span> Report
-<span class="kw">from</span> evidently.metric_preset <span class="kw">import</span> DataDriftPreset, TargetDriftPreset
+<span class="kw">from</span> evidently <span class="kw">import</span> Report, Dataset, DataDefinition, BinaryClassification
+<span class="kw">from</span> evidently.presets <span class="kw">import</span> DataDriftPreset, DataSummaryPreset
 <span class="kw">from</span> evidently.metrics <span class="kw">import</span> (
-    DatasetDriftMetric,
-    DatasetMissingValuesMetric,
-    ColumnDriftMetric,
-    ColumnSummaryMetric,
+    DriftedColumnsCount,
+    MissingValueCount,
+    ValueDrift,
 )
-<span class="kw">from</span> evidently <span class="kw">import</span> ColumnMapping
 
-<span class="cm"># === Setup column mapping (penting untuk Evidently tahu role tiap kolom) ===</span>
-column_mapping = <span class="fn">ColumnMapping</span>(
-    target=<span class="st">"churn"</span>,               <span class="cm"># kolom label/target</span>
-    prediction=<span class="st">"churn_probability"</span>, <span class="cm"># kolom prediksi model</span>
-    numerical_features=[
+<span class="cm"># === Setup DataDefinition (Evidently 0.7/0.8+ — menggantikan ColumnMapping) ===</span>
+data_definition = <span class="fn">DataDefinition</span>(
+    numerical_columns=[
         <span class="st">"tenure_days"</span>, <span class="st">"monthly_spend"</span>,
         <span class="st">"support_tickets"</span>, <span class="st">"login_frequency"</span>,
     ],
-    categorical_features=[<span class="st">"plan_type"</span>, <span class="st">"country"</span>, <span class="st">"device_type"</span>],
+    categorical_columns=[<span class="st">"plan_type"</span>, <span class="st">"country"</span>, <span class="st">"device_type"</span>],
+    classification=[
+        <span class="fn">BinaryClassification</span>(
+            target=<span class="st">"churn"</span>,
+            prediction_probas=<span class="st">"churn_probability"</span>,
+        )
+    ],
 )
 
 <span class="cm"># === Reference: training data atau data bulan lalu ===</span>
@@ -461,78 +493,79 @@ reference_df = pd.<span class="fn">read_parquet</span>(<span class="st">"data/re
 <span class="cm"># === Current: data production minggu ini ===</span>
 current_df = pd.<span class="fn">read_parquet</span>(<span class="st">"data/current_week.parquet"</span>)
 
+<span class="cm"># Wrap DataFrame ke Evidently Dataset dengan DataDefinition</span>
+reference_data = Dataset.<span class="fn">from_pandas</span>(reference_df, data_definition=data_definition)
+current_data = Dataset.<span class="fn">from_pandas</span>(current_df, data_definition=data_definition)
+
 <span class="cm"># === Report lengkap — untuk investigasi manual ===</span>
+<span class="cm"># Catatan: legacy evidently&lt;=0.6.7 memakai DatasetDriftMetric, ColumnDriftMetric, report.as_dict()</span>
 report = <span class="fn">Report</span>(metrics=[
-    <span class="fn">DatasetDriftMetric</span>(),              <span class="cm"># apakah dataset secara keseluruhan drift?</span>
-    <span class="fn">DatasetMissingValuesMetric</span>(),       <span class="cm"># ada kolom yang null rate naik?</span>
-    <span class="fn">DataDriftPreset</span>(),                  <span class="cm"># drift report per kolom</span>
-    <span class="fn">TargetDriftPreset</span>(),                <span class="cm"># apakah distribusi target berubah?</span>
-    <span class="fn">ColumnDriftMetric</span>(column_name=<span class="st">"monthly_spend"</span>),   <span class="cm"># deep-dive satu kolom</span>
-    <span class="fn">ColumnSummaryMetric</span>(column_name=<span class="st">"monthly_spend"</span>),  <span class="cm"># summary stats</span>
+    <span class="fn">DriftedColumnsCount</span>(),                    <span class="cm"># jumlah &amp; rasio kolom yang drift</span>
+    <span class="fn">MissingValueCount</span>(column=<span class="st">"monthly_spend"</span>), <span class="cm"># cek null rate kolom kritis</span>
+    <span class="fn">DataDriftPreset</span>(),                        <span class="cm"># drift report per kolom</span>
+    <span class="fn">DataSummaryPreset</span>(),                      <span class="cm"># summary stats seluruh kolom</span>
+    <span class="fn">ValueDrift</span>(column=<span class="st">"monthly_spend"</span>),       <span class="cm"># deep-dive satu kolom</span>
 ])
 
-report.<span class="fn">run</span>(
-    reference_data=reference_df,
-    current_data=current_df,
-    column_mapping=column_mapping,
+<span class="cm"># Urutan argumen 0.7/0.8+: current_data pertama, reference_data kedua</span>
+snapshot = report.<span class="fn">run</span>(
+    current_data=current_data,
+    reference_data=reference_data,
 )
 
 <span class="cm"># Simpan sebagai HTML untuk review tim</span>
-report.<span class="fn">save_html</span>(<span class="st">"reports/drift_report_w27.html"</span>)
+snapshot.<span class="fn">save_html</span>(<span class="st">"reports/drift_report_w27.html"</span>)
 
 <span class="cm"># Atau ambil sebagai dict untuk programmatic processing</span>
-report_dict = report.<span class="fn">as_dict</span>()
-n_drifted = report_dict[<span class="st">"metrics"</span>][<span class="nm">0</span>][<span class="st">"result"</span>][<span class="st">"number_of_drifted_columns"</span>]
-share_drifted = report_dict[<span class="st">"metrics"</span>][<span class="nm">0</span>][<span class="st">"result"</span>][<span class="st">"share_of_drifted_columns"</span>]
-<span class="fn">print</span>(<span class="st">f"Drifted columns: {n_drifted} ({share_drifted:.1%})"</span>)</pre></div>
+report_dict = snapshot.<span class="fn">dict</span>()
+drift_metric = <span class="fn">next</span>(
+    m <span class="kw">for</span> m <span class="kw">in</span> report_dict[<span class="st">"metrics"</span>]
+    <span class="kw">if</span> <span class="st">"DriftedColumnsCount"</span> <span class="kw">in</span> m.get(<span class="st">"metric_name"</span>, <span class="st">""</span>)
+)
+<span class="fn">print</span>(<span class="st">"DriftedColumnsCount:"</span>, drift_metric.get(<span class="st">"value"</span>))</pre></div>
 </div>
 
 <div class="cb">
-<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">evidently_test_suite.py</span></div>
-<div class="cbb"><pre><span class="kw">from</span> evidently.test_suite <span class="kw">import</span> TestSuite
-<span class="kw">from</span> evidently.tests <span class="kw">import</span> (
-    TestNumberOfDriftedColumns,
-    TestShareOfDriftedColumns,
-    TestNumberOfMissingValues,
-    TestColumnDrift,
-    TestMeanInNSigmas,
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">evidently_automated_checks.py</span></div>
+<div class="cbb"><pre><span class="kw">from</span> evidently <span class="kw">import</span> Report
+<span class="kw">from</span> evidently.presets <span class="kw">import</span> DataDriftPreset, DataSummaryPreset
+<span class="kw">from</span> evidently.metrics <span class="kw">import</span> (
+    DriftedColumnsCount,
+    MissingValueCount,
+    ValueDrift,
+    MeanValue,
+)
+<span class="kw">from</span> evidently.tests <span class="kw">import</span> eq
+
+<span class="cm"># === Automated Checks di Evidently 0.7/0.8+: Report(include_tests=True) ===</span>
+<span class="cm"># Menggantikan TestSuite lama (evidently&lt;=0.6.7 memakai TestSuite + Test*)</span>
+report = <span class="fn">Report</span>(
+    metrics=[
+        <span class="fn">DataDriftPreset</span>(drift_share=<span class="nm">0.3</span>),               <span class="cm"># auto-test: fail jika &gt;30% kolom drift</span>
+        <span class="fn">DataSummaryPreset</span>(),                             <span class="cm"># auto-test kualitas data vs reference</span>
+        <span class="fn">DriftedColumnsCount</span>(),                           <span class="cm"># cek jumlah &amp; rasio kolom drift</span>
+        <span class="fn">ValueDrift</span>(column=<span class="st">"monthly_spend"</span>, method=<span class="st">"psi"</span>, threshold=<span class="nm">0.2</span>),
+        <span class="fn">ValueDrift</span>(column=<span class="st">"tenure_days"</span>, method=<span class="st">"psi"</span>, threshold=<span class="nm">0.2</span>),
+        <span class="fn">MeanValue</span>(column=<span class="st">"login_frequency"</span>),             <span class="cm"># auto-test ±10% dari mean reference</span>
+        <span class="fn">MissingValueCount</span>(column=<span class="st">"monthly_spend"</span>, tests=[<span class="fn">eq</span>(<span class="nm">0</span>)]),  <span class="cm"># null tidak boleh ada</span>
+    ],
+    include_tests=<span class="kw">True</span>,
 )
 
-<span class="cm"># === Test Suite — untuk automated pipeline/alerting ===</span>
-suite = <span class="fn">TestSuite</span>(tests=[
-    <span class="cm"># Fail jika lebih dari 3 kolom drift</span>
-    <span class="fn">TestNumberOfDriftedColumns</span>(lte=<span class="nm">3</span>),
+snapshot = report.<span class="fn">run</span>(current_data=current_data, reference_data=reference_data)
 
-    <span class="cm"># Fail jika > 30% kolom drift</span>
-    <span class="fn">TestShareOfDriftedColumns</span>(lte=<span class="nm">0.3</span>),
-
-    <span class="cm"># Kolom kritis harus tidak drift secara individual</span>
-    <span class="fn">TestColumnDrift</span>(column_name=<span class="st">"monthly_spend"</span>),
-    <span class="fn">TestColumnDrift</span>(column_name=<span class="st">"tenure_days"</span>),
-
-    <span class="cm"># Mean feature harus dalam range ±3 sigma dari baseline</span>
-    <span class="fn">TestMeanInNSigmas</span>(column_name=<span class="st">"login_frequency"</span>, n=<span class="nm">3</span>),
-    <span class="fn">TestMeanInNSigmas</span>(column_name=<span class="st">"support_tickets"</span>, n=<span class="nm">3</span>),
-
-    <span class="cm"># Null rate tidak boleh naik signifikan</span>
-    <span class="fn">TestNumberOfMissingValues</span>(),
-])
-
-suite.<span class="fn">run</span>(reference_data=reference_df, current_data=current_df,
-           column_mapping=column_mapping)
-
-result = suite.<span class="fn">as_dict</span>()
+result = snapshot.<span class="fn">dict</span>()
 failed_tests = [
-    t <span class="kw">for</span> t <span class="kw">in</span> result[<span class="st">"tests"</span>]
-    <span class="kw">if</span> t[<span class="st">"status"</span>] == <span class="st">"FAIL"</span>
+    t <span class="kw">for</span> t <span class="kw">in</span> result.get(<span class="st">"tests"</span>, [])
+    <span class="kw">if</span> t.get(<span class="st">"status"</span>) == <span class="st">"FAIL"</span>
 ]
 
 <span class="kw">if</span> failed_tests:
     <span class="fn">print</span>(<span class="st">f"ALERT: {len(failed_tests)} test(s) failed!"</span>)
     <span class="kw">for</span> t <span class="kw">in</span> failed_tests:
-        <span class="fn">print</span>(<span class="st">f"  - {t['name']}: {t['description']}"</span>)
+        <span class="fn">print</span>(<span class="st">f"  - {t.get('name')}: {t.get('description')}"</span>)
     <span class="cm"># Di production: kirim ke alerting system, trigger retraining pipeline, dll</span>
-    raise <span class="fn">RuntimeError</span>(<span class="st">"Data quality check failed — aborting deployment"</span>)
+    <span class="kw">raise</span> <span class="fn">RuntimeError</span>(<span class="st">"Data quality check failed — aborting deployment"</span>)
 
 <span class="fn">print</span>(<span class="st">"All tests passed — data distribution looks healthy"</span>)</pre></div>
 </div>
@@ -673,8 +706,7 @@ DATA_FRESHNESS_GAUGE = <span class="fn">Gauge</span>(
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">drift_exporter.py</span></div>
 <div class="cbb"><pre><span class="kw">import</span> schedule
 <span class="kw">import</span> time
-<span class="kw">from</span> evidently.report <span class="kw">import</span> Report
-<span class="kw">from</span> evidently.metrics <span class="kw">import</span> ColumnDriftMetric
+<span class="cm"># (Opsional bila memakai Evidently 0.7/0.8+: from evidently import Report; from evidently.metrics import ValueDrift)</span>
 
 <span class="kw">class</span> <span class="tp">DriftExporter</span>:
     <span class="st">"""Jalankan Evidently drift check secara terjadwal,</span>
@@ -716,7 +748,7 @@ schedule.<span class="fn">every</span>(<span class="nm">1</span>).<span class="f
 <div class="viz-title">Drift Detector Simulator — Geser Slider untuk Lihat Kapan Alert Triggered</div>
 <div class="viz-body" style="padding:0;">
   <div class="viz-canvas-wrap" style="padding:16px 20px;">
-    <canvas id="drift-canvas" width="400" height="240"></canvas>
+    <canvas id="drift-sim-canvas" width="400" height="240"></canvas>
     <div class="viz-canvas-controls">
       <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Distribution Shift (sigma) = <span id="drift-shift-val" style="color:var(--accent);">0.0</span></label>
       <input type="range" id="drift-shift" min="0" max="4" step="0.1" value="0" style="width:100%;margin:4px 0 10px;accent-color:var(--accent);">
@@ -763,24 +795,27 @@ schedule.<span class="fn">every</span>(<span class="nm">1</span>).<span class="f
     base.forEach(function(v){ var b = Math.min(Math.floor((v-mn)/binW), nBins-1); baseCts[b]++; });
     curr.forEach(function(v){ var b = Math.min(Math.floor((v-mn)/binW), nBins-1); currCts[b]++; });
     var psi = 0;
+    var baseSum = base.length + nBins * 1e-6;
+    var currSum = curr.length + nBins * 1e-6;
     for(var i = 0; i < nBins; i++){
-      var bp = (baseCts[i] + 1e-6) / (base.length + 1e-6);
-      var cp = (currCts[i] + 1e-6) / (curr.length + 1e-6);
+      var bp = (baseCts[i] + 1e-6) / baseSum;
+      var cp = (currCts[i] + 1e-6) / currSum;
       psi += (cp - bp) * Math.log(cp / bp);
     }
     return psi;
   }
 
   function initDrift(){
-    cv = document.getElementById('drift-canvas');
+    cv = document.getElementById('drift-sim-canvas');
     if(!cv) return;
     var cw = cv.parentElement.clientWidth || 400;
-    var lw = cw > 10 ? cw : 400;
+    var lw = Math.max(240, Math.min(cw > 40 ? cw : 400, 400));
     var lh = Math.round(lw * (240/400));
     var dpr = window.devicePixelRatio || 1;
     cv.width = lw*dpr; cv.height = lh*dpr;
-    cv.style.width = lw+'px'; cv.style.height = lh+'px';
-    ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+    cv.style.width = '100%'; cv.style.maxWidth = lw+'px'; cv.style.height = 'auto'; cv.style.aspectRatio = lw+' / '+lh;
+    cv._lw = lw; cv._lh = lh;
+    ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     W = lw; H = lh;
   }
 
@@ -964,7 +999,7 @@ groups:
 <div class="cbb"><pre><span class="kw">import</span> httpx
 <span class="kw">import</span> json
 <span class="kw">from</span> enum <span class="kw">import</span> Enum
-<span class="kw">from</span> datetime <span class="kw">import</span> datetime
+<span class="kw">from</span> datetime <span class="kw">import</span> datetime, timezone
 <span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass, field
 <span class="kw">from</span> typing <span class="kw">import</span> List, Optional
 
@@ -983,7 +1018,7 @@ groups:
     description: <span class="tp">str</span>
     runbook_steps: List[<span class="tp">str</span>]
     metrics_snapshot: dict = field(default_factory=dict)
-    created_at: <span class="tp">str</span> = field(default_factory=<span class="kw">lambda</span>: datetime.<span class="fn">utcnow</span>().<span class="fn">isoformat</span>())
+    created_at: <span class="tp">str</span> = field(default_factory=<span class="kw">lambda</span>: datetime.<span class="fn">now</span>(timezone.utc).<span class="fn">isoformat</span>())
 
 <span class="kw">class</span> <span class="tp">PagerDutyNotifier</span>:
     <span class="st">"""Kirim alert ke PagerDuty Events API v2."""</span>
@@ -1085,18 +1120,23 @@ DRIFT_RUNBOOK = [
 <script>
 (function(){
   var cv,ctx,W=400,H=240;
-  function initAl(){cv=document.getElementById('alert-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function initAl(){cv=document.getElementById('alert-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  // Pre-generate deterministic noise so slider changes evaluate the same 100 days
+  var dayNoise = [];
+  for(var d=0; d<100; d++) dayNoise.push({u: Math.random(), isDriftNoise: Math.random()});
   function drawAl(){
     if(!ctx)return;
     var th=parseInt(document.getElementById('al-th').value)/100;
     var freq=parseInt(document.getElementById('al-freq').value)/100;
     document.getElementById('al-th-val').textContent='PSI > '+th.toFixed(2);
     document.getElementById('al-freq-val').textContent=(freq*100).toFixed(0)+'% of days';
-    // Simulate 100 days
-    var trueDrifts=Math.round(100*freq),tp=0,fp=0,fn=0;
+    // Simulate 100 days consistently for stats and plot
+    var trueDrifts=Math.round(100*freq),tp=0,fp=0,fn=0,samples=[];
     for(var i=0;i<100;i++){
-      var psi=i<trueDrifts?0.1+Math.random()*0.3:0.01+Math.random()*0.08;
-      if(i<trueDrifts&&psi>th)tp++;else if(i>=trueDrifts&&psi>th)fp++;else if(i<trueDrifts&&psi<=th)fn++;
+      var isDrift=i<trueDrifts;
+      var psi=isDrift?0.1+dayNoise[i].u*0.3:0.01+dayNoise[i].u*0.08;
+      samples.push({isDrift:isDrift,psi:psi});
+      if(isDrift&&psi>th)tp++;else if(!isDrift&&psi>th)fp++;else if(isDrift&&psi<=th)fn++;
     }
     document.getElementById('al-tp').textContent=tp+'/'+trueDrifts;
     document.getElementById('al-fp').textContent=fp+' days';
@@ -1107,26 +1147,25 @@ DRIFT_RUNBOOK = [
     ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;
     for(var gx=0;gx<W;gx+=40){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
     for(var gy=0;gy<H;gy+=30){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
-    // 100 day dots
+    // 100 day dots (same samples as stats above)
     for(var i=0;i<100;i++){
-      var psi=i<trueDrifts?0.1+Math.random()*0.3:0.01+Math.random()*0.08;
-      var x=30+i*(W-50)/100,y=H-30-(psi/0.4)*(H-50);
-      ctx.fillStyle=i<trueDrifts?'rgba(248,113,113,0.4)':'rgba(74,222,128,0.4)';
+      var x=30+i*(W-50)/100,y=H-30-(samples[i].psi/0.4)*(H-50);
+      ctx.fillStyle=samples[i].isDrift?'rgba(248,113,113,0.5)':'rgba(74,222,128,0.5)';
       ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill();
     }
     // Threshold line
     var thY=H-30-(th/0.4)*(H-50);
-    ctx.strokeStyle='var(--accent)';ctx.lineWidth=2;ctx.setLineDash([6,3]);
+    ctx.strokeStyle='#7c6dfa';ctx.lineWidth=2;ctx.setLineDash([6,3]);
     ctx.beginPath();ctx.moveTo(30,thY);ctx.lineTo(W-20,thY);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle='var(--accent)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='left';ctx.fillText('Threshold = '+th.toFixed(2),W-160,thY-4);
+    ctx.fillStyle='#7c6dfa';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='left';ctx.fillText('Threshold = '+th.toFixed(2),W-120,thY-4);
     // Legend
-    ctx.fillStyle='rgba(248,113,113,0.5)';ctx.beginPath();ctx.arc(40,16,3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(248,113,113,0.6)';ctx.beginPath();ctx.arc(40,16,3,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='8px IBM Plex Mono,monospace';ctx.fillText('Real Drift',48,20);
-    ctx.fillStyle='rgba(74,222,128,0.5)';ctx.beginPath();ctx.arc(110,16,3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(74,222,128,0.6)';ctx.beginPath();ctx.arc(110,16,3,0,Math.PI*2);ctx.fill();
     ctx.fillText('Normal Day',118,20);
     ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='8px IBM Plex Mono,monospace';ctx.textAlign='center';
     ctx.fillText('100 production days',W/2,H-8);
-    ctx.fillText('PSI →',W-20,thY+14);
+    ctx.save();ctx.translate(12,H/2);ctx.rotate(-Math.PI/2);ctx.fillText('PSI',0,0);ctx.restore();
   }
   initAl();drawAl();
   ['al-th','al-freq'].forEach(function(id){document.getElementById(id).addEventListener('input',drawAl);});
@@ -1211,7 +1250,7 @@ sentiment saat viral event.</pre></div>
 <div class="cbb"><pre><span class="kw">import</span> mlflow
 <span class="kw">import</span> mlflow.sklearn
 <span class="kw">import</span> pandas <span class="kw">as</span> pd
-<span class="kw">from</span> datetime <span class="kw">import</span> datetime, timedelta
+<span class="kw">from</span> datetime <span class="kw">import</span> datetime, timedelta, timezone
 <span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
 <span class="kw">from</span> typing <span class="kw">import</span> Optional
 <span class="kw">import</span> logging
@@ -1273,7 +1312,7 @@ logger = logging.<span class="fn">getLogger</span>(<span class="nm">__name__</sp
     val_df: pd.DataFrame,
 ) -> <span class="tp">str</span>:
     <span class="st">"""Jalankan retraining dan register model baru ke MLflow Registry."""</span>
-    <span class="kw">with</span> mlflow.<span class="fn">start_run</span>(run_name=<span class="st">f"retrain-{datetime.utcnow():%Y%m%d-%H%M}"</span>):
+    <span class="kw">with</span> mlflow.<span class="fn">start_run</span>(run_name=<span class="st">f"retrain-{datetime.now(timezone.utc):%Y%m%d-%H%M}"</span>):
         mlflow.<span class="fn">set_tags</span>({
             <span class="st">"trigger"</span>: <span class="st">"drift"</span>,
             <span class="st">"model_name"</span>: config.model_name,
@@ -1284,7 +1323,8 @@ logger = logging.<span class="fn">getLogger</span>(<span class="nm">__name__</sp
         model = <span class="fn">train_model</span>(train_df)
         metrics = <span class="fn">evaluate_model</span>(model, val_df)
 
-        mlflow.sklearn.<span class="fn">log_model</span>(model, <span class="st">"model"</span>)
+        <span class="cm"># MLflow 3.0+: gunakan name="model" (legacy 2.x: artifact_path="model")</span>
+        mlflow.sklearn.<span class="fn">log_model</span>(model, name=<span class="st">"model"</span>)
         mlflow.<span class="fn">log_metrics</span>(metrics)
 
         <span class="cm"># Register ke Model Registry untuk enable staged rollout</span>
@@ -1367,8 +1407,9 @@ replay_buffer = <span class="fn">deque</span>(maxlen=<span class="nm">1000</span
     <span class="cm"># Sample data lebih tua untuk regularization — jaga stabilitas model</span>
     old_data = full_history_df[full_history_df[<span class="st">"timestamp"</span>] < cutoff]
     warmup_cutoff = pd.Timestamp.<span class="fn">now</span>() - pd.<span class="fn">Timedelta</span>(days=window_days + warmup_days)
-    warmup = old_data[old_data[<span class="st">"timestamp"</span>] >= warmup_cutoff].<span class="fn">sample</span>(
-        n=<span class="fn">min</span>(<span class="tp">len</span>(warmup), <span class="nm">2000</span>), replace=<span class="kw">False</span>
+    warmup_candidates = old_data[old_data[<span class="st">"timestamp"</span>] >= warmup_cutoff]
+    warmup = warmup_candidates.<span class="fn">sample</span>(
+        n=<span class="fn">min</span>(<span class="tp">len</span>(warmup_candidates), <span class="nm">2000</span>), replace=<span class="kw">False</span>
     )
 
     <span class="kw">return</span> pd.<span class="fn">concat</span>([recent, warmup]).<span class="fn">reset_index</span>(drop=<span class="kw">True</span>)</pre></div>
@@ -1422,7 +1463,7 @@ replay_buffer = <span class="fn">deque</span>(maxlen=<span class="nm">1000</span
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">ab_test_framework.py</span></div>
 <div class="cbb"><pre><span class="kw">import</span> numpy <span class="kw">as</span> np
-<span class="kw">from</span> scipy <span class="kw">import</span> stats
+<span class="kw">from</span> statsmodels.stats.proportion <span class="kw">import</span> proportions_ztest
 <span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
 <span class="kw">from</span> enum <span class="kw">import</span> Enum
 
@@ -1452,14 +1493,14 @@ replay_buffer = <span class="fn">deque</span>(maxlen=<span class="nm">1000</span
     rate_b = <span class="fn">sum</span>(conversions_b) / n_b
     lift = (rate_b - rate_a) / rate_a
 
-    <span class="cm"># Two-proportion z-test</span>
+    <span class="cm"># Two-proportion z-test (dari statsmodels, bukan scipy.stats)</span>
     count_a, count_b = <span class="fn">sum</span>(conversions_a), <span class="fn">sum</span>(conversions_b)
-    z_stat, p_value = stats.proportions_ztest(
+    z_stat, p_value = <span class="fn">proportions_ztest</span>(
         [count_b, count_a], [n_b, n_a],
         alternative=<span class="st">'two-sided'</span>
     )
 
-    <span class="cm"># Confidence interval untuk difference (Newey-West style)</span>
+    <span class="cm"># Wald confidence interval (unpooled normal approximation) untuk selisih proporsi</span>
     se = np.<span class="fn">sqrt</span>(rate_a * (<span class="nm">1</span> - rate_a) / n_a + rate_b * (<span class="nm">1</span> - rate_b) / n_b)
     ci_low = (rate_b - rate_a) - <span class="nm">1.96</span> * se
     ci_high = (rate_b - rate_a) + <span class="nm">1.96</span> * se
@@ -1521,7 +1562,7 @@ result = <span class="fn">analyze_ab_test</span>(control, treatment)
 <script>
 (function(){
   var cv,ctx,W=400,H=200,sizes=[100,500,1000,5000,10000];
-  function initAb(){cv=document.getElementById('ab-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function initAb(){cv=document.getElementById('ab-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
   function drawAb(){
     if(!ctx)return;
     var br=parseInt(document.getElementById('ab-br').value)/100;
@@ -1535,11 +1576,17 @@ result = <span class="fn">analyze_ab_test</span>(control, treatment)
     var seA=Math.sqrt(br*(1-br)/n),seB=Math.sqrt(p*(1-p)/n);
     var diff=p-br,seDiff=Math.sqrt(seA*seA+seB*seB);
     var z=diff/seDiff;
-    var pv=2*(1-Math.min(0.9999,Math.abs(z)<3?0.5+0.5*Math.erf(Math.abs(z)/Math.sqrt(2)):z>0?1:0));
+    function erf(x){
+      var sign=x>=0?1:-1; x=Math.abs(x);
+      var a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+      var t=1/(1+p*x);
+      return sign*(1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x));
+    }
+    var pv=2*(1-Math.min(0.9999,Math.abs(z)<6?0.5+0.5*erf(Math.abs(z)/Math.sqrt(2)):1));
     pv=Math.max(0.0001,Math.min(0.9999,pv));
     var ciLow=diff-1.96*seDiff,ciHigh=diff+1.96*seDiff;
     document.getElementById('ab-pv').textContent=pv.toFixed(pv<0.01?4:3);
-    document.getElementById('ab-ci').textContent='['+(ciLow*100).toFixed(1)+'%, +'+(ciHigh*100).toFixed(1)+'%]';
+    document.getElementById('ab-ci').textContent='['+(ciLow>=0?'+':'')+(ciLow*100).toFixed(1)+'%, '+(ciHigh>=0?'+':'')+(ciHigh*100).toFixed(1)+'%]';
     var st=document.getElementById('ab-st');
     if(pv<0.05&&diff>0){st.textContent='Winner: New Model';st.style.color='var(--green)';}
     else if(pv<0.05&&diff<0){st.textContent='Winner: Existing';st.style.color='var(--coral)';}
@@ -1623,22 +1670,31 @@ result = <span class="fn">analyze_ab_test</span>(control, treatment)
 
 <span class="kw">class</span> <span class="fn">FeedbackLoopDetector</span>:
     <span class="st">"""Deteksi apakah model output distribution mulai collapse (feedback loop)."""</span>
-    <span class="kw">def</span> <span class="fn">__init__</span>(self, window_size: <span class="tp">int</span> = <span class="nm">1000</span>):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, window_size: <span class="tp">int</span> = <span class="nm">1000</span>, n_bins: <span class="tp">int</span> = <span class="nm">20</span>):
         self.window = window_size
+        self.n_bins = n_bins
         self.history = defaultdict(list)  <span class="cm"># metric_name → [values]</span>
+        self.bin_edges = <span class="kw">None</span>
         self.baseline_distribution = <span class="kw">None</span>
 
+    <span class="kw">def</span> <span class="fn">_to_probs</span>(self, predictions: np.ndarray) -> np.ndarray:
+        <span class="st">"""Konversi histogram counts ke probabilitas diskrit (sum = 1.0)."""</span>
+        counts, _ = np.<span class="fn">histogram</span>(predictions, bins=self.bin_edges)
+        total = counts.<span class="fn">sum</span>()
+        <span class="kw">return</span> counts / total <span class="kw">if</span> total &gt; <span class="nm">0</span> <span class="kw">else</span> np.<span class="fn">zeros_like</span>(counts, dtype=<span class="tp">float</span>)
+
     <span class="kw">def</span> <span class="fn">set_baseline</span>(self, predictions: np.ndarray):
-        <span class="st">"""Rekam distribusi output baseline (saat model sehat)."""</span>
-        self.baseline_distribution = np.<span class="fn">histogram</span>(
-            predictions, bins=<span class="nm">20</span>, density=<span class="kw">True</span>
-        )[<span class="nm">0</span>]
+        <span class="st">"""Rekam distribusi output baseline (saat model sehat) dan bin edges bersama."""</span>
+        _, edges = np.<span class="fn">histogram</span>(predictions, bins=self.n_bins)
+        edges[<span class="nm">0</span>] = -np.inf; edges[-<span class="nm">1</span>] = np.inf
+        self.bin_edges = edges
+        self.baseline_distribution = self.<span class="fn">_to_probs</span>(predictions)
 
     <span class="kw">def</span> <span class="fn">record_batch</span>(self, predictions: np.ndarray) -> <span class="fn">dict</span>:
         <span class="st">"""Rekam satu batch prediksi, return diversity metrics."""</span>
-        current_dist = np.<span class="fn">histogram</span>(
-            predictions, bins=<span class="nm">20</span>, density=<span class="kw">True</span>
-        )[<span class="nm">0</span>]
+        <span class="kw">if</span> self.bin_edges <span class="kw">is None</span>:
+            self.<span class="fn">set_baseline</span>(predictions)
+        current_dist = self.<span class="fn">_to_probs</span>(predictions)
 
         metrics = {
             <span class="st">"n_unique"</span>: <span class="fn">len</span>(np.<span class="fn">unique</span>(predictions)),
@@ -1647,7 +1703,7 @@ result = <span class="fn">analyze_ab_test</span>(control, treatment)
         }
 
         <span class="kw">if</span> self.baseline_distribution <span class="kw">is not</span> <span class="kw">None</span>:
-            <span class="cm"># Jensen-Shannon divergence: 0 = identik, 1 = totally berbeda</span>
+            <span class="cm"># Jensen-Shannon divergence (log base 2): 0 = identik, 1 = disjoint</span>
             metrics[<span class="st">"js_divergence"</span>] = self.<span class="fn">_js_divergence</span>(
                 self.baseline_distribution, current_dist
             )
@@ -1662,12 +1718,15 @@ result = <span class="fn">analyze_ab_test</span>(control, treatment)
 
     <span class="kw">def</span> <span class="fn">_distribution_entropy</span>(self, dist: np.ndarray) -> <span class="tp">float</span>:
         dist = dist[dist > <span class="nm">0</span>]
-        <span class="kw">return</span> <span class="tp">float</span>(-np.<span class="fn">sum</span>(dist * np.<span class="fn">log</span>(dist)))
+        <span class="kw">return</span> <span class="tp">float</span>(-np.<span class="fn">sum</span>(dist * np.<span class="fn">log2</span>(dist)))
 
     <span class="kw">def</span> <span class="fn">_js_divergence</span>(self, p: np.ndarray, q: np.ndarray) -> <span class="tp">float</span>:
-        m = (p + q) / <span class="nm">2</span>
-        <span class="kw">return</span> <span class="tp">float</span>((np.<span class="fn">sum</span>(p * np.<span class="fn">log</span>(p / m + <span class="nm">1e-10</span>)) +
-                        np.<span class="fn">sum</span>(q * np.<span class="fn">log</span>(q / m + <span class="nm">1e-10</span>))) / <span class="nm">2</span>)</pre></div>
+        m = <span class="nm">0.5</span> * (p + q)
+        p_mask = p &gt; <span class="nm">0</span>
+        q_mask = q &gt; <span class="nm">0</span>
+        kl_pm = np.<span class="fn">sum</span>(p[p_mask] * np.<span class="fn">log2</span>(p[p_mask] / m[p_mask]))
+        kl_qm = np.<span class="fn">sum</span>(q[q_mask] * np.<span class="fn">log2</span>(q[q_mask] / m[q_mask]))
+        <span class="kw">return</span> <span class="tp">float</span>(<span class="nm">0.5</span> * (kl_pm + kl_qm))</pre></div>
 </div>
 
 <div class="callout tip">

@@ -95,7 +95,7 @@
   <li>Jumlahkan semua 9 hasil perkalian → hasilnya satu angka yang menunjukkan "seberapa kuat" pola ini ditemukan di area itu</li>
   <li>Geser filter ke posisi berikutnya dan ulangi sampai seluruh gambar tersapu</li>
 </ul>
-<p><strong>Yang membuat CNN revolusioner:</strong> Bobot filter ini <em>dipelajari otomatis</em> selama training. Model sendiri yang menemukan filter paling berguna untuk tugas tertentu — kita tidak perlu mendesain filter secara manual.</p>
+<p><strong>Yang membuat CNN revolusioner:</strong> Bobot filter ini <em>dipelajari otomatis</em> selama training. Model sendiri yang menemukan filter paling berguna untuk tugas tertentu — kita tidak perlu mendesain filter secara manual. Ukuran output tiap dimensi mengikuti rumus <code>⌊(W − K + 2P) / S⌋ + 1</code> (pada contoh 8×8 dengan filter 3×3, padding 0, stride 1 → <code>(8 − 3 + 0)/1 + 1 = 6×6</code>).</p>
 </div>
 </div>
 
@@ -216,6 +216,7 @@
   </tbody>
 </table>
 </div>
+</div>
 
 <!-- 3E: Transfer Learning -->
 <div class="sub" id="aif3e">
@@ -259,7 +260,7 @@
 <ul>
   <li><strong>ResNet-50/101</strong> — pilihan aman untuk sebagian besar tugas computer vision</li>
   <li><strong>EfficientNet</strong> — trade-off accuracy vs kecepatan terbaik</li>
-  <li><strong>ViT (Vision Transformer)</strong> — state-of-the-art untuk dataset besar</li>
+  <li><strong>ViT (Vision Transformer)</strong> — fondasi utama yang sangat kuat untuk dataset besar dan model vision modern</li>
   <li><strong>CLIP</strong> — dilatih pada pasangan gambar-teks, bisa zero-shot classification</li>
 </ul>
 </div>
@@ -596,8 +597,8 @@ function drawArch(activeIdx){
     }
   });
   ctx.textAlign='left'; ctx.textBaseline='alphabetic';
-  var msgs=['','Input: gambar 224×224 pixel, 3 channel RGB','Conv+ReLU: filter 64×3×3 menyapu gambar, ReLU aktivasi','Max Pooling: ukuran dikurangi 2×','Dua layer konvolusi: fitur makin kompleks','Pooling lagi: kompresi lebih lanjut','Flatten: ubah 3D tensor jadi 1D vector','Fully Connected: klasifikasi dari fitur abstrak','Softmax: distribusi probabilitas 1000 kelas'];
-  document.getElementById('arch-msg').textContent=msgs[activeIdx]||'';
+  var msgs=['Input: gambar 224×224 pixel, 3 channel RGB','Conv+ReLU: filter 64×3×3 menyapu gambar, aktivasi ReLU','Max Pooling: ukuran spasial dikurangi 2×','Conv+ReLU kedua: menangkap fitur lebih kompleks','Conv+ReLU ketiga: pola tingkat menengah','Pooling lagi: kompresi lebih lanjut','Flatten: ubah 3D tensor jadi 1D vector','Fully Connected: klasifikasi dari fitur abstrak','Softmax: distribusi probabilitas 1000 kelas'];
+  document.getElementById('arch-msg').textContent=activeIdx>=0?(msgs[activeIdx]||''):'';
 }
 document.getElementById('arch-animate').addEventListener('click',function(){
   archStep=0; drawArch(0);
@@ -611,6 +612,7 @@ document.getElementById('arch-animate').addEventListener('click',function(){
 drawArch(-1);
 
 /* ── Transfer Learning Viz ─────────────────────────── */
+var drawTL;
 (function(){
   var tlMode = 'feature';
   var layers = [
@@ -646,7 +648,7 @@ drawArch(-1);
     }
   };
 
-  function drawTL(){
+  drawTL = function(){
     var c = document.getElementById('tlCanvas');
     if(!c) return;
     var sz = fitCanvas(c, 560, 220);

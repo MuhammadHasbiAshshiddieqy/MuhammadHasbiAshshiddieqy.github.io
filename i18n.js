@@ -5,7 +5,7 @@
 var I18N = {
   id: {
     // ── Header ──
-    'header.sub':           'Open Knowledge — AI &amp; Engineering',
+    'header.sub':           'Open Knowledge — AI, Engineering &amp; Cybersecurity',
     'header.phase':         'Fase',
 
     // ── Sidebar ──
@@ -14,9 +14,9 @@ var I18N = {
     'sidebar.practitioners':'3 practitioners',
 
     // ── Landing hero ──
-    'landing.tag':          'Open Knowledge · AI Research · Engineering',
-    'landing.h1':           'Belajar <em>AI &amp; Engineering</em><br>dari Fondasi ke Production',
-    'landing.desc':         'Catatan belajar yang dibuka ke publik — ditulis oleh praktisi yang membangun sistem AI nyata. Bukan sekadar tutorial, tapi benar-benar paham dari dalam.',
+    'landing.tag':          'Open Knowledge · AI · Engineering · Cybersecurity',
+    'landing.h1':           'Belajar <em>AI, Engineering &amp; Cybersecurity</em><br>dari Fondasi ke Production',
+    'landing.desc':         'Catatan belajar yang dibuka ke publik — ditulis oleh praktisi yang membangun sistem AI, engineering, dan keamanan siber nyata. Bukan sekadar tutorial, tapi benar-benar paham dari dalam.',
 
     // ── Topic cards ──
     'lm.label':             'Kurikulum 01',
@@ -90,14 +90,14 @@ var I18N = {
     'about.focus.rag.d':    'Retrieval-augmented generation, semantic search, vector DB',
     'about.focus.workflow':  'Workflow Automation',
     'about.focus.workflow.d':'AI-driven pipelines, recommendation systems, process optimization',
-    'about.site.body':      '<a href="/" style="color:var(--accent);text-decoration:none;">Principal Tech Sage</a> adalah situs pengetahuan terbuka — catatan dari sesi belajar mendalam, ditulis sebagai software engineer yang membangun produk nyata. Tersedia dua kurikulum: <strong style="color:var(--text);">Language Model Fundamentals</strong> (NLP → Transformer → LLM) dan <strong style="color:var(--text);">Agentic AI Mastery</strong> (agent harness → multi-agent → production).',
+    'about.site.body':      '<a href="/" style="color:var(--accent);text-decoration:none;">Principal Tech Sage</a> adalah situs pengetahuan terbuka — catatan rekayasa praktis dalam 6 kurikulum (<strong style="color:var(--text);">AI Fundamentals</strong>, <strong style="color:var(--text);">Language Model</strong>, <strong style="color:var(--text);">Computer Vision</strong>, <strong style="color:var(--text);">Agentic AI</strong>, <strong style="color:var(--text);">MLOps</strong>, dan <strong style="color:var(--text);">Cybersecurity &amp; Ethical Hacking A–Z</strong>), proyek open-source (<strong style="color:var(--text);">OpenClawn</strong> &amp; <strong style="color:var(--text);">AgentVizLab</strong>), serta buku gratis <strong style="color:var(--text);">Panduan Praktis Cybersecurity A–Z</strong> (ID &amp; EN).',
     'about.copy':           '© 2026 Muhammad Hasbi Ashshiddieqy',
 
     // ── Team page ──
     'team.back':            '← Principal Tech Sage',
     'team.tag':             'Meet the Team',
     'team.h1':              'Dibangun oleh <em>praktisi</em>,<br>untuk praktisi',
-    'team.desc':            'Peneliti dan engineer yang sehari-harinya membangun sistem AI nyata — dan berbagi apa yang mereka pelajari.',
+    'team.desc':            'Peneliti dan engineer yang sehari-harinya membangun sistem AI, engineering, dan keamanan siber nyata — dan berbagi apa yang mereka pelajari.',
     'team.faiz.role':       'AI Researcher · PhD Candidate at KAIST',
     'team.faiz.bio':        'Mengembangkan AI melalui penelitian, eksperimen, dan kolaborasi akademik di salah satu institusi AI terkemuka di Asia.',
     'team.usamah.role':     'AI Engineer · ML Systems Builder',
@@ -110,7 +110,7 @@ var I18N = {
 
   en: {
     // ── Header ──
-    'header.sub':           'Open Knowledge — AI &amp; Engineering',
+    'header.sub':           'Open Knowledge — AI, Engineering &amp; Cybersecurity',
     'header.phase':         'Phase',
 
     // ── Sidebar ──
@@ -119,9 +119,9 @@ var I18N = {
     'sidebar.practitioners':'3 practitioners',
 
     // ── Landing hero ──
-    'landing.tag':          'Open Knowledge · AI Research · Engineering',
-    'landing.h1':           'Learn <em>AI &amp; Engineering</em><br>from Foundations to Production',
-    'landing.desc':         'Open learning notes — written by practitioners who build real AI systems. Not just tutorials, but deep understanding from the inside out.',
+    'landing.tag':          'Open Knowledge · AI · Engineering · Cybersecurity',
+    'landing.h1':           'Learn <em>AI, Engineering &amp; Cybersecurity</em><br>from Foundations to Production',
+    'landing.desc':         'Open learning notes — written by practitioners who build real-world AI, engineering, and cybersecurity systems. Not just tutorials, but deep understanding from the inside out.',
 
     // ── Topic cards ──
     'lm.label':             'Curriculum 01',
@@ -195,14 +195,14 @@ var I18N = {
     'about.focus.rag.d':    'Retrieval-augmented generation, semantic search, vector DB',
     'about.focus.workflow':  'Workflow Automation',
     'about.focus.workflow.d':'AI-driven pipelines, recommendation systems, process optimization',
-    'about.site.body':      '<a href="/" style="color:var(--accent);text-decoration:none;">Principal Tech Sage</a> is an open knowledge site — notes from deep learning sessions, written as a software engineer building real products. Two curricula available: <strong style="color:var(--text);">Language Model Fundamentals</strong> (NLP → Transformer → LLM) and <strong style="color:var(--text);">Agentic AI Mastery</strong> (agent harness → multi-agent → production).',
+    'about.site.body':      '<a href="/" style="color:var(--accent);text-decoration:none;">Principal Tech Sage</a> is an open knowledge hub — practical engineering notes across 6 curricula (<strong style="color:var(--text);">AI Fundamentals</strong>, <strong style="color:var(--text);">Language Model</strong>, <strong style="color:var(--text);">Computer Vision</strong>, <strong style="color:var(--text);">Agentic AI</strong>, <strong style="color:var(--text);">MLOps</strong>, and <strong style="color:var(--text);">Cybersecurity &amp; Ethical Hacking A–Z</strong>), open-source tools (<strong style="color:var(--text);">OpenClawn</strong> &amp; <strong style="color:var(--text);">AgentVizLab</strong>), and the free <strong style="color:var(--text);">Practical Cybersecurity Guide A–Z</strong> (ID &amp; EN).',
     'about.copy':           '© 2026 Muhammad Hasbi Ashshiddieqy',
 
     // ── Team page ──
     'team.back':            '← Principal Tech Sage',
     'team.tag':             'Meet the Team',
     'team.h1':              'Built by <em>practitioners</em>,<br>for practitioners',
-    'team.desc':            'Researchers and engineers who spend their days building real AI systems — and share what they learn along the way.',
+    'team.desc':            'Researchers and engineers who spend their days building real-world AI, engineering, and cybersecurity systems — and share what they learn along the way.',
     'team.faiz.role':       'AI Researcher · PhD Candidate at KAIST',
     'team.faiz.bio':        'Advancing AI through research, experimentation, and academic collaboration at one of Asia\'s leading AI institutions.',
     'team.usamah.role':     'AI Engineer · ML Systems Builder',

@@ -127,7 +127,8 @@
 
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">scripts/evaluate.py</span></div>
-<div class="cbb"><pre><span class="kw">import</span> mlflow
+<div class="cbb"><pre><span class="kw">import</span> os
+<span class="kw">import</span> mlflow
 <span class="kw">import</span> sys
 <span class="kw">from</span> mlflow.tracking <span class="kw">import</span> MlflowClient
 
@@ -245,37 +246,49 @@
 
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">tests/data/test_schema.py</span></div>
-<div class="cbb"><pre><span class="kw">from</span> great_expectations.dataset <span class="kw">import</span> PandasDataset
+<div class="cbb"><pre><span class="kw">import</span> great_expectations <span class="kw">as</span> gx
 <span class="kw">import</span> pandas <span class="kw">as</span> pd
 
 <span class="kw">def</span> <span class="fn">validate_training_data</span>(df: pd.DataFrame) -> <span class="tp">dict</span>:
-    <span class="st">"""Validasi schema dan distribusi data training sebelum dipakai."""</span>
-    ds = <span class="fn">PandasDataset</span>(df)
+    <span class="st">"""Validasi schema dan distribusi data training (GX 1.0+ Fluent API).
+    Catatan: legacy GX &lt;1.0 memakai PandasDataset(df) yang sudah dihapus di GX 1.0.
+    """</span>
+    context = gx.<span class="fn">get_context</span>()
+    data_source = context.data_sources.<span class="fn">add_pandas</span>(<span class="st">"train_pandas"</span>)
+    asset = data_source.<span class="fn">add_dataframe_asset</span>(name=<span class="st">"train_df"</span>)
+    batch_def = asset.<span class="fn">add_batch_definition_whole_dataframe</span>(<span class="st">"whole_train"</span>)
 
-    results = {}
+    suite = context.suites.<span class="fn">add</span>(
+        gx.core.expectation_suite.<span class="fn">ExpectationSuite</span>(name=<span class="st">"train_schema_suite"</span>)
+    )
+    expectations = {
+        <span class="st">'columns_exist'</span>: gx.expectations.<span class="fn">ExpectTableColumnsToMatchOrderedList</span>(
+            column_list=[<span class="st">'text'</span>, <span class="st">'label'</span>, <span class="st">'created_at'</span>]
+        ),
+        <span class="st">'no_null_text'</span>: gx.expectations.<span class="fn">ExpectColumnValuesToNotBeNull</span>(column=<span class="st">'text'</span>),
+        <span class="st">'no_null_label'</span>: gx.expectations.<span class="fn">ExpectColumnValuesToNotBeNull</span>(column=<span class="st">'label'</span>),
+        <span class="st">'valid_labels'</span>: gx.expectations.<span class="fn">ExpectColumnValuesToBeInSet</span>(
+            column=<span class="st">'label'</span>, value_set=[<span class="st">'POSITIVE'</span>, <span class="st">'NEGATIVE'</span>, <span class="st">'NEUTRAL'</span>]
+        ),
+        <span class="st">'text_length_ok'</span>: gx.expectations.<span class="fn">ExpectColumnValueLengthsToBeBetween</span>(
+            column=<span class="st">'text'</span>, min_value=<span class="nm">5</span>, max_value=<span class="nm">512</span>
+        ),
+    }
+    <span class="kw">for</span> exp <span class="kw">in</span> expectations.<span class="fn">values</span>():
+        suite.<span class="fn">add_expectation</span>(exp)
 
-    <span class="cm"># Schema checks</span>
-    results[<span class="st">'columns_exist'</span>] = ds.<span class="fn">expect_table_columns_to_match_ordered_list</span>(
-        [<span class="st">'text'</span>, <span class="st">'label'</span>, <span class="st">'created_at'</span>]
-    )[<span class="st">'success'</span>]
+    validation_def = context.validation_definitions.<span class="fn">add</span>(
+        gx.core.validation_definition.<span class="fn">ValidationDefinition</span>(
+            name=<span class="st">"train_validation"</span>, data=batch_def, suite=suite
+        )
+    )
+    validation = validation_def.<span class="fn">run</span>(batch_parameters={<span class="st">"dataframe"</span>: df})
+    keys = <span class="fn">list</span>(expectations.<span class="fn">keys</span>())
+    results = {k: r.success <span class="kw">for</span> k, r <span class="kw">in</span> <span class="fn">zip</span>(keys, validation.results)}
 
-    <span class="cm"># Tidak ada null di kolom kritis</span>
-    results[<span class="st">'no_null_text'</span>] = ds.<span class="fn">expect_column_values_to_not_be_null</span>(<span class="st">'text'</span>)[<span class="st">'success'</span>]
-    results[<span class="st">'no_null_label'</span>] = ds.<span class="fn">expect_column_values_to_not_be_null</span>(<span class="st">'label'</span>)[<span class="st">'success'</span>]
-
-    <span class="cm"># Label harus dari set yang valid</span>
-    results[<span class="st">'valid_labels'</span>] = ds.<span class="fn">expect_column_values_to_be_in_set</span>(
-        <span class="st">'label'</span>, [<span class="st">'POSITIVE'</span>, <span class="st">'NEGATIVE'</span>, <span class="st">'NEUTRAL'</span>]
-    )[<span class="st">'success'</span>]
-
-    <span class="cm"># Class balance check — tidak ada class yang dominasi >80%</span>
+    <span class="cm"># Class balance check — tidak ada class yang dominasi &gt;80%</span>
     label_dist = df[<span class="st">'label'</span>].<span class="fn">value_counts</span>(normalize=<span class="kw">True</span>)
-    results[<span class="st">'balanced_classes'</span>] = label_dist.<span class="fn">max</span>() < <span class="nm">0.80</span>
-
-    <span class="cm"># Text length reasonable</span>
-    results[<span class="st">'text_length_ok'</span>] = ds.<span class="fn">expect_column_value_lengths_to_be_between</span>(
-        <span class="st">'text'</span>, min_value=<span class="nm">5</span>, max_value=<span class="nm">512</span>
-    )[<span class="st">'success'</span>]
+    results[<span class="st">'balanced_classes'</span>] = <span class="fn">bool</span>(label_dist.<span class="fn">max</span>() &lt; <span class="nm">0.80</span>)
 
     failed = [k <span class="kw">for</span> k, v <span class="kw">in</span> results.<span class="fn">items</span>() <span class="kw">if not</span> v]
     <span class="kw">if</span> failed:
@@ -326,11 +339,11 @@
     {cat:'PERF',label:'Memory < 2GB'},{cat:'BIAS',label:'Gender fairness'},
     {cat:'BIAS',label:'Language/dialect fairness'}
   ];
-  function initMt(){cv=document.getElementById('mt-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function initMt(){cv=document.getElementById('mt-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
   function buildMtChecklist(){
     var html='';
     tests.forEach(function(t,i){
-      html+='<label style="display:flex;align-items:center;gap:6px;padding:4px 6px;cursor:pointer;border-radius:4px;" onmouseenter="this.style.background=\'var(--bg3)\';" onmouseleave="this.style.background=\'transparent\';"><input type="checkbox" id="mt-'+i+'" onchange="drawMt()" style="accent-color:var(--accent);"><span style="font-size:8px;padding:1px 5px;border-radius:3px;background:rgba(124,109,250,0.15);color:var(--accent);">'+t.cat+'</span> '+t.label+'</label>';
+      html+='<label style="display:flex;align-items:center;gap:6px;padding:4px 6px;cursor:pointer;border-radius:4px;" onmouseenter="this.style.background=\'var(--bg3)\';" onmouseleave="this.style.background=\'transparent\';"><input type="checkbox" id="mt-'+i+'"'+(i<5?' checked':'')+' onchange="drawMt()" style="accent-color:var(--accent);"><span style="font-size:8px;padding:1px 5px;border-radius:3px;background:rgba(124,109,250,0.15);color:var(--accent);">'+t.cat+'</span> '+t.label+'</label>';
     });
     document.getElementById('mt-checklist').innerHTML=html;
   }
@@ -358,7 +371,7 @@
       }).length;
       var fillH=catTests.length>0?(catChecked/catTests.length)*barH:0;
       var x=30+ci*w;
-      ctx.fillStyle='rgba(255,255,255,0.05)';ctx.fillRect(x+4,H-30-fillH,w-8,fillH);
+      ctx.fillStyle='rgba(255,255,255,0.06)';ctx.fillRect(x+4,H-30-barH,w-8,barH);
       ctx.fillStyle=colors[c];ctx.fillRect(x+4,H-30-fillH,w-8,fillH);
       ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='center';
       ctx.fillText(catChecked+'/'+catTests.length,x+w/2,H-34-fillH);
@@ -479,9 +492,13 @@ Cost: 2× compute</pre></div>
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">src/shadow_router.py</span></div>
 <div class="cbb"><pre><span class="kw">import</span> asyncio
+<span class="kw">import</span> logging
+<span class="kw">import</span> os
 <span class="kw">import</span> httpx
 <span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI, Request
 
+logger = logging.<span class="fn">getLogger</span>(__name__)
+SHADOW_URL = os.environ.<span class="fn">get</span>(<span class="st">"SHADOW_URL"</span>, <span class="st">"http://shadow-model:8000/predict"</span>)
 app = <span class="fn">FastAPI</span>()
 
 <span class="kw">async def</span> <span class="fn">shadow_request</span>(url: <span class="tp">str</span>, payload: <span class="tp">dict</span>):
@@ -534,7 +551,7 @@ app = <span class="fn">FastAPI</span>()
 <script>
 (function(){
   var cv,ctx,W=420,H=220,strategy='canary',trafficPct=10;
-  function initDep(){cv=document.getElementById('deploy-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function initDep(){cv=document.getElementById('deploy-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
   window.deployStrategy=function(s){
     strategy=s;
     ['canary','bluegreen','rolling'].forEach(function(x){
@@ -609,8 +626,8 @@ app = <span class="fn">FastAPI</span>()
       <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Model size: <span id="cost-size-val" style="color:var(--teal);">7B</span></label>
       <input type="range" id="cost-size" min="1" max="5" value="2" style="width:100%;margin:4px 0 12px;accent-color:var(--teal);">
       <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:2;color:var(--text2);background:var(--bg3);padding:10px;border-radius:8px;">
-        <div>GPU instances: <strong id="cost-gpu" style="color:var(--coral);">4×</strong></div>
-        <div>Monthly cost: <strong id="cost-total" style="color:var(--amber);">$2,400</strong></div>
+        <div>GPU instances: <strong id="cost-gpu" style="color:var(--coral);">10×</strong></div>
+        <div>Monthly cost: <strong id="cost-total" style="color:var(--amber);">$6,000</strong></div>
         <div style="font-size:9px;color:var(--text3);margin-top:4px;">With INT8 quant: <span id="cost-quant" style="color:var(--green);">-40%</span></div>
       </div>
     </div>
@@ -627,9 +644,14 @@ app = <span class="fn">FastAPI</span>()
 
   function initCost(){
     cv=document.getElementById('cost-canvas');if(!cv)return;
-    var cw=cv.parentElement.clientWidth||cv.offsetWidth||400;
-    if(cw>10){cv.width=cw;cv.height=Math.round(cw*(260/400));}
-    ctx=cv.getContext('2d');W=cv.width;H=cv.height;
+    var cw=cv.parentElement.clientWidth||400;
+    var lw=Math.max(240,Math.min(cw>40?cw:400,400)),lh=Math.round(lw*(260/400));
+    var dpr=window.devicePixelRatio||1;
+    cv.width=lw*dpr;cv.height=lh*dpr;
+    cv.style.width='100%';cv.style.maxWidth=lw+'px';cv.style.height='auto';cv.style.aspectRatio=lw+' / '+lh;
+    cv._lw=lw;cv._lh=lh;
+    ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+    W=lw;H=lh;
   }
 
   function drawCost(){
@@ -650,10 +672,10 @@ app = <span class="fn">FastAPI</span>()
 
     ctx.clearRect(0,0,W,H);
     var bars=[
-      {label:'GPU Compute',pct:0.65,color:'var(--coral)'},
-      {label:'Storage',pct:0.15,color:'var(--amber)'},
-      {label:'Network',pct:0.10,color:'var(--teal)'},
-      {label:'Monitoring',pct:0.10,color:'var(--accent)'},
+      {label:'GPU Compute',pct:0.65,color:'#f87171'},
+      {label:'Storage',pct:0.15,color:'#f59e0b'},
+      {label:'Network',pct:0.10,color:'#2dd4bf'},
+      {label:'Monitoring',pct:0.10,color:'#7c6dfa'},
     ];
     var bw=Math.min(60,W/6),gap=20,startX=40,startY=20;
     var maxH=H-80;
@@ -661,13 +683,13 @@ app = <span class="fn">FastAPI</span>()
       var x=startX+i*(bw+gap);
       var bh=b.pct*maxH;
       var y=startY+maxH-bh;
-      ctx.fillStyle=b.color.includes('var')?getCSSVar(b.color):b.color;
+      ctx.fillStyle=b.color;
       ctx.globalAlpha=0.7;
       ctx.beginPath();ctx.roundRect(x,y,bw,bh,4);ctx.fill();
       ctx.globalAlpha=1;
       ctx.fillStyle='rgba(255,255,255,0.7)';
       ctx.font='10px IBM Plex Mono,monospace';ctx.textAlign='center';
-      ctx.fillText(Math.round(b.pct*monthlyCost).toLocaleString(),x+bw/2,y-6);
+      ctx.fillText('$'+Math.round(b.pct*monthlyCost).toLocaleString(),x+bw/2,y-6);
       ctx.fillStyle='rgba(255,255,255,0.4)';
       ctx.font='9px IBM Plex Mono,monospace';
       var words=b.label.split(' ');
@@ -677,11 +699,6 @@ app = <span class="fn">FastAPI</span>()
     // Title
     ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='10px IBM Plex Mono,monospace';ctx.textAlign='left';
     ctx.fillText('Monthly Cost Breakdown — $'+monthlyCost.toLocaleString(),10,H-8);
-  }
-
-  function getCSSVar(v){
-    var name=v.replace('var(','').replace(')','').trim();
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim()||'#7c6dfa';
   }
 
   initCost();drawCost();
@@ -694,27 +711,26 @@ app = <span class="fn">FastAPI</span>()
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">src/optimization/quantize.py</span></div>
 <div class="cbb"><pre><span class="kw">import</span> torch
-<span class="kw">from</span> torch.quantization <span class="kw">import</span> quantize_dynamic
+<span class="kw">from</span> torchao.quantization <span class="kw">import</span> quantize_, Int8DynamicActivationInt8WeightConfig
 <span class="kw">from</span> optimum.onnxruntime <span class="kw">import</span> ORTQuantizer, AutoQuantizationConfig
 
-<span class="kw">def</span> <span class="fn">quantize_for_inference</span>(model_path: <span class="tp">str</span>, output_path: <span class="tp">str</span>, method: <span class="tp">str</span> = <span class="st">'int8'</span>):
+<span class="kw">def</span> <span class="fn">quantize_for_inference</span>(model_path: <span class="tp">str</span>, output_path: <span class="tp">str</span>, method: <span class="tp">str</span> = <span class="st">'onnx_int8'</span>):
     <span class="st">"""
     Quantize model untuk inference yang lebih cepat dan hemat memory.
-    INT8: ~4× smaller, ~2× faster, <1% accuracy drop
-    FP16: ~2× smaller, ~1.5× faster, minimal accuracy drop
+    FP16/BF16: 2B/param (~2× smaller vs FP32 4B/param), minimal accuracy drop
+    INT8:      1B/param (~4× smaller vs FP32), ~2× faster, &lt;1% accuracy drop
+    INT4:      0.5B/param (~8× smaller vs FP32), cocok untuk weight-only LLM
     """</span>
     <span class="kw">if</span> method == <span class="st">'dynamic_int8'</span>:
-        <span class="cm"># PyTorch dynamic quantization — paling mudah</span>
-        model = torch.<span class="fn">load</span>(model_path)
-        quantized = <span class="fn">quantize_dynamic</span>(
-            model,
-            {torch.nn.Linear},  <span class="cm"># Quantize hanya linear layers</span>
-            dtype=torch.qint8
-        )
-        torch.<span class="fn">save</span>(quantized, output_path)
+        <span class="cm"># PyTorch modern quantization dengan torchao (PyTorch 2.9+/2.10+)</span>
+        <span class="cm"># Legacy PyTorch &lt;2.9: torch.ao.quantization.quantize_dynamic / torch.quantization.quantize_dynamic</span>
+        model = torch.<span class="fn">load</span>(model_path, weights_only=<span class="kw">False</span>).<span class="fn">eval</span>()
+        <span class="fn">quantize_</span>(model, <span class="fn">Int8DynamicActivationInt8WeightConfig</span>())
+        torch.<span class="fn">save</span>(model.<span class="fn">state_dict</span>(), output_path)
 
     <span class="kw">elif</span> method == <span class="st">'onnx_int8'</span>:
         <span class="cm"># ONNX Runtime quantization — lebih optimal untuk serving</span>
+        <span class="cm"># Gunakan AutoQuantizationConfig.avx2(...) untuk CPU tanpa AVX-512 VNNI</span>
         quantizer = ORTQuantizer.<span class="fn">from_pretrained</span>(model_path)
         qconfig = AutoQuantizationConfig.<span class="fn">avx512_vnni</span>(
             is_static=<span class="kw">False</span>,   <span class="cm"># Dynamic quant, tidak butuh calibration data</span>
@@ -724,6 +740,8 @@ app = <span class="fn">FastAPI</span>()
             quantization_config=qconfig,
             save_dir=output_path,
         )
+    <span class="kw">else</span>:
+        <span class="kw">raise</span> <span class="fn">ValueError</span>(<span class="fn">f</span><span class="st">"Unknown method: {method}. Pilih 'dynamic_int8' atau 'onnx_int8'."</span>)
 
     <span class="cm"># Benchmark sebelum dan sesudah</span>
     original_size = <span class="fn">get_model_size_mb</span>(model_path)
@@ -783,7 +801,7 @@ app = <span class="fn">FastAPI</span>()
   var hrs=[1,4,12,24,72,168];
   var prices=['On-Demand','Reserved (1yr)','Spot'];
   var priceMult=[1,0.6,0.3];
-  function initGc(){cv=document.getElementById('gpu-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function initGc(){cv=document.getElementById('gpu-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
   function drawGc(){
     if(!ctx)return;
     var gi=parseInt(document.getElementById('gc-gpu').value);
@@ -855,19 +873,19 @@ app = <span class="fn">FastAPI</span>()
   var levels = [
     {
       label: 'Level 0 — Manual',
-      color: 'var(--coral)',
+      color: '#f87171',
       scores: [1,1,1,1,2,1],
       desc: 'Training manual di notebook. Deploy manual. Tidak ada monitoring. Experiment tidak reproducible. <strong style="color:var(--coral);">Kebanyakan tim ML ada di sini.</strong>'
     },
     {
       label: 'Level 1 — ML Pipeline',
-      color: 'var(--amber)',
+      color: '#f59e0b',
       scores: [3,3,4,3,3,2],
       desc: 'Pipeline training otomatis. Experiment tracking dengan MLflow. Model registry. Basic monitoring. Retraining masih manual atau scheduled. <strong style="color:var(--amber);">Target realistis untuk tim kecil.</strong>'
     },
     {
       label: 'Level 2 — CI/CD Pipeline',
-      color: 'var(--green)',
+      color: '#4ade80',
       scores: [5,5,5,5,5,4],
       desc: 'Full CI/CD. Auto-retraining triggered by drift. Canary deployment. Comprehensive monitoring. A/B testing built-in. <strong style="color:var(--green);">Google, Netflix, Uber level.</strong>'
     }
@@ -888,9 +906,14 @@ app = <span class="fn">FastAPI</span>()
 
   function initMaturity(){
     cv=document.getElementById('maturity-canvas');if(!cv)return;
-    var cw=cv.parentElement.clientWidth||cv.offsetWidth||380;
-    if(cw>10){cv.width=cw;cv.height=Math.round(cw*(300/380));}
-    ctx=cv.getContext('2d');W=cv.width;H=cv.height;
+    var cw=cv.parentElement.clientWidth||380;
+    var lw=Math.max(240,Math.min(cw>40?cw:380,380)),lh=Math.round(lw*(300/380));
+    var dpr=window.devicePixelRatio||1;
+    cv.width=lw*dpr;cv.height=lh*dpr;
+    cv.style.width='100%';cv.style.maxWidth=lw+'px';cv.style.height='auto';cv.style.aspectRatio=lw+' / '+lh;
+    cv._lw=lw;cv._lh=lh;
+    ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+    W=lw;H=lh;
   }
 
   function drawMaturity(){
@@ -924,9 +947,9 @@ app = <span class="fn">FastAPI</span>()
       parts.forEach(function(p,pi){ctx.fillText(p,lx,ly+pi*10-((parts.length-1)*5));});
     }
 
-    // Data polygon
+    // Data polygon (hex color directly for Canvas 2D compatibility)
     var lv=levels[selectedLevel];
-    var col=lv.color.includes('var')?getComputedStyle(document.documentElement).getPropertyValue(lv.color.replace('var(','').replace(')','').trim()).trim()||'#7c6dfa':lv.color;
+    var col=lv.color;
     ctx.beginPath();
     lv.scores.forEach(function(s,i){
       var angle=-Math.PI/2+i*(Math.PI*2/n);
@@ -1027,7 +1050,7 @@ app = <span class="fn">FastAPI</span>()
     <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:12px;">Centang yang sudah diterapkan di tim kamu:</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:10px;font-family:'IBM Plex Mono',monospace;" id="mat-checklist"></div>
     <div style="margin-top:16px;display:flex;gap:12px;align-items:center;">
-      <div id="mat-meter" style="flex:1;height:12px;background:var(--bg3);border-radius:6px;overflow:hidden;"><div id="mat-fill" style="height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--teal),var(--amber),var(--coral));border-radius:6px;transition:width .4s;"></div></div>
+      <div id="mat-meter" style="flex:1;height:12px;background:var(--bg3);border-radius:6px;overflow:hidden;"><div id="mat-fill" style="height:100%;width:0%;background:linear-gradient(90deg,var(--coral),var(--amber),var(--teal),var(--green));border-radius:6px;transition:width .4s;"></div></div>
       <div style="font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:700;" id="mat-score">0%</div>
     </div>
     <div id="mat-level" style="margin-top:12px;padding:12px 16px;background:var(--bg3);border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);line-height:1.8;">

@@ -4,7 +4,7 @@
   <div class="sbadge">05</div>
   <div>
     <div class="stitle">Transformer, LLM &amp; Model Modern</div>
-    <div class="sdesc">Dari "Attention is All You Need" hingga ChatGPT, GPT-4, dan era Generative AI. Pahami Attention Mechanism, arsitektur Transformer, bagaimana LLM dilatih (pre-training + RLHF), dan peta lengkap model-model AI yang ada saat ini.</div>
+    <div class="sdesc">Dari "Attention is All You Need" hingga ChatGPT, GPT-5/6, Claude, Gemini, dan era Generative AI. Pahami Attention Mechanism, arsitektur Transformer, bagaimana LLM dilatih (pre-training + RLHF), dan peta lengkap model-model AI yang ada saat ini.</div>
     <div class="smeta"><span class="mc">~85 menit</span><span class="mc">7 topik</span><span class="mc">6 visualisasi</span></div>
   </div>
 </div>
@@ -38,7 +38,7 @@
 <li><strong>5.4 Tokenisasi Interaktif</strong> — Ketik kalimat, lihat bagaimana teks dipotong menjadi token. Pahami mengapa "tokenisasi" adalah langkah pertama yang krusial sebelum LLM bisa memproses teks.</li>
 <li><strong>5.5 Temperature Sampling</strong> — Slider temperature 0→2, lihat distribusi probabilitas kata berikutnya berubah dari deterministik ke kreatif ke acak total.</li>
 <li><strong>5.6 Peta Model Modern</strong> — Filter grid model berdasarkan kategori: LLM, Image Generation, Vision, Multimodal.</li>
-<li><strong>5.5 Dari Sini, Ke Mana?</strong> — Rekomendasi jalur lanjutan ke kurikulum lain (Language Model, Agentic AI, MLOps).</li>
+<li><strong>5.7 Dari Sini, Ke Mana?</strong> — Rekomendasi jalur lanjutan ke kurikulum lain (Language Model, Agentic AI, MLOps).</li>
 </ul></div>
 
 <div class="callout info" style="margin:12px 60px 20px;">
@@ -71,7 +71,7 @@
   <li><strong>Key (K)</strong> — label di setiap buku: "Buku ini berisi tentang apa?"</li>
   <li><strong>Value (V)</strong> — isi buku yang sebenarnya</li>
 </ul>
-<p>Model mencocokkan Query dengan setiap Key, menghitung skor kesesuaian, lalu mengambil kombinasi Value berdasarkan skor itu. Buku yang paling relevan mendapat bobot lebih besar dalam hasilnya.</p>
+<p>Model mencocokkan Query dengan setiap Key, menghitung skor kesesuaian, lalu mengambil kombinasi Value berdasarkan skor itu. Secara matematis (Vaswani et al., 2017): <code>Attention(Q, K, V) = softmax(QKᵀ / √d_k) · V</code>. Pembagi <code>√d_k</code> menjaga agar hasil dot-product tidak terlalu besar sebelum masuk ke softmax.</p>
 </div>
 </div>
 
@@ -89,7 +89,7 @@
       <canvas id="transformerCanvas" style="width:240px;height:360px;display:block;border-radius:8px;background:#0a0a0d;cursor:pointer;flex-shrink:0;"></canvas>
       <div id="transformer-info" style="flex:1;min-width:200px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px;font-size:13px;color:var(--text2);line-height:1.65;">
         <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent);margin-bottom:8px;">← Klik komponen</div>
-        <p>Transformer terdiri dari Encoder (kiri) dan Decoder (kanan). Klik bagian-bagian di diagram untuk penjelasan detail.</p>
+        <p>Arsitektur Transformer asli (2017) terdiri dari Encoder (kiri) dan Decoder (kanan) dengan cross-attention. Diagram ini menyederhanakannya menjadi satu tumpukan blok inti (mirip LLM modern decoder-only). Klik bagian-bagian di diagram untuk penjelasan detail.</p>
       </div>
     </div>
   </div>
@@ -107,7 +107,7 @@
 <div class="sub" id="aif5c">
 <div class="subtit"><span class="ac">5.3</span> LLM — Large Language Models <span class="subid">// dari Transformer ke ChatGPT</span></div>
 <div class="prose">
-<p>LLM (Large Language Model / Model Bahasa Besar) adalah Transformer yang dilatih pada data teks skala masif — ratusan miliar hingga triliunan kata dari internet, buku, kode, dan lain-lain. Proses pelatihannya terdiri dari tiga tahap.</p>
+<p>LLM (Large Language Model / Model Bahasa Besar) adalah Transformer yang dilatih pada data teks skala masif — ratusan miliar hingga triliunan token dari internet, buku, kode, dan lain-lain. Proses pelatihannya terdiri dari tiga tahap utama.</p>
 </div>
 
 <div class="viz-block">
@@ -160,14 +160,14 @@
 <div class="subtit"><span class="ac">5.4</span> Tokenisasi — Bagaimana LLM Membaca Teks <span class="subid">// teks dipotong jadi potongan kecil sebelum diproses</span></div>
 <div class="prose">
 <p>LLM tidak memproses teks karakter per karakter, dan tidak juga kata per kata. LLM memproses <strong>token</strong> — potongan teks yang bisa berupa kata utuh, bagian kata, atau bahkan satu karakter. Proses memotong teks menjadi token disebut <strong>tokenisasi</strong>.</p>
-<p>Metode paling umum adalah <strong>BPE (Byte-Pair Encoding)</strong>: mulai dari karakter tunggal, lalu gabungkan pasangan yang paling sering muncul berulang kali sampai mencapai ukuran vocabulary yang diinginkan (biasanya 50.000–100.000 token).</p>
+<p>Metode paling umum adalah <strong>BPE (Byte-Pair Encoding)</strong>: mulai dari karakter/byte tunggal, lalu gabungkan pasangan yang paling sering muncul berulang kali sampai mencapai ukuran vocabulary yang diinginkan (biasanya 32.000–256.000 token pada model modern).</p>
 </div>
 
 <div class="viz-block">
   <div class="viz-title">Visualisasi Interaktif — Tokenisasi Teks</div>
   <div class="viz-body" style="padding:16px;">
     <div style="margin-bottom:12px;">
-      <input type="text" id="tok-input" value="Kecerdasan buatan mengubah dunia." placeholder="Ketik kalimat..." style="background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:8px 12px;border-radius:6px;font-size:13px;width:100%;box-sizing:border-box;">
+      <input type="text" id="aif-tok-input" value="Kecerdasan buatan mengubah dunia." placeholder="Ketik kalimat..." style="background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:8px 12px;border-radius:6px;font-size:13px;width:100%;box-sizing:border-box;">
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
       <button class="tnbtn tok-example" data-t="Kecerdasan buatan mengubah dunia." style="font-size:11px;padding:4px 10px;">Contoh 1</button>
@@ -177,7 +177,7 @@
     </div>
     <div id="tok-output" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px;min-height:60px;line-height:2;word-break:break-all;"></div>
     <div style="display:flex;gap:24px;margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);flex-wrap:wrap;">
-      <span>Token: <span id="tok-count" style="color:var(--teal);">0</span></span>
+      <span>Token: <span id="aif-tok-count" style="color:var(--teal);">0</span></span>
       <span>Karakter: <span id="tok-chars" style="color:var(--text2);">0</span></span>
       <span>Rasio: <span id="tok-ratio" style="color:var(--amber);">—</span> karakter/token</span>
     </div>
@@ -188,8 +188,8 @@
 <div class="prose">
 <h4>Mengapa Ini Penting?</h4>
 <ul>
-  <li><strong>Biaya &amp; batas konteks</strong> — API LLM ditagih per token, bukan per karakter. GPT-4 punya batas 128K token. Satu halaman teks ≈ 500–700 token.</li>
-  <li><strong>Bahasa berbeda, token berbeda</strong> — Bahasa Inggris rata-rata 1 token per kata. Bahasa Indonesia, Arab, atau Cina bisa 2–3× lebih banyak token per kata karena vocabulary model lebih bias ke bahasa Inggris.</li>
+  <li><strong>Biaya &amp; batas konteks</strong> — API LLM ditagih per token, bukan per karakter. Generasi terdahulu (seperti GPT-4 Turbo dan GPT-4o) punya batas 128K token, sedangkan LLM frontier modern mendukung 200K hingga 1M+ token. Satu halaman teks ≈ 500–700 token.</li>
+  <li><strong>Bahasa berbeda, token berbeda</strong> — Bahasa Inggris rata-rata ~1.3 token per kata (~4 karakter/token). Bahasa Indonesia, Arab, atau Cina bisa membutuhkan lebih banyak token dibanding bahasa Inggris (sering 1.5–3× pada skrip tertentu, terutama pada tokenizer lama yang bias ke teks Inggris).</li>
   <li><strong>Kata jarang dipecah</strong> — "unhappiness" → ["un", "happiness"] atau ["un", "happ", "iness"]. Ini mengapa model bisa memahami kata baru.</li>
   <li><strong>Angka dan kode</strong> — Angka sering dipotong per digit ("1234" → ["12","34"] atau ["1","2","3","4"]), yang berkontribusi pada kesulitan aritmatika LLM.</li>
 </ul>
@@ -207,7 +207,7 @@
   <div class="viz-title">Visualisasi Interaktif — Temperature &amp; Distribusi Token Berikutnya</div>
   <div class="viz-body" style="padding:16px;">
     <div style="margin-bottom:14px;">
-      <div style="font-size:12px;color:var(--text2);margin-bottom:6px;">Konteks: <em>"Langit hari ini berwarna..."</em></div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:6px;">Konteks: <em id="temp-prompt">"Langit hari ini berwarna..."</em></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
         <button class="tnbtn tok-ctx active" data-ctx="langit" style="font-size:11px;padding:4px 10px;">"Langit hari ini..."</button>
         <button class="tnbtn tok-ctx" data-ctx="cerita" style="font-size:11px;padding:4px 10px;">"Dahulu kala ada..."</button>
@@ -242,7 +242,7 @@
 
 <!-- 5D: Model Map -->
 <div class="sub" id="aif5d">
-<div class="subtit"><span class="ac">5.4</span> Peta Model AI Modern <span class="subid">// ekosistem yang terus berkembang</span></div>
+<div class="subtit"><span class="ac">5.6</span> Peta Model AI Modern <span class="subid">// ekosistem yang terus berkembang</span></div>
 <div class="prose">
 <p>Dunia AI saat ini penuh dengan berbagai model untuk berbagai tugas. Berikut peta lengkapnya:</p>
 </div>
@@ -265,14 +265,14 @@
 <table class="data-table">
   <thead><tr><th>Kategori</th><th>Contoh Model</th><th>Kegunaan</th></tr></thead>
   <tbody>
-    <tr><td>LLM General</td><td>GPT-4, Claude, Gemini, Llama</td><td>Chat, coding, analisis, writing</td></tr>
-    <tr><td>Code LLM</td><td>GitHub Copilot, DeepSeek Coder</td><td>Autocomplete, debug, generate code</td></tr>
-    <tr><td>Image Generation</td><td>DALL-E 3, Stable Diffusion, Midjourney</td><td>Text-to-image, image editing</td></tr>
-    <tr><td>Image Understanding</td><td>GPT-4V, Claude Vision, LLaVA</td><td>OCR, VQA, chart analysis</td></tr>
+    <tr><td>LLM General</td><td>GPT-6 / GPT-5.x, Claude 5.x / 4.6, Gemini 3.x, Llama 3.3 / 4, DeepSeek V3, Qwen 3</td><td>Chat, coding, analisis, writing</td></tr>
+    <tr><td>Code LLM</td><td>GitHub Copilot, DeepSeek Coder, Qwen 3</td><td>Autocomplete, debug, generate code</td></tr>
+    <tr><td>Image Generation</td><td>Flux, Stable Diffusion 3.5, Midjourney, DALL-E 3 (klasik)</td><td>Text-to-image, image editing</td></tr>
+    <tr><td>Image Understanding</td><td>GPT-6 / GPT-5.x &amp; Gemini 3.x (penerus era GPT-4V/4o), Claude 5.x / 4.6, Qwen-VL, LLaVA</td><td>OCR, VQA, chart analysis</td></tr>
     <tr><td>Speech</td><td>Whisper (ASR), ElevenLabs (TTS)</td><td>Transcription, voice synthesis</td></tr>
     <tr><td>Video</td><td>Sora, Runway, Pika</td><td>Text-to-video, video editing</td></tr>
     <tr><td>Embedding</td><td>text-embedding-3, BGE, E5</td><td>Semantic search, RAG, clustering</td></tr>
-    <tr><td>Reasoning</td><td>o1, o3, DeepSeek-R1</td><td>Math, science, complex problems</td></tr>
+    <tr><td>Reasoning</td><td>o3 (penerus o1), DeepSeek-R1</td><td>Math, science, complex problems</td></tr>
   </tbody>
 </table>
 </div>
@@ -280,7 +280,7 @@
 
 <!-- 5E: Learning Path -->
 <div class="sub" id="aif5e">
-<div class="subtit"><span class="ac">5.5</span> Dari Sini, Ke Mana? <span class="subid">// peta jalan belajar AI</span></div>
+<div class="subtit"><span class="ac">5.7</span> Dari Sini, Ke Mana? <span class="subid">// peta jalan belajar AI</span></div>
 <div class="prose">
 <p>Kamu telah menyelesaikan kurikulum fondasi AI. Berikut jalur lanjutan yang bisa kamu ambil sesuai minat:</p>
 </div>
@@ -307,6 +307,7 @@
     <div style="font-size:12px;color:var(--text3);line-height:1.5;">Pipeline training, experiment tracking, model registry, serving, monitoring, dan CI/CD untuk sistem ML production.</div>
     <div style="margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--amber);">Buka →</div>
   </div>
+</div>
 </div>
 
 <!-- ETIKA & LIMITASI -->
@@ -351,7 +352,6 @@
 </div>
 
 <div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Selamat! Kurikulum 00 Selesai</strong><p style="margin:6px 0 0">Kamu telah menguasai fondasi lengkap AI: dari definisi dan sejarah, algoritma ML klasik (Linear Regression, Logistic Regression, Decision Tree, Random Forest, SVM), Neural Networks dengan backpropagation, CNN untuk computer vision, RNN/LSTM untuk sequence modeling, hingga Transformer dan ekosistem LLM modern. Fondasi ini adalah modal yang solid untuk melanjutkan ke topik apapun di atas.</p></div></div>
-</div>
 
 <style>
 .viz-block{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;overflow:hidden;margin:20px 0;}
@@ -386,11 +386,11 @@ function fitCanvas(c, defW, defH){
 var src=['Aku','suka','makan','nasi','goreng'];
 var tgt=['I','like','eating','fried','rice'];
 var attMat=[
-  [0.9,0.05,0.02,0.02,0.01],
-  [0.1,0.8,0.05,0.03,0.02],
-  [0.05,0.1,0.7,0.1,0.05],
-  [0.02,0.03,0.05,0.8,0.1],
-  [0.02,0.02,0.05,0.15,0.76]
+  [0.9,0.05,0.02,0.02,0.01],   // I → Aku
+  [0.1,0.8,0.05,0.03,0.02],    // like → suka
+  [0.05,0.1,0.7,0.1,0.05],     // eating → makan
+  [0.02,0.03,0.05,0.1,0.8],    // fried → goreng
+  [0.02,0.02,0.05,0.76,0.15]   // rice → nasi
 ];
 var activeRow=-1;
 function drawAttention(){
@@ -442,13 +442,13 @@ drawAttention();
 
 /* ── Transformer Architecture ─────────────────────── */
 var tfComponents=[
-  {label:'Input\nEmbedding',x:120,y:320,w:100,h:28,color:'#334155',info:'Mengubah token ID menjadi dense vector (embedding). Dimensi biasanya 512–2048.'},
-  {label:'Positional\nEncoding',x:120,y:285,w:100,h:28,color:'#334155',info:'Menambahkan sinyal posisi ke embedding. Tanpa ini, Transformer tidak tahu urutan token.'},
+  {label:'Input\nEmbedding',x:120,y:320,w:100,h:28,color:'#334155',info:'Mengubah token ID menjadi dense vector (embedding). Dimensi 512 pada Transformer asli hingga 4096–12288+ pada LLM modern.'},
+  {label:'Positional\nEncoding',x:120,y:285,w:100,h:28,color:'#334155',info:'Menambahkan sinyal posisi ke embedding (sinusoidal atau RoPE pada LLM modern). Tanpa ini, Transformer tidak tahu urutan token.'},
   {label:'Multi-Head\nAttention',x:120,y:235,w:100,h:38,color:'rgba(124,109,250,.5)',info:'Beberapa kepala attention paralel. Setiap kepala belajar aspek berbeda (sintaks, semantik, dll). Output digabung dan diproyeksikan.'},
-  {label:'Add &\nNorm',x:120,y:200,w:100,h:24,color:'rgba(245,158,11,.4)',info:'Residual connection (Add) + Layer Normalization. Mencegah vanishing gradient, menstabilkan training pada jaringan sangat dalam.'},
-  {label:'Feed\nForward',x:120,y:160,w:100,h:28,color:'rgba(74,222,128,.4)',info:'Dua fully-connected layer dengan ReLU di tengah. Setiap posisi diproses independen. Menambahkan kapasitas non-linear.'},
-  {label:'Add &\nNorm',x:120,y:125,w:100,h:24,color:'rgba(245,158,11,.4)',info:'Residual + Norm kedua. Di-stack N kali (biasanya 6–96 layer untuk model modern).'},
-  {label:'Output\nLinear+Softmax',x:120,y:85,w:100,h:30,color:'rgba(248,113,113,.4)',info:'Proyeksikan ke dimensi vocabulary (~50K). Softmax menghasilkan distribusi probabilitas token berikutnya.'}
+  {label:'Add &\nNorm',x:120,y:200,w:100,h:24,color:'rgba(245,158,11,.4)',info:'Residual connection (Add) + LayerNorm (atau RMSNorm di LLM modern). Mencegah vanishing gradient, menstabilkan training pada jaringan sangat dalam.'},
+  {label:'Feed\nForward',x:120,y:160,w:100,h:28,color:'rgba(74,222,128,.4)',info:'Dua fully-connected layer dengan aktivasi non-linear (ReLU pada Transformer 2017; GELU/SwiGLU pada LLM modern). Setiap posisi diproses independen.'},
+  {label:'Add &\nNorm',x:120,y:125,w:100,h:24,color:'rgba(245,158,11,.4)',info:'Residual + Norm kedua. Di-stack N kali (biasanya 6 pada Transformer asli hingga 32–128+ layer pada LLM modern).'},
+  {label:'Output\nLinear+Softmax',x:120,y:85,w:100,h:30,color:'rgba(248,113,113,.4)',info:'Proyeksikan ke dimensi vocabulary (~32K–256K). Softmax menghasilkan distribusi probabilitas token berikutnya.'}
 ];
 function drawTransformer(highlightIdx){
   var c=document.getElementById('transformerCanvas');
@@ -491,21 +491,22 @@ drawTransformer(-1);
 
 /* ── Model Map ─────────────────────── */
 var models=[
-  {name:'GPT-4o',cat:'llm',org:'OpenAI',color:'#10a37f',desc:'Flagship multimodal LLM'},
-  {name:'Claude 3.5',cat:'llm',org:'Anthropic',color:'#d97757',desc:'Kuat di coding & analysis'},
-  {name:'Gemini 2',cat:'llm',org:'Google',color:'#4285f4',desc:'Multimodal native'},
-  {name:'Llama 3',cat:'llm',org:'Meta',color:'#0082fb',desc:'Open source SOTA'},
-  {name:'DeepSeek V3',cat:'llm',org:'DeepSeek',color:'#5e6ad2',desc:'Efisien & powerful'},
-  {name:'DALL-E 3',cat:'image',org:'OpenAI',color:'#10a37f',desc:'Text-to-image premium'},
-  {name:'SD 3.5',cat:'image',org:'Stability',color:'#7c3aed',desc:'Open source image gen'},
-  {name:'Midjourney',cat:'image',org:'MJ',color:'#0052cc',desc:'Artisti terbaik'},
-  {name:'Flux',cat:'image',org:'BlackForest',color:'#374151',desc:'Open source, detail tinggi'},
-  {name:'GPT-4V',cat:'vision',org:'OpenAI',color:'#10a37f',desc:'Analisis gambar+teks'},
-  {name:'LLaVA',cat:'vision',org:'OpenSource',color:'#16a34a',desc:'Open multimodal model'},
-  {name:'Qwen-VL',cat:'vision',org:'Alibaba',color:'#ff6900',desc:'Vision language model'},
-  {name:'GPT-4o',cat:'multimodal',org:'OpenAI',color:'#10a37f',desc:'Text+Image+Audio'},
-  {name:'Gemini Ultra',cat:'multimodal',org:'Google',color:'#4285f4',desc:'Natively multimodal'},
-  {name:'Claude Vision',cat:'multimodal',org:'Anthropic',color:'#d97757',desc:'Dokumen & gambar'},
+  {name:'GPT-6 / GPT-5.x',cat:'llm',org:'OpenAI',color:'#10a37f',desc:'Frontier LLM (penerus GPT-4o)'},
+  {name:'o3',cat:'llm',org:'OpenAI',color:'#10a37f',desc:'Reasoning (penerus o1)'},
+  {name:'Claude 5.x / 4.6',cat:'llm',org:'Anthropic',color:'#d97757',desc:'Kuat di coding & analisis'},
+  {name:'Gemini 3.x',cat:'llm',org:'Google',color:'#4285f4',desc:'Multimodal native, konteks panjang'},
+  {name:'Llama 3.3 / 4',cat:'llm',org:'Meta',color:'#0082fb',desc:'Open-weight (penerus Llama 3)'},
+  {name:'DeepSeek V3 / R1',cat:'llm',org:'DeepSeek',color:'#5e6ad2',desc:'Open-weight efisien & reasoning'},
+  {name:'Qwen 3',cat:'llm',org:'Alibaba',color:'#ff6900',desc:'Open-weight multibahasa'},
+  {name:'Flux',cat:'image',org:'BlackForest',color:'#374151',desc:'Open-weight, detail tinggi'},
+  {name:'SD 3.5',cat:'image',org:'Stability',color:'#7c3aed',desc:'Open-source image gen'},
+  {name:'Midjourney',cat:'image',org:'MJ',color:'#0052cc',desc:'Artistis & kualitas tinggi'},
+  {name:'DALL-E 3',cat:'image',org:'OpenAI',color:'#10a37f',desc:'Text-to-image klasik'},
+  {name:'Qwen-VL',cat:'vision',org:'Alibaba',color:'#ff6900',desc:'Vision-language model'},
+  {name:'LLaVA',cat:'vision',org:'OpenSource',color:'#16a34a',desc:'Open vision-language (klasik)'},
+  {name:'GPT-6 / GPT-5.x',cat:'multimodal',org:'OpenAI',color:'#10a37f',desc:'Teks+Gambar+Audio (era pasca-4V/4o)'},
+  {name:'Gemini 3.x',cat:'multimodal',org:'Google',color:'#4285f4',desc:'Natively multimodal'},
+  {name:'Claude 5.x / 4.6',cat:'multimodal',org:'Anthropic',color:'#d97757',desc:'Dokumen, kode & gambar'},
 ];
 var activeCat='all';
 function renderModels(){
@@ -544,7 +545,7 @@ renderModels();
     'dan':1,'di':1,'ke':1,'dari':1,'untuk':1,'pada':1,'dengan':1,
     'the':1,'is':1,'are':1,'of':1,'in':1,'to':1,'a':1,'an':1,
     'trans':1,'form':1,'ers':1,'re':1,'volu':1,'tion':1,'riz':1,
-    'ke':1,'cer':1,'das':1,'an':1,'bu':1,'at':1,'meng':1,'ubah':1,
+    'cer':1,'das':1,'bu':1,'at':1,'meng':1,'ubah':1,
   };
 
   function tokenize(text){
@@ -607,7 +608,7 @@ renderModels();
       return '<span style="display:inline-block;padding:2px 6px;margin:2px 1px;border-radius:4px;border:1px solid '+tokenBorders[ci]+';background:'+tokenColors[ci]+';font-family:IBM Plex Mono,monospace;font-size:12px;color:var(--text);">'+
         t.text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span>';
     }).join('');
-    document.getElementById('tok-count').textContent = tokens.length;
+    document.getElementById('aif-tok-count').textContent = tokens.length;
     document.getElementById('tok-chars').textContent = text.length;
     var ratio = tokens.length > 0 ? (text.length / tokens.length).toFixed(1) : '—';
     document.getElementById('tok-ratio').textContent = ratio;
@@ -616,18 +617,18 @@ renderModels();
     if(tokens.length === 0) note = '';
     else if(text.includes('def ') || text.includes('print(')) note = 'Kode: keyword dan tanda kurung biasanya satu token. Nama variabel bisa dipecah per bagian.';
     else if(/[0-9]{4,}/.test(text)) note = 'Angka panjang sering dipotong per 2 digit. Ini salah satu alasan LLM tidak bagus dalam aritmatika langsung.';
-    else note = 'Kata umum biasanya satu token. Kata jarang atau panjang dipecah menjadi subword. Spasi biasanya digabung ke token berikutnya.';
+    else note = 'Kata umum biasanya satu token. Kata jarang atau panjang dipecah menjadi subword. Dalam BPE nyata (seperti GPT), spasi biasanya digabung ke awal token berikutnya; di demo ini spasi ditempel ke token sebelumnya.';
     document.getElementById('tok-note').textContent = note;
   }
 
-  document.getElementById('tok-input').addEventListener('input', function(){ renderTokens(this.value); });
+  document.getElementById('aif-tok-input').addEventListener('input', function(){ renderTokens(this.value); });
   document.querySelectorAll('.tok-example').forEach(function(btn){
     btn.addEventListener('click', function(){
-      document.getElementById('tok-input').value = this.dataset.t;
+      document.getElementById('aif-tok-input').value = this.dataset.t;
       renderTokens(this.dataset.t);
     });
   });
-  renderTokens(document.getElementById('tok-input').value);
+  renderTokens(document.getElementById('aif-tok-input').value);
 })();
 
 /* ── Temperature Sampling ─────────────────────────── */
@@ -718,8 +719,8 @@ renderModels();
       document.querySelectorAll('.tok-ctx').forEach(function(b){ b.classList.remove('active'); });
       this.classList.add('active');
       tempCtx = this.dataset.ctx;
-      document.querySelector('[data-ctx="'+tempCtx+'"]').previousElementSibling && null;
-      var prompt = contexts[tempCtx].prompt;
+      var promptEl = document.getElementById('temp-prompt');
+      if(promptEl) promptEl.textContent = contexts[tempCtx].prompt;
       drawTemp();
       document.getElementById('temp-msg').textContent = '';
     });

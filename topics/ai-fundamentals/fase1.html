@@ -72,10 +72,10 @@
 
 <div class="prose">
 <h4>Cara Model Menemukan Garis Terbaik</h4>
-<p>Model tidak langsung "tahu" garis terbaik. Ia mulai dari garis acak, lalu perlahan-lahan menggeser posisinya ke arah yang mengurangi kesalahan — seperti menuruni bukit sedikit demi sedikit. Proses ini disebut <strong>Gradient Descent</strong> (turun mengikuti lereng).</p>
+<p>Model tidak langsung "tahu" garis terbaik. Untuk regresi linear sederhana, garis terbaik bisa dihitung langsung dengan solusi analitik <strong>Ordinary Least Squares (OLS)</strong> seperti pada visualisasi di atas. Secara umum di ML dan dataset besar, model mulai dari garis acak lalu menggeser posisinya sedikit demi sedikit ke arah yang mengurangi kesalahan melalui proses iteratif <strong>Gradient Descent</strong> (turun mengikuti lereng).</p>
 <ul>
   <li><strong>MSE (Mean Squared Error)</strong> — angka yang mengukur seberapa jauh prediksi dari kenyataan. Semakin kecil, semakin akurat model.</li>
-  <li><strong>R² (R-squared)</strong> — skor 0–1 yang menunjukkan seberapa baik garis menjelaskan pola data. Nilai 0.9 artinya 90% pola sudah terjelas oleh model.</li>
+  <li><strong>R² (R-squared)</strong> — skor (umumnya 0–1 pada regresi OLS dengan intercept di data training; bisa negatif jika model lebih buruk dari sekadar menebak rata-rata) yang menunjukkan seberapa baik garis menjelaskan variasi data. Nilai 0.9 artinya 90% variasi data terjelaskan oleh model.</li>
   <li><strong>Overfitting</strong> — model terlalu "hafal" data latihan sampai ia tidak bisa bekerja di data baru. Seperti siswa yang menghafal soal, bukan memahami konsepnya.</li>
 </ul>
 <p><strong>Kapan digunakan:</strong> Prediksi harga rumah, estimasi penjualan, analisis tren.</p>
@@ -177,7 +177,7 @@
   <li><strong>Fitur acak</strong> — setiap percabangan hanya mempertimbangkan sebagian fitur, memaksa pohon-pohon menjadi beragam dan tidak saling mirip.</li>
   <li><strong>Out-of-bag error</strong> — data yang tidak dipakai satu pohon otomatis bisa dipakai untuk menguji pohon itu — validasi gratis tanpa dataset terpisah.</li>
 </ul>
-<p><strong>Kapan digunakan:</strong> Hampir semua masalah tabular (data berbentuk tabel). Sangat populer di kompetisi data science. Tahan terhadap outlier dan missing values.</p>
+<p><strong>Kapan digunakan:</strong> Hampir semua masalah tabular (data berbentuk tabel). Sangat populer di kompetisi data science. Relatif tahan terhadap outlier (dan implementasi modern tertentu juga dapat menangani missing values).</p>
 </div>
 </div>
 
@@ -211,9 +211,10 @@
 <ul>
   <li><strong>Kernel Linear</strong> — memisahkan data dengan garis lurus. Cepat dan efektif untuk data berupa teks (ribuan kata sebagai fitur).</li>
   <li><strong>Kernel RBF (Radial)</strong> — memisahkan data dengan batas lengkung kompleks, cocok jika pola tidak bisa dipisahkan garis lurus.</li>
-  <li><strong>Support Vectors</strong> — hanya titik data yang paling dekat ke garis pemisah yang menentukan posisi garis. Titik lain tidak berpengaruh sama sekali.</li>
+  <li><strong>Support Vectors</strong> — hanya titik data yang paling dekat ke (atau melanggar) batas margin yang menentukan posisi garis pemisah. Titik lain di luar margin tidak berpengaruh langsung.</li>
 </ul>
 <p><strong>Kapan digunakan:</strong> Klasifikasi teks (dengan linear kernel), pengenalan gambar tradisional, dataset ukuran sedang dengan batas keputusan kompleks.</p>
+</div>
 </div>
 
 <!-- 1F: K-Means Clustering -->
@@ -258,7 +259,7 @@
   <li><strong>Deteksi anomali</strong> — titik yang jauh dari semua centroid bisa jadi anomali</li>
   <li><strong>Preprocessing</strong> — temukan struktur data sebelum analisis lebih lanjut</li>
 </ul>
-<p><strong>Keterbatasan:</strong> Harus tentukan K di awal, sensitif terhadap posisi awal centroid, hanya bisa menemukan cluster berbentuk bola. Untuk cluster berbentu tidak beraturan, gunakan DBSCAN.</p>
+<p><strong>Keterbatasan:</strong> Harus tentukan K di awal, sensitif terhadap posisi awal centroid, cenderung hanya menemukan cluster berbentuk bulat/cembung (spherical). Untuk cluster berbentuk tidak beraturan, gunakan DBSCAN.</p>
 </div>
 </div>
 
@@ -342,11 +343,13 @@ function linReg(){
   if(lrPoints.length<2) return null;
   var n=lrPoints.length,sx=0,sy=0,sxy=0,sx2=0;
   lrPoints.forEach(function(p){sx+=p.x;sy+=p.y;sxy+=p.x*p.y;sx2+=p.x*p.x;});
-  var w=(n*sxy-sx*sy)/(n*sx2-sx*sx);
+  var denom=n*sx2-sx*sx;
+  if(Math.abs(denom)<1e-9) return null;
+  var w=(n*sxy-sx*sy)/denom;
   var b=(sy-w*sx)/n;
   var yMean=sy/n, ssTot=0, ssRes=0;
   lrPoints.forEach(function(p){ssTot+=Math.pow(p.y-yMean,2);ssRes+=Math.pow(p.y-(w*p.x+b),2);});
-  var r2=1-ssRes/ssTot;
+  var r2=ssTot===0?1:1-ssRes/ssTot;
   var mse=ssRes/n;
   return {w:w,b:b,r2:r2,mse:mse};
 }
@@ -378,6 +381,11 @@ function drawLR(){
     document.getElementById('linreg-b').textContent=reg.b.toFixed(1);
     document.getElementById('linreg-r2').textContent=Math.max(0,reg.r2).toFixed(3);
     document.getElementById('linreg-mse').textContent=reg.mse.toFixed(1);
+  } else {
+    document.getElementById('linreg-w').textContent='?';
+    document.getElementById('linreg-b').textContent='?';
+    document.getElementById('linreg-r2').textContent='?';
+    document.getElementById('linreg-mse').textContent='?';
   }
   lrPoints.forEach(function(p,i){
     ctx.fillStyle=i===lrDragging?'#fbbf24':'#60a5fa';
@@ -503,7 +511,7 @@ function drawDTree(){
   dtNodes.forEach(function(n,i){
     var x=n.x*scaleX, y=n.y, w=n.leaf?80:130, h=32, rx=x-w/2, ry=y;
     ctx.fillStyle=i===dtActive?(n.color||'rgba(124,109,250,.3)'):(n.leaf?'rgba(255,255,255,.04)':'rgba(124,109,250,.08)');
-    ctx.strokeStyle=i===dtActive?(n.color||'var(--accent)'):(n.leaf?(n.color+'44'):'rgba(124,109,250,.3)');
+    ctx.strokeStyle=i===dtActive?(n.color||'#7c6dfa'):(n.leaf?(n.color+'44'):'rgba(124,109,250,.3)');
     ctx.lineWidth=i===dtActive?2:1;
     ctx.beginPath(); ctx.roundRect(rx,ry,w,h,6); ctx.fill(); ctx.stroke();
     ctx.fillStyle=n.leaf?(n.color||'#e2e8f0'):'#e2e8f0'; ctx.font='10px DM Sans,sans-serif';
@@ -566,7 +574,8 @@ document.getElementById('rf-vote-btn').addEventListener('click', function(){
           res.style.display='block';
           fin.textContent=(yes>no?'LAYAK KREDIT':'TOLAK')+' ('+yes+' vs '+no+' suara)';
           fin.style.color=yes>no?'#4ade80':'#f87171';
-          bar.innerHTML='<div style="height:8px;background:var(--bg4);border-radius:4px;overflow:hidden;"><div style="height:100%;background:'+(yes>no?'#4ade80':'#f87171')+';width:'+(yes/rfVotes.length*100)+'%;border-radius:4px;transition:width .8s;"></div></div><div style="font-size:10px;color:var(--text3);margin-top:4px;">Kepercayaan: '+(yes/rfVotes.length*100).toFixed(0)+'%</div>';
+          var winPct=(Math.max(yes,no)/rfVotes.length*100);
+          bar.innerHTML='<div style="height:8px;background:var(--bg4);border-radius:4px;overflow:hidden;"><div style="height:100%;background:'+(yes>no?'#4ade80':'#f87171')+';width:'+winPct+'%;border-radius:4px;transition:width .8s;"></div></div><div style="font-size:10px;color:var(--text3);margin-top:4px;">Proporsi suara mayoritas: '+winPct.toFixed(0)+'%</div>';
           btn.disabled=false;
         },400);
       }

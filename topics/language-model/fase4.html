@@ -56,6 +56,7 @@
     <span class="kw">def</span> <span class="fn">__init__</span>(self, min_text_length: <span class="tp">int</span> = <span class="nm">100</span>,
                  near_dedup_threshold: <span class="tp">float</span> = <span class="nm">0.8</span>):
         self.seen_hashes = <span class="fn">set</span>()
+        self.seen_lsh_keys = <span class="fn">set</span>()
         self.lsh = <span class="fn">MinHashLSH</span>(threshold=near_dedup_threshold, num_perm=<span class="nm">128</span>)
         self.min_length = min_text_length
 
@@ -71,7 +72,10 @@
         <span class="kw">for</span> word <span class="kw">in</span> text.<span class="fn">lower</span>().<span class="fn">split</span>():
             m.<span class="fn">update</span>(word.<span class="fn">encode</span>(<span class="st">'utf8'</span>))
         result = self.lsh.<span class="fn">query</span>(m)
-        self.lsh.<span class="fn">insert</span>(<span class="fn">hash</span>(text), m)
+        doc_key = <span class="fn">hashlib.sha256</span>(text.<span class="fn">encode</span>(<span class="st">'utf8'</span>)).<span class="fn">hexdigest</span>()
+        <span class="kw">if</span> doc_key <span class="kw">not in</span> self.seen_lsh_keys:
+            self.lsh.<span class="fn">insert</span>(doc_key, m)
+            self.seen_lsh_keys.<span class="fn">add</span>(doc_key)
         <span class="kw">return</span> <span class="fn">len</span>(result) > <span class="nm">0</span>
 
     <span class="kw">def</span> <span class="fn">quality_filter</span>(self, text: <span class="tp">str</span>) -> <span class="tp">tuple</span>[<span class="tp">bool</span>, <span class="tp">dict</span>]:
@@ -124,9 +128,9 @@
       <input type="range" id="cu-dedup" min="50" max="95" value="80" style="width:100%;margin:4px 0 12px;accent-color:var(--teal);">
       <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;line-height:2;padding:10px;background:var(--bg3);border-radius:8px;">
         <div>Raw data: <strong style="color:var(--text);">10TB</strong></div>
-        <div>After curation: <strong id="cu-remain" style="color:var(--accent);">2.8TB</strong></div>
-        <div>Retained: <strong id="cu-pct" style="color:var(--teal);">28%</strong></div>
-        <div style="margin-top:2px;">Estimated PPL gain: <strong id="cu-ppl" style="color:var(--green);">-3.2</strong></div>
+        <div>After curation: <strong id="cu-remain" style="color:var(--accent);">5.2TB</strong></div>
+        <div>Retained: <strong id="cu-pct" style="color:var(--teal);">52%</strong></div>
+        <div style="margin-top:2px;">Estimated PPL gain: <strong id="cu-ppl" style="color:var(--green);">-2.6</strong></div>
       </div>
     </div>
   </div>
@@ -135,7 +139,7 @@
 <script>
 (function(){
   var cv,ctx,W=400,H=200;
-  function initCu(){cv=document.getElementById('curate-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function initCu(){cv=document.getElementById('curate-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
   function drawCu(){
     if(!ctx)return;
     var qual=parseInt(document.getElementById('cu-qual').value);
@@ -148,7 +152,7 @@
     var remain=(10*retention).toFixed(1);
     document.getElementById('cu-remain').textContent=remain+'TB';
     document.getElementById('cu-pct').textContent=(retention*100).toFixed(0)+'%';
-    document.getElementById('cu-ppl').textContent=(-3.5+qual*1.2+((100-dedup)/10)*0.3).toFixed(1);
+    document.getElementById('cu-ppl').textContent=(-1.5-qual*0.8-((100-dedup)/10)*0.15).toFixed(1);
     ctx.clearRect(0,0,W,H);
     // Pipeline funnel
     var stages=[{label:'Raw (10TB)',pct:1,color:'rgba(124,109,250,0.6)'},{label:'Dedup',pct:1-(100-dedup)/250,color:'rgba(45,212,191,0.6)'},{label:'Quality',pct:1-qual*0.3,color:'rgba(245,158,11,0.6)'},{label:'Final',pct:retention,color:'rgba(74,222,128,0.6)'}];
@@ -333,10 +337,10 @@ training_args = <span class="fn">TrainingArguments</span>(
     warmup_ratio=<span class="nm">0.1</span>,       <span class="cm"># 10% steps untuk warmup</span>
     learning_rate=<span class="nm">2e-5</span>,      <span class="cm"># BERT fine-tuning: 1e-5 sampai 5e-5</span>
     weight_decay=<span class="nm">0.01</span>,
-    evaluation_strategy=<span class="st">"epoch"</span>,
+    eval_strategy=<span class="st">"epoch"</span>,   <span class="cm"># menggantikan evaluation_strategy (dihapus di transformers ≥4.46)</span>
     save_strategy=<span class="st">"epoch"</span>,
     load_best_model_at_end=<span class="kw">True</span>,
-    fp16=<span class="kw">True</span>,               <span class="cm"># mixed precision — 2× lebih cepat di modern GPU</span>
+    fp16=<span class="kw">True</span>,               <span class="cm"># gunakan bf16=True pada GPU Ampere+ (A100/H100/RTX 30+/40+)</span>
 )
 
 trainer = <span class="fn">Trainer</span>(
@@ -420,7 +424,7 @@ sampled = <span class="fn">model</span>.<span class="fn">generate</span>(
     do_sample=<span class="kw">True</span>,
     temperature=<span class="nm">0.8</span>,    <span class="cm"># &lt;1 = lebih fokus, &gt;1 = lebih random</span>
     top_k=<span class="nm">50</span>,           <span class="cm"># hanya dari 50 token dengan prob tertinggi</span>
-    top_p=<span class="nm">0.92</span>,         <span class="cm"># nucleus: pilih dari token yang jumlah prob-nya &lt; 0.92</span>
+    top_p=<span class="nm">0.92</span>,         <span class="cm"># nucleus: kumpulan terkecil token dengan jumlah prob ≥ 0.92</span>
     repetition_penalty=<span class="nm">1.3</span>,  <span class="cm"># penalti untuk token yang sudah muncul</span>
 )
 
@@ -477,12 +481,12 @@ Sentiment:"""</span>
   var baseLogits = vocab.map(function(w,i){return Math.exp(-i*0.3)+Math.random()*0.5;});
 
   function initDec(){cv=document.getElementById('decode-canvas');if(!cv)return;
-    var cw=cv.parentElement.clientWidth||cv.offsetWidth||380;
-    var lw=cw>10?cw:380,lh=Math.round(lw*(220/380));
+    var cw=cv.parentElement.clientWidth||cv.offsetWidth||0;
+    var lw=Math.min(380,Math.max(260,cw>10?cw:380)),lh=Math.round(lw*(220/380));
     var dpr=window.devicePixelRatio||1;
     cv.width=lw*dpr;cv.height=lh*dpr;
-    cv.style.width=lw+'px';cv.style.height=lh+'px';
-    ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
+    cv.style.width='100%';cv.style.maxWidth='380px';cv.style.height='auto';cv.style.aspectRatio=lw+'/'+lh;
+    ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
     W=lw;H=lh;}
 
   function drawDec(){
@@ -593,14 +597,14 @@ Sentiment:"""</span>
 <div class="subtit"><span class="ac">4.4</span> Fine-tuning Strategies <span class="subid">// dari full fine-tuning hingga LoRA</span></div>
 <div class="prose">
 <p>Full fine-tuning — update semua parameter model untuk task spesifik — menghasilkan performa terbaik tapi sangat mahal: model 7B parameter membutuhkan sekitar 28GB GPU memory hanya untuk weights, belum termasuk gradients dan optimizer state. Ini mendorong lahirnya Parameter-Efficient Fine-tuning (PEFT): teknik yang mengupdate sebagian kecil parameter sambil mempertahankan sebagian besar model frozen, dengan performa yang mendekati full fine-tuning.</p>
-<p>LoRA (Low-Rank Adaptation) adalah teknik PEFT yang paling populer saat ini. Ide dasarnya: weight update yang terjadi saat fine-tuning sebenarnya memiliki rank yang rendah (low intrinsic dimensionality). Alih-alih mempelajari matrix update ΔW berukuran penuh, LoRA mempelajari dekomposisi rank-r: ΔW = A·B, di mana A ∈ ℝ^(d×r) dan B ∈ ℝ^(r×k) dengan r &lt;&lt; min(d, k). Hasilnya: hanya 0.1–1% parameter yang ditraining, tapi performa mendekati full fine-tuning.</p>
+<p>LoRA (Low-Rank Adaptation) adalah teknik PEFT yang paling populer saat ini. Ide dasarnya: weight update yang terjadi saat fine-tuning sebenarnya memiliki rank yang rendah (low intrinsic dimensionality). Alih-alih mempelajari matrix update ΔW berukuran penuh, LoRA mempelajari dekomposisi rank-r: ΔW = B·A, di mana B ∈ ℝ^(d×r) dan A ∈ ℝ^(r×k) dengan r &lt;&lt; min(d, k) (B diinisialisasi nol, A Gaussian/Kaiming sehingga ΔW=0 di awal). Hasilnya: hanya 0.1–1% parameter yang ditraining, tapi performa mendekati full fine-tuning.</p>
 </div>
 
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">lora_finetuning.py</span></div>
 <div class="cbb"><pre><span class="kw">from</span> peft <span class="kw">import</span> LoraConfig, get_peft_model, TaskType, PeftModel
-<span class="kw">from</span> transformers <span class="kw">import</span> AutoModelForCausalLM, AutoTokenizer, TrainingArguments
-<span class="kw">from</span> trl <span class="kw">import</span> SFTTrainer
+<span class="kw">from</span> transformers <span class="kw">import</span> AutoModelForCausalLM, AutoTokenizer
+<span class="kw">from</span> trl <span class="kw">import</span> SFTConfig, SFTTrainer
 <span class="kw">import</span> torch
 
 <span class="cm"># === Setup LoRA config ===</span>
@@ -620,15 +624,16 @@ lora_config = <span class="fn">LoraConfig</span>(
 <span class="cm"># === Load model dan aplikasikan LoRA ===</span>
 base_model = <span class="fn">AutoModelForCausalLM</span>.<span class="fn">from_pretrained</span>(
     <span class="st">"meta-llama/Llama-3.1-8B"</span>,
-    torch_dtype=torch.bfloat16,   <span class="cm"># bf16: 16-bit dengan range seperti fp32</span>
+    torch_dtype=torch.bfloat16,   <span class="cm"># bf16: 16-bit dengan range seperti fp32 (dtype= di transformers ≥4.56)</span>
     device_map=<span class="st">"auto"</span>,           <span class="cm"># otomatis distribusi ke GPU yang tersedia</span>
 )
 model = <span class="fn">get_peft_model</span>(base_model, lora_config)
 model.<span class="fn">print_trainable_parameters</span>()
-<span class="cm"># trainable params: 6,815,744 || all params: 8,036,614,144 || trainable%: 0.085%</span>
+<span class="cm"># Semua 7 proyeksi (Llama 3.1 8B, r=16): 41,943,040 (~0.52% dari ~8.07B)</span>
+<span class="cm"># Catatan: jika hanya q_proj + v_proj (r=16): 6,815,744 (~0.085%)</span>
 
-<span class="cm"># === SFT (Supervised Fine-tuning) Training ===</span>
-training_args = <span class="fn">TrainingArguments</span>(
+<span class="cm"># === SFT (Supervised Fine-tuning) dengan SFTConfig (TRL modern) ===</span>
+sft_config = <span class="fn">SFTConfig</span>(
     output_dir=<span class="st">"./lora-llama"</span>,
     num_train_epochs=<span class="nm">3</span>,
     per_device_train_batch_size=<span class="nm">4</span>,
@@ -636,18 +641,18 @@ training_args = <span class="fn">TrainingArguments</span>(
     learning_rate=<span class="nm">2e-4</span>,              <span class="cm"># LoRA: bisa lr lebih tinggi dari full FT</span>
     bf16=<span class="kw">True</span>,
     warmup_ratio=<span class="nm">0.05</span>,
+    dataset_text_field=<span class="st">"text"</span>,
+    max_length=<span class="nm">2048</span>,                 <span class="cm"># menggantikan max_seq_length di TRL ≥0.16</span>
 )
 
 trainer = <span class="fn">SFTTrainer</span>(
     model=model,
-    args=training_args,
+    args=sft_config,
     train_dataset=dataset,
-    dataset_text_field=<span class="st">"text"</span>,
-    max_seq_length=<span class="nm">2048</span>,
 )
 trainer.<span class="fn">train</span>()
 
-<span class="cm"># Simpan hanya LoRA weights (~30MB) bukan full model (~15GB)</span>
+<span class="cm"># Simpan hanya LoRA weights (~84MB bf16 / ~168MB fp32) bukan full model (~16GB)</span>
 model.<span class="fn">save_pretrained</span>(<span class="st">"./lora-adapter"</span>)
 <span class="cm"># Load kembali: PeftModel.from_pretrained(base_model, "./lora-adapter")</span></pre></div>
 </div>
@@ -655,7 +660,7 @@ model.<span class="fn">save_pretrained</span>(<span class="st">"./lora-adapter"<
 <div class="grid2">
 <div class="gc"><h4>Full Fine-tuning</h4><p>Semua parameter diupdate. Performa terbaik. Membutuhkan GPU memory besar (model besar membutuhkan A100 80GB atau lebih). Hasilkan model terpisah per task. Cocok jika dataset besar (&gt;100K) dan compute tersedia.</p></div>
 <div class="gc"><h4>LoRA</h4><p>Hanya 0.1–1% parameter ditraining. GPU memory jauh lebih hemat. Bisa dijalankan di GPU consumer (RTX 3090). Performa mendekati full FT. Adapter bisa di-swap tanpa reload base model. Pilihan default untuk most use cases.</p></div>
-<div class="gc"><h4>QLoRA</h4><p>LoRA + quantization (int4). Base model di-quantize ke 4-bit, LoRA adapters tetap float16. Bisa fine-tune model 65B di single A100 80GB. Sedikit performa penalty dari quantization, tapi trade-off yang sangat baik.</p></div>
+<div class="gc"><h4>QLoRA</h4><p>LoRA + quantization (NF4/int4). Base model di-quantize ke 4-bit, LoRA adapters tetap bfloat16/float16. Bisa fine-tune model 65B di single GPU 48GB (mis. A6000) atau A100 80GB. Sedikit performa penalty dari quantization, tapi trade-off yang sangat baik.</p></div>
 <div class="gc"><h4>Prompt Tuning</h4><p>Hanya melatih soft prompt (virtual tokens) di awal input. Parameter minimal (ribuan, bukan jutaan). Performa baik untuk model besar, tapi buruk untuk model kecil. Cocok untuk very resource-constrained deployment.</p></div>
 </div>
 
@@ -713,7 +718,7 @@ model.<span class="fn">save_pretrained</span>(<span class="st">"./lora-adapter"<
 
   <rect x="300" y="128" width="90" height="30" rx="5" fill="rgba(74,222,128,0.08)" stroke="rgba(74,222,128,0.3)"/>
   <text x="345" y="142" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--text2)">W + B·A</text>
-  <text x="345" y="154" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#5a5a6a">16.8M + 32K</text>
+  <text x="345" y="154" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#5a5a6a">16.8M + 65K</text>
 
   <!-- Rank explanation -->
   <rect x="15" y="180" width="650" height="56" rx="6" fill="rgba(124,109,250,0.04)" stroke="rgba(124,109,250,0.1)"/>
@@ -874,7 +879,7 @@ model.<span class="fn">save_pretrained</span>(<span class="st">"./lora-adapter"<
 <div class="prose">
 <h4>Alternatif modern untuk RLHF</h4>
 <ul>
-<li><strong>DPO (Direct Preference Optimization)</strong> — menghilangkan reward model eksplisit dan PPO. Langsung optimasi LLM dari preference pairs menggunakan supervised-style loss. Lebih stabil, lebih simpel, performa seringkali match atau overtake RLHF. Standar de facto 2024.</li>
+<li><strong>DPO (Direct Preference Optimization) &amp; GRPO</strong> — DPO menghilangkan reward model eksplisit dan PPO; langsung optimasi LLM dari preference pairs dengan supervised-style loss (populer untuk preference tuning ringan). Untuk reasoning &amp; task dengan verifier otomatis (matematika, kode), <strong>GRPO (Group Relative Policy Optimization, DeepSeek-R1)</strong> dengan RLVR (verifiable rewards) kini banyak dipakai karena tidak butuh value/critic network terpisah.</li>
 <li><strong>Constitutional AI (Anthropic)</strong> — model mengkritik responsnya sendiri berdasarkan serangkaian prinsip (konstitusi), lalu merevisinya. Mengurangi kebutuhan human labeling. Hasilkan model yang lebih consistent dengan prinsip yang ditetapkan.</li>
 <li><strong>RLAIF (RL from AI Feedback)</strong> — ganti human labeler dengan LLM yang lebih kuat sebagai penilai. Scalable tapi rawan bias dari model penilai.</li>
 <li><strong>Reward Model sebagai verifier</strong> — selain training, reward model digunakan saat inference untuk best-of-N sampling: generate N respons, pilih yang mendapat reward tertinggi. Simple tapi efektif.</li>
@@ -883,7 +888,7 @@ model.<span class="fn">save_pretrained</span>(<span class="st">"./lora-adapter"<
 
 <div class="callout danger">
 <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span>
-<div class="ctxt"><strong>Reward hacking dan alignment tax</strong>Model yang dioptimasi untuk reward model bisa mempelajari cara "mengeksploitasi" reward model — menghasilkan respons yang terlihat bagus di mata reward model tapi tidak benar-benar berkualitas (Goodhart's Law). RLHF juga memiliki "alignment tax": model aligned seringkali sedikit lebih lemah di benchmark faktual murni karena dioptimasi untuk helpfulness yang luas. Ini adalah area riset terbuka yang sangat aktif di 2024–2025.</div>
+<div class="ctxt"><strong>Reward hacking dan alignment tax</strong>Model yang dioptimasi untuk reward model bisa mempelajari cara "mengeksploitasi" reward model — menghasilkan respons yang terlihat bagus di mata reward model tapi tidak benar-benar berkualitas (Goodhart's Law). RLHF juga memiliki "alignment tax": model aligned seringkali sedikit lebih lemah di benchmark faktual murni karena dioptimasi untuk helpfulness yang luas. Ini tetap menjadi area riset terbuka yang aktif hingga kini (termasuk RLVR dan Constitutional AI).</div>
 </div>
 
 <div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
@@ -903,6 +908,8 @@ model.<span class="fn">save_pretrained</span>(<span class="st">"./lora-adapter"<
   </div>
 </div>
 
+</div><!-- /lm4e -->
+
 <!-- ═══ 4F — LLM Evaluation ═══ -->
 <div class="sub" id="lm4f">
 <div class="subtit"><span class="ac">4.6</span> LLM Evaluation <span class="subid">// bagaimana tahu model mana yang benar-benar lebih baik?</span></div>
@@ -915,8 +922,8 @@ model.<span class="fn">save_pretrained</span>(<span class="st">"./lora-adapter"<
 <h4>Tiga pilar LLM evaluation</h4>
 <ul>
 <li><strong>Benchmark Evaluation</strong> — Dataset terstandarisasi dengan jawaban benar. MMLU (57 subjek, multiple choice), GSM8K (math reasoning), HumanEval (code generation), HellaSwag (commonsense). Masalah utama: benchmark contamination — data training tidak sengaja mengandung soal ujian. Solusi: gunakan benchmark yang frequently updated (LiveBench), private test sets, atau dynamic generation.</li>
-<li><strong>Human Evaluation</strong> — LMSys Chatbot Arena: user bandingkan dua model anonim, voting mana yang lebih baik. Hasilnya diranking dengan Elo rating system (seperti catur). Keunggulan: menangkap "usefulness" yang tidak bisa diukur benchmark. Kelemahan: mahal, lambat, dan ada positional bias (model yang muncul di kiri cenderung dipilih).</li>
-<li><strong>LLM-as-Judge</strong> — GPT-4 atau Claude digunakan untuk menilai output LLM lain. Contoh: beri dua respons, minta judge memilih yang lebih baik dengan justifikasi. MT-Bench dan AlpacaEval adalah contoh benchmark yang menggunakan pendekatan ini. Keunggulan: scalable, cepat, reproducible. Kelemahan: judge model punya bias sendiri (position bias, verbosity bias — cenderung memilih respons yang lebih panjang).</li>
+<li><strong>Human Evaluation</strong> — LMArena (sebelumnya LMSys Chatbot Arena): user bandingkan dua model anonim, voting mana yang lebih baik. Hasilnya diranking dengan Elo rating system (seperti catur). Keunggulan: menangkap "usefulness" yang tidak bisa diukur benchmark. Kelemahan: mahal, lambat, dan ada positional bias (model yang muncul di kiri cenderung dipilih).</li>
+<li><strong>LLM-as-Judge</strong> — Model frontier (mis. GPT-5.x/6 atau Claude 4.6/5.x) digunakan untuk menilai output LLM lain. Contoh: beri dua respons, minta judge memilih yang lebih baik dengan justifikasi. MT-Bench dan AlpacaEval adalah contoh benchmark yang menggunakan pendekatan ini. Keunggulan: scalable, cepat, reproducible. Kelemahan: judge model punya bias sendiri (position bias, verbosity bias — cenderung memilih respons yang lebih panjang).</li>
 </ul>
 </div>
 
@@ -970,11 +977,9 @@ elo = <span class="fn">EloRating</span>()
 
 <div class="cc" style="border-color:rgba(45,212,191,.2);background:rgba(45,212,191,.04);"><h3>Latihan</h3><ul>
 <li><strong>[Konseptual]</strong> Jelaskan "benchmark contamination" dan mengapa sulit dihindari. Bagaimana cara mendeteksi apakah model sudah ter-expose ke benchmark evaluation set saat training?</li>
-<li><strong>[Kode]</strong> Gunakan LMSys Chatbot Arena dataset publik. Hitung ulang Elo rating untuk 5 model. Apakah ranking-mu konsisten dengan leaderboard resmi?</li>
-<li><strong>[Eksplorasi]</strong> Uji GPT-4 dan Claude sebagai LLM judge: beri 20 pasangan respons, minta kedua model menilai. Apakah kedua judge konsisten? Apakah ada bias terhadap model dari provider yang sama?</li>
+<li><strong>[Kode]</strong> Gunakan LMArena (sebelumnya LMSys Chatbot Arena) dataset publik. Hitung ulang Elo rating untuk 5 model. Apakah ranking-mu konsisten dengan leaderboard resmi?</li>
+<li><strong>[Eksplorasi]</strong> Uji dua model frontier (mis. dari OpenAI dan Anthropic) sebagai LLM judge: beri 20 pasangan respons, minta kedua model menilai. Apakah kedua judge konsisten? Apakah ada bias terhadap model dari provider yang sama?</li>
 </ul></div>
 </div><!-- /lm4f -->
-
-</div><!-- /lm4e -->
 
 </section><!-- /lmfase4 -->

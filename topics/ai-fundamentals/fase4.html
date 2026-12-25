@@ -143,7 +143,7 @@
   <tbody>
     <tr><td>Jumlah gerbang</td><td>3 (Forget, Input, Output)</td><td>2 (Reset, Update)</td></tr>
     <tr><td>Cell state</td><td>Ya, terpisah dari hidden state</td><td>Tidak, digabung jadi satu</td></tr>
-    <tr><td>Parameter</td><td>Lebih banyak (~4× hidden size²)</td><td>Lebih sedikit (~3× hidden size²)</td></tr>
+    <tr><td>Parameter</td><td>Lebih banyak (~4× h² + 4× h·d)</td><td>Lebih sedikit (~3× h² + 3× h·d)</td></tr>
     <tr><td>Kecepatan training</td><td>Lebih lambat</td><td>Lebih cepat</td></tr>
     <tr><td>Cocok untuk</td><td>Sekuens sangat panjang, konteks jauh</td><td>Sekuens menengah, resource terbatas</td></tr>
   </tbody>
@@ -153,7 +153,7 @@
 
 <!-- 4C: Seq2Seq -->
 <div class="sub" id="aif4c">
-<div class="subtit"><span class="ac">4.3</span> Seq2Seq &amp; Aplikasi <span class="subid">// encoder mengompresi, decoder menghasilkan</span></div>
+<div class="subtit"><span class="ac">4.4</span> Seq2Seq &amp; Aplikasi <span class="subid">// encoder mengompresi, decoder menghasilkan</span></div>
 <div class="prose">
 <p>Banyak tugas AI melibatkan transformasi satu urutan kata ke urutan kata lain: penerjemahan bahasa, meringkas artikel, tanya-jawab. Arsitektur <strong>Seq2Seq</strong> (2014) menyelesaikan ini dengan dua komponen: <em>Encoder</em> yang membaca seluruh input dan merangkumnya, serta <em>Decoder</em> yang menghasilkan output kata per kata berdasarkan rangkuman tersebut.</p>
 </div>
@@ -200,6 +200,7 @@
     <div style="font-size:12px;color:var(--text3);">LSTM digunakan di Siri, Google Voice sebelum era Transformer.</div>
   </div>
 </div>
+</div>
 
 <!-- 4E: Attention vs tanpa Attention -->
 <div class="sub" id="aif4e">
@@ -229,7 +230,6 @@
 </div>
 
 <div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Rangkuman Fase 4 — RNN &amp; LSTM</strong><p style="margin:6px 0 0">RNN memproses sekuens dengan hidden state yang diteruskan antarwaktu, namun menderita vanishing gradient untuk sekuens panjang. LSTM menyelesaikannya dengan cell state dan tiga gerbang (forget, input, output). Seq2Seq memungkinkan transformasi sekuens ke sekuens. Keterbatasan bottleneck melahirkan Attention — fondasi fase terakhir: Transformer &amp; model modern.</p></div></div>
-</div>
 
 <style>
 .viz-block{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;overflow:hidden;margin:20px 0;}
@@ -260,7 +260,7 @@ function drawRNN(words, activeStep){
   if(!c) return;
   var sz=fitCanvas(c,560,220);
   var lw=sz[0], lh=sz[1], dpr=sz[2];
-  var ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
+  var ctx=c.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#0a0a0d'; ctx.fillRect(0,0,lw,lh);
   var n=Math.min(words.length,5), step=lw/(n+1), cy=lh/2;
   for(var i=0;i<n;i++){
@@ -309,45 +309,49 @@ document.getElementById('rnn-run-btn').addEventListener('click',function(){
 drawRNN(['Aku','suka','makan'],-1);
 
 /* ── Vanishing Gradient ─────────────────────── */
+var drawVanish;
 (function(){
   var words=['Kucing','yang','duduk','di','atas','tikar'];
   var N=words.length;
   // gradient at each timestep (backprop, exponential decay from right)
   var grads=words.map(function(_,i){ return Math.pow(0.25,N-1-i); });
 
-  function drawVanish(){
+  drawVanish = function(){
     var c=document.getElementById('vanishCanvas');
     if(!c) return;
     var dpr=window.devicePixelRatio||1;
-    var lw=Math.min(600,c.parentElement.offsetWidth-20), lh=220;
-    c.width=lw*dpr; c.height=lh*dpr; c.style.width=lw+'px'; c.style.height=lh+'px';
-    var ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
+    var pw=c.parentElement?c.parentElement.clientWidth:0;
+    if(pw<=20 && c.offsetParent===null) return;
+    var lw=Math.min(600,Math.max(260,(pw>20?pw:560)-20)), lh=220;
+    c.width=lw*dpr; c.height=lh*dpr; c.style.width='100%'; c.style.maxWidth=lw+'px'; c.style.height='auto'; c.style.aspectRatio=lw+' / '+lh;
+    c._lw=lw; c._lh=lh;
+    var ctx=c.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.fillStyle='#0a0a0d'; ctx.fillRect(0,0,lw,lh);
 
-    var pad=28, nodeR=22;
+    var pad=34, nodeR=22;
     var usableW=lw-pad*2;
     var step=usableW/(N-1);
-    var nodeY=lh/2-10;
+    var nodeY=82;
     var xs=words.map(function(_,i){ return pad+i*step; });
 
     // ── forward arrows (white, all strong)
     for(var i=0;i<N-1;i++){
       var x1=xs[i]+nodeR, x2=xs[i+1]-nodeR;
-      ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=1.5;
+      ctx.strokeStyle='rgba(255,255,255,0.42)'; ctx.lineWidth=1.5;
       ctx.beginPath(); ctx.moveTo(x1,nodeY); ctx.lineTo(x2,nodeY); ctx.stroke();
       // arrowhead
-      ctx.fillStyle='rgba(255,255,255,0.35)';
+      ctx.fillStyle='rgba(255,255,255,0.45)';
       ctx.beginPath(); ctx.moveTo(x2,nodeY); ctx.lineTo(x2-6,nodeY-4); ctx.lineTo(x2-6,nodeY+4); ctx.closePath(); ctx.fill();
     }
 
     // ── backward gradient arrows (red, fading)
-    var bY=nodeY+46;
+    var bY=156;
     for(var i=N-1;i>0;i--){
       var g=grads[i-1]; // gradient arriving at node i-1 from node i
-      var alpha=Math.max(0.04, g);
+      var alpha=Math.max(0.14, g);
       var x1=xs[i]-nodeR, x2=xs[i-1]+nodeR;
       ctx.strokeStyle='rgba(248,113,113,'+alpha+')';
-      ctx.lineWidth=Math.max(0.5, g*4);
+      ctx.lineWidth=Math.max(0.8, g*4);
       ctx.beginPath(); ctx.moveTo(x1,bY); ctx.lineTo(x2,bY); ctx.stroke();
       // arrowhead
       ctx.fillStyle='rgba(248,113,113,'+alpha+')';
@@ -363,43 +367,40 @@ drawRNN(['Aku','suka','makan'],-1);
       ctx.beginPath(); ctx.arc(xs[i],nodeY,nodeR,0,Math.PI*2);
       ctx.fillStyle='rgba(45,212,191,'+alpha+')';
       ctx.fill();
-      ctx.strokeStyle='rgba(45,212,191,'+(0.4+g*0.5)+')';
+      ctx.strokeStyle='rgba(45,212,191,'+(0.45+g*0.5)+')';
       ctx.lineWidth=1.5; ctx.stroke();
 
       // label inside: t1..t6
-      ctx.fillStyle='rgba(255,255,255,'+(0.5+g*0.5)+')';
+      ctx.fillStyle='rgba(255,255,255,'+(0.6+g*0.4)+')';
       ctx.font='bold 10px IBM Plex Mono,monospace';
       ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText('t'+(i+1), xs[i], nodeY);
 
-      // word below node
-      ctx.fillStyle='rgba(255,255,255,'+(0.3+g*0.5)+')';
-      ctx.font='10px DM Sans,sans-serif';
-      ctx.fillText(words[i], xs[i], nodeY+nodeR+13);
+      // word below node (clear gap above backward arrows)
+      ctx.fillStyle='rgba(255,255,255,'+(0.5+g*0.45)+')';
+      ctx.font='10.5px DM Sans,sans-serif';
+      ctx.fillText(words[i], xs[i], nodeY+nodeR+15);
 
-      // gradient % below backward row
-      ctx.font='9px IBM Plex Mono,monospace';
-      ctx.fillStyle='rgba(248,113,113,'+(0.3+g*0.6)+')';
-      ctx.fillText(gPct+'%', xs[i], bY+16);
+      // gradient % below backward row (yellow on Loss node, no duplicate draw)
+      ctx.font='600 10px IBM Plex Mono,monospace';
+      ctx.fillStyle=i===N-1?'#facc15':'rgba(248,113,113,'+Math.max(0.6, 0.35+g*0.65)+')';
+      ctx.fillText(gPct+'%', xs[i], bY+20);
     }
 
-    // ── labels
+    // ── labels (clearly separated from word row & percentage row)
     ctx.textBaseline='alphabetic';
     ctx.textAlign='left';
-    ctx.font='9px IBM Plex Mono,monospace';
-    ctx.fillStyle='rgba(255,255,255,0.25)';
-    ctx.fillText('forward →', pad, nodeY-nodeR-10);
-    ctx.fillStyle='rgba(248,113,113,0.6)';
-    ctx.fillText('← gradient', pad, bY-8);
+    ctx.font='9.5px IBM Plex Mono,monospace';
+    ctx.fillStyle='rgba(255,255,255,0.52)';
+    ctx.fillText('forward →', pad-nodeR, nodeY-nodeR-14);
+    ctx.fillStyle='rgba(248,113,113,0.82)';
+    ctx.fillText('← backward gradient (melemah ke kiri)', pad-nodeR, bY+42);
 
     // ── output label (Loss)
     ctx.textAlign='center';
-    ctx.font='bold 9px IBM Plex Mono,monospace';
+    ctx.font='bold 9.5px IBM Plex Mono,monospace';
     ctx.fillStyle='#facc15';
-    ctx.fillText('LOSS', xs[N-1], nodeY-nodeR-10);
-    ctx.font='8px DM Sans,sans-serif';
-    ctx.fillStyle='rgba(250,204,21,0.5)';
-    ctx.fillText('100%', xs[N-1], bY+16);
+    ctx.fillText('LOSS', xs[N-1], nodeY-nodeR-14);
   }
 
   drawVanish();
@@ -428,7 +429,7 @@ drawRNN(['Aku','suka','makan'],-1);
 var activeGate='forget';
 var gateInfo={
   forget:{color:'#f87171',desc:'<strong style="color:#f87171">Forget Gate:</strong> f_t = σ(W_f·[h_{t-1}, x_t] + b_f)<br>Output 0 = lupakan segalanya dari cell state, Output 1 = ingat segalanya. Contoh: setelah subjek berganti, lupakan gender subjek lama.'},
-  input:{color:'#4ade80',desc:'<strong style="color:#4ade80">Input Gate:</strong> i_t = σ(...) × tanh(...)<br>Pertama, tentukan nilai baru mana yang penting (input gate). Kedua, buat vektor nilai kandidat (tanh). Keduanya dikombinasikan untuk update cell state.'},
+  input:{color:'#4ade80',desc:'<strong style="color:#4ade80">Input Gate:</strong> i_t = σ(W_i·[h_{t-1}, x_t] + b_i); C̃_t = tanh(W_C·[h_{t-1}, x_t] + b_C); C_t = f_t×C_{t-1} + i_t×C̃_t<br>Pertama, tentukan nilai baru mana yang penting (input gate). Kedua, buat vektor kandidat (tanh). Keduanya dikalikan lalu ditambahkan ke cell state.'},
   output:{color:'#7c6dfa',desc:'<strong style="color:#7c6dfa">Output Gate:</strong> o_t = σ(W_o·[h_{t-1}, x_t] + b_o); h_t = o_t × tanh(C_t)<br>Dari seluruh cell state, tentukan bagian mana yang relevan untuk hidden state saat ini (output saat ini).'}
 };
 function drawLSTM(){
@@ -490,7 +491,7 @@ function drawS2S(step){
   if(!c) return;
   var sz=fitCanvas(c,560,220);
   var lw=sz[0], lh=sz[1], dpr=sz[2];
-  var ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
+  var ctx=c.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#0a0a0d'; ctx.fillRect(0,0,lw,lh);
   var encW=lw*.42, decStart=lw*.58;
   // labels
@@ -538,7 +539,7 @@ document.getElementById('s2s-btn').addEventListener('click',function(){
     s2sStep++;
     drawS2S(s2sStep);
     document.getElementById('s2s-msg').textContent=msgs[s2sStep]||'';
-    if(s2sStep>=inputWords.length+outputWords.length){clearInterval(s2sTimer);document.getElementById('s2s-btn').disabled=false;}
+    if(s2sStep>=inputWords.length+outputWords.length+1){clearInterval(s2sTimer);document.getElementById('s2s-btn').disabled=false;}
   },700);
 });
 drawS2S(-1);
@@ -643,17 +644,18 @@ drawS2S(-1);
   var attTimer = null, attStep = -1;
   var inputWords = ['Kucing','yang','sangat','manja','itu','duduk','di','atas','tikar','merah'];
   var outputWords = ['The','very','spoiled','cat','sat','on','the','red','mat'];
-  // attention weights per output word — which input word it focuses on
+  // attention weights per output word (each row sums to 1.00)
+  // inputWords: 0:Kucing 1:yang 2:sangat 3:manja 4:itu 5:duduk 6:di 7:atas 8:tikar 9:merah
   var attWeights = [
-    [0,0,0,0,0,0,0,0,0,0],     // The → distributes poorly without attention
-    [0,0,0.9,0.05,0.05,0,0,0,0,0], // very → sangat
-    [0,0,0,0.9,0,0,0,0,0,0],   // spoiled → manja
-    [0.85,0,0,0,0,0,0,0,0,0],  // cat → Kucing
-    [0,0,0,0,0,0.85,0,0,0,0],  // sat → duduk
-    [0,0,0,0,0,0,0.8,0,0,0],   // on → di
-    [0,0,0,0,0,0,0,0.1,0.85,0],// the → tikar area
-    [0,0,0,0,0,0,0,0,0,0.9],   // red → merah
-    [0,0,0,0,0,0,0,0.85,0,0],  // mat → tikar
+    [0.25,0.05,0,0,0.65,0,0,0,0.05,0], // The → itu / Kucing
+    [0,0,0.9,0.05,0.05,0,0,0,0,0],     // very → sangat
+    [0.05,0,0.05,0.9,0,0,0,0,0,0],     // spoiled → manja
+    [0.9,0.05,0,0,0.05,0,0,0,0,0],     // cat → Kucing
+    [0,0,0,0,0,0.9,0.05,0.05,0,0],     // sat → duduk
+    [0,0,0,0,0,0.05,0.55,0.4,0,0],     // on → di atas
+    [0,0,0,0,0.1,0,0,0.05,0.85,0],     // the → tikar area
+    [0,0,0,0,0,0,0,0,0.1,0.9],         // red → merah
+    [0,0,0,0,0,0,0,0.05,0.9,0.05],     // mat → tikar
   ];
 
   function drawAttComp(step){

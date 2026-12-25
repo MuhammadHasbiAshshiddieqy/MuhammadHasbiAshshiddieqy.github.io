@@ -54,7 +54,7 @@ logger = logging.<span class="fn">getLogger</span>(<span class="st">"agent"</spa
     max_tokens: <span class="tp">int</span> = <span class="nm">8192</span>
     max_iterations: <span class="tp">int</span> = <span class="nm">50</span>
     system_prompt: <span class="tp">str</span> = <span class="st">""</span>
-    temperature: <span class="tp">float</span> = <span class="nm">0.0</span>   <span class="cm"># Deterministic untuk agent</span>
+    temperature: <span class="tp">float</span> | <span class="kw">None</span> = <span class="kw">None</span>   <span class="cm"># Opsional; deprecated di API Claude 5.x</span>
 
 @dataclass
 <span class="kw">class</span> <span class="fn">AgentRun</span>:
@@ -67,7 +67,7 @@ logger = logging.<span class="fn">getLogger</span>(<span class="st">"agent"</spa
 <span class="kw">class</span> <span class="fn">AgentHarness</span>:
     <span class="kw">def</span> <span class="fn">__init__</span>(self, config: <span class="tp">AgentConfig</span>):
         self.config = config
-        self.client = anthropic.<span class="fn">Anthropic</span>()
+        self.client = anthropic.<span class="fn">AsyncAnthropic</span>()
         self.tools: <span class="tp">dict</span>[<span class="tp">str</span>, <span class="tp">Callable</span>] = {}
         self.tool_schemas: <span class="tp">list</span> = []
 
@@ -81,14 +81,16 @@ logger = logging.<span class="fn">getLogger</span>(<span class="st">"agent"</spa
 
         <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(self.config.max_iterations):
             run.iterations += <span class="nm">1</span>
-            response = self.client.messages.<span class="fn">create</span>(
+            req = <span class="fn">dict</span>(
                 model=self.config.model,
                 max_tokens=self.config.max_tokens,
-                temperature=self.config.temperature,
                 system=self.config.system_prompt,
                 tools=self.tool_schemas <span class="kw">if</span> self.tool_schemas <span class="kw">else</span> [],
                 messages=messages
             )
+            <span class="kw">if</span> self.config.temperature <span class="kw">is not None</span>:
+                req[<span class="st">"temperature"</span>] = self.config.temperature
+            response = <span class="kw">await</span> self.client.messages.<span class="fn">create</span>(**req)
             run.input_tokens += response.usage.input_tokens
             run.output_tokens += response.usage.output_tokens
             messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: response.content})
@@ -99,6 +101,9 @@ logger = logging.<span class="fn">getLogger</span>(<span class="st">"agent"</spa
 
             <span class="cm"># Eksekusi semua tool calls secara concurrent</span>
             tool_blocks = [b <span class="kw">for</span> b <span class="kw">in</span> response.content <span class="kw">if</span> b.type == <span class="st">"tool_use"</span>]
+            <span class="kw">if</span> response.stop_reason != <span class="st">"tool_use"</span> <span class="kw">or not</span> tool_blocks:
+                texts = [b <span class="kw">for</span> b <span class="kw">in</span> response.content <span class="kw">if</span> b.type == <span class="st">"text"</span>]
+                <span class="kw">return</span> texts[-<span class="nm">1</span>].text <span class="kw">if</span> texts <span class="kw">else</span> <span class="fn">f</span><span class="st">"Stopped: {response.stop_reason}"</span>, run
             results = <span class="kw">await</span> asyncio.<span class="fn">gather</span>(
                 *[self.<span class="fn">_run_tool</span>(b) <span class="kw">for</span> b <span class="kw">in</span> tool_blocks],
                 return_exceptions=<span class="kw">True</span>
@@ -116,14 +121,14 @@ logger = logging.<span class="fn">getLogger</span>(<span class="st">"agent"</spa
         fn = self.tools.<span class="fn">get</span>(block.name)
         <span class="kw">if not</span> fn: <span class="kw">raise</span> <span class="tp">ValueError</span>(<span class="st">f"Unknown tool: {block.name}"</span>)
         <span class="kw">if</span> asyncio.<span class="fn">iscoroutinefunction</span>(fn): <span class="kw">return await</span> <span class="fn">fn</span>(**block.input)
-        <span class="kw">return await</span> asyncio.<span class="fn">get_event_loop</span>().<span class="fn">run_in_executor</span>(<span class="kw">None</span>, <span class="kw">lambda</span>: <span class="fn">fn</span>(**block.input))</pre></div></div>
-<div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><div class="ctxt"><strong>Pattern ini adalah inti semua framework</strong>LangGraph, CrewAI, AutoGen — semuanya pada dasarnya variasi dari loop ini dengan tambahan state management dan abstraksi. Kalau kamu paham kode di atas, kamu paham fundamentalnya.</div></div>
+        <span class="kw">return await</span> asyncio.<span class="fn">to_thread</span>(fn, **block.input)</pre></div></div>
+<div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><div class="ctxt"><strong>Pattern ini adalah inti semua framework</strong>LangGraph, CrewAI, Microsoft Agent Framework (penggabungan AutoGen &amp; Semantic Kernel, GA April 2026) — semuanya pada dasarnya variasi dari loop ini dengan tambahan state management dan abstraksi. Kalau kamu paham kode di atas, kamu paham fundamentalnya.</div></div>
 <div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/></svg></span><div class="ctxt"><strong>Harness ini Anthropic-specific — mau pakai model lain atau gratis?</strong><p style="margin:6px 0 4px">Kode di atas menggunakan konvensi Anthropic: <code>stop_reason == "tool_use"</code>, struktur <code>content[]</code> dengan blok bertipe, dan format <code>tool_result</code>. Jika ingin harness yang bisa ganti-ganti provider, abstraksi layer "normalize response" sebelum loop utama.</p><p style="margin:0">Untuk eksplorasi tanpa biaya, gunakan <strong>OpenRouter</strong> (openrouter.ai) dengan OpenAI Python SDK — konvensinya: <code>finish_reason == "tool_calls"</code>, <code>message.tool_calls[]</code>, dan <code>role: "tool"</code> untuk tool result. Lihat contoh lengkapnya di topik 0.1. Model gratis yang support tool calling: <code>nousresearch/hermes-3-llama-3.1-405b:free</code>, <code>meta-llama/llama-3.3-70b-instruct:free</code> — cek <code>openrouter.ai/models?q=free</code> untuk daftar terbaru.</p></div></div>
 
 <div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:6px;"><path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"/></svg> Latihan</h3><ul>
 <li><strong>[Kode]</strong> Tambahkan logging sederhana ke <code>AgentHarness.run()</code>: print setiap kali tool dipanggil (nama tool dan argumennya). Jalankan dan amati urutan eksekusi.</li>
 <li><strong>[Eksperimen]</strong> Turunkan <code>max_iterations</code> ke 2 dan berikan task yang butuh lebih dari 2 tool calls. Apa yang terjadi? Bagaimana harness seharusnya menangani kondisi ini dengan graceful?</li>
-<li><strong>[Arsitektur]</strong> <code>AgentHarness</code> saat ini synchronous di level run(). Mengapa <code>async def run()</code> lebih baik untuk production? Dalam skenario apa sync bisa diterima?</li>
+<li><strong>[Arsitektur]</strong> <code>AgentHarness</code> memakai <code>AsyncAnthropic</code> dan <code>async def run()</code>. Mengapa ini penting untuk production dibanding sync client yang memblokir event loop? Dalam skenario apa sync bisa diterima?</li>
 </ul></div>
 <!-- ═══ Visualisasi Interaktif: Agent Execution Loop Stepper ═══ -->
 <div class="viz-wrap">
@@ -159,7 +164,7 @@ logger = logging.<span class="fn">getLogger</span>(<span class="st">"agent"</spa
     {title:'LLM Call #3 — Final Answer',desc:'<strong style="color:var(--green);">LLM menyimpulkan:</strong> "Berdasarkan struktur project dan package.json, ini README yang sesuai..."<br>stop_reason = end_turn → task selesai!',tokens:4200,highlight:3}
   ];
 
-  function initLoop(){cv=document.getElementById('loop-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function initLoop(){cv=document.getElementById('loop-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
 
   function drawLoop(){
     if(!ctx)return;
@@ -386,12 +391,14 @@ logger = logging.<span class="fn">getLogger</span>(<span class="st">"agent"</spa
         <span class="kw">return</span> current_tokens > self.max_tokens * self.summarize_at
 
     <span class="kw">async def</span> <span class="fn">compress</span>(self, client, model: <span class="tp">str</span>):
-        <span class="st">"""Compress message history menjadi summary singkat."""</span>
+        <span class="st">"""Compress message history menjadi summary singkat (client = AsyncAnthropic)."""</span>
+        <span class="kw">if</span> <span class="fn">len</span>(self.messages) &lt;= <span class="nm">5</span>:
+            <span class="kw">return</span>
         history_text = <span class="fn">"\n\n"</span>.<span class="fn">join</span>([
             <span class="st">f"{m['role'].upper()}: {str(m['content'])[:500]}"</span>
             <span class="kw">for</span> m <span class="kw">in</span> self.messages[:-<span class="nm">5</span>]  <span class="cm"># Keep 5 terbaru</span>
         ])
-        r = client.messages.<span class="fn">create</span>(
+        r = <span class="kw">await</span> client.messages.<span class="fn">create</span>(
             model=model, max_tokens=<span class="nm">1000</span>,
             messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>:
                 <span class="st">f"Summarize this agent conversation concisely, "</span>
@@ -440,15 +447,16 @@ logger = logging.<span class="fn">getLogger</span>(<span class="st">"agent"</spa
     <span class="cm"># Ready steps bisa dijalankan secara parallel!</span>
 
 <span class="kw">async def</span> <span class="fn">create_plan</span>(goal: <span class="tp">str</span>, available_tools: <span class="tp">list</span>, client) -> <span class="fn">TaskPlan</span>:
-    r = client.messages.<span class="fn">create</span>(
+    r = <span class="kw">await</span> client.messages.<span class="fn">create</span>(  <span class="cm"># client = AsyncAnthropic</span>
         model=<span class="st">"claude-sonnet-4-6"</span>, max_tokens=<span class="nm">2000</span>,
         messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">f"""
 Create an execution plan for: {goal}
 Available tools: {available_tools}
-Return JSON matching TaskPlan schema.
+Return ONLY valid JSON matching TaskPlan schema.
 Identify which steps can run in parallel (no dependencies).
 """</span>}]
     )
+    <span class="cm"># Untuk production: pakai tool use atau RobustParser (lihat 2.6)</span>
     <span class="kw">return</span> <span class="fn">TaskPlan</span>.<span class="fn">model_validate_json</span>(r.content[<span class="nm">0</span>].text)</pre></div></div>
 
 <div class="viz-wrap">
@@ -563,7 +571,7 @@ Identify which steps can run in parallel (no dependencies).
   };
   var collapsed={},selected=null;
 
-  function initPlan(){cv=document.getElementById('plan-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  function initPlan(){cv=document.getElementById('plan-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
     cv.onclick=function(e){
       var rect=cv.getBoundingClientRect();
       var mx=(e.clientX-rect.left)*(W/rect.width),my=(e.clientY-rect.top)*(H/rect.height);
@@ -911,12 +919,14 @@ client = <span class="fn">Anthropic</span>()
 
         <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(start_iter, <span class="nm">100</span>):
             response = <span class="kw">await</span> self.<span class="fn">_call_llm</span>(messages)
-            messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: response.content})
+            <span class="cm"># Convert ContentBlock ke dict agar JSON-serializable saat checkpoint</span>
+            content = [b.<span class="fn">model_dump</span>() <span class="kw">if</span> <span class="fn">hasattr</span>(b, <span class="st">"model_dump"</span>) <span class="kw">else</span> b <span class="kw">for</span> b <span class="kw">in</span> response.content]
+            messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: content})
 
             <span class="kw">if</span> response.stop_reason == <span class="st">"end_turn"</span>:
                 <span class="cm"># Hapus checkpoint saat selesai</span>
                 Path(<span class="st">f".agent_checkpoints/{self.run_id}.json"</span>).<span class="fn">unlink</span>(missing_ok=<span class="kw">True</span>)
-                <span class="kw">return</span> response.content[<span class="nm">0</span>].text
+                <span class="kw">return</span> <span class="fn">next</span>((b.text <span class="kw">for</span> b <span class="kw">in</span> response.content <span class="kw">if</span> b.type == <span class="st">"text"</span>), <span class="st">""</span>)
 
             <span class="cm"># Tool execution...</span>
             tool_results = <span class="kw">await</span> self.<span class="fn">_execute_tools</span>(response)
@@ -974,7 +984,7 @@ client = <span class="fn">Anthropic</span>()
 
 <div class="dblock">
 <div class="dhd"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><div class="dt">Streaming harness dengan Anthropic SDK</div></div>
-<div class="dbody"><div class="cbb"><pre><span class="kw">import</span> anthropic
+<div class="dbody"><div class="cbb"><pre><span class="kw">import</span> anthropic, json
 
 client = anthropic.<span class="fn">Anthropic</span>()
 
@@ -983,7 +993,7 @@ client = anthropic.<span class="fn">Anthropic</span>()
     text_buffer = <span class="st">""</span>
 
     <span class="kw">with</span> client.messages.<span class="fn">stream</span>(
-        model=<span class="st">"claude-opus-4-8"</span>,
+        model=<span class="st">"claude-opus-5-6"</span>,
         max_tokens=<span class="nm">4096</span>,
         system=SYSTEM_PROMPT,
         tools=TOOLS,
@@ -1011,10 +1021,9 @@ client = anthropic.<span class="fn">Anthropic</span>()
             <span class="kw">elif</span> event.type == <span class="st">"message_stop"</span>:
                 <span class="cm"># semua tool calls sudah complete, parse dan eksekusi</span>
                 <span class="kw">for</span> idx, tc <span class="kw">in</span> tool_calls.<span class="fn">items</span>():
-                    <span class="kw">import</span> json
-                    tc[<span class="st">"input"</span>] = json.<span class="fn">loads</span>(tc[<span class="st">"input_json"</span>])
+                    tc[<span class="st">"input"</span>] = json.<span class="fn">loads</span>(tc[<span class="st">"input_json"</span>] <span class="kw">or</span> <span class="st">"{}"</span>)
                     result = <span class="fn">execute_tool</span>(tc[<span class="st">"name"</span>], tc[<span class="st">"input"</span>])
-                    <span class="cm"># append ke messages dan lanjut loop</span>
+                    <span class="cm"># append tool_result ke messages dan lanjut loop</span>
     <span class="kw">return</span> tool_calls, text_buffer</pre></div></div></div>
 <div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><div class="ctxt"><strong>Pattern penting</strong>Jangan eksekusi tool call sampai stream selesai (<code>message_stop</code>). Model kadang mengubah argumen tool call di tengah stream. Buffer dulu, eksekusi setelah complete.</div></div>
 <div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span><div class="ctxt"><strong>Advanced: streaming JSON parser untuk partial execution</strong>Pendekatan buffer-then-parse di atas adalah yang paling aman dan cocok untuk sebagian besar use case. Namun di production tingkat lanjut — misalnya saat agent men-generate argumen JSON yang sangat panjang dan kamu ingin mulai merender UI atau memvalidasi sebagian argumen sebelum <code>message_stop</code> — engineers menggunakan <strong>streaming JSON parser</strong> seperti <code>jiter</code> (dipakai internal oleh Anthropic SDK) atau pendekatan state machine. Ini memungkinkan partial execution tapi jauh lebih kompleks. Mulai dengan buffer approach; tambah streaming parser hanya jika kamu benar-benar butuh sub-<code>message_stop</code> latency.</div></div>
@@ -1078,7 +1087,7 @@ MAX_MESSAGES = <span class="nm">40</span>   <span class="cm"># sliding window</s
         session[<span class="st">"messages"</span>].<span class="fn">append</span>({<span class="st">"role"</span>: role, <span class="st">"content"</span>: content})
         <span class="cm"># sliding window: buang pesan lama kalau terlalu panjang</span>
         <span class="kw">if</span> <span class="fn">len</span>(session[<span class="st">"messages"</span>]) > MAX_MESSAGES:
-            <span class="cm"># pertahankan system context di index 0 jika ada</span>
+            <span class="cm"># jaga agar slice tidak memutus pasangan tool_use/tool_result jika ada</span>
             session[<span class="st">"messages"</span>] = session[<span class="st">"messages"</span>][-MAX_MESSAGES:]
         key = <span class="st">f"session:{session['id']}"</span>
         r.<span class="fn">setex</span>(key, SESSION_TTL, json.<span class="fn">dumps</span>(session))

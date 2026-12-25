@@ -83,12 +83,13 @@
     x = torch.<span class="fn">randn</span>(*input_size).cuda()
     model = model.cuda().<span class="fn">eval</span>()
     <span class="cm"># Warmup</span>
-    <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">10</span>): model(x)
-    torch.cuda.<span class="fn">synchronize</span>()
-    t0 = time.<span class="fn">time</span>()
-    <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(n): model(x)
-    torch.cuda.<span class="fn">synchronize</span>()
-    ms_per_image = (time.<span class="fn">time</span>() - t0) / n * <span class="nm">1000</span>
+    <span class="kw">with</span> torch.<span class="fn">inference_mode</span>():
+        <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">10</span>): model(x)
+        torch.cuda.<span class="fn">synchronize</span>()
+        t0 = time.<span class="fn">perf_counter</span>()
+        <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(n): model(x)
+        torch.cuda.<span class="fn">synchronize</span>()
+    ms_per_image = (time.<span class="fn">perf_counter</span>() - t0) / n * <span class="nm">1000</span>
     <span class="fn">print</span>(<span class="st">f"Latency: {ms_per_image:.2f} ms/img ({1000/ms_per_image:.1f} FPS)"</span>)
 </pre></div></div>
 </div><!-- /cv4aa -->
@@ -103,7 +104,7 @@
 </div>
 <div class="grid2">
 <div class="gc"><h4>Post-training quantization (PTQ)</h4>
-<p>Quantize model yang sudah di-train, tanpa training ulang. Butuh sedikit "calibration data" (~100–1000 sampel) untuk mengukur distribusi aktivasi per layer. Dua mode: <strong>static</strong> (calibrate aktivasi di inference time) vs <strong>dynamic</strong> (aktivasi dihitung saat runtime, bobot tetap INT8). Static lebih cepat untuk image models.</p>
+<p>Quantize model yang sudah di-train, tanpa training ulang. Butuh sedikit "calibration data" (~100–1000 sampel) untuk mengukur distribusi aktivasi per layer. Dua mode: <strong>static</strong> (scale/zero-point aktivasi dikalibrasi <em>offline sebelum</em> inference) vs <strong>dynamic</strong> (parameter kuantisasi aktivasi dihitung saat runtime, bobot disimpan INT8). Static lebih cepat untuk image models.</p>
 </div>
 <div class="gc"><h4>Quantization-aware training (QAT)</h4>
 <p>Simulasikan quantization selama training — model belajar untuk toleran terhadap precision loss. Hasil akurasi lebih baik dari PTQ, terutama untuk model kecil atau dataset sulit. Butuh training ulang 10–20% epochs dari full training. Digunakan ketika PTQ menghasilkan drop akurasi yang tidak dapat diterima.</p>
@@ -112,39 +113,30 @@
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">quantization_tensorrt.py</span></div>
 <div class="cbb"><pre><span class="kw">import</span> torch
-<span class="kw">from</span> torch.quantization <span class="kw">import</span> quantize_dynamic
 
-<span class="cm"># Dynamic quantization (paling mudah, untuk Linear/Conv layers)</span>
-model_int8 = <span class="fn">quantize_dynamic</span>(
-    model, {torch.nn.Linear, torch.nn.Conv2d}, dtype=torch.qint8
-)
-<span class="fn">print</span>(<span class="st">f"FP32 size: {sum(p.numel() for p in model.parameters())*4/1e6:.1f} MB"</span>)
-
-<span class="cm"># Static quantization dengan calibration</span>
-<span class="kw">from</span> torch.quantization <span class="kw">import</span> prepare, convert
+<span class="cm"># PyTorch modern: torchao (torch.quantization / torch.ao.quantization eager & FX deprecated)</span>
+<span class="kw">from</span> torchao.quantization <span class="kw">import</span> quantize_, int8_dynamic_activation_int8_weight
 
 model.<span class="fn">eval</span>()
-model.qconfig = torch.quantization.get_default_qconfig(<span class="st">'fbgemm'</span>)  <span class="cm"># CPU</span>
-<span class="cm"># model.qconfig = torch.quantization.get_default_qconfig('qnnpack')  # ARM/mobile</span>
-model_prepared = <span class="fn">prepare</span>(model)
+<span class="fn">print</span>(<span class="st">f"FP32 size: {sum(p.numel() for p in model.parameters())*4/1e6:.1f} MB"</span>)
+<span class="fn">quantize_</span>(model, <span class="fn">int8_dynamic_activation_int8_weight</span>())  <span class="cm"># in-place; cocok dgn torch.compile</span>
+<span class="cm"># Catatan: di PyTorch lama, quantize_dynamic() tidak mendukung nn.Conv2d (hanya Linear/RNN).</span>
 
-<span class="cm"># Calibrate: jalankan beberapa batch untuk mengukur distribusi aktivasi</span>
-<span class="kw">with</span> torch.<span class="fn">no_grad</span>():
-    <span class="kw">for</span> img, _ <span class="kw">in</span> calib_loader: model_prepared(img)
+<span class="cm"># TensorRT via torch-tensorrt resmi (pengganti torch2trt yang unmaintained di TRT 10+)</span>
+<span class="kw">import</span> torch_tensorrt
+dummy = torch.<span class="fn">randn</span>(<span class="nm">1</span>, <span class="nm">3</span>, <span class="nm">640</span>, <span class="nm">640</span>, device=<span class="st">"cuda"</span>)
+trt_mod = torch_tensorrt.<span class="fn">compile</span>(
+    model.<span class="fn">cuda</span>().<span class="fn">eval</span>(),
+    ir=<span class="st">"dynamo"</span>,
+    inputs=[dummy],
+    enabled_precisions={torch.float16},
+)
 
-model_quant = <span class="fn">convert</span>(model_prepared)
-
-<span class="cm"># TensorRT via torch2trt (high-level wrapper)</span>
-<span class="kw">from</span> torch2trt <span class="kw">import</span> torch2trt
-dummy = torch.<span class="fn">randn</span>(<span class="nm">1</span>, <span class="nm">3</span>, <span class="nm">640</span>, <span class="nm">640</span>).<span class="fn">cuda</span>()
-model_trt = <span class="fn">torch2trt</span>(model, [dummy], fp16_mode=<span class="kw">True</span>, max_batch_size=<span class="nm">8</span>)
-torch.<span class="fn">save</span>(model_trt.<span class="fn">state_dict</span>(), <span class="st">'model_trt.pth'</span>)
-
-<span class="cm"># YOLO built-in TensorRT export (paling mudah untuk YOLO models)</span>
+<span class="cm"># YOLO built-in TensorRT export (paling mudah untuk model Ultralytics; dual license AGPL-3.0 / komersial)</span>
 <span class="kw">from</span> ultralytics <span class="kw">import</span> YOLO
-model = <span class="fn">YOLO</span>(<span class="st">"yolov8n.pt"</span>)
-model.<span class="fn">export</span>(format=<span class="st">"engine"</span>, half=<span class="kw">True</span>)  <span class="cm"># FP16 TensorRT</span>
-trt_model = <span class="fn">YOLO</span>(<span class="st">"yolov8n.engine"</span>)       <span class="cm"># langsung bisa dipakai</span></pre></div></div>
+yolo = <span class="fn">YOLO</span>(<span class="st">"yolo26n.pt"</span>)  <span class="cm"># alternatif: "yolo11n.pt" stabil / "yolov8n.pt" legacy</span>
+yolo.<span class="fn">export</span>(format=<span class="st">"engine"</span>, half=<span class="kw">True</span>, nms=<span class="kw">False</span>, device=<span class="nm">0</span>)  <span class="cm"># FP16 NMS-free TRT</span>
+trt_yolo = <span class="fn">YOLO</span>(<span class="st">"yolo26n.engine"</span>)  <span class="cm"># langsung bisa dipakai</span></pre></div></div>
 </div><!-- /cv4ab -->
 
 <div class="divider"></div>
@@ -157,7 +149,7 @@ trt_model = <span class="fn">YOLO</span>(<span class="st">"yolov8n.engine"</span
 </div>
 <div class="grid2">
 <div class="gc"><h4>Export ke ONNX</h4>
-<p>PyTorch <code>torch.onnx.export()</code> melakukan trace forward pass model dengan dummy input dan merekam semua operasi sebagai graph ONNX. Penting: export dengan <code>dynamic_axes</code> untuk batch size dan dimensi spatial yang fleksibel. Selalu verifikasi output model ONNX sama dengan PyTorch original.</p>
+<p>PyTorch modern (2.9+) menggunakan exporter berbasis TorchDynamo (<code>torch.onnx.export(..., dynamo=True)</code>, default baru menggantikan TorchScript tracing lama). Untuk dimensi fleksibel gunakan <code>dynamic_shapes</code> bersama <code>torch.export.Dim</code> (bukan <code>dynamic_axes</code> legacy). Selalu verifikasi output model ONNX sama dengan PyTorch original.</p>
 </div>
 <div class="gc"><h4>ONNX Runtime inference</h4>
 <p>ONNX Runtime (ORT) adalah inference engine cross-platform yang sangat dioptimalkan. Mendukung CPU, CUDA, TensorRT, OpenVINO, CoreML sebagai "execution providers". Latency biasanya lebih rendah dari PyTorch eager mode karena graph optimization dan operator fusion. Digunakan oleh production besar (Azure, Windows, Office).</p>
@@ -170,17 +162,19 @@ trt_model = <span class="fn">YOLO</span>(<span class="st">"yolov8n.engine"</span
 <span class="kw">import</span> onnxruntime <span class="kw">as</span> ort
 <span class="kw">import</span> numpy <span class="kw">as</span> np
 
-<span class="cm"># Export PyTorch model ke ONNX</span>
+<span class="cm"># Export PyTorch model ke ONNX (exporter TorchDynamo modern, PyTorch 2.9+)</span>
 model.<span class="fn">eval</span>()
-dummy = torch.<span class="fn">randn</span>(<span class="nm">1</span>, <span class="nm">3</span>, <span class="nm">224</span>, <span class="nm">224</span>)
-torch.onnx.<span class="fn">export</span>(
-    model, dummy, <span class="st">"model.onnx"</span>,
+dummy = torch.<span class="fn">randn</span>(<span class="nm">2</span>, <span class="nm">3</span>, <span class="nm">224</span>, <span class="nm">224</span>)
+batch_dim = torch.export.<span class="fn">Dim</span>(<span class="st">"batch"</span>, min=<span class="nm">1</span>, max=<span class="nm">64</span>)
+onnx_program = torch.onnx.<span class="fn">export</span>(
+    model, (dummy,),
     input_names=[<span class="st">'image'</span>],
     output_names=[<span class="st">'logits'</span>],
-    dynamic_axes={<span class="st">'image'</span>: {<span class="nm">0</span>: <span class="st">'batch'</span>, <span class="nm">2</span>: <span class="st">'height'</span>, <span class="nm">3</span>: <span class="st">'width'</span>}},
-    opset_version=<span class="nm">17</span>,
-    do_constant_folding=<span class="kw">True</span>
+    dynamic_shapes={<span class="st">'image'</span>: {<span class="nm">0</span>: batch_dim}},  <span class="cm"># ganti dynamic_axes (legacy dynamo=False)</span>
+    opset_version=<span class="nm">18</span>,
+    dynamo=<span class="kw">True</span>,
 )
+onnx_program.<span class="fn">save</span>(<span class="st">"model.onnx"</span>)
 
 <span class="cm"># Verifikasi graph valid</span>
 onnx_model = onnx.<span class="fn">load</span>(<span class="st">"model.onnx"</span>)
@@ -215,15 +209,15 @@ logits = outputs[<span class="nm">0</span>]</pre></div></div>
 </div>
 <div class="grid2">
 <div class="gc"><h4>NVIDIA Jetson Orin</h4>
-<p>GPU embedded dengan dukungan CUDA, TensorRT, dan DeepStream penuh. Jetson Nano ~$100 untuk project kecil, Jetson Orin Nano–NX untuk production serius. Workflow: train di workstation → export TensorRT engine → copy ke Jetson → inference dengan ONNX Runtime atau TensorRT direct. Power consumption 5–15W vs GPU server 200–400W.</p>
+<p>GPU embedded dengan dukungan CUDA, TensorRT, dan DeepStream penuh. <strong>Jetson Orin Nano Super Developer Kit</strong> (~$249, hingga 67 TOPS, JetPack 6+) menggantikan Jetson Nano lama (dev kit discontinued / EOL, stuck di JetPack 4.6). Untuk skala produksi lebih berat tersedia Orin NX hingga AGX Orin. Workflow: train di workstation → export TensorRT engine (di target Jetson) → inference dengan TensorRT atau ONNX Runtime.</p>
 </div>
 <div class="gc"><h4>Raspberry Pi + Hailo</h4>
-<p>RPi 5 dengan <strong>Hailo-8 M.2 AI Kit</strong> memberikan 26 TOPS untuk ~$70. Model perlu diconvert ke format Hailo (HEF) menggunakan Dataflow Compiler. Alternatif: gunakan RPi dengan model sangat kecil (MobileNet, EfficientNet-lite) dan quantization INT8. Kecepatan terbatas tapi cukup untuk deteksi objek sederhana pada 5–15 FPS.</p>
+<p>RPi 5 dengan <strong>AI Kit / AI HAT+ (Hailo-8L)</strong> memberikan <strong>13 TOPS</strong> (~$70), sedangkan <strong>AI HAT+ (Hailo-8)</strong> memberikan <strong>26 TOPS</strong> (~$110). Model dikonversi ke format Hailo (HEF) menggunakan Dataflow Compiler. Alternatif tanpa akselerator: model ringan (MobileNet, EfficientNet-Lite) + kuantisasi INT8 (sekitar 5–15 FPS untuk deteksi sederhana).</p>
 </div>
 </div>
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">jetson_inference.py</span></div>
-<div class="cbb"><pre><span class="cm"># Jalankan di Jetson dengan TensorRT engine</span>
+<div class="cbb"><pre><span class="cm"># Jalankan di Jetson dengan TensorRT 10+ engine (single static FP32 I/O)</span>
 <span class="kw">import</span> tensorrt <span class="kw">as</span> trt
 <span class="kw">import</span> pycuda.driver <span class="kw">as</span> cuda
 <span class="kw">import</span> numpy <span class="kw">as</span> np
@@ -235,21 +229,25 @@ logits = outputs[<span class="nm">0</span>]</pre></div></div>
             self.engine = trt.<span class="fn">Runtime</span>(logger).<span class="fn">deserialize_cuda_engine</span>(f.<span class="fn">read</span>())
         self.context = self.engine.<span class="fn">create_execution_context</span>()
         self.stream = cuda.Stream()
-        self.inputs, self.outputs, self.bindings = [], [], []
-        <span class="kw">for</span> binding <span class="kw">in</span> self.engine:
-            size = trt.<span class="fn">volume</span>(self.engine.<span class="fn">get_tensor_shape</span>(binding))
+        self.inputs, self.outputs = [], []
+        <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(self.engine.num_io_tensors):
+            name = self.engine.<span class="fn">get_tensor_name</span>(i)
+            size = trt.<span class="fn">volume</span>(self.engine.<span class="fn">get_tensor_shape</span>(name))
             host_mem   = cuda.pagelocked_empty(size, np.float32)
             device_mem = cuda.<span class="fn">mem_alloc</span>(host_mem.nbytes)
-            self.bindings.<span class="fn">append</span>(<span class="fn">int</span>(device_mem))
-            <span class="kw">if</span> self.engine.<span class="fn">get_tensor_mode</span>(binding) == trt.TensorIOMode.INPUT:
-                self.inputs.<span class="fn">append</span>({'host': host_mem, 'device': device_mem})
+            <span class="cm"># TRT 10+: ikat alamat memori per nama tensor (bukan list bindings)</span>
+            self.context.<span class="fn">set_tensor_address</span>(name, <span class="fn">int</span>(device_mem))
+            entry = {<span class="st">'name'</span>: name, <span class="st">'host'</span>: host_mem, <span class="st">'device'</span>: device_mem}
+            <span class="kw">if</span> self.engine.<span class="fn">get_tensor_mode</span>(name) == trt.TensorIOMode.INPUT:
+                self.inputs.<span class="fn">append</span>(entry)
             <span class="kw">else</span>:
-                self.outputs.<span class="fn">append</span>({'host': host_mem, 'device': device_mem})
+                self.outputs.<span class="fn">append</span>(entry)
 
     <span class="kw">def</span> <span class="fn">infer</span>(self, image_np):
         np.<span class="fn">copyto</span>(self.inputs[<span class="nm">0</span>][<span class="st">'host'</span>], image_np.ravel())
         cuda.<span class="fn">memcpy_htod_async</span>(self.inputs[<span class="nm">0</span>][<span class="st">'device'</span>], self.inputs[<span class="nm">0</span>][<span class="st">'host'</span>], self.stream)
-        self.context.<span class="fn">execute_async_v2</span>(self.bindings, self.stream.<span class="fn">handle</span>)
+        <span class="cm"># TRT 10+: execute_async_v3 (execute_async_v2 sudah dihapus)</span>
+        self.context.<span class="fn">execute_async_v3</span>(stream_handle=self.stream.<span class="fn">handle</span>)
         cuda.<span class="fn">memcpy_dtoh_async</span>(self.outputs[<span class="nm">0</span>][<span class="st">'host'</span>], self.outputs[<span class="nm">0</span>][<span class="st">'device'</span>], self.stream)
         self.stream.<span class="fn">synchronize</span>()
         <span class="kw">return</span> self.outputs[<span class="nm">0</span>][<span class="st">'host'</span>]</pre></div></div>

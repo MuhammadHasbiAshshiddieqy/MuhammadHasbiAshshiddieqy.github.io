@@ -195,7 +195,7 @@ Use delegate_to tool to assign tasks."""</span>
         *[<span class="fn">run_one</span>(t) <span class="kw">for</span> t <span class="kw">in</span> tasks],
         return_exceptions=<span class="kw">True</span>
     )
-    successes = [(t, r) <span class="kw">for</span> t, r <span class="kw">in</span> results <span class="kw">if not</span> <span class="fn">isinstance</span>(r, <span class="tp">Exception</span>)]
+    successes = [item <span class="kw">for</span> item <span class="kw">in</span> results <span class="kw">if not</span> <span class="fn">isinstance</span>(item, <span class="tp">Exception</span>)]
     <span class="kw">return</span> successes
 
 <span class="cm"># Usage example:</span>
@@ -213,6 +213,8 @@ Use delegate_to tool to assign tasks."""</span>
         agent_factory=<span class="kw">lambda</span>: <span class="fn">SolvingAgent</span>(),
         max_concurrent=n_variants
     )
+    <span class="kw">if not</span> results:
+        <span class="kw">raise</span> <span class="tp">RuntimeError</span>(<span class="st">"Semua speculative run gagal"</span>)
     <span class="cm"># Pick best result via judge function (could be another LLM call)</span>
     <span class="kw">return</span> <span class="fn">max</span>(results, key=<span class="kw">lambda</span> x: <span class="fn">judge_fn</span>(x[<span class="nm">1</span>]))[<span class="nm">1</span>]</pre></div></div>
 <div class="callout warn"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div class="ctxt"><strong>Rate limiting penting</strong>Semakin banyak concurrent agents, semakin banyak API calls per detik. Anthropic API punya rate limits — selalu gunakan Semaphore. Cek rate limit tier-mu di console.anthropic.com.</div></div>
@@ -229,7 +231,7 @@ Use delegate_to tool to assign tasks."""</span>
 <div class="grid2">
 <div class="gc"><h4>MCP Server</h4><p>Program yang mengekspose capabilities (tools, resources, prompts) via MCP protocol. Build dengan Python atau TypeScript SDK. Contoh: MCP server untuk GitHub, PostgreSQL, Slack, filesystem.</p></div>
 <div class="gc"><h4>MCP Client</h4><p>Application yang terhubung ke MCP servers dan meneruskan tool calls ke LLM. Claude Desktop adalah MCP client. Kamu juga bisa build custom MCP client dalam agent-mu.</p></div>
-<div class="gc"><h4>Transport Layer</h4><p>MCP mendukung dua transport: <strong>stdio</strong> (local process, lebih cepat) dan <strong>SSE/HTTP</strong> (remote server, lebih fleksibel). Untuk production, biasanya pakai HTTP transport.</p></div>
+<div class="gc"><h4>Transport Layer</h4><p>MCP mendukung dua transport aktif: <strong>stdio</strong> (local process, lebih cepat) dan <strong>Streamable HTTP</strong> (remote server lewat satu endpoint <code>/mcp</code>; stateless di spec <code>2026-07-28</code>). Transport HTTP+SSE lama (<code>2024-11-05</code>) sudah di-deprecate sejak spec <code>2025-03-26</code> — gunakan Streamable HTTP untuk server baru.</p></div>
 <div class="gc"><h4>Resources &amp; Prompts</h4><p>Selain tools, MCP juga bisa expose resources (data yang bisa dibaca) dan prompts (template instruksi). Tiga primitif ini membuat MCP lebih kaya dari sekadar tool calling.</p></div>
 </div>
 <div class="cb">
@@ -394,8 +396,11 @@ asyncio.<span class="fn">run</span>(<span class="fn">main</span>())</pre></div><
 </div>
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">agent_handoff.py</span></div>
-<div class="cbb"><pre><span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel, validator
+<div class="cbb"><pre><span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel, field_validator
 <span class="kw">from</span> enum <span class="kw">import</span> Enum
+
+<span class="kw">class</span> <span class="fn">SecurityError</span>(<span class="tp">Exception</span>):
+    <span class="kw">pass</span>
 
 <span class="kw">class</span> <span class="fn">TrustLevel</span>(<span class="tp">Enum</span>):
     HIGH   = <span class="st">"high"</span>    <span class="cm"># internal agent, controlled infra</span>
@@ -410,9 +415,10 @@ asyncio.<span class="fn">run</span>(<span class="fn">main</span>())</pre></div><
     sources: <span class="tp">list</span>[<span class="tp">str</span>]  <span class="cm"># referensi yang dipakai</span>
     trust_level: <span class="fn">TrustLevel</span>
 
-    @validator(<span class="st">"confidence"</span>)
-    <span class="kw">def</span> <span class="fn">validate_confidence</span>(cls, v):
-        <span class="kw">if not</span> <span class="nm">0.0</span> <= v <= <span class="nm">1.0</span>: <span class="kw">raise</span> <span class="tp">ValueError</span>(<span class="st">"confidence must be 0-1"</span>)
+    @field_validator(<span class="st">"confidence"</span>)
+    @classmethod
+    <span class="kw">def</span> <span class="fn">validate_confidence</span>(cls, v: <span class="tp">float</span>) -> <span class="tp">float</span>:
+        <span class="kw">if not</span> <span class="nm">0.0</span> &lt;= v &lt;= <span class="nm">1.0</span>: <span class="kw">raise</span> <span class="tp">ValueError</span>(<span class="st">"confidence must be 0-1"</span>)
         <span class="kw">return</span> v
 
 <span class="kw">class</span> <span class="fn">TrustGate</span>:
@@ -422,7 +428,7 @@ asyncio.<span class="fn">run</span>(<span class="fn">main</span>())</pre></div><
             <span class="kw">return False</span>
 
         <span class="cm"># Confidence rendah: butuh human review untuk aksi apapun</span>
-        <span class="kw">if</span> result.confidence < <span class="nm">0.7</span>:
+        <span class="kw">if</span> result.confidence &lt; <span class="nm">0.7</span>:
             <span class="kw">return</span> self.<span class="fn">_request_human_review</span>(result)
 
         <span class="cm"># Cek prompt injection: output tidak boleh mengandung instruksi baru</span>

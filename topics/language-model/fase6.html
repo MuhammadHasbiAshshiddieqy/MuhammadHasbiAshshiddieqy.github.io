@@ -72,7 +72,7 @@ client = OpenAI()
 <span class="cm"># Zero-shot</span>
 <span class="kw">def</span> <span class="fn">classify_sentiment</span>(text):
     resp = client.chat.completions.<span class="fn">create</span>(
-        model=<span class="st">"gpt-4o-mini"</span>,
+        model=<span class="st">"gpt-6-luna"</span>,  <span class="cm"># tier ringan modern (gpt-4o / gpt-4o-mini sunset 14 Jan 2027)</span>
         messages=[
             {<span class="st">"role"</span>: <span class="st">"system"</span>, <span class="st">"content"</span>: <span class="st">"Kamu classifier sentimen. Jawab hanya: POSITIF, NEGATIF, atau NETRAL."</span>},
             {<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: text}
@@ -99,6 +99,11 @@ Output: {"orang": ["Jokowi"], "tempat": ["Cipali", "Subang"], "tanggal": ["2015"
 
 Teks: "{input}"
 Output:"""</span></pre></div></div>
+
+<div class="callout info" style="margin-top:16px;">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>Catatan API OpenAI (Desember 2026)</strong>Model <code>gpt-4o</code> dan <code>gpt-4o-mini</code> di API dijadwalkan shutdown pada <strong>14 Januari 2027</strong> — contoh di Fase 6 menggunakan tier modern (mis. <code>gpt-6-luna</code>). Untuk integrasi baru, OpenAI juga merekomendasikan <strong>Responses API</strong> (<code>POST /v1/responses</code>, mis. <code>client.responses.create(...)</code> / <code>client.responses.parse(...)</code>) selain Chat Completions yang tetap didukung.</div>
+</div>
 
 <div class="viz-block">
   <div class="viz-title">Visualisasi Interaktif — Prompt Technique Comparison</div>
@@ -243,10 +248,16 @@ window.addEventListener('resize',draw);
 </div>
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">rag_pipeline.py</span></div>
-<div class="cbb"><pre><span class="kw">from</span> langchain.text_splitter <span class="kw">import</span> RecursiveCharacterTextSplitter
+<div class="cbb"><pre><span class="kw">from</span> langchain_text_splitters <span class="kw">import</span> RecursiveCharacterTextSplitter
 <span class="kw">from</span> langchain_openai <span class="kw">import</span> OpenAIEmbeddings, ChatOpenAI
 <span class="kw">from</span> langchain_chroma <span class="kw">import</span> Chroma
-<span class="kw">from</span> langchain.chains <span class="kw">import</span> RetrievalQA
+<span class="kw">from</span> langchain_core.prompts <span class="kw">import</span> ChatPromptTemplate
+<span class="kw">from</span> langchain_core.output_parsers <span class="kw">import</span> StrOutputParser
+<span class="kw">from</span> langchain_core.runnables <span class="kw">import</span> RunnableParallel, RunnablePassthrough
+
+<span class="cm"># Catatan LangChain 1.0+:</span>
+<span class="cm"># - Text splitter berada di paket terpisah: langchain-text-splitters</span>
+<span class="cm"># - RetrievalQA dihapus dari core (pindah ke langchain-classic); gunakan LCEL di bawah</span>
 
 <span class="cm"># 1. Indexing</span>
 splitter = RecursiveCharacterTextSplitter(chunk_size=<span class="nm">512</span>, chunk_overlap=<span class="nm">64</span>)
@@ -255,18 +266,25 @@ chunks = splitter.<span class="fn">create_documents</span>(docs)
 embeddings = <span class="fn">OpenAIEmbeddings</span>(model=<span class="st">"text-embedding-3-small"</span>)
 vectordb = Chroma.<span class="fn">from_documents</span>(chunks, embeddings, persist_directory=<span class="st">"./db"</span>)
 
-<span class="cm"># 2. Retrieval + Generation</span>
+<span class="cm"># 2. Retrieval + Generation dengan LCEL</span>
 retriever = vectordb.<span class="fn">as_retriever</span>(search_type=<span class="st">"mmr"</span>, search_kwargs={<span class="st">"k"</span>: <span class="nm">5</span>})
-llm = <span class="fn">ChatOpenAI</span>(model=<span class="st">"gpt-4o-mini"</span>, temperature=<span class="nm">0</span>)
+llm = <span class="fn">ChatOpenAI</span>(model=<span class="st">"gpt-6-luna"</span>, temperature=<span class="nm">0</span>)  <span class="cm"># gpt-4o-mini sunset 14 Jan 2027</span>
 
-qa_chain = RetrievalQA.<span class="fn">from_chain_type</span>(
-    llm=llm, retriever=retriever,
-    return_source_documents=<span class="kw">True</span>
+prompt = ChatPromptTemplate.<span class="fn">from_template</span>(
+    <span class="st">"Jawab pertanyaan hanya berdasarkan konteks berikut.\n\n{context}\n\nPertanyaan: {question}"</span>
 )
 
-result = qa_chain.<span class="fn">invoke</span>({<span class="st">"query"</span>: <span class="st">"Apa kebijakan refund produk?"</span>})
-<span class="fn">print</span>(result[<span class="st">"result"</span>])
-<span class="fn">print</span>(<span class="st">"Sources:"</span>, [d.metadata[<span class="st">"source"</span>] <span class="kw">for</span> d <span class="kw">in</span> result[<span class="st">"source_documents"</span>]])</pre></div></div>
+<span class="kw">def</span> <span class="fn">format_docs</span>(documents):
+    <span class="kw">return</span> <span class="st">"\n\n"</span>.<span class="fn">join</span>(d.page_content <span class="kw">for</span> d <span class="kw">in</span> documents)
+
+rag_chain = (
+    <span class="fn">RunnableParallel</span>(docs=retriever, question=<span class="fn">RunnablePassthrough</span>())
+    .<span class="fn">assign</span>(answer=(<span class="kw">lambda</span> x: {<span class="st">"context"</span>: <span class="fn">format_docs</span>(x[<span class="st">"docs"</span>]), <span class="st">"question"</span>: x[<span class="st">"question"</span>]}) | prompt | llm | <span class="fn">StrOutputParser</span>())
+)
+
+result = rag_chain.<span class="fn">invoke</span>(<span class="st">"Apa kebijakan refund produk?"</span>)
+<span class="fn">print</span>(result[<span class="st">"answer"</span>])
+<span class="fn">print</span>(<span class="st">"Sources:"</span>, [d.metadata.<span class="fn">get</span>(<span class="st">"source"</span>, <span class="st">"unknown"</span>) <span class="kw">for</span> d <span class="kw">in</span> result[<span class="st">"docs"</span>]])</pre></div></div>
 
 <div class="viz-block">
   <div class="viz-title">Visualisasi — RAG Pipeline</div>
@@ -408,7 +426,7 @@ tools = [{
 }]
 
 messages = [{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">"Cuaca Jakarta sekarang gimana?"</span>}]
-response = client.chat.completions.<span class="fn">create</span>(model=<span class="st">"gpt-4o-mini"</span>, messages=messages, tools=tools)
+response = client.chat.completions.<span class="fn">create</span>(model=<span class="st">"gpt-6-luna"</span>, messages=messages, tools=tools)
 
 <span class="cm"># Handle tool call</span>
 tool_call = response.choices[<span class="nm">0</span>].message.tool_calls[<span class="nm">0</span>]
@@ -419,17 +437,18 @@ weather_result = <span class="fn">get_weather</span>(args[<span class="st">"city
 
 <span class="cm"># Kirim hasil kembali ke LLM</span>
 messages += [response.choices[<span class="nm">0</span>].message, {<span class="st">"role"</span>: <span class="st">"tool"</span>, <span class="st">"tool_call_id"</span>: tool_call.id, <span class="st">"content"</span>: json.<span class="fn">dumps</span>(weather_result)}]
-final = client.chat.completions.<span class="fn">create</span>(model=<span class="st">"gpt-4o-mini"</span>, messages=messages)
+final = client.chat.completions.<span class="fn">create</span>(model=<span class="st">"gpt-6-luna"</span>, messages=messages)
 <span class="fn">print</span>(final.choices[<span class="nm">0</span>].message.content)
 
-<span class="cm"># Structured Output dengan Pydantic</span>
+<span class="cm"># Structured Output dengan Pydantic (API stabil: client.chat.completions.parse)</span>
+<span class="cm"># Alternatif terbaru: OpenAI Responses API (/v1/responses) → client.responses.parse(...)</span>
 <span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel
 
 <span class="kw">class</span> <span class="fn">ExtractedOrder</span>(BaseModel):
     product: str; quantity: int; total_price: float; currency: str
 
-result = client.beta.chat.completions.<span class="fn">parse</span>(
-    model=<span class="st">"gpt-4o-mini"</span>,
+result = client.chat.completions.<span class="fn">parse</span>(
+    model=<span class="st">"gpt-6-luna"</span>,  <span class="cm"># gpt-4o-mini dijadwalkan sunset 14 Jan 2027</span>
     messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">"Saya beli 3 buku seharga Rp150.000"</span>}],
     response_format=ExtractedOrder
 )
@@ -485,7 +504,7 @@ function draw(){
   box(ctx,xApp,midY-BH/2,BW,BH,'App','orchestrator',col.app);
   box(ctx,xTool,midY-BH/2,BW,BH,'Tool','external fn',col.tool);
   var llmY=midY-BH/2-70,llmX=xApp,llmW=BW;
-  box(ctx,llmX,llmY,llmW,BH,'LLM','gpt-4o-mini',col.llm);
+  box(ctx,llmX,llmY,llmW,BH,'LLM','gpt-6-luna',col.llm);
   var uc=xUser+BW,ac=xApp+BW/2,tc=xTool+BW/2,lc=llmX+llmW/2;
   arrow(ctx,uc,midY,xApp,midY,col.user+'cc','1. query');
   arrow(ctx,ac,midY-BH/2,lc,llmY+BH,col.app+'cc','2. messages+tools');
@@ -534,26 +553,34 @@ window.addEventListener('resize',draw);
 <div class="cbb"><pre><span class="kw">from</span> langchain_openai <span class="kw">import</span> ChatOpenAI
 <span class="kw">from</span> langchain_core.prompts <span class="kw">import</span> ChatPromptTemplate, MessagesPlaceholder
 <span class="kw">from</span> langchain_core.output_parsers <span class="kw">import</span> StrOutputParser
-<span class="kw">from</span> langchain.memory <span class="kw">import</span> ConversationSummaryBufferMemory
+<span class="kw">from</span> langchain_core.messages <span class="kw">import</span> HumanMessage, AIMessage
 
-llm = <span class="fn">ChatOpenAI</span>(model=<span class="st">"gpt-4o-mini"</span>, temperature=<span class="nm">0.7</span>, streaming=<span class="kw">True</span>)
+<span class="cm"># Catatan LangChain 1.0+: ConversationSummaryBufferMemory dihapus dari core</span>
+<span class="cm"># (pindah ke langchain-classic). Kelola history eksplisit atau pakai LangGraph checkpointer</span>
+<span class="cm"># (mis. InMemorySaver / PostgresSaver) untuk state persisten multi-user di production.</span>
+
+llm = <span class="fn">ChatOpenAI</span>(model=<span class="st">"gpt-6-luna"</span>, temperature=<span class="nm">0.7</span>, streaming=<span class="kw">True</span>)
 
 prompt = ChatPromptTemplate.<span class="fn">from_messages</span>([
     (<span class="st">"system"</span>, <span class="st">"Kamu asisten customer service. Jawab ramah dan singkat."</span>),
     MessagesPlaceholder(<span class="st">"history"</span>),
     (<span class="st">"human"</span>, <span class="st">"{input}"</span>)
 ])
-memory = <span class="fn">ConversationSummaryBufferMemory</span>(llm=llm, max_token_limit=<span class="nm">1000</span>, return_messages=<span class="kw">True</span>)
 
 <span class="cm"># LCEL chain dengan pipe operator</span>
 chain = prompt | llm | <span class="fn">StrOutputParser</span>()
+sessions: dict[str, list] = {}  <span class="cm"># ganti dengan LangGraph checkpointer / Redis di production</span>
+MAX_MESSAGES = <span class="nm">20</span>
 
-<span class="kw">async def</span> <span class="fn">chat</span>(user_input: str):
-    history = memory.<span class="fn">load_memory_variables</span>({})[<span class="st">"history"</span>]
-    <span class="cm"># Streaming response</span>
+<span class="kw">async def</span> <span class="fn">chat</span>(user_input: str, session_id: str = <span class="st">"default"</span>):
+    history = sessions.<span class="fn">setdefault</span>(session_id, [])
+    full_response = <span class="st">""</span>
+    <span class="cm"># Streaming response sambil mengakumulasi output lengkap</span>
     <span class="kw">async for</span> chunk <span class="kw">in</span> chain.<span class="fn">astream</span>({<span class="st">"input"</span>: user_input, <span class="st">"history"</span>: history}):
+        full_response += chunk
         <span class="fn">yield</span> chunk
-    memory.<span class="fn">save_context</span>({<span class="st">"input"</span>: user_input}, {<span class="st">"output"</span>: <span class="st">"..."</span>})
+    history.<span class="fn">extend</span>([<span class="fn">HumanMessage</span>(content=user_input), <span class="fn">AIMessage</span>(content=full_response)])
+    sessions[session_id] = history[-MAX_MESSAGES:]  <span class="cm"># sliding window</span>
 
 <span class="cm"># FastAPI endpoint</span>
 <span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI
@@ -562,7 +589,10 @@ app = <span class="fn">FastAPI</span>()
 
 <span class="at">@app.post</span>(<span class="st">"/chat"</span>)
 <span class="kw">async def</span> <span class="fn">chat_endpoint</span>(req: dict):
-    <span class="kw">return</span> <span class="fn">StreamingResponse</span>(<span class="fn">chat</span>(req[<span class="st">"message"</span>]), media_type=<span class="st">"text/event-stream"</span>)</pre></div></div>
+    <span class="kw">return</span> <span class="fn">StreamingResponse</span>(
+        <span class="fn">chat</span>(req[<span class="st">"message"</span>], req.<span class="fn">get</span>(<span class="st">"session_id"</span>, <span class="st">"default"</span>)),
+        media_type=<span class="st">"text/event-stream"</span>
+    )</pre></div></div>
 </div><!-- /lm6d -->
 
 <div class="divider"></div>
@@ -581,7 +611,7 @@ app = <span class="fn">FastAPI</span>()
 <p><strong>Hallucination detection</strong>: verifikasi klaim faktual terhadap sumber (untuk RAG: apakah jawaban ada di retrieved chunks?). <strong>Toxicity filter</strong>: classifier untuk konten berbahaya sebelum dikirim ke user. <strong>Format validation</strong>: pastikan output sesuai schema yang diharapkan. <strong>Confidence thresholding</strong>: jika model tidak yakin, escalate ke human.</p>
 </div>
 <div class="gc"><h4>LLM Evaluation</h4>
-<p><strong>Reference-based</strong>: bandingkan output dengan ground truth (ROUGE, BLEU untuk summarization). <strong>LLM-as-judge</strong>: gunakan LLM lain (biasanya GPT-4) untuk menilai kualitas output secara otomatis. <strong>RAGAs</strong>: framework khusus untuk evaluasi RAG pipeline — faithfulness, answer relevancy, context recall. <strong>Human eval</strong>: untuk task subjektif, masih yang terbaik tapi mahal.</p>
+<p><strong>Reference-based</strong>: bandingkan output dengan ground truth (ROUGE, BLEU untuk summarization). <strong>LLM-as-judge</strong>: gunakan LLM lain (mis. GPT-6/5.x atau Claude 4.6/5.x) untuk menilai kualitas output secara otomatis. <strong>RAGAs</strong>: framework khusus untuk evaluasi RAG pipeline — faithfulness, answer relevancy, context recall. <strong>Human eval</strong>: untuk task subjektif, masih yang terbaik tapi mahal.</p>
 </div>
 <div class="gc"><h4>Continuous eval pipeline</h4>
 <p>Setiap perubahan prompt atau model harus melewati eval sebelum deploy. Setup: <strong>golden dataset</strong> (100–500 contoh query + expected output), <strong>automated scorer</strong> (LLM judge atau metric), <strong>regression threshold</strong> (blokir deploy jika score turun &gt;5%). Tools: LangSmith, Weights &amp; Biases, PromptFoo.</p>
@@ -601,7 +631,8 @@ guard = <span class="fn">Guard</span>().<span class="fn">use_many</span>(
 
 validated_output, *rest = guard(<span class="fn">openai_call</span>, prompt=<span class="st">"..."</span>)
 
-<span class="cm"># LLM-as-judge evaluator</span>
+<span class="cm"># LLM-as-judge evaluator (catatan: di ragas ≥0.2 gunakan EvaluationDataset dengan kolom user_input/response/retrieved_contexts/reference)</span>
+<span class="kw">from</span> datasets <span class="kw">import</span> Dataset
 <span class="kw">from</span> ragas <span class="kw">import</span> evaluate
 <span class="kw">from</span> ragas.metrics <span class="kw">import</span> faithfulness, answer_relevancy, context_recall
 
@@ -624,10 +655,10 @@ result = <span class="fn">evaluate</span>(dataset, metrics=[faithfulness, answer
 </div>
 <div class="grid2">
 <div class="gc"><h4>Cost optimization</h4>
-<p><strong>Model routing</strong>: gunakan model kecil (gpt-4o-mini, Haiku) untuk query sederhana, model besar hanya untuk yang kompleks — bisa hemat 80% cost. <strong>Prompt caching</strong>: provider modern cache prefix prompt — pastikan system prompt di awal dan statis. <strong>Output length control</strong>: set <code>max_tokens</code> eksplisit. <strong>Batch API</strong>: untuk offline workload, batch request 50% lebih murah.</p>
+<p><strong>Model routing</strong>: gunakan model kecil (mis. gpt-6-luna, Claude Haiku; catatan: gpt-4o-mini sunset 14 Jan 2027) untuk query sederhana, model besar hanya untuk yang kompleks — bisa hemat 80% cost. <strong>Prompt caching</strong>: provider modern cache prefix prompt — pastikan system prompt di awal dan statis. <strong>Output length control</strong>: set <code>max_tokens</code> eksplisit. <strong>Batch API</strong>: untuk offline workload, batch request 50% lebih murah.</p>
 </div>
 <div class="gc"><h4>Latency optimization</h4>
-<p><strong>Streaming</strong>: time-to-first-token ~200ms, jauh lebih baik dari menunggu full response 5s. <strong>Caching semantik</strong>: untuk query yang mirip, cache response (GPTCache, Redis). <strong>Parallel calls</strong>: jika independen, jalankan beberapa LLM call secara async. <strong>Smaller models</strong>: gpt-4o-mini 5–10× lebih cepat dari gpt-4o. <strong>Prompt compression</strong>: LLMLingua untuk compress context tanpa kehilangan informasi penting.</p>
+<p><strong>Streaming</strong>: time-to-first-token ~200ms, jauh lebih baik dari menunggu full response 5s. <strong>Caching semantik</strong>: untuk query yang mirip, cache response (GPTCache, Redis). <strong>Parallel calls</strong>: jika independen, jalankan beberapa LLM call secara async. <strong>Smaller models</strong>: model ringan (mis. gpt-6-luna) jauh lebih cepat dari model flagship (gpt-6/5.x). <strong>Prompt compression</strong>: LLMLingua untuk compress context tanpa kehilangan informasi penting.</p>
 </div>
 <div class="gc"><h4>Observability</h4>
 <p>Setiap LLM call harus di-log dengan: input prompt, output, model, latency, token count, cost, user ID, session ID. Tools: <strong>LangSmith</strong> (terintegrasi dengan LangChain), <strong>Langfuse</strong> (open source), <strong>Helicone</strong> (proxy-based). Alert jika: latency p99 &gt; threshold, error rate naik, atau output quality turun.</p>
@@ -650,17 +681,17 @@ client = <span class="fn">AsyncOpenAI</span>()
     wait=<span class="fn">wait_exponential</span>(multiplier=<span class="nm">1</span>, min=<span class="nm">2</span>, max=<span class="nm">30</span>),
     retry=<span class="fn">retry_if_exception_type</span>(Exception)
 )
-<span class="kw">async def</span> <span class="fn">llm_call</span>(messages, model=<span class="st">"gpt-4o-mini"</span>, timeout=<span class="nm">30</span>):
+<span class="kw">async def</span> <span class="fn">llm_call</span>(messages, model=<span class="st">"gpt-6-luna"</span>, timeout=<span class="nm">30</span>):
     <span class="kw">return await</span> asyncio.<span class="fn">wait_for</span>(
         client.chat.completions.<span class="fn">create</span>(model=model, messages=messages),
         timeout=timeout
     )
 
-<span class="cm"># Model router — hemat cost 80%</span>
+<span class="cm"># Model router — hemat cost secara signifikan (catatan: gpt-4o / gpt-4o-mini sunset 14 Jan 2027)</span>
 <span class="kw">def</span> <span class="fn">route_model</span>(query: str) -> str:
     <span class="kw">if</span> <span class="fn">len</span>(query) &lt; <span class="nm">200</span> <span class="kw">and</span> <span class="st">"summarize"</span> <span class="kw">not in</span> query.lower():
-        <span class="kw">return</span> <span class="st">"gpt-4o-mini"</span>   <span class="cm"># ~$0.15/1M tokens</span>
-    <span class="kw">return</span> <span class="st">"gpt-4o"</span>           <span class="cm"># ~$2.50/1M tokens</span>
+        <span class="kw">return</span> <span class="st">"gpt-6-luna"</span>       <span class="cm"># tier ringan (cek pricing terbaru provider)</span>
+    <span class="kw">return</span> <span class="st">"gpt-6"</span>                <span class="cm"># tier flagship (cek pricing terbaru provider)</span>
 
 <span class="cm"># Semantic cache sederhana</span>
 <span class="kw">from</span> functools <span class="kw">import</span> lru_cache

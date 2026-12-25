@@ -51,7 +51,6 @@ pip install anthropic
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">first_agent.py</span></div>
 <div class="cbb"><pre><span class="kw">import</span> anthropic
-<span class="kw">import</span> json
 <span class="kw">import</span> datetime
 
 <span class="cm"># ── Tools yang tersedia untuk agent ─────────────────────────────────────</span>
@@ -98,7 +97,7 @@ TOOL_REGISTRY = {
 
     <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">10</span>):  <span class="cm"># max 10 iterasi, hindari infinite loop</span>
         response = client.messages.<span class="fn">create</span>(
-            model=<span class="st">"claude-haiku-4-5-20251001"</span>,  <span class="cm"># model termurah</span>
+            model=<span class="st">"claude-haiku-5-5"</span>,  <span class="cm"># model termurah ($0.10/$0.50 per 1M ≤100K); legacy: "claude-haiku-4-5"</span>
             max_tokens=<span class="nm">1024</span>,
             tools=TOOLS,
             messages=messages
@@ -210,7 +209,7 @@ TOOL_REGISTRY = {<span class="st">"get_current_time"</span>: <span class="fn">ge
         messages.<span class="fn">append</span>(msg)  <span class="cm"># tambahkan response model ke history</span>
         <span class="kw">for</span> tc <span class="kw">in</span> msg.tool_calls:
             result = TOOL_REGISTRY.<span class="fn">get</span>(tc.function.name, <span class="kw">lambda</span> **_: <span class="st">"Tool tidak ada"</span>)(
-                **json.<span class="fn">loads</span>(tc.function.arguments)
+                **json.<span class="fn">loads</span>(tc.function.arguments <span class="kw">or</span> <span class="st">"{}"</span>)
             )
             messages.<span class="fn">append</span>({
                 <span class="st">"role"</span>: <span class="st">"tool"</span>, <span class="st">"tool_call_id"</span>: tc.id, <span class="st">"content"</span>: result
@@ -233,7 +232,7 @@ TOOL_REGISTRY = {<span class="st">"get_current_time"</span>: <span class="fn">ge
 
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">text</span><span class="cf">requirements.txt</span></div>
-<div class="cbb"><pre><span class="cm"># Untuk first_agent.py — hanya butuh satu package</span>
+<div class="cbb"><pre><span class="cm"># Untuk first_agent.py — hanya butuh satu package (gunakan versi terbaru: pip install -U anthropic)</span>
 anthropic>=0.40.0
 
 <span class="cm"># Untuk project yang lebih besar (Fase 2+):</span>

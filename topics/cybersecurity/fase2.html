@@ -1,0 +1,1785 @@
+<section class="cs p2" id="cssec2">
+  <div class="fase-intro" id="csfi2">
+    <div class="sh">
+      <div class="sbadge">02</div>
+      <div>
+        <div class="stitle">Fase 2 — Reconnaissance, Attack Surface &amp; Triage</div>
+        <div class="sdesc">Sebelum satu exploit pun dijalankan, praktisi keamanan siber memetakan seluruh permukaan serang (<em>attack surface</em>): mulai dari OSINT pasif tanpa menyentuh target, pemindaian port aktif dengan Nmap &amp; Masscan, discovery web/API modern, hingga memprioritaskan ratusan temuan kerentanan menggunakan CVSS v4.0, EPSS, dan CISA KEV.</div>
+        <div class="smeta">
+          <span class="mc">Minggu 3–4</span>
+          <span class="mc">Red Team &amp; Blue Team</span>
+          <span class="mc">4 Topik · 4 Lab Interaktif</span>
+          <span class="mc">RFC 2606 / 1918 / 5737 Safe</span>
+        </div>
+      </div>
+    </div>
+    <div class="snav">
+      <a class="snavi" href="#cs2a">2.1 OSINT &amp; ASM</a>
+      <a class="snavi" href="#cs2b">2.2 Nmap &amp; Masscan</a>
+      <a class="snavi" href="#cs2c">2.3 Web &amp; API Discovery</a>
+      <a class="snavi" href="#cs2d">2.4 Vuln Scan &amp; Triage</a>
+    </div>
+    <div class="topic-nav">
+      <div class="topic-nav-info">
+        <div class="topic-nav-counter">4 topik · Fase 2 (Indeks 8–11)</div>
+        <div class="topic-nav-title">Mulai dari: 2.1 OSINT &amp; Attack Surface Management (ASM)</div>
+      </div>
+      <div class="topic-nav-btns">
+        <button class="tnbtn" onclick="goToPage('csfi1')">← Fase 1</button>
+        <button class="tnbtn primary" onclick="goTo(8)">Mulai Fase 2 →</button>
+      </div>
+    </div>
+  </div><!-- /csfi2 -->
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- 2.1 OSINT & ATTACK SURFACE MANAGEMENT (ASM)                         -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="sub" id="cs2a">
+    <div class="subtit"><span class="ac">2.1</span> OSINT &amp; Attack Surface Management (ASM) <span class="subid">// MITRE T1590–T1596</span></div>
+
+    <div class="prose">
+      <p>Penyerang paling berbahaya hampir tidak pernah memulai aksinya dengan memindai port secara membabi buta. Mereka terlebih dahulu mengumpulkan <strong>intelijen sumber terbuka (OSINT)</strong> untuk memetakan seluruh <strong>Attack Surface</strong> — yaitu total semua pintu masuk organisasi ke internet: subdomain terlupakan, API publik, IP cloud, bucket penyimpanan, repositori GitHub developer, hingga metadata dokumen PDF.</p>
+      <p>Kuncinya ada pada perbedaan antara <strong>reconnaissance pasif</strong> dan <strong>reconnaissance aktif</strong>. Recon pasif hanya membaca catatan pihak ketiga (Certificate Transparency, Shodan/Censys, mesin pencari, repositori publik) sehingga tidak mengirim paket langsung ke server target dan nyaris mustahil terlihat firewall. Sebaliknya, recon aktif langsung berinteraksi dengan infrastruktur target dan meninggalkan jejak pada DNS log, access log, maupun IDS/WAF.</p>
+    </div>
+
+    <div class="cmp">
+      <div class="cmpc good">
+        <div class="cmph">✓ Recon Pasif (Noise: Nol ke Target)</div>
+        <div class="cmpb"><pre>• Membaca data publik pihak ketiga
+• Contoh: crt.sh, Subfinder, Amass -passive,
+  Shodan, Censys, Google Dorks, GitHub
+• Tidak memicu rate-limit atau alert WAF
+• Cocok untuk pemetaan awal &amp; audit ASM
+  mandiri oleh tim Blue Team</pre></div>
+      </div>
+      <div class="cmpc bad">
+        <div class="cmph">⚠ Recon Aktif (Meninggalkan Jejak Log)</div>
+        <div class="cmpb"><pre>• Mengirim query/paket langsung ke target
+• Contoh: gobuster dns brute-force, httpx,
+  Nmap port scan, dir fuzzing (ffuf)
+• Tercatat di DNS, Firewall, WAF &amp; SIEM
+• WAJIB ada izin tertulis (Rules of
+  Engagement / scope legal yang jelas)</pre></div>
+      </div>
+    </div>
+
+    <div class="prose">
+      <h4>Tabel Sumber &amp; Tools OSINT / ASM Terkelompok</h4>
+    </div>
+
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Tool / Sumber</th>
+          <th>Data yang Ditemukan</th>
+          <th>Contoh Query / Flag</th>
+          <th>Noise</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>crt.sh (CT Logs)</td>
+          <td>Seluruh subdomain yang pernah memperoleh sertifikat TLS resmi.</td>
+          <td><code>%.corp.example.com</code></td>
+          <td><span class="cs-badge-green">Nol</span></td>
+        </tr>
+        <tr>
+          <td>Subfinder</td>
+          <td>Agregat pasif cepat dari puluhan sumber subdomain sekaligus.</td>
+          <td><code>-d example.com -all -silent</code></td>
+          <td><span class="cs-badge-green">Nol</span></td>
+        </tr>
+        <tr>
+          <td>Amass (enum)</td>
+          <td>Pemetaan ASN, netblock, relasi DNS, dan infrastruktur organisasi.</td>
+          <td><code>enum -passive -d example.com</code></td>
+          <td><span class="cs-badge-green">Nol</span></td>
+        </tr>
+        <tr>
+          <td>Shodan / Censys</td>
+          <td>Banner port terbuka, database tanpa auth, kamera, VPN perimeter.</td>
+          <td><code>org:"PT Contoh" port:9200</code></td>
+          <td><span class="cs-badge-green">Nol</span></td>
+        </tr>
+        <tr>
+          <td>Google Dorks</td>
+          <td>File sensitif terindeks (<code>.env</code>, backup, panel login lama).</td>
+          <td><code>site:example.com ext:env</code></td>
+          <td><span class="cs-badge-green">Nol</span></td>
+        </tr>
+        <tr>
+          <td>GitHub / Gitleaks</td>
+          <td>API key AWS, token Slack, atau password di riwayat commit Git lama.</td>
+          <td><code>gitleaks detect --source ./repo</code></td>
+          <td><span class="cs-badge-green">Nol</span></td>
+        </tr>
+        <tr>
+          <td>ExifTool</td>
+          <td>Metadata penulis, versi aplikasi, &amp; path folder di PDF/DOCX publik.</td>
+          <td><code>exiftool brochure_publik.pdf</code></td>
+          <td><span class="cs-badge-green">Nol</span></td>
+        </tr>
+        <tr>
+          <td>DeHashed / HIBP</td>
+          <td>Cek email korporat yang pernah bocor di kebocoran data pihak ketiga.</td>
+          <td><code>domain:corp.example.com</code></td>
+          <td><span class="cs-badge-green">Nol</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="cb">
+      <div class="cbh">
+        <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+        <span class="cl">Bash</span>
+        <span class="cf">passive_asm_pipeline.sh</span>
+      </div>
+      <div class="cbb"><pre><span class="cm"># 1. Gabungkan hasil Subfinder + Certificate Transparency (tanpa menyentuh target)</span>
+<span class="fn">subfinder</span> <span class="tp">-d</span> <span class="st">example.com</span> <span class="tp">-all -silent</span> -o subs_subfinder.txt
+<span class="fn">curl</span> <span class="tp">-s</span> <span class="st">'https://crt.sh/?q=%25.example.com&amp;output=json'</span> | <span class="fn">jq</span> <span class="tp">-r</span> <span class="st">'.[].name_value'</span> | <span class="fn">sort -u</span> &gt; subs_crt.txt
+<span class="fn">cat</span> subs_subfinder.txt subs_crt.txt | <span class="fn">sort -u</span> &gt; all_subs.txt   <span class="cm"># daftar unik siap diprobe</span>
+
+<span class="cm"># 2. Pemetaan ASN &amp; netblock secara pasif dengan Amass</span>
+<span class="fn">amass</span> enum <span class="tp">-passive -d</span> <span class="st">example.com</span> -o amass_passive.txt
+
+<span class="cm"># 3. Audit kebocoran secret di histori Git internal &amp; cek metadata dokumen publik</span>
+<span class="fn">gitleaks</span> detect <span class="tp">--source</span> <span class="st">./repo-perusahaan</span> --report-path leak.json
+<span class="fn">exiftool</span> brochure_publik.pdf | <span class="fn">grep -iE</span> <span class="st">'author|creator|software'</span></pre></div>
+    </div>
+
+    <div class="callout warn">
+      <span class="cico">!</span>
+      <div class="ctxt">
+        <strong>Risiko Nyata: Shadow IT &amp; Subdomain Takeover</strong>
+        Subdomain lama seperti <code>dev-erp.example.com</code> atau <code>old-jenkins.example.com</code> sering dibuat untuk demo lalu dilupakan — tanpa WAF, tanpa MFA, dan penuh CVE lama. Lebih berbahaya lagi adalah <em>dangling DNS</em>: record <code>CNAME promo.example.com → bucket-lama.s3.amazonaws.com</code> masih aktif padahal bucket-nya sudah dihapus. Penyerang cukup mendaftarkan ulang nama bucket tersebut untuk mengambil alih subdomain resmi perusahaan (phishing &amp; pencurian cookie).
+      </div>
+    </div>
+
+    <!-- Interactive Viz 2.1 -->
+    <div class="viz-wrap">
+      <div class="viz-title">Lab 2.1 — Passive vs Active Recon Surface &amp; Noise Comparator</div>
+      <div class="viz-body">
+        <div class="prose">
+          <p>Aktifkan atau nonaktifkan 6 teknik recon terhadap target simulasi <code>example.com</code> (IP dokumentasi <code>192.0.2.10</code>). Amati bagaimana teknik pasif memperluas daftar aset tanpa menggerakkan meteran log target, sedangkan teknik aktif langsung memicu jejak di DNS/WAF/IDS.</p>
+        </div>
+        <div class="cs-ctrl-row" id="cs2a-toggles">
+          <button type="button" class="cs-pill-btn active" data-tech="ct">crt.sh (Pasif)</button>
+          <button type="button" class="cs-pill-btn" data-tech="subfinder">Subfinder + Amass (Pasif)</button>
+          <button type="button" class="cs-pill-btn active" data-tech="shodan">Shodan / Censys (Pasif)</button>
+          <button type="button" class="cs-pill-btn" data-tech="github">GitHub Secret Scan (Pasif)</button>
+          <button type="button" class="cs-pill-btn" data-tech="dnsbrute">DNS Brute-Force (Aktif)</button>
+          <button type="button" class="cs-pill-btn" data-tech="httpscan">httpx + Nmap Probe (Aktif)</button>
+        </div>
+        <div class="cs-ctrl-row" style="margin-bottom:16px;">
+          <button type="button" class="cs-pill-btn" id="cs2a-preset-passive">Hanya Pasif</button>
+          <button type="button" class="cs-pill-btn" id="cs2a-preset-all">Semua Teknik</button>
+          <button type="button" class="cs-pill-btn" id="cs2a-preset-clear">↺ Reset</button>
+        </div>
+        <div class="cs-split-2">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);margin-bottom:4px;">
+              <span>Visibilitas di Log Target (DNS / WAF / IDS)</span>
+              <span id="cs2a-noise-pct" style="color:var(--green);font-weight:600;">0%</span>
+            </div>
+            <div class="cs-meter-track">
+              <div class="cs-meter-fill" id="cs2a-noise-bar" style="width:0%;background:#4ade80;"></div>
+            </div>
+            <div style="margin:12px 0 8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <span id="cs2a-verdict-badge" class="cs-badge-green">OPSEC: STEALTH</span>
+              <span id="cs2a-asset-count" class="cs-badge-blue">0 aset</span>
+            </div>
+            <div id="cs2a-verdict-text" style="font-size:12.5px;color:var(--text2);line-height:1.6;"></div>
+            <div style="margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text3);" id="cs2a-log-summary"></div>
+          </div>
+          <div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em;">Daftar Aset &amp; Temuan Terkumpul</div>
+            <div class="cs-console" id="cs2a-assets-out" style="min-height:175px;max-height:240px;overflow-y:auto;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <span class="cico">🛡</span>
+      <div class="ctxt">
+        <strong>Pertahanan Blue Team: Attack Surface Management Berkelanjutan</strong>
+        (1) Otomatiskan inventaris CMDB mingguan dengan pemilik (<em>owner</em>) wajib untuk setiap domain/IP cloud; (2) Hapus record CNAME DNS di hari yang sama saat server/bucket dihapus untuk mencegah <em>subdomain takeover</em>; (3) Pasang <code>Gitleaks</code>/GitHub Secret Scanning di CI/CD dan <em>revoke</em> segera bila ada secret bocor; (4) Bersihkan metadata PDF/Office sebelum publikasi; (5) Pantau typosquatting &amp; letakkan <strong>AWS Canarytoken key</strong> palsu di repositori sebagai deteksi dini saat seseorang mengorek repo internal.
+      </div>
+    </div>
+
+    <div class="cc">
+      <h3>Ringkasan &amp; Latihan — 2.1</h3>
+      <ul>
+        <li><strong>Ringkasan:</strong> Recon pasif (<code>crt.sh</code>, <code>subfinder</code>, <code>amass -passive</code>, Shodan, Gitleaks) memetakan attack surface tanpa mengirim paket ke target. Shadow IT dan dangling CNAME sering menjadi celah termudah bagi penyerang.</li>
+        <li><strong>Latihan 1 [Audit Mandiri]:</strong> Gunakan <code>curl</code> ke <code>crt.sh</code> hanya untuk domain milik sendiri atau laboratorium berizin, lalu cek apakah ada subdomain staging/dev yang masih menunjuk ke IP atau cloud bucket tidak terpakai.</li>
+        <li><strong>Latihan 2 [Blue Team]:</strong> Jalankan <code>gitleaks detect --source .</code> pada proyek lokal Anda untuk memastikan tidak ada file <code>.env</code>, token API, atau kredensial database yang pernah ter-commit ke riwayat Git.</li>
+        <li><strong>Latihan 3 [Deception]:</strong> Rancang prosedur <em>decommission</em> 4 langkah agar setiap penghapusan resource cloud otomatis ikut menghapus DNS record-nya.</li>
+      </ul>
+    </div>
+  </div><!-- /cs2a -->
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- 2.2 ACTIVE PORT SCANNING — NMAP & MASSCAN                           -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="sub" id="cs2b">
+    <div class="subtit"><span class="ac">2.2</span> Active Port Scanning — Nmap &amp; Masscan <span class="subid">// SYN vs Connect &amp; Flag Inti</span></div>
+
+    <div class="prose">
+      <p>Setelah daftar host dan IP terkumpul dari OSINT, tahap berikutnya adalah mengetahui host mana yang aktif dan layanan apa saja yang mendengarkan pada port TCP/UDP. <strong>Nmap</strong> adalah standar industri untuk enumerasi akurat dan deteksi versi layanan, sedangkan <strong>Masscan</strong> dan <strong>RustScan</strong> membantu mempercepat penemuan port pada skala subnet besar.</p>
+      <p>Memahami perbedaan antara <strong><code>-sS</code> (TCP SYN Stealth / half-open)</strong> dan <strong><code>-sT</code> (TCP Connect)</strong> wajib dikuasai. Pada <code>-sS</code> (butuh hak akses <code>root/sudo</code>), Nmap mengirim <code>SYN</code>, menerima <code>SYN/ACK</code>, lalu langsung memutus dengan <code>RST</code> tanpa menyelesaikan 3-way handshake. Pada jaringan modern ber-IDS/EDR seperti Suricata, <code>-sS</code> <em>tetap terdeteksi</em> jika laju pemindaian cepat — keunggulannya hanya mengurangi log koneksi penuh pada beberapa layanan aplikasi lama.</p>
+    </div>
+
+    <div class="prose">
+      <h4>Cheat Sheet 13 Flag Inti Nmap (Terkelompok)</h4>
+    </div>
+
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Flag</th>
+          <th>Fungsi Utama</th>
+          <th>Kapan Dipakai</th>
+          <th>Kebisingan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td colspan="4" style="background:rgba(124,109,250,.08);color:var(--text);font-weight:600;letter-spacing:.03em;">1. Host Discovery (Cek Perangkat Hidup)</td>
+        </tr>
+        <tr>
+          <td>-sn</td>
+          <td>Ping sweep tanpa memindai port (pengganti <code>-sP</code>).</td>
+          <td>Petakan IP aktif di subnet kantor dulu.</td>
+          <td><span class="cs-badge-green">Rendah</span></td>
+        </tr>
+        <tr>
+          <td>-Pn</td>
+          <td>Lewati host discovery; anggap target selalu hidup.</td>
+          <td>Wajib saat firewall memblokir ICMP ping.</td>
+          <td><span class="cs-badge-amber">Sedang</span></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="background:rgba(124,109,250,.08);color:var(--text);font-weight:600;letter-spacing:.03em;">2. Teknik Pemindaian (TCP / UDP)</td>
+        </tr>
+        <tr>
+          <td>-sS</td>
+          <td>TCP SYN <em>half-open</em> scan (cepat, butuh <code>root/sudo</code>).</td>
+          <td>Default pentester untuk audit jaringan resmi.</td>
+          <td><span class="cs-badge-amber">Sedang</span></td>
+        </tr>
+        <tr>
+          <td>-sT</td>
+          <td>TCP Connect 3-way handshake penuh lewat OS socket.</td>
+          <td>Saat tidak memiliki hak akses <code>root/sudo</code>.</td>
+          <td><span class="cs-badge-red">Tinggi</span></td>
+        </tr>
+        <tr>
+          <td>-sU</td>
+          <td>Pemindaian port UDP (lambat, tanpa handshake).</td>
+          <td>Cek DNS (53), SNMP (161), NTP (123).</td>
+          <td><span class="cs-badge-amber">Sedang</span></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="background:rgba(124,109,250,.08);color:var(--text);font-weight:600;letter-spacing:.03em;">3. Target Port &amp; Kecepatan Timing</td>
+        </tr>
+        <tr>
+          <td>-p / -p-</td>
+          <td>Port spesifik (<code>-p 80,443</code>) atau seluruh 65.535 port.</td>
+          <td>Audit cepat vs mencari port tersembunyi.</td>
+          <td><span class="cs-badge-amber">Sedang–Tinggi</span></td>
+        </tr>
+        <tr>
+          <td>--top-ports 100</td>
+          <td>Hanya pindai 100 port yang paling umum terbuka.</td>
+          <td>Triase cepat saat jumlah host sangat besar.</td>
+          <td><span class="cs-badge-green">Rendah</span></td>
+        </tr>
+        <tr>
+          <td>-T2 vs -T4</td>
+          <td>Timing template: <code>-T2</code> pelan/sopan; <code>-T4</code> cepat/agresif.</td>
+          <td><code>-T2</code> untuk stealth; <code>-T4</code> di lab/izin resmi.</td>
+          <td><span class="cs-badge-purple">Rendah / Tinggi</span></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="background:rgba(124,109,250,.08);color:var(--text);font-weight:600;letter-spacing:.03em;">4. Enumerasi Layanan, Script &amp; Output</td>
+        </tr>
+        <tr>
+          <td>-sV</td>
+          <td>Deteksi nama &amp; versi aplikasi pada port terbuka.</td>
+          <td>Mencocokkan versi software ke daftar CVE.</td>
+          <td><span class="cs-badge-amber">Sedang</span></td>
+        </tr>
+        <tr>
+          <td>-sC</td>
+          <td>Jalankan script NSE kategori <em>default</em> (relatif aman).</td>
+          <td>Cek header HTTP, SSH key, info SMB.</td>
+          <td><span class="cs-badge-amber">Sedang</span></td>
+        </tr>
+        <tr>
+          <td>-A</td>
+          <td>Mode agresif: OS detection + <code>-sV</code> + <code>-sC</code> + traceroute.</td>
+          <td>Hanya lab atau audit dengan izin penuh.</td>
+          <td><span class="cs-badge-red">Sangat Tinggi</span></td>
+        </tr>
+        <tr>
+          <td>-oA nama</td>
+          <td>Simpan 3 format sekaligus (<code>.nmap</code>, <code>.xml</code>, <code>.gnmap</code>).</td>
+          <td>Dokumentasi bukti &amp; impor ke tool lain.</td>
+          <td><span class="cs-badge-green">Nol</span></td>
+        </tr>
+        <tr>
+          <td>--open</td>
+          <td>Saring output agar menampilkan port <code>open</code> saja.</td>
+          <td>Menjaga hasil scan besar tetap rapi.</td>
+          <td><span class="cs-badge-green">Nol</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout info">
+      <span class="cico">i</span>
+      <div class="ctxt">
+        <strong>Catatan Akurasi Teknis Flag Nmap</strong>
+        Jangan tertukar dengan flag protokol SCTP: <code>-sY</code> adalah <em>SCTP INIT scan</em> (bukan TCP SYN) dan <code>-sZ</code> adalah <em>SCTP COOKIE ECHO scan</em> (bukan Zerofill). Untuk TCP SYN scan gunakan selalu <strong><code>-sS</code></strong>, dan untuk ping sweep gunakan <strong><code>-sn</code></strong>.
+      </div>
+    </div>
+
+    <div class="cb">
+      <div class="cbh">
+        <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+        <span class="cl">Bash</span>
+        <span class="cf">nmap_3_skenario_demo.sh</span>
+      </div>
+      <div class="cbb"><pre><span class="cm"># 1. Host discovery di subnet kantor (RFC 1918) — sopan tanpa menyentuh port</span>
+<span class="fn">nmap</span> <span class="tp">-sn</span> <span class="st">10.10.20.0/24</span> <span class="tp">-oG</span> host_aktif.txt
+
+<span class="cm"># 2. Audit mendalam 1 server aplikasi (kombinasi harian pentester)</span>
+<span class="kw">sudo</span> <span class="fn">nmap</span> <span class="tp">-sS -sV -sC -Pn -p</span> <span class="nm">22,80,443,8080</span> <span class="tp">--open</span> <span class="st">10.10.20.15</span> <span class="tp">-oA</span> audit_web
+
+<span class="cm"># Contoh ringkas output terminal dari skenario #2:</span>
+<span class="cm">#   PORT     STATE SERVICE    VERSION</span>
+<span class="cm">#   22/tcp   open  ssh        OpenSSH 8.9p1 Ubuntu   &lt;- cek key-only auth &amp; MFA</span>
+<span class="cm">#   80/tcp   open  http       nginx 1.24.0           &lt;- pastikan redirect HTTPS</span>
+<span class="cm">#   8080/tcp open  http-proxy Apache Tomcat 9.0      &lt;- prioritas! cek panel admin/CVE</span>
+
+<span class="cm"># 3. Verifikasi stealth / 1 celah spesifik tanpa membikin ribut</span>
+<span class="kw">sudo</span> <span class="fn">nmap</span> <span class="tp">-sS -T2 -p</span> <span class="nm">445</span> <span class="tp">--script</span> <span class="st">smb-vuln-ms17-010</span> <span class="st">10.10.20.15</span></pre></div>
+    </div>
+
+    <!-- Interactive Viz 2.2 (Canvas 2D) -->
+    <div class="viz-wrap">
+      <div class="viz-title">Lab 2.2 — Animated TCP Scan Handshake Simulator</div>
+      <div class="viz-body">
+        <div class="cs-ctrl-row" id="cs2b-modes">
+          <button type="button" class="cs-pill-btn active" data-mode="connect">-sT Full Connect</button>
+          <button type="button" class="cs-pill-btn" data-mode="syn">-sS SYN Stealth</button>
+          <button type="button" class="cs-pill-btn" data-mode="closed">Closed Port (RST)</button>
+          <button type="button" class="cs-pill-btn" data-mode="filtered">Firewall Filtered (Drop)</button>
+          <button type="button" class="cs-pill-btn" id="cs2b-replay" style="margin-left:auto;border-color:rgba(45,212,191,.5);color:#2dd4bf;">↻ Replay</button>
+        </div>
+        <div class="viz-canvas-wrap">
+          <canvas id="cs-nmap-canvas" width="680" height="310" style="border:1px solid rgba(255,255,255,0.08);border-radius:10px;background:#090b10;"></canvas>
+          <div class="viz-canvas-controls">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;">Status &amp; Kebisingan IDS</div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);">
+                <span>Log Aplikasi Target</span>
+                <span id="cs2b-app-lbl">Tinggi</span>
+              </div>
+              <div class="cs-meter-track"><div class="cs-meter-fill" id="cs2b-app-bar" style="width:90%;background:#f87171;"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);">
+                <span>Deteksi IDS / Suricata</span>
+                <span id="cs2b-ids-lbl">Tinggi</span>
+              </div>
+              <div class="cs-meter-track"><div class="cs-meter-fill" id="cs2b-ids-bar" style="width:85%;background:#f59e0b;"></div></div>
+            </div>
+            <div id="cs2b-verdict" style="font-size:12.5px;color:var(--text2);line-height:1.6;"></div>
+            <div class="cs-console" id="cs2b-trace" style="font-size:11px;padding:10px 12px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cb">
+      <div class="cbh">
+        <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+        <span class="cl">Bash</span>
+        <span class="cf">masscan_rustscan_2step.sh</span>
+      </div>
+      <div class="cbb"><pre><span class="cm"># Pola 2 langkah untuk skala besar (/16): cari port cepat → serahkan ke Nmap -sV -sC</span>
+<span class="fn">rustscan</span> <span class="tp">-a</span> <span class="st">10.10.20.15</span> <span class="tp">--ulimit</span> <span class="nm">5000</span> -- <span class="tp">-sV -sC</span>
+
+<span class="cm"># Masscan sangat cepat (stateless raw packet) — JANGAN &gt;10000 pps di jaringan rapuh!</span>
+<span class="kw">sudo</span> <span class="fn">masscan</span> <span class="st">10.10.0.0/16</span> <span class="tp">-p</span><span class="nm">80,443,8080,8443</span> <span class="tp">--rate</span> <span class="nm">1000</span> <span class="tp">-oL</span> hasil_masscan.txt</pre></div>
+    </div>
+
+    <div class="callout tip">
+      <span class="cico">🛡</span>
+      <div class="ctxt">
+        <strong>Pertahanan Blue Team terhadap Port Scanning</strong>
+        Tutup semua port tidak perlu di firewall perimeter (tempatkan SSH/RDP/DB di balik VPN/bastion). Matikan kebocoran banner versi (<code>server_tokens off;</code> di Nginx). Aktifkan rate-limiting &amp; <code>fail2ban</code> untuk memblokir IP yang menyapu banyak port tertutup. Di Suricata/SIEM, buat alert saat 1 IP mengirim lonjakan <code>SYN</code> ke &gt;20 port berbeda dalam 5 detik. Untuk hampir 0% false positive, pasang umpan <strong>OpenCanary</strong> pada port jebakan (mis. <code>:2222</code> atau <code>:3306</code>) di VLAN terisolasi.
+      </div>
+    </div>
+
+    <div class="cc">
+      <h3>Ringkasan &amp; Latihan — 2.2</h3>
+      <ul>
+        <li><strong>Ringkasan:</strong> Gunakan <code>-sn</code> untuk host discovery, <code>-sS</code> (dengan <code>sudo</code>) untuk SYN stealth half-open scan, <code>-sV -sC</code> untuk enumerasi layanan, serta <code>-oA</code> untuk dokumentasi 3 format. Untuk subnet <code>/16</code>, kombinasikan RustScan/Masscan (rate terkendali) dengan Nmap.</li>
+        <li><strong>Latihan 1 [Lab Lokal]:</strong> Jalankan <code>nmap -sT -p 80,443,8080 10.10.20.15</code> lalu bandingkan dengan <code>sudo nmap -sS</code> sambil menangkap paket di Wireshark. Amati paket penutup <code>RST</code> pada mode <code>-sS</code>.</li>
+        <li><strong>Latihan 2 [Blue Team]:</strong> Periksa konfigurasi Nginx/Apache Anda dan pastikan header <code>Server</code> tidak membeberkan versi spesifik. Rancang rule Suricata sederhana untuk mendeteksi horizontal maupun vertical SYN sweep.</li>
+      </ul>
+    </div>
+  </div><!-- /cs2b -->
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- 2.3 WEB & API ASSET DISCOVERY                                       -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="sub" id="cs2c">
+    <div class="subtit"><span class="ac">2.3</span> Web &amp; API Asset Discovery (httpx, ffuf, katana) <span class="subid">// Probing, Fuzzing &amp; JS Extraction</span></div>
+
+    <div class="prose">
+      <p>Memeriksa 500 subdomain satu per satu secara manual jelas tidak realistis. Praktisi AppSec membangun <strong>pipeline berbasis pipe (<code>|</code>)</strong>: saring dulu mana subdomain yang benar-benar merespons HTTP/HTTPS dan identifikasi teknologinya (<strong><code>httpx</code></strong>), lalu lakukan <strong>fuzzing direktori, virtual host, &amp; file sensitif</strong> (<strong><code>ffuf</code></strong> / <code>feroxbuster</code>), serta <strong>ekstraksi endpoint dari file JavaScript</strong> secara otomatis (<strong><code>katana</code></strong>).</p>
+      <p>Salah satu jebakan klasik saat fuzzing adalah <strong>soft-404</strong>: aplikasi SPA (React/Vue/Next.js) mengembalikan status <code>200 OK</code> dengan halaman fallback <code>index.html</code> berukuran identik untuk semua URL acak. Karena itu, flag penyaring ukuran respons seperti <strong><code>-fs</code></strong> (<em>filter size</em>) atau <strong><code>-fw</code></strong> (<em>filter words</em>) sangat krusial agar temuan asli seperti <code>/.env</code> atau <code>/openapi.json</code> tidak tenggelam oleh noise.</p>
+    </div>
+
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Tool / Flag</th>
+          <th>Fungsi Utama</th>
+          <th>Contoh / Nilai Penting</th>
+          <th>Kebisingan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>httpx -sc -title</td>
+          <td>Probing massal status HTTP, judul halaman, &amp; deteksi tech/WAF.</td>
+          <td><code>-tech-detect -rl 30</code></td>
+          <td><span class="cs-badge-green">Rendah</span></td>
+        </tr>
+        <tr>
+          <td>ffuf -u / -w</td>
+          <td>Ganti placeholder <code>FUZZ</code> dengan tiap baris wordlist SecLists.</td>
+          <td><code>-w raft-small-words.txt</code></td>
+          <td><span class="cs-badge-red">Tinggi</span></td>
+        </tr>
+        <tr>
+          <td>ffuf -mc / -fc</td>
+          <td>Cocokkan (<code>-mc</code>) atau sembunyikan (<code>-fc</code>) kode status HTTP.</td>
+          <td><code>-mc 200,403 -fc 404</code></td>
+          <td><span class="cs-badge-green">Nol</span></td>
+        </tr>
+        <tr>
+          <td>ffuf -fs / -fw</td>
+          <td>Filter ukuran byte / jumlah kata untuk membuang <em>soft-404</em>.</td>
+          <td><code>-fs 4242</code></td>
+          <td><span class="cs-badge-green">Nol</span></td>
+        </tr>
+        <tr>
+          <td>ffuf -H "Host: ..."</td>
+          <td>Temukan <em>virtual host</em> tersembunyi di balik 1 IP yang sama.</td>
+          <td><code>-H "Host: FUZZ.example.com"</code></td>
+          <td><span class="cs-badge-amber">Sedang</span></td>
+        </tr>
+        <tr>
+          <td>katana -jc</td>
+          <td>Crawler web modern yang mengekstrak route API dari bundle JS.</td>
+          <td><code>-u https://app.example.com -jc -d 2</code></td>
+          <td><span class="cs-badge-amber">Sedang</span></td>
+        </tr>
+        <tr>
+          <td>feroxbuster / gobuster</td>
+          <td>Fuzzing direktori rekursif (<code>-d 2</code>) atau brute force DNS.</td>
+          <td><code>-x php,bak,env,zip -d 2</code></td>
+          <td><span class="cs-badge-red">Tinggi</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="cb">
+      <div class="cbh">
+        <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+        <span class="cl">Bash</span>
+        <span class="cf">web_api_discovery_pipeline.sh</span>
+      </div>
+      <div class="cbb"><pre><span class="cm"># 1. Saring subdomain hidup + deteksi stack/WAF secara sopan (rate-limited)</span>
+<span class="fn">cat</span> all_subs.txt | <span class="fn">httpx</span> <span class="tp">-sc -title -tech-detect -follow-redirects -rl</span> <span class="nm">30</span> <span class="tp">-o</span> live_web.txt
+
+<span class="cm"># 2. Fuzzing direktori + ekstensi backup sensitif di staging (dengan filter soft-404)</span>
+<span class="fn">ffuf</span> <span class="tp">-u</span> <span class="st">https://staging.example.com/FUZZ</span> <span class="tp">-w</span> raft-small-words.txt <span class="tp">-e</span> .env,.bak,.old <span class="tp">-fc</span> <span class="nm">404</span> <span class="tp">-fs</span> <span class="nm">4242</span> <span class="tp">-rate</span> <span class="nm">25</span>
+
+<span class="cm"># 3. Ekstrak endpoint API tersembunyi dari file JavaScript menggunakan katana</span>
+<span class="fn">katana</span> <span class="tp">-u</span> <span class="st">https://app.example.com</span> <span class="tp">-jc -d</span> <span class="nm">2</span> <span class="tp">-rl</span> <span class="nm">20</span> <span class="tp">-silent</span> | <span class="fn">grep -E</span> <span class="st">'/api/|/v[0-9]+/|graphql'</span>
+
+<span class="cm"># 4. Virtual host discovery &amp; cek manual dokumentasi OpenAPI / GraphQL</span>
+<span class="fn">ffuf</span> <span class="tp">-u</span> <span class="st">https://10.10.20.15</span> <span class="tp">-H</span> <span class="st">"Host: FUZZ.example.com"</span> <span class="tp">-w</span> subdomains-top1k.txt <span class="tp">-fs</span> <span class="nm">1248</span>
+<span class="cm"># Cek juga: /swagger.json  /openapi.json  /api-docs  /graphql  /actuator/health  /.git/HEAD</span></pre></div>
+    </div>
+
+    <!-- Interactive Viz 2.3 -->
+    <div class="viz-wrap">
+      <div class="viz-title">Lab 2.3 — Interactive ffuf Command Builder &amp; Response Filter</div>
+      <div class="viz-body">
+        <div class="prose">
+          <p>Bangun perintah <code>ffuf</code> untuk menguji <code>https://staging.example.com/FUZZ</code>. Perhatikan bagaimana output awal masih penuh <strong>soft-404 (4242 byte)</strong> — aktifkan filter <code>-fs 4242</code> dan ekstensi <code>-e .env,.bak</code> untuk membersihkan noise hingga tersisa temuan bernilai tinggi!</p>
+        </div>
+        <div class="cs-ctrl-row" id="cs2c-flags">
+          <button type="button" class="cs-pill-btn" data-flag="mc">-mc 200,403</button>
+          <button type="button" class="cs-pill-btn active" data-flag="fc">-fc 404</button>
+          <button type="button" class="cs-pill-btn" data-flag="fs">-fs 4242 (Soft-404)</button>
+          <button type="button" class="cs-pill-btn active" data-flag="ext">-e .env,.bak</button>
+        </div>
+        <div class="cs-ctrl-row" style="margin-bottom:14px;">
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);">Threads (<code>-t</code>):</span>
+          <button type="button" class="cs-pill-btn cs2c-thr" data-t="10">10</button>
+          <button type="button" class="cs-pill-btn cs2c-thr active" data-t="25">25</button>
+          <button type="button" class="cs-pill-btn cs2c-thr" data-t="50">50</button>
+          <button type="button" class="cs-pill-btn cs2c-thr" data-t="100">100</button>
+          <span id="cs2c-rate-badge" class="cs-badge-green" style="margin-left:auto;">WAF Risk: Aman</span>
+        </div>
+
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em;">Perintah ffuf yang Dihasilkan</div>
+        <div class="cs-console" id="cs2c-cmd" style="margin-bottom:14px;border-color:rgba(45,212,191,.28);"></div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+          <span id="cs2c-stat-shown" class="cs-badge-blue">Ditampilkan: 0</span>
+          <span id="cs2c-stat-filtered" class="cs-badge-purple">Disaring: 0</span>
+          <span id="cs2c-stat-real" class="cs-badge-green">Temuan Valid: 0</span>
+          <span id="cs2c-stat-soft" class="cs-badge-amber">Soft-404 Lolos: 0</span>
+        </div>
+        <div class="cs-console" id="cs2c-output" style="min-height:185px;max-height:260px;overflow-y:auto;"></div>
+      </div>
+    </div>
+
+    <div class="prose">
+      <h4>Temuan Kritis Paling Sering dari Web Discovery</h4>
+    </div>
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Path / Endpoint</th>
+          <th>Dampak Bisnis Jika Terbuka Publik</th>
+          <th>Perbaikan Segera</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>/.env</td>
+          <td>Membocorkan kredensial DB, JWT secret, SMTP, dan AWS key.</td>
+          <td>Simpan di luar webroot + blokir dotfiles.</td>
+        </tr>
+        <tr>
+          <td>/.git/HEAD</td>
+          <td>Penyerang dapat merekonstruksi seluruh source code backend.</td>
+          <td>Jangan deploy <code>.git</code>; tolak akses di Nginx.</td>
+        </tr>
+        <tr>
+          <td>/swagger.json &amp; /api-docs</td>
+          <td>Memaparkan peta lengkap endpoint internal &amp; skema parameter.</td>
+          <td>Batasi hanya via VPN / autentikasi internal.</td>
+        </tr>
+        <tr>
+          <td>/actuator/env &amp; /heapdump</td>
+          <td>Debug Spring Boot: dump memori berisi token &amp; password live.</td>
+          <td>Matikan endpoint actuator di publik.</td>
+        </tr>
+        <tr>
+          <td>/backup.zip &amp; dump.sql</td>
+          <td>Salinan kode &amp; data pelanggan bocor utuh (risiko UU PDP).</td>
+          <td>Simpan backup di bucket privat terenkripsi.</td>
+        </tr>
+        <tr>
+          <td>/server-status &amp; /phpinfo</td>
+          <td>Membocorkan versi, IP internal, env var &amp; request aktif.</td>
+          <td>Batasi ke <code>127.0.0.1</code> atau hapus file uji.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="cb">
+      <div class="cbh">
+        <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+        <span class="cl">Nginx</span>
+        <span class="cf">hardening_block_fuzzing.conf</span>
+      </div>
+      <div class="cbb"><pre><span class="cm"># 1. Blokir akses dotfiles (.env, .git, .htaccess) kecuali /.well-known</span>
+<span class="kw">location</span> ~ /\.(?!well-known) { <span class="fn">deny</span> all; <span class="kw">return</span> <span class="nm">404</span>; }
+
+<span class="cm"># 2. Blokir file backup, dump SQL, arsip &amp; log</span>
+<span class="kw">location</span> ~* \.(bak|old|sql|zip|tar\.gz|log|swp)$ { <span class="fn">deny</span> all; <span class="kw">return</span> <span class="nm">404</span>; }
+
+<span class="cm"># 3. Rate limit per IP di blok http {} untuk meredam fuzzing massal</span>
+<span class="fn">limit_req_zone</span> $binary_remote_addr zone=scan:10m rate=<span class="nm">10r/s</span>;</pre></div>
+    </div>
+
+    <div class="callout tip">
+      <span class="cico">🛡</span>
+      <div class="ctxt">
+        <strong>Deteksi Blue Team: Rasio 404 &amp; Honeypot Endpoint</strong>
+        Penyerang profesional selalu mengganti <code>User-Agent</code> default <code>ffuf</code>/<code>gobuster</code>, jadi rule WAF/SIEM harus berbasis <em>pola frekuensi</em>: lonjakan puluhan hingga ratusan respons <code>404</code>/<code>403</code> dalam &lt;30 detik dari 1 IP. Tambahkan pula route jebakan seperti <code>/admin-legacy-2023</code> atau <code>/.env.backup</code> yang tidak ada di menu situs — setiap akses ke sana langsung memicu alert SOC berakurasi tinggi.
+      </div>
+    </div>
+
+    <div class="cc">
+      <h3>Ringkasan &amp; Latihan — 2.3</h3>
+      <ul>
+        <li><strong>Ringkasan:</strong> Pipeline <code>all_subs.txt | httpx | ffuf / katana</code> memangkas waktu enumerasi dari jam menjadi menit. Selalu kenali respons <em>soft-404</em> dan gunakan <code>-fs</code>/<code>-fw</code> plus pembatas kecepatan (<code>-rate</code>/<code>-rl</code>) agar audit tetap aman dan bersih.</li>
+        <li><strong>Latihan 1 [AppSec]:</strong> Di Lab 2.3 di atas, bandingkan hasil ketika <code>-fs 4242</code> dimatikan vs diaktifkan. Mengapa <code>-mc 200</code> saja tidak cukup pada aplikasi React/Vue SPA?</li>
+        <li><strong>Latihan 2 [Blue Team]:</strong> Uji blokir regex Nginx pada server staging milik sendiri dengan meminta <code>/.env</code> dan <code>/backup.sql</code> lewat <code>curl -I</code> — pastikan keduanya selalu mengembalikan <code>404</code>.</li>
+      </ul>
+    </div>
+  </div><!-- /cs2c -->
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- 2.4 VULNERABILITY SCANNING & TRIAGE                                 -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="sub" id="cs2d">
+    <div class="subtit"><span class="ac">2.4</span> Vulnerability Scanning &amp; Triage (Nuclei, CVSS, EPSS, KEV) <span class="subid">// Dari 500 Temuan ke 5 Prioritas Nyata</span></div>
+
+    <div class="prose">
+      <p>Scanner otomatis dapat memuntahkan 500 temuan dalam 5 menit. Keterampilan praktisi senior bukan sekadar menekan tombol <em>scan</em>, melainkan <strong>memverifikasi false positive</strong> dan <strong>memprioritaskan celah yang paling mengancam kelangsungan bisnis</strong>.</p>
+      <p>Menambal kerentanan <em>hanya</em> berdasarkan skor tinggi CVSS sering membuat tim IT kelelahan menambal server internal terisolasi sambil membiarkan celah yang sedang dieksploitasi aktif di internet. Praktisi modern menggabungkan tiga lensa risiko ditambah konteks paparan aset (<em>blast radius</em>):</p>
+    </div>
+
+    <div class="grid2">
+      <div class="gc">
+        <h4><span class="cs-badge-purple">CVSS v4.0 (0.0 – 10.0)</span></h4>
+        <p>Mengukur <strong>tingkat keparahan teknis</strong> jika kerentanan berhasil dieksploitasi (skor &ge; 9.0 = <em>Critical</em>). Namun CVSS tidak memberi tahu apakah ada exploit aktif di alam liar.</p>
+      </div>
+      <div class="gc">
+        <h4><span class="cs-badge-amber">EPSS (0% – 100%)</span></h4>
+        <p>Model probabilitas berbasis data yang memperkirakan peluang suatu CVE akan <strong>benar-benar dieksploitasi</strong> dalam 30 hari ke depan. Membantu membedakan risiko teoretis vs nyata.</p>
+      </div>
+      <div class="gc">
+        <h4><span class="cs-badge-red">CISA KEV (Daftar Aktif)</span></h4>
+        <p>Katalog resmi CVE yang <strong>sudah terbukti dieksploitasi aktif</strong> di dunia nyata. Jika aset Anda terekspos internet dan masuk KEV, target perbaikan masuk kategori darurat (P0).</p>
+      </div>
+    </div>
+
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Tool / Flag</th>
+          <th>Fungsi Utama</th>
+          <th>Kapan Dipakai</th>
+          <th>Kebisingan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Nuclei</td>
+          <td>Scanner cepat berbasis template YAML (CVE, misconfig, exposure).</td>
+          <td>Audit web/API &amp; pengecekan cepat 0-day baru.</td>
+          <td><span class="cs-badge-amber">Sedang–Tinggi</span></td>
+        </tr>
+        <tr>
+          <td>OpenVAS / Greenbone</td>
+          <td>Scanner infrastruktur jaringan/OS mendalam (agentless).</td>
+          <td>Vulnerability Assessment infrastruktur berkala.</td>
+          <td><span class="cs-badge-red">Tinggi</span></td>
+        </tr>
+        <tr>
+          <td>Trivy</td>
+          <td>SCA dependensi kode, container image, IaC &amp; K8s config.</td>
+          <td>Otomatis di pipeline CI/CD sebelum deploy.</td>
+          <td><span class="cs-badge-green">Rendah</span></td>
+        </tr>
+        <tr>
+          <td>nuclei -t / -tags</td>
+          <td>Pilih template terarah (mis. <code>cve,misconfig,exposure</code>).</td>
+          <td>Hindari menembak seluruh template secara buta.</td>
+          <td><span class="cs-badge-amber">Sedang</span></td>
+        </tr>
+        <tr>
+          <td>nuclei -severity</td>
+          <td>Filter keparahan (<code>critical,high,medium</code>).</td>
+          <td>Fokus pada risiko terbesar terlebih dahulu.</td>
+          <td><span class="cs-badge-green">Nol</span></td>
+        </tr>
+        <tr>
+          <td>nuclei -rl / -c</td>
+          <td>Batasi request/detik (<code>-rl</code>) &amp; concurrency (<code>-c</code>).</td>
+          <td>Wajib di server staging/produksi yang sensitif.</td>
+          <td><span class="cs-badge-green">Rendah</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="cb">
+      <div class="cbh">
+        <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+        <span class="cl">Bash</span>
+        <span class="cf">nuclei_targeted_safe.sh</span>
+      </div>
+      <div class="cbb"><pre><span class="cm"># Sinkronisasi template terbaru &amp; jalankan scan terarah (anti-ban, rate-limited)</span>
+<span class="fn">nuclei</span> <span class="tp">-update-templates</span>
+<span class="fn">nuclei</span> <span class="tp">-l</span> live_web.txt <span class="tp">-tags</span> cve,misconfig,exposure <span class="tp">-severity</span> critical,high,medium \
+  <span class="tp">-rl</span> <span class="nm">15</span> <span class="tp">-c</span> <span class="nm">10</span> <span class="tp">-jsonl -o</span> temuan_nuclei.json
+
+<span class="cm"># PENTING: Hindari tag 'dos', 'fuzz', atau 'intrusive' di produksi tanpa izin tertulis!</span></pre></div>
+    </div>
+
+    <div class="callout danger">
+      <span class="cico">⚠</span>
+      <div class="ctxt">
+        <strong>3 Jebakan False Positive Sebelum Masuk Laporan</strong>
+        (1) <em>Banner backporting Linux:</em> Ubuntu/RHEL tetap menampilkan <code>OpenSSH 8.9p1</code> padahal celahnya sudah di-patch diam-diam oleh distro — verifikasi versi paket distro, bukan banner semata!
+        (2) <em>Soft-200 SPA:</em> Scanner melaporkan <code>/.env</code> Critical padahal respons <code>200 OK</code> berisi HTML <code>index.html</code> — selalu validasi manual dengan <code>curl</code> atau proxy.
+        (3) <em>Konteks paparan:</em> CVSS 9.8 pada lab terisolasi jauh lebih rendah urgensinya daripada CVSS 7.8 pada API pembayaran publik.
+      </div>
+    </div>
+
+    <!-- Interactive Viz 2.4 (Canvas 2D) -->
+    <div class="viz-wrap">
+      <div class="viz-title">Lab 2.4 — Vulnerability Prioritization Matrix (CVSS vs EPSS / KEV)</div>
+      <div class="viz-body">
+        <div class="prose">
+          <p>Klik salah satu dari <strong>6 CVE simulasi edukatif</strong> (melalui tombol pill atau langsung klik titik pada grafik) untuk meninjau skornya. Coba ubah status <strong>Internet-Facing</strong> dan <strong>CISA KEV</strong> untuk melihat bagaimana prioritas &amp; SLA perbaikan bergeser secara dinamis!</p>
+        </div>
+        <div class="cs-ctrl-row" id="cs2d-cve-pills"></div>
+        <div class="viz-canvas-wrap">
+          <canvas id="cs-triage-canvas" width="680" height="380" style="border:1px solid rgba(255,255,255,0.08);border-radius:10px;background:#090b10;cursor:pointer;"></canvas>
+          <div class="viz-canvas-controls">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;">Detail &amp; Simulasi Konteks</div>
+            <div id="cs2d-detail-title" style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:var(--text);"></div>
+            <div id="cs2d-detail-meta" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+              <button type="button" class="cs-pill-btn" id="cs2d-toggle-inet" style="text-align:left;"></button>
+              <button type="button" class="cs-pill-btn" id="cs2d-toggle-kev" style="text-align:left;"></button>
+              <button type="button" class="cs-pill-btn" id="cs2d-reset" style="text-align:left;color:var(--text3);">↺ Reset Dataset Simulasi</button>
+            </div>
+            <div class="cs-console" id="cs2d-sla-box" style="font-size:11.5px;line-height:1.6;"></div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);line-height:1.5;">
+              Catatan: Data <code>SIM-01</code> s.d. <code>SIM-06</code> adalah dataset simulasi edukatif untuk latihan triase. Lingkaran garis penuh = Internet-Facing · garis putus-putus = Internal · halo merah ganda = CISA KEV.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prose">
+      <h4>Template SLA Remediasi (Patch Management Enterprise)</h4>
+    </div>
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Prioritas</th>
+          <th>Kriteria Gabungan (CVSS + EPSS + KEV + Paparan)</th>
+          <th>Target SLA</th>
+          <th>Tindakan Darurat</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="cs-badge-red">P0 — Darurat</span></td>
+          <td>Masuk <strong>CISA KEV</strong> / eksploitasi aktif pada aset internet publik.</td>
+          <td>24 – 72 jam</td>
+          <td>Isolasi host atau pasang WAF virtual patch.</td>
+        </tr>
+        <tr>
+          <td><span class="cs-badge-amber">P1 — Kritis</span></td>
+          <td>KEV internal, atau CVSS &ge; 9.0 / EPSS &ge; 50% pada aset publik.</td>
+          <td>7 – 14 hari</td>
+          <td>Perketat kontrol akses &amp; pantau log anomali.</td>
+        </tr>
+        <tr>
+          <td><span class="cs-badge-blue">P2 — Tinggi</span></td>
+          <td>CVSS &ge; 9.0 internal, CVSS 7.0–8.9 publik, atau EPSS &ge; 50% internal.</td>
+          <td>30 hari</td>
+          <td>Jadwalkan pada sprint engineering terdekat.</td>
+        </tr>
+        <tr>
+          <td><span class="cs-badge-green">P3 — Sedang/Low</span></td>
+          <td>CVSS &lt; 7.0, EPSS rendah, header keamanan hilang, hardening umum.</td>
+          <td>60 – 90 hari</td>
+          <td>Gabungkan ke rilis pemeliharaan kuartalan.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="cb">
+      <div class="cbh">
+        <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+        <span class="cl">YAML</span>
+        <span class="cf">cek-env-terbuka.yaml</span>
+      </div>
+      <div class="cbb"><pre><span class="cm"># Blue Team regression check: jalankan otomatis di CI/CD setiap selesai deploy</span>
+<span class="fn">id</span>: <span class="st">cek-env-terbuka</span>
+<span class="fn">info</span>:
+  <span class="fn">name</span>: <span class="st">Deteksi Paparan File .env Internal</span>
+  <span class="fn">severity</span>: <span class="tp">critical</span>
+<span class="fn">http</span>:
+  - <span class="fn">method</span>: <span class="kw">GET</span>
+    <span class="fn">path</span>:
+      - <span class="st">"{{BaseURL}}/.env"</span>
+    <span class="fn">matchers</span>:
+      - <span class="fn">type</span>: <span class="tp">word</span>
+        <span class="fn">words</span>:
+          - <span class="st">"DB_PASSWORD="</span>
+          - <span class="st">"APP_KEY="</span></pre></div>
+    </div>
+
+    <div class="cc">
+      <h3>Ringkasan &amp; Latihan — 2.4</h3>
+      <ul>
+        <li><strong>Ringkasan:</strong> Selalu verifikasi manual temuan scanner (waspadai backporting Linux dan soft-200 SPA). Prioritaskan patch berdasarkan kombinasi CVSS v4.0 + EPSS + CISA KEV + paparan internet agar tim langsung menutup risiko bisnis tertinggi lebih dulu.</li>
+        <li><strong>Latihan 1 [Triase]:</strong> Di Lab 2.4, pilih <code>SIM-02</code> (CVSS 9.8, internal, non-KEV) dan bandingkan urgensinya dengan <code>SIM-06</code> (CVSS 8.8, publik, KEV). Jelaskan mengapa <code>SIM-06</code> wajib ditambal lebih dahulu walau CVSS-nya lebih rendah!</li>
+        <li><strong>Latihan 2 [Blue Team]:</strong> Ubah template YAML <code>cek-env-terbuka.yaml</code> di atas untuk memeriksa paparan <code>/.git/HEAD</code> (gunakan matcher kata <code>ref: refs/heads/</code>).</li>
+      </ul>
+    </div>
+  </div><!-- /cs2d -->
+</section>
+
+<script>
+(function(){
+  'use strict';
+
+  function ensureCanvasDPI(cv, W, H) {
+    if (typeof window.fixCanvasDPI === 'function') {
+      return window.fixCanvasDPI(cv, W, H);
+    }
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    cv.style.width = '100%';
+    cv.style.maxWidth = W + 'px';
+    cv.style.height = 'auto';
+    cv.style.aspectRatio = W + ' / ' + H;
+    cv._lw = W;
+    cv._lh = H;
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, W: W, H: H };
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* LAB 2.1 — Passive vs Active Recon Surface & Noise Comparator       */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initLab2A(){
+    var data = {
+      ct: {
+        label: 'crt.sh (CT Logs)', type: 'passive', noise: 0,
+        log: '0 paket ke server target (hanya membaca log TLS publik).',
+        assets: [
+          { name: 'api.example.com', note: 'Sertifikat TLS publik', tag: 'PASIF' },
+          { name: 'staging.example.com', note: 'Lingkungan uji terindeks', tag: 'SHADOW IT' },
+          { name: 'portal-vpn.example.com', note: 'Gerbang akses remote', tag: 'KRITIS' }
+        ]
+      },
+      subfinder: {
+        label: 'Subfinder + Amass', type: 'passive', noise: 0,
+        log: '0 paket ke target (agregasi API pasif & data ASN publik).',
+        assets: [
+          { name: 'dev-erp.example.com', note: 'Server demo lama terlupakan', tag: 'SHADOW IT' },
+          { name: 'old-jenkins.example.com', note: 'CI/CD lawas tanpa WAF?', tag: 'RISIKO TINGGI' },
+          { name: 'promo.example.com', note: 'Dangling CNAME → S3 terhapus!', tag: 'TAKEOVER?' }
+        ]
+      },
+      shodan: {
+        label: 'Shodan / Censys', type: 'passive', noise: 0,
+        log: '0 paket ke target (membaca cache banner hasil indeks Shodan).',
+        assets: [
+          { name: '192.0.2.10:9200', note: 'Banner Elasticsearch terdeteksi', tag: 'EXPOSURE' },
+          { name: '192.0.2.14:8443', note: 'Appliance Edge VPN perimeter', tag: 'PERIMETER' }
+        ]
+      },
+      github: {
+        label: 'GitHub Secret Scan', type: 'passive', noise: 0,
+        log: '0 paket ke server produksi (memeriksa histori commit publik).',
+        assets: [
+          { name: 'repo/billing-svc (.env.old)', note: 'Pola AWS Access Key di commit lama', tag: 'SECRET LEAK' },
+          { name: 'commit 9a4f1c (ci.yml)', note: 'Token Slack webhook lama aktif', tag: 'SECRET LEAK' }
+        ]
+      },
+      dnsbrute: {
+        label: 'DNS Brute-Force', type: 'active', noise: 32,
+        log: 'DNS authoritative log mencatat ~5.000 query/menit dari 1 IP.',
+        assets: [
+          { name: 'intranet-uat.example.com', note: 'Ditemukan via wordlist DNS aktif', tag: 'AKTIF' },
+          { name: 'grafana-temp.example.com', note: 'Dashboard monitoring internal', tag: 'AKTIF' }
+        ]
+      },
+      httpscan: {
+        label: 'httpx + Nmap Probe', type: 'active', noise: 58,
+        log: 'Access log WAF & Suricata merekam IP sumber + SYN sweep + HTTP GET.',
+        assets: [
+          { name: 'old-jenkins.example.com (200 OK)', note: 'Konfirmasi live: Jenkins 2.387', tag: 'LIVE VERIFIED' },
+          { name: '192.0.2.10:9200 (200 OK)', note: 'Terbuka tanpa autentikasi!', tag: 'KRITIS' },
+          { name: '10.10.20.15:8080 (Lab)', note: 'Apache Tomcat 9.0 terdeteksi', tag: 'LIVE VERIFIED' }
+        ]
+      }
+    };
+
+    var selected = { ct: true, shodan: true, subfinder: false, github: false, dnsbrute: false, httpscan: false };
+    var toggleWrap = document.getElementById('cs2a-toggles');
+    if (!toggleWrap) return;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function tagColor(t) {
+      if (t === 'KRITIS' || t === 'SECRET LEAK' || t === 'TAKEOVER?') return '#fca5a5';
+      if (t === 'SHADOW IT' || t === 'RISIKO TINGGI' || t === 'EXPOSURE') return '#fde68a';
+      if (t === 'AKTIF' || t === 'LIVE VERIFIED') return '#93c5fd';
+      return '#86efac';
+    }
+
+    function render() {
+      var btns = toggleWrap.querySelectorAll('.cs-pill-btn');
+      var noise = 0, activeLogs = [], assets = [], activeCount = 0, passiveCount = 0;
+
+      btns.forEach(function(b) {
+        var k = b.getAttribute('data-tech');
+        var on = !!selected[k];
+        b.classList.toggle('active', on);
+        if (on && data[k]) {
+          noise += data[k].noise;
+          if (data[k].type === 'active') {
+            activeCount++;
+            activeLogs.push('• ' + data[k].log);
+          } else {
+            passiveCount++;
+          }
+          data[k].assets.forEach(function(a) { assets.push(a); });
+        }
+      });
+
+      noise = Math.min(100, noise);
+      var pctEl = document.getElementById('cs2a-noise-pct');
+      var barEl = document.getElementById('cs2a-noise-bar');
+      var badgeEl = document.getElementById('cs2a-verdict-badge');
+      var vTextEl = document.getElementById('cs2a-verdict-text');
+      var countEl = document.getElementById('cs2a-asset-count');
+      var logEl = document.getElementById('cs2a-log-summary');
+      var outEl = document.getElementById('cs2a-assets-out');
+
+      pctEl.textContent = noise + '%';
+      barEl.style.width = noise + '%';
+      countEl.textContent = assets.length + ' aset (' + passiveCount + ' pasif · ' + activeCount + ' aktif)';
+
+      if (noise === 0) {
+        barEl.style.background = '#4ade80';
+        pctEl.style.color = '#4ade80';
+        badgeEl.className = 'cs-badge-green';
+        badgeEl.textContent = assets.length ? 'OPSEC: STEALTH (0% LOG)' : 'PILIH TEKNIK RECON';
+        vTextEl.textContent = assets.length
+          ? 'Target tidak menerima satu paket pun. Semua intelijen diperoleh dari catatan publik pihak ketiga — ideal untuk pemetaan awal & audit ASM mandiri.'
+          : 'Aktifkan minimal satu teknik di atas untuk melihat luas permukaan serang dan jejak log yang ditimbulkan.';
+        logEl.textContent = 'Jejak log target: tidak ada interaksi langsung.';
+      } else if (noise <= 40) {
+        barEl.style.background = '#f59e0b';
+        pctEl.style.color = '#f59e0b';
+        badgeEl.className = 'cs-badge-amber';
+        badgeEl.textContent = 'OPSEC: TERDETEKSI SEDANG';
+        vTextEl.textContent = 'Query DNS langsung mulai terlihat di log authoritative server. Gunakan rate-limit ketat dan pastikan target masuk dalam scope izin resmi.';
+        logEl.textContent = activeLogs.join(' ');
+      } else {
+        barEl.style.background = '#f87171';
+        pctEl.style.color = '#f87171';
+        badgeEl.className = 'cs-badge-red';
+        badgeEl.textContent = 'OPSEC: BISING (TERLIHAT SOC/WAF)';
+        vTextEl.textContent = 'IP sumber hampir pasti tercatat di WAF, access log, dan alert port-scan Suricata! Di sisi lain, Anda mendapat konfirmasi akurat layanan mana yang benar-benar hidup.';
+        logEl.textContent = activeLogs.join(' ');
+      }
+
+      if (!assets.length) {
+        outEl.innerHTML = '<span style="color:#64748b;">// Belum ada aset terkumpul. Aktifkan teknik recon di atas.</span>';
+      } else {
+        outEl.innerHTML = assets.map(function(a) {
+          return '<div style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.05);">'
+            + '<span style="color:' + tagColor(a.tag) + ';font-weight:600;">[' + esc(a.tag) + ']</span> '
+            + '<span style="color:#e2e8f0;">' + esc(a.name) + '</span>\n'
+            + '<span style="color:#94a3b8;font-size:11px;">  ↳ ' + esc(a.note) + '</span></div>';
+        }).join('');
+      }
+    }
+
+    toggleWrap.addEventListener('click', function(e) {
+      var btn = e.target.closest('.cs-pill-btn');
+      if (!btn) return;
+      var k = btn.getAttribute('data-tech');
+      if (!k) return;
+      selected[k] = !selected[k];
+      render();
+    });
+
+    document.getElementById('cs2a-preset-passive').addEventListener('click', function() {
+      selected = { ct: true, subfinder: true, shodan: true, github: true, dnsbrute: false, httpscan: false };
+      render();
+    });
+    document.getElementById('cs2a-preset-all').addEventListener('click', function() {
+      selected = { ct: true, subfinder: true, shodan: true, github: true, dnsbrute: true, httpscan: true };
+      render();
+    });
+    document.getElementById('cs2a-preset-clear').addEventListener('click', function() {
+      selected = { ct: false, subfinder: false, shodan: false, github: false, dnsbrute: false, httpscan: false };
+      render();
+    });
+
+    render();
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* LAB 2.2 — Animated TCP Scan Handshake Simulator (Canvas 2D)        */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initLab2B(){
+    var cv = document.getElementById('cs-nmap-canvas');
+    if (!cv) return;
+    var W = 680, H = 310;
+    var ctx = null;
+    var currentMode = 'connect';
+    var animStart = null;
+    var animProgress = 1; // Paint complete diagram immediately on first frame!
+    var rafId = null;
+
+    var scenarios = {
+      connect: {
+        title: '-sT Full TCP Connect (Port 443 Open)',
+        state: '443/tcp  open  https',
+        priv: 'Non-root (OS socket connect())',
+        appNoise: 92, appLbl: 'Tinggi (Koneksi penuh tercatat)', appColor: '#f87171',
+        idsNoise: 85, idsLbl: 'Tinggi (3-way handshake selesai)', idsColor: '#f59e0b',
+        firewall: false,
+        verdict: 'OS menyelesaikan handshake penuh lalu menutup dengan RST/FIN. Akurat tanpa sudo, namun paling mudah meninggalkan log di aplikasi maupun IDS.',
+        trace: 'nmap -sT -p 443 10.10.20.15\n→ State: OPEN (handshake selesai)\n→ Privilege: tidak butuh sudo',
+        packets: [
+          { from: 0, to: 1, y: 112, label: 'SYN', sub: 'seq=100', color: '#7c6dfa' },
+          { from: 1, to: 0, y: 162, label: 'SYN/ACK', sub: 'ack=101', color: '#2dd4bf' },
+          { from: 0, to: 1, y: 212, label: 'ACK', sub: 'Koneksi terbentuk!', color: '#4ade80' },
+          { from: 0, to: 1, y: 260, label: 'RST/ACK', sub: 'Tutup koneksi', color: '#f87171', dashed: true }
+        ]
+      },
+      syn: {
+        title: '-sS SYN Stealth / Half-Open (Port 443 Open)',
+        state: '443/tcp  open  https',
+        priv: 'Wajib sudo / root (raw socket)',
+        appNoise: 28, appLbl: 'Rendah (Tak selesai ke app)', appColor: '#4ade80',
+        idsNoise: 68, idsLbl: 'Sedang–Tinggi (Suricata tetap lihat!)', idsColor: '#f59e0b',
+        firewall: false,
+        verdict: 'Nmap memutus koneksi segera setelah menerima SYN/ACK. Mengurangi log aplikasi lama, TETAPI IDS modern tetap mendeteksinya bila memindai cepat.',
+        trace: 'sudo nmap -sS -p 443 10.10.20.15\n→ State: OPEN (half-open, RST cepat)\n→ Privilege: wajib sudo / raw packet',
+        packets: [
+          { from: 0, to: 1, y: 118, label: 'SYN', sub: 'seq=100 (raw)', color: '#7c6dfa' },
+          { from: 1, to: 0, y: 178, label: 'SYN/ACK', sub: 'Port terbuka!', color: '#2dd4bf' },
+          { from: 0, to: 1, y: 238, label: 'RST', sub: 'Batal sebelum ACK (half-open)', color: '#f59e0b' }
+        ]
+      },
+      closed: {
+        title: 'Closed Port (Target Balas RST)',
+        state: '8443/tcp  closed  https-alt',
+        priv: 'Berlaku di -sS maupun -sT',
+        appNoise: 15, appLbl: 'Sangat Rendah (Tak ada app)', appColor: '#4ade80',
+        idsNoise: 60, idsLbl: 'Sedang (Banyak RST picu alert)', idsColor: '#f59e0b',
+        firewall: false,
+        verdict: 'Host aktif dan paket sampai tanpa diblokir firewall, namun tidak ada layanan yang mendengarkan sehingga kernel membalas RST/ACK.',
+        trace: 'sudo nmap -sS -p 8443 10.10.20.15\n→ State: CLOSED (balasan reset)\n→ Artinya: host hidup, port tak aktif',
+        packets: [
+          { from: 0, to: 1, y: 132, label: 'SYN', sub: 'cek port 8443', color: '#7c6dfa' },
+          { from: 1, to: 0, y: 212, label: 'RST/ACK', sub: 'Tidak ada service aktif', color: '#f87171' }
+        ]
+      },
+      filtered: {
+        title: 'Firewall Filtered (Paket Di-drop Diam-Diam)',
+        state: '3306/tcp  filtered  mysql',
+        priv: 'Nmap menunggu timeout & retry',
+        appNoise: 0, appLbl: 'Nol (Paket tak sampai server)', appColor: '#4ade80',
+        idsNoise: 75, idsLbl: 'Tinggi (Log DROP di firewall)', idsColor: '#f59e0b',
+        firewall: true,
+        verdict: 'Firewall perimeter membuang (DROP) paket SYN tanpa membalas RST/ICMP. Nmap tidak bisa memastikan apakah port terbuka atau tertutup.',
+        trace: 'sudo nmap -sS -p 3306 10.10.20.15\n→ State: FILTERED (no response)\n→ Tindakan: timeout → retry',
+        packets: [
+          { from: 0, to: 0.5, y: 132, label: 'SYN', sub: 'ke port 3306', color: '#7c6dfa', blocked: true },
+          { from: 0, to: 0.5, y: 212, label: 'SYN (retry)', sub: 'timeout → coba ulang', color: '#94a3b8', dashed: true, blocked: true }
+        ]
+      }
+    };
+
+    function updateSidePanel(sc) {
+      var appBar = document.getElementById('cs2b-app-bar');
+      var idsBar = document.getElementById('cs2b-ids-bar');
+      document.getElementById('cs2b-app-lbl').textContent = sc.appLbl;
+      appBar.style.width = sc.appNoise + '%';
+      appBar.style.background = sc.appColor;
+      document.getElementById('cs2b-ids-lbl').textContent = sc.idsLbl;
+      idsBar.style.width = sc.idsNoise + '%';
+      idsBar.style.background = sc.idsColor;
+      document.getElementById('cs2b-verdict').textContent = sc.verdict;
+      document.getElementById('cs2b-trace').textContent = sc.trace;
+    }
+
+    function drawArrowHead(x, y, dir, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - dir * 10, y - 5.5);
+      ctx.lineTo(x - dir * 10, y + 5.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawScene(progress) {
+      if (!ctx) return;
+      var sc = scenarios[currentMode];
+      ctx.clearRect(0, 0, W, H);
+
+      // Background & subtle grid
+      ctx.fillStyle = '#090b10';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+      ctx.lineWidth = 1;
+      for (var gx = 40; gx < W; gx += 40) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      for (var gy = 40; gy < H; gy += 40) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }
+
+      // Header title
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 12.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(sc.title, W / 2, 24);
+
+      var leftX = 128;
+      var rightX = W - 128;
+      var midX = W / 2;
+
+      // Lifelines
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(124,109,250,0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(leftX, 82); ctx.lineTo(leftX, H - 30); ctx.stroke();
+      ctx.strokeStyle = 'rgba(45,212,191,0.4)';
+      ctx.beginPath(); ctx.moveTo(rightX, 82); ctx.lineTo(rightX, H - 30); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Firewall barrier when filtered
+      if (sc.firewall) {
+        ctx.fillStyle = 'rgba(248,113,113,0.12)';
+        ctx.strokeStyle = 'rgba(248,113,113,0.65)';
+        ctx.lineWidth = 1.5;
+        roundRectPath(ctx, midX - 24, 92, 48, 178, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fca5a5';
+        ctx.font = '600 10px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.save();
+        ctx.translate(midX, 182);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('FIREWALL · DROP', 0, 4);
+        ctx.restore();
+      }
+
+      // Actor boxes
+      roundRectPath(ctx, leftX - 88, 40, 176, 42, 8);
+      ctx.fillStyle = 'rgba(124,109,250,0.16)';
+      ctx.fill();
+      ctx.strokeStyle = '#7c6dfa';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 11.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Attacker / Scanner', leftX, 58);
+      ctx.fillStyle = '#a5b4fc';
+      ctx.font = '10.5px "IBM Plex Mono", monospace';
+      ctx.fillText('10.10.20.99', leftX, 74);
+
+      roundRectPath(ctx, rightX - 88, 40, 176, 42, 8);
+      ctx.fillStyle = 'rgba(45,212,191,0.14)';
+      ctx.fill();
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 11.5px "IBM Plex Mono", monospace';
+      ctx.fillText('Target Server', rightX, 58);
+      ctx.fillStyle = '#5eead4';
+      ctx.font = '10.5px "IBM Plex Mono", monospace';
+      ctx.fillText('10.10.20.15', rightX, 74);
+
+      // Draw sequence arrows progressively
+      var count = sc.packets.length;
+      sc.packets.forEach(function(pkt, idx) {
+        var segStart = idx / count;
+        var segEnd = (idx + 1) / count;
+        var localP = Math.max(0, Math.min(1, (progress - segStart) / (segEnd - segStart)));
+        if (localP <= 0) return;
+
+        var sx = pkt.from === 0 ? leftX : rightX;
+        var ex = pkt.to === 1 ? rightX : (pkt.to === 0.5 ? midX - 28 : leftX);
+        var curX = sx + (ex - sx) * localP;
+        var dir = ex >= sx ? 1 : -1;
+
+        ctx.save();
+        ctx.strokeStyle = pkt.color;
+        ctx.lineWidth = 2.4;
+        if (pkt.dashed) ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(sx, pkt.y);
+        ctx.lineTo(curX, pkt.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Arrow head
+        if (localP > 0.12) {
+          drawArrowHead(curX, pkt.y, dir, pkt.color);
+        }
+
+        // Moving packet glow orb while animating
+        if (localP > 0 && localP < 1) {
+          ctx.fillStyle = pkt.color;
+          ctx.shadowColor = pkt.color;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(curX, pkt.y, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+
+        // Blocked X icon at firewall
+        if (pkt.blocked && localP >= 0.98) {
+          var bx = ex + 4;
+          ctx.strokeStyle = '#f87171';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(bx - 7, pkt.y - 7); ctx.lineTo(bx + 7, pkt.y + 7);
+          ctx.moveTo(bx + 7, pkt.y - 7); ctx.lineTo(bx - 7, pkt.y + 7);
+          ctx.stroke();
+        }
+
+        // Packet label pill
+        if (localP > 0.25) {
+          var lx = (sx + ex) / 2;
+          ctx.font = '600 10.5px "IBM Plex Mono", monospace';
+          var labelW = Math.max(66, ctx.measureText(pkt.label).width + 20);
+          roundRectPath(ctx, lx - labelW / 2, pkt.y - 24, labelW, 18, 4);
+          ctx.fillStyle = '#141418';
+          ctx.fill();
+          ctx.strokeStyle = pkt.color;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = '#f8fafc';
+          ctx.textAlign = 'center';
+          ctx.fillText(pkt.label, lx, pkt.y - 11.5);
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '10px "IBM Plex Mono", monospace';
+          ctx.fillText(pkt.sub, lx, pkt.y + 14);
+        }
+        ctx.restore();
+      });
+
+      // Bottom verdict strip
+      roundRectPath(ctx, 20, H - 28, W - 40, 22, 5);
+      ctx.fillStyle = '#141418';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '10.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Hasil Nmap: ' + sc.state + '   |   ' + sc.priv, W / 2, H - 13);
+    }
+
+    function tick(ts) {
+      if (animStart === null) animStart = ts;
+      var elapsed = ts - animStart;
+      var duration = 2400;
+      animProgress = Math.min(1, elapsed / duration);
+      drawScene(animProgress);
+      if (animProgress < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = null;
+      }
+    }
+
+    function playAnimation() {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      animStart = null;
+      animProgress = 0;
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    function setup() {
+      var res = ensureCanvasDPI(cv, W, H);
+      ctx = res.ctx;
+    }
+
+    var modesWrap = document.getElementById('cs2b-modes');
+    modesWrap.addEventListener('click', function(e) {
+      var btn = e.target.closest('.cs-pill-btn');
+      if (!btn) return;
+      if (btn.id === 'cs2b-replay') {
+        playAnimation();
+        return;
+      }
+      var m = btn.getAttribute('data-mode');
+      if (!m || !scenarios[m]) return;
+      currentMode = m;
+      modesWrap.querySelectorAll('[data-mode]').forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-mode') === m);
+      });
+      updateSidePanel(scenarios[m]);
+      playAnimation();
+    });
+
+    setup();
+    updateSidePanel(scenarios[currentMode]);
+    drawScene(1); // Immediate crisp first frame (never blank!)
+
+    window.addEventListener('resize', function() {
+      if (!cv || cv.offsetParent === null) return;
+      setup();
+      drawScene(animProgress);
+    });
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* LAB 2.3 — Interactive ffuf Command Builder & Response Filter       */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initLab2C(){
+    var flagsWrap = document.getElementById('cs2c-flags');
+    if (!flagsWrap) return;
+
+    var state = { mc: false, fc: true, fs: false, ext: true, threads: 25 };
+
+    var entries = [
+      { path: '/about', status: 404, size: 162, words: 18, kind: 'hard404', ext: false },
+      { path: '/old-blog', status: 404, size: 162, words: 18, kind: 'hard404', ext: false },
+      { path: '/phpinfo.php', status: 404, size: 162, words: 18, kind: 'hard404', ext: false },
+      { path: '/backup-2020', status: 404, size: 162, words: 18, kind: 'hard404', ext: false },
+      { path: '/dashboard-old', status: 200, size: 4242, words: 312, kind: 'soft404', ext: false },
+      { path: '/promo-2022', status: 200, size: 4242, words: 312, kind: 'soft404', ext: false },
+      { path: '/internal-test', status: 200, size: 4242, words: 312, kind: 'soft404', ext: false },
+      { path: '/report-draft', status: 200, size: 4242, words: 312, kind: 'soft404', ext: false },
+      { path: '/login', status: 200, size: 3104, words: 245, kind: 'real', note: 'Halaman autentikasi', ext: false },
+      { path: '/admin', status: 403, size: 548, words: 54, kind: 'real', note: 'Panel admin terlindungi ACL', ext: false },
+      { path: '/api/v1/openapi.json', status: 200, size: 8910, words: 740, kind: 'real', note: 'Skema API publik!', ext: false },
+      { path: '/actuator/health', status: 403, size: 280, words: 24, kind: 'real', note: 'Spring Boot terdeteksi', ext: false },
+      { path: '/.env', status: 200, size: 512, words: 31, kind: 'crit', note: 'KRITIS: DB_PASSWORD &amp; JWT secret!', ext: true },
+      { path: '/config.bak', status: 200, size: 1940, words: 142, kind: 'crit', note: 'TINGGI: file backup konfigurasi!', ext: true }
+    ];
+
+    function render() {
+      flagsWrap.querySelectorAll('.cs-pill-btn').forEach(function(b) {
+        b.classList.toggle('active', !!state[b.getAttribute('data-flag')]);
+      });
+      document.querySelectorAll('.cs2c-thr').forEach(function(b) {
+        b.classList.toggle('active', parseInt(b.getAttribute('data-t'), 10) === state.threads);
+      });
+
+      var parts = [
+        '<span style="color:#8be9fd;">ffuf</span> <span style="color:#ffb86c;">-u</span> <span style="color:#f1fa8c;">https://staging.example.com/FUZZ</span> <span style="color:#ffb86c;">-w</span> raft-small-words.txt'
+      ];
+      if (state.ext) parts.push('<span style="color:#ffb86c;">-e</span> .env,.bak');
+      if (state.mc) parts.push('<span style="color:#50fa7b;">-mc 200,403</span>');
+      if (state.fc) parts.push('<span style="color:#ff79c6;">-fc 404</span>');
+      if (state.fs) parts.push('<span style="color:#2dd4bf;">-fs 4242</span>');
+      parts.push('<span style="color:#ffb86c;">-t</span> ' + state.threads);
+      document.getElementById('cs2c-cmd').innerHTML = parts.join(' ');
+
+      var rateBadge = document.getElementById('cs2c-rate-badge');
+      if (state.threads <= 25) {
+        rateBadge.className = 'cs-badge-green';
+        rateBadge.textContent = 'WAF Risk: Aman (' + state.threads + ' threads)';
+      } else if (state.threads === 50) {
+        rateBadge.className = 'cs-badge-amber';
+        rateBadge.textContent = 'WAF Risk: Sedang — Pantau 429';
+      } else {
+        rateBadge.className = 'cs-badge-red';
+        rateBadge.textContent = 'WAF Risk: Bising! Risiko DoS/Ban';
+      }
+
+      var pool = entries.filter(function(item) { return !item.ext || state.ext; });
+      var shown = [], filteredCount = 0, realCount = 0, softCount = 0;
+
+      pool.forEach(function(item) {
+        var keep = true;
+        if (state.mc && item.status !== 200 && item.status !== 403) keep = false;
+        if (state.fc && item.status === 404) keep = false;
+        if (state.fs && item.size === 4242) keep = false;
+        if (keep) {
+          shown.push(item);
+          if (item.kind === 'real' || item.kind === 'crit') realCount++;
+          if (item.kind === 'soft404') softCount++;
+        } else {
+          filteredCount++;
+        }
+      });
+
+      document.getElementById('cs2c-stat-shown').textContent = 'Ditampilkan: ' + shown.length;
+      document.getElementById('cs2c-stat-filtered').textContent = 'Disaring: ' + filteredCount;
+      document.getElementById('cs2c-stat-real').textContent = 'Temuan Valid: ' + realCount;
+      document.getElementById('cs2c-stat-soft').textContent = 'Soft-404 Lolos: ' + softCount;
+
+      var lines = shown.map(function(item) {
+        var pad = item.path + '                       '.slice(0, Math.max(1, 23 - item.path.length));
+        var stCol = item.status === 200 ? '#4ade80' : (item.status === 403 ? '#f59e0b' : '#64748b');
+        var extra = '';
+        if (item.kind === 'soft404') {
+          extra = ' <span style="color:#fde68a;">← SOFT-404 (fallback SPA 4242 B)!</span>';
+        } else if (item.kind === 'crit') {
+          extra = ' <span style="color:#fca5a5;font-weight:600;">← ' + item.note + '</span>';
+        } else if (item.note) {
+          extra = ' <span style="color:#93c5fd;">← ' + item.note + '</span>';
+        }
+        return pad + ' [<span style="color:' + stCol + ';">Status: ' + item.status + '</span>, Size: ' + item.size + ', Words: ' + item.words + ']' + extra;
+      });
+
+      if (!lines.length) {
+        lines.push('<span style="color:#64748b;">Tidak ada respons yang lolos filter.</span>');
+      }
+      if (state.fs && softCount === 0 && realCount > 0) {
+        lines.push('\n<span style="color:#5eead4;"># Bersih! Filter -fs 4242 membuang seluruh noise SPA fallback.</span>');
+      }
+      if (!state.ext) {
+        lines.push('\n<span style="color:#94a3b8;"># Tip: aktifkan -e .env,.bak untuk menemukan file sensitif tersembunyi!</span>');
+      }
+      document.getElementById('cs2c-output').innerHTML = lines.join('\n');
+    }
+
+    flagsWrap.addEventListener('click', function(e) {
+      var btn = e.target.closest('.cs-pill-btn');
+      if (!btn) return;
+      var f = btn.getAttribute('data-flag');
+      if (!f) return;
+      state[f] = !state[f];
+      render();
+    });
+
+    document.querySelectorAll('.cs2c-thr').forEach(function(b) {
+      b.addEventListener('click', function() {
+        state.threads = parseInt(b.getAttribute('data-t'), 10);
+        render();
+      });
+    });
+
+    render();
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* LAB 2.4 — Vulnerability Prioritization Matrix (Canvas 2D)          */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initLab2D(){
+    var cv = document.getElementById('cs-triage-canvas');
+    if (!cv) return;
+    var W = 680, H = 380;
+    var pad = { l: 58, r: 28, t: 38, b: 48 };
+    var plotW = W - pad.l - pad.r;
+    var plotH = H - pad.t - pad.b;
+    var ctx = null;
+
+    var baseData = [
+      { id: 'SIM-01', name: 'Edge VPN Auth Bypass', cvss: 9.1, epss: 88, inet: true, kev: true, note: 'Perimeter VPN terpapar langsung; sangat sering ditarget ransomware.' },
+      { id: 'SIM-02', name: 'Legacy ERP Deserialization', cvss: 9.8, epss: 4, inet: false, kev: false, note: 'CVSS nyaris sempurna, namun terisolasi di VLAN finance internal.' },
+      { id: 'SIM-03', name: 'API Payment SSRF', cvss: 7.8, epss: 64, inet: true, kev: false, note: 'Akses metadata cloud & endpoint pembayaran publik jika tak dipatch.' },
+      { id: 'SIM-04', name: 'Dev Lab Wiki Stored XSS', cvss: 6.1, epss: 12, inet: false, kev: false, note: 'Dampak terbatas di wiki eksperimen internal ber-VPN.' },
+      { id: 'SIM-05', name: 'Nginx HTTP/2 DoS (Cek Backport)', cvss: 7.5, epss: 29, inet: true, kev: false, note: 'Pastikan bukan false positive dari banner Ubuntu/RHEL ter-backport.' },
+      { id: 'SIM-06', name: 'CMS File Upload RCE', cvss: 8.8, epss: 92, inet: true, kev: true, note: 'Walau CVSS < 9.0, sudah masuk KEV & dieksploitasi massal!' }
+    ];
+
+    var items = cloneBase();
+    var selectedId = 'SIM-06';
+
+    function cloneBase() {
+      return baseData.map(function(d) {
+        return { id: d.id, name: d.name, cvss: d.cvss, epss: d.epss, inet: d.inet, kev: d.kev, note: d.note };
+      });
+    }
+
+    function computeSLA(d) {
+      if (d.kev && d.inet) {
+        return { code: 'P0', label: 'P0 — Darurat (24–72 jam)', color: '#f87171', badge: 'cs-badge-red', action: 'Isolasi aset atau terapkan WAF virtual patch segera, lalu patch permanen.' };
+      }
+      if (d.kev && !d.inet) {
+        return { code: 'P1', label: 'P1 — Kritis (3–7 hari)', color: '#f59e0b', badge: 'cs-badge-amber', action: 'Tetap mendesak walau internal (risiko lateral movement dari host terkompromi).' };
+      }
+      if ((d.cvss >= 9.0 && d.inet) || (d.epss >= 50 && d.inet)) {
+        return { code: 'P1', label: 'P1 — Kritis (7–14 hari)', color: '#f59e0b', badge: 'cs-badge-amber', action: 'Perketat kontrol akses/rate-limit, pantau SIEM, dan jadwalkan hotfix cepat.' };
+      }
+      if (d.cvss >= 9.0 || (d.cvss >= 7.0 && d.inet) || d.epss >= 50) {
+        return { code: 'P2', label: 'P2 — Tinggi (30 hari)', color: '#60a5fa', badge: 'cs-badge-blue', action: 'Validasi manual (cek backport/exploitability) lalu masukkan sprint engineering.' };
+      }
+      return { code: 'P3', label: 'P3 — Sedang/Low (60–90 hari)', color: '#4ade80', badge: 'cs-badge-green', action: 'Gabungkan ke rilis pemeliharaan & hardening kuartalan.' };
+    }
+
+    function xFor(cvss) {
+      var clamped = Math.max(4, Math.min(10, cvss));
+      return pad.l + ((clamped - 4) / 6) * plotW;
+    }
+
+    function yFor(epss) {
+      var clamped = Math.max(0, Math.min(100, epss));
+      return pad.t + plotH - (clamped / 100) * plotH;
+    }
+
+    function draw() {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#090b10';
+      ctx.fillRect(0, 0, W, H);
+
+      var midX = xFor(7.0);
+      var midY = yFor(50);
+
+      // Quadrant shading
+      ctx.fillStyle = 'rgba(248,113,113,0.10)'; // Top-right: High CVSS & High EPSS
+      ctx.fillRect(midX, pad.t, pad.l + plotW - midX, midY - pad.t);
+      ctx.fillStyle = 'rgba(245,158,11,0.08)'; // Top-left
+      ctx.fillRect(pad.l, pad.t, midX - pad.l, midY - pad.t);
+      ctx.fillStyle = 'rgba(96,165,250,0.07)'; // Bottom-right
+      ctx.fillRect(midX, midY, pad.l + plotW - midX, pad.t + plotH - midY);
+      ctx.fillStyle = 'rgba(74,222,128,0.06)'; // Bottom-left
+      ctx.fillRect(pad.l, midY, midX - pad.l, pad.t + plotH - midY);
+
+      // Quadrant titles (anchored along the center divider away from high-CVSS edge dots)
+      ctx.font = '600 9.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(252,165,165,0.78)';
+      ctx.fillText('PRIORITAS UTAMA', midX + 10, pad.t + 16);
+      ctx.font = '500 8.5px "IBM Plex Mono", monospace';
+      ctx.fillStyle = 'rgba(252,165,165,0.52)';
+      ctx.fillText('CVSS ≥ 7 & EPSS ≥ 50%', midX + 10, midY - 10);
+
+      ctx.font = '600 9.5px "IBM Plex Mono", monospace';
+      ctx.fillStyle = 'rgba(147,197,253,0.72)';
+      ctx.fillText('CEK PAPARAN & BACKPORT', midX + 10, pad.t + plotH - 10);
+
+      ctx.fillStyle = 'rgba(253,230,138,0.72)';
+      ctx.fillText('SERING DIEKSPLOITASI', pad.l + 10, pad.t + 16);
+      ctx.fillStyle = 'rgba(134,239,172,0.70)';
+      ctx.fillText('RISIKO RENDAH / KUARTALAN', pad.l + 10, pad.t + plotH - 10);
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      for (var c = 4; c <= 10; c += 1) {
+        var gx = xFor(c);
+        ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, pad.t + plotH); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(c.toFixed(1), gx, pad.t + plotH + 17);
+      }
+      for (var e = 0; e <= 100; e += 25) {
+        var gy = yFor(e);
+        ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + plotW, gy); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(e + '%', pad.l - 8, gy + 3.5);
+      }
+
+      // Quadrant divider dashed lines
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(midX, pad.t); ctx.lineTo(midX, pad.t + plotH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad.l, midY); ctx.lineTo(pad.l + plotW, midY); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Border frame
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pad.l, pad.t, plotW, plotH);
+
+      // Axis labels
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 11px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('CVSS v4.0 Score (Keparahan Teknis)', pad.l + plotW / 2, H - 10);
+      ctx.fillText('Matriks Prioritas Risiko (Klik Titik CVE untuk Inspeksi)', W / 2, 22);
+      ctx.save();
+      ctx.translate(16, pad.t + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('EPSS 30-Hari (Probabilitas Eksploitasi)', 0, 0);
+      ctx.restore();
+
+      // Plot CVEs
+      items.forEach(function(d) {
+        var cx = xFor(d.cvss);
+        var cy = yFor(d.epss);
+        var sla = computeSLA(d);
+        var isSel = d.id === selectedId;
+        var r = isSel ? 13 : 10;
+
+        // KEV red outer halo
+        if (d.kev) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(248,113,113,0.75)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Selection ring
+        if (isSel) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r + (d.kev ? 10 : 5), 0, Math.PI * 2);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+
+        // Dot fill
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = sla.color;
+        ctx.globalAlpha = d.inet ? 0.92 : 0.62;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Solid outline = Internet-facing, dashed = Internal only
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        if (d.inet) {
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 1.8;
+        } else {
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1.5;
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Label positioning with pill backdrop (zero overlap with edges or quadrant titles)
+        ctx.font = (isSel ? '700 ' : '600 ') + '10.5px "IBM Plex Mono", monospace';
+        var labelText = d.id + (d.kev ? ' ★' : '');
+        var onRight = cx < W - 135;
+        ctx.textAlign = onRight ? 'left' : 'right';
+        var tx = onRight ? cx + r + 8 : cx - r - 8;
+        var ty = cy + 3.5;
+        if (d.id === 'SIM-01') { ty = cy + r + 18; ctx.textAlign = 'center'; tx = cx; }
+        if (d.id === 'SIM-02') { ty = cy - r - 8; ctx.textAlign = 'right'; tx = cx + 6; }
+        if (d.id === 'SIM-06') { ty = cy + 3.5; ctx.textAlign = 'right'; tx = cx - r - 11; }
+        var tw = ctx.measureText(labelText).width;
+        var bx = ctx.textAlign === 'left' ? tx - 4 : (ctx.textAlign === 'right' ? tx - tw - 4 : tx - tw / 2 - 4);
+        ctx.fillStyle = 'rgba(9,11,16,0.82)';
+        ctx.fillRect(bx, ty - 10, tw + 8, 14);
+        ctx.fillStyle = isSel ? '#ffffff' : '#e2e8f0';
+        ctx.fillText(labelText, tx, ty);
+      });
+    }
+
+    function renderControls() {
+      var pillWrap = document.getElementById('cs2d-cve-pills');
+      pillWrap.innerHTML = '';
+      items.forEach(function(d) {
+        var sla = computeSLA(d);
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cs-pill-btn' + (d.id === selectedId ? ' active' : '');
+        btn.textContent = d.id + ' · ' + sla.code + (d.kev ? ' [KEV]' : '');
+        btn.addEventListener('click', function() {
+          selectedId = d.id;
+          renderAll();
+        });
+        pillWrap.appendChild(btn);
+      });
+
+      var cur = items.find(function(x) { return x.id === selectedId; }) || items[0];
+      var curSla = computeSLA(cur);
+
+      document.getElementById('cs2d-detail-title').textContent = cur.id + ' — ' + cur.name;
+      document.getElementById('cs2d-detail-meta').innerHTML =
+        '<span class="cs-badge-purple">CVSS ' + cur.cvss.toFixed(1) + '</span>'
+        + '<span class="cs-badge-amber">EPSS ' + cur.epss + '%</span>'
+        + '<span class="' + curSla.badge + '">' + curSla.label + '</span>';
+
+      var inetBtn = document.getElementById('cs2d-toggle-inet');
+      inetBtn.classList.toggle('active', cur.inet);
+      inetBtn.textContent = (cur.inet ? '✓ ' : '○ ') + 'Internet-Facing: ' + (cur.inet ? 'YA (Publik)' : 'TIDAK (Internal)');
+
+      var kevBtn = document.getElementById('cs2d-toggle-kev');
+      kevBtn.classList.toggle('active', cur.kev);
+      kevBtn.textContent = (cur.kev ? '★ ' : '○ ') + 'CISA KEV: ' + (cur.kev ? 'AKTIF DIEKSPLOITASI' : 'Tidak Terdaftar');
+
+      document.getElementById('cs2d-sla-box').innerHTML =
+        '<span style="color:' + curSla.color + ';font-weight:600;">Rekomendasi SLA: ' + curSla.label + '</span>\n'
+        + curSla.action + '\n'
+        + '<span style="color:#94a3b8;">Catatan aset: ' + cur.note + '</span>';
+    }
+
+    function renderAll() {
+      renderControls();
+      draw();
+    }
+
+    function setup() {
+      var res = ensureCanvasDPI(cv, W, H);
+      ctx = res.ctx;
+    }
+
+    document.getElementById('cs2d-toggle-inet').addEventListener('click', function() {
+      var cur = items.find(function(x) { return x.id === selectedId; });
+      if (cur) { cur.inet = !cur.inet; renderAll(); }
+    });
+    document.getElementById('cs2d-toggle-kev').addEventListener('click', function() {
+      var cur = items.find(function(x) { return x.id === selectedId; });
+      if (cur) { cur.kev = !cur.kev; renderAll(); }
+    });
+    document.getElementById('cs2d-reset').addEventListener('click', function() {
+      items = cloneBase();
+      selectedId = 'SIM-06';
+      renderAll();
+    });
+
+    cv.addEventListener('click', function(e) {
+      var rect = cv.getBoundingClientRect();
+      var scaleX = W / rect.width;
+      var scaleY = H / rect.height;
+      var mx = (e.clientX - rect.left) * scaleX;
+      var my = (e.clientY - rect.top) * scaleY;
+      var best = null, bestDist = 26;
+      items.forEach(function(d) {
+        var dx = mx - xFor(d.cvss);
+        var dy = my - yFor(d.epss);
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = d;
+        }
+      });
+      if (best) {
+        selectedId = best.id;
+        renderAll();
+      }
+    });
+
+    setup();
+    renderAll();
+
+    window.addEventListener('resize', function() {
+      if (!cv || cv.offsetParent === null) return;
+      setup();
+      draw();
+    });
+  })();
+})();
+</script>

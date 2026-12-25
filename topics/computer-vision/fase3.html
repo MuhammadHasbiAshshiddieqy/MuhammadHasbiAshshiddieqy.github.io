@@ -32,7 +32,7 @@
 <p>Fase 3 melompat dari "apa ini?" ke "di mana?" dan "yang mana?". Object detection, segmentation, dan pose estimation adalah tiga task Vision yang paling banyak dipakai di industri.</p>
 <ul>
 <li><strong>3.1 Object Detection...</strong>anchor box, IoU, NMS, dan metrik mAP</li>
-<li><strong>3.2 YOLO Family...</strong>dari YOLOv5 ke YOLOv8, real-time detection</li>
+<li><strong>3.2 YOLO Family...</strong>dari YOLOv5/v8 hingga YOLO11, YOLO12 &amp; YOLO26, real-time detection</li>
 <li><strong>3.3 Semantic Segmentation...</strong>U-Net, DeepLab, setiap piksel punya label</li>
 <li><strong>3.4 Instance Segmentation...</strong>Mask R-CNN, membedakan objek individual</li>
 <li><strong>3.5 Pose Estimation...</strong>keypoint detection, skeleton tracking</li>
@@ -51,7 +51,7 @@
 <p><strong>Two-stage (R-CNN family)</strong>: tahap 1 propose region candidates, tahap 2 classify dan refine box. Akurat tapi lambat. Faster R-CNN adalah standar dua tahap terbaik.<br><br><strong>One-stage (YOLO, SSD, RetinaNet)</strong>: langsung predict box dan class dari grid gambar dalam satu pass. Lebih cepat, cocok untuk real-time. YOLO adalah raja one-stage.</p>
 </div>
 <div class="gc"><h4>Konsep penting: anchors dan IoU</h4>
-<p><strong>Anchor boxes</strong>: prior shapes yang mewakili ukuran objek umum dalam dataset. Model memprediksi offset dari anchor, bukan koordinat absolut — membuat training lebih stabil. YOLO modern (v8+) sudah anchor-free.<br><br><strong>NMS (Non-Maximum Suppression)</strong>: ketika banyak box mendeteksi objek yang sama, simpan hanya yang tertinggi confidence-nya dan hapus yang overlap (IoU > threshold).</p>
+<p><strong>Anchor boxes</strong>: prior shapes yang mewakili ukuran objek umum dalam dataset. Model memprediksi offset dari anchor, bukan koordinat absolut — membuat training lebih stabil. YOLO modern (v8+) sudah anchor-free, dan YOLO26 menambahkan opsi native end-to-end NMS-free.<br><br><strong>NMS (Non-Maximum Suppression)</strong>: ketika banyak box mendeteksi objek yang sama, simpan hanya yang tertinggi confidence-nya dan hapus yang overlap (IoU &ge; threshold).</p>
 </div>
 </div>
 <div class="cb">
@@ -181,30 +181,34 @@ window.addEventListener('resize',draw);
 <div class="sub" id="cv3b">
 <div class="subtit"><span class="ac">3.2</span> YOLO Family <span class="subid">// you only look once — standar industri real-time</span></div>
 <div class="prose">
-<p>YOLO (You Only Look Once) adalah keluarga model detection yang mendominasi industri karena trade-off speed/accuracy yang unggul. YOLOv8 dan YOLO11 (2024) dari Ultralytics adalah versi paling modern — satu API untuk detection, segmentation, pose estimation, dan classification. Ultralytics Python package membuat training dan inference sangat mudah.</p>
+<p>YOLO (You Only Look Once) adalah keluarga model detection yang mendominasi industri karena trade-off speed/accuracy yang unggul. Ekosistem Ultralytics menyediakan satu unified Python API untuk detection, segmentation, pose estimation, OBB, dan classification — mulai dari <strong>YOLOv8</strong> (2023, legacy), <strong>YOLO11</strong> (Sep 2024, stabil produksi), <strong>YOLO12</strong> (Feb 2025, attention-centric untuk riset), hingga <strong>YOLO26</strong> (Jan 2026, flagship NMS-free end-to-end).</p>
 </div>
 <div class="grid2">
-<div class="gc"><h4>Evolusi YOLO</h4>
+<div class="gc"><h4>Evolusi YOLO &amp; RT-DETR</h4>
 <ul style="margin:0;padding-left:16px;font-size:13px;">
-<li><strong>v1-v3</strong>: fondasi arsitektur grid-based one-stage detection</li>
-<li><strong>v5</strong> (Ultralytics): popularisasi ekosistem Python yang mudah, anchor-based</li>
-<li><strong>v8</strong> (2023): anchor-free, unified API untuk semua task, state-of-the-art</li>
-<li><strong>v9</strong>: PGI dan GELAN untuk efisiensi lebih tinggi</li>
-<li><strong>v11 / YOLO11</strong> (2024): arsitektur baru, parameter lebih sedikit, akurasi lebih tinggi</li>
-<li><strong>RT-DETR</strong>: Transformer-based real-time detector dari Baidu, bersaing dengan YOLO</li>
+<li><strong>v1–v3</strong>: fondasi arsitektur grid-based one-stage detection</li>
+<li><strong>v5</strong> (Ultralytics, 2020): popularisasi ekosistem Python yang mudah, anchor-based</li>
+<li><strong>v8</strong> (2023): legacy unified API (anchor-free) untuk deteksi, seg, pose, dan klasifikasi</li>
+<li><strong>v9</strong> (2024): PGI dan GELAN untuk efisiensi lebih tinggi</li>
+<li><strong>YOLO11</strong> (Sep 2024): rilis stabil produksi — parameter lebih sedikit, akurasi lebih tinggi dari v8</li>
+<li><strong>YOLO12</strong> (Feb 2025): arsitektur attention-centric (Area Attention, R-ELAN) — fokus riset; kurang stabil/lebih boros memori dibanding YOLO11/26</li>
+<li><strong>YOLO26</strong> (Jan 2026): flagship Ultralytics, native end-to-end <strong>NMS-free</strong> (head one-to-one opsional), penghapusan DFL, optimizer <strong>MuSGD</strong>, serta <strong>ProgLoss + STAL</strong> untuk akurasi objek kecil &amp; efisiensi edge</li>
+<li><strong>RT-DETR</strong>: Transformer-based real-time detector (Baidu), end-to-end tanpa NMS, alternatif kompetitif YOLO</li>
 </ul>
 </div>
 <div class="gc"><h4>Custom training YOLO</h4>
-<p>Untuk custom dataset: (1) siapkan gambar + label YOLO format (<code>x_center y_center width height class</code>, normalized 0-1), (2) buat <code>data.yaml</code> dengan path dan nama kelas, (3) train dengan <code>model.train()</code>. Ultralytics mengurus augmentasi, learning rate schedule, dan evaluasi otomatis. Untuk 100-1000 gambar: fine-tune dari pretrained. Untuk <100 gambar: coba few-shot atau synthetic data.</p>
+<p>Untuk custom dataset: (1) siapkan gambar + label YOLO format (<code>class x_center y_center width height</code>, normalized 0–1 — kelas di depan!), (2) buat <code>data.yaml</code> dengan path dan nama kelas, (3) train dengan <code>model.train()</code>. Ultralytics mengurus augmentasi, learning rate schedule, dan evaluasi otomatis. Untuk 100–1000 gambar: fine-tune dari pretrained. Untuk &lt;100 gambar: coba few-shot atau synthetic data.</p>
 </div>
 </div>
+<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span><div class="ctxt"><strong>Lisensi Ultralytics (Dual License)</strong> — Model dan library Ultralytics (YOLOv5/v8, YOLO11, YOLO26) dirilis dengan <strong>AGPL-3.0</strong> (copyleft: jika digunakan dalam software/SaaS yang didistribusikan atau diakses lewat jaringan, source code aplikasi wajib dibuka di bawah AGPL-3.0). Untuk produk komersial closed-source, diperlukan <strong>Ultralytics Enterprise / Commercial License</strong>.</div></div>
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">yolo_detection.py</span></div>
 <div class="cbb"><pre><span class="kw">from</span> ultralytics <span class="kw">import</span> YOLO
 
-<span class="cm"># Inference dengan YOLOv8 pretrained (80 kelas COCO)</span>
-model = <span class="fn">YOLO</span>(<span class="st">"yolov8n.pt"</span>)   <span class="cm"># n=nano, s=small, m=medium, l=large, x=xlarge</span>
-results = model.<span class="fn">predict</span>(<span class="st">"foto.jpg"</span>, conf=<span class="nm">0.5</span>, iou=<span class="nm">0.45</span>)
+<span class="cm"># Inference dengan YOLO26 pretrained (flagship Jan 2026, 80 kelas COCO)</span>
+<span class="cm"># Alternatif: "yolo11n.pt" (stabil produksi) atau "yolov8n.pt" (legacy)</span>
+model = <span class="fn">YOLO</span>(<span class="st">"yolo26n.pt"</span>)   <span class="cm"># n=nano, s=small, m=medium, l=large, x=xlarge</span>
+results = model.<span class="fn">predict</span>(<span class="st">"foto.jpg"</span>, conf=<span class="nm">0.5</span>)
 
 <span class="kw">for</span> r <span class="kw">in</span> results:
     boxes = r.boxes.xyxy   <span class="cm"># [N, 4] tensor: x1,y1,x2,y2</span>
@@ -213,8 +217,8 @@ results = model.<span class="fn">predict</span>(<span class="st">"foto.jpg"</spa
     <span class="kw">for</span> box, conf, cls <span class="kw">in</span> <span class="fn">zip</span>(boxes, confs, clss):
         <span class="fn">print</span>(<span class="st">f"{model.names[int(cls)]}: {conf:.2f} @ {box.tolist()}"</span>)
 
-<span class="cm"># Custom training</span>
-model = <span class="fn">YOLO</span>(<span class="st">"yolov8n.pt"</span>)   <span class="cm"># mulai dari pretrained</span>
+<span class="cm"># Custom training (otomatis memakai MuSGD, ProgLoss & STAL di YOLO26)</span>
+model = <span class="fn">YOLO</span>(<span class="st">"yolo26n.pt"</span>)   <span class="cm"># mulai dari pretrained</span>
 results = model.<span class="fn">train</span>(
     data=<span class="st">"data.yaml"</span>,         <span class="cm"># path ke config dataset</span>
     epochs=<span class="nm">100</span>,
@@ -232,9 +236,9 @@ metrics = model.<span class="fn">val</span>()
 <span class="fn">print</span>(<span class="st">f"mAP50: {metrics.box.map50:.3f}"</span>)
 <span class="fn">print</span>(<span class="st">f"mAP50-95: {metrics.box.map:.3f}"</span>)
 
-<span class="cm"># Export untuk deployment</span>
-model.<span class="fn">export</span>(format=<span class="st">"onnx"</span>, imgsz=<span class="nm">640</span>, dynamic=<span class="kw">True</span>)
-model.<span class="fn">export</span>(format=<span class="st">"engine"</span>)   <span class="cm"># TensorRT</span></pre></div></div>
+<span class="cm"># Export end-to-end NMS-free (YOLO26: nms=False → output [1, 300, 6])</span>
+model.<span class="fn">export</span>(format=<span class="st">"onnx"</span>, imgsz=<span class="nm">640</span>, nms=<span class="kw">False</span>, dynamic=<span class="kw">True</span>)
+model.<span class="fn">export</span>(format=<span class="st">"engine"</span>, imgsz=<span class="nm">640</span>, nms=<span class="kw">False</span>, device=<span class="nm">0</span>)  <span class="cm"># TensorRT</span></pre></div></div>
 </div><!-- /cv3b -->
 
 <div class="divider"></div>
@@ -251,8 +255,9 @@ model.<span class="fn">export</span>(format=<span class="st">"engine"</span>)   
 <li><strong>FCN</strong>: fully convolutional, pertama yang melakukan end-to-end pixel classification</li>
 <li><strong>U-Net</strong>: encoder-decoder dengan skip connections — dominan di medical imaging</li>
 <li><strong>DeepLab v3+</strong>: atrous convolution + ASPP untuk multi-scale context</li>
-<li><strong>SegFormer</strong>: Transformer-based, efficient, state-of-the-art per 2024</li>
-<li><strong>Mask2Former</strong>: unified architecture untuk semantic, instance, dan panoptic segmentation</li>
+<li><strong>SegFormer</strong> (2021): hierarchical Transformer + MLP decoder ringan, efisien — baseline industri yang masih banyak dipakai</li>
+<li><strong>Mask2Former / OneFormer</strong>: arsitektur universal untuk semantic, instance, dan panoptic segmentation (standar benchmark klasik)</li>
+<li><strong>EoMT &amp; DINOv2/DINOv3</strong> (2025): backbone self-supervised kuat yang dipadukan segmentasi encoder-only (tanpa decoder berat) untuk inferensi jauh lebih cepat</li>
 </ul>
 </div>
 <div class="gc"><h4>U-Net: kenapa dominan di medical</h4>
@@ -310,7 +315,7 @@ seg_model = SegformerForSemanticSegmentation.<span class="fn">from_pretrained</s
 <p>Extend Faster R-CNN dengan branch mask. Untuk setiap proposal region: (1) detect box dan classify seperti biasa, (2) tambahan: predict binary mask (28×28) untuk setiap kelas yang terdeteksi. RoI Align (bukan RoI Pool) untuk alignment piksel yang akurat. Lambat tapi sangat akurat.</p>
 </div>
 <div class="gc"><h4>YOLO segmentation dan SAM</h4>
-<p><strong>YOLOv8-seg / YOLO11-seg</strong>: tambahkan mask prediction head ke YOLO detection. Real-time, mudah pakai, cukup akurat untuk production. <strong>SAM (Segment Anything Model)</strong>: model fondasi dari Meta — bisa segmentasi objek APA PUN dari prompt (titik, box, atau teks). Tidak butuh training, tapi lebih lambat dari YOLO-seg.</p>
+<p><strong>YOLO26-seg / YOLO11-seg</strong> (serta <code>yolov8-seg</code> legacy): tambahkan mask prediction head ke YOLO detection. Real-time, mudah dipakai, cocok untuk production. <strong>SAM (Segment Anything Model)</strong> dari Meta: <strong>SAM 1</strong> (2023) untuk segmentasi gambar berbasis prompt titik/box; <strong>SAM 2/2.1</strong> (2024) menambah segmentasi &amp; tracking video berbasis memori; <strong>SAM 3</strong> (Nov 2025) memperkenalkan <em>Promptable Concept Segmentation</em> (open-vocabulary teks &amp; exemplar) dan <strong>SAM 3.1</strong> (Mar 2026) mengoptimalkan multi-object video tracking (Object Multiplex).</p>
 </div>
 </div>
 <div class="cb">
@@ -318,8 +323,8 @@ seg_model = SegformerForSemanticSegmentation.<span class="fn">from_pretrained</s
 <div class="cbb"><pre><span class="kw">from</span> ultralytics <span class="kw">import</span> YOLO
 <span class="kw">import</span> numpy <span class="kw">as</span> np
 
-<span class="cm"># YOLO instance segmentation</span>
-model = <span class="fn">YOLO</span>(<span class="st">"yolov8n-seg.pt"</span>)
+<span class="cm"># YOLO instance segmentation (alternatif: "yolo11n-seg.pt" / "yolov8n-seg.pt" legacy)</span>
+model = <span class="fn">YOLO</span>(<span class="st">"yolo26n-seg.pt"</span>)
 results = model.<span class="fn">predict</span>(<span class="st">"foto.jpg"</span>)
 
 <span class="kw">for</span> r <span class="kw">in</span> results:
@@ -330,7 +335,7 @@ results = model.<span class="fn">predict</span>(<span class="st">"foto.jpg"</spa
             mask_np = mask.<span class="fn">cpu</span>().<span class="fn">numpy</span>().<span class="fn">astype</span>(np.uint8) * <span class="nm">255</span>
             <span class="fn">print</span>(<span class="st">f"Object {i}: mask sum={mask_np.sum()}, box={box.tolist()}"</span>)
 
-<span class="cm"># SAM — Segment Anything (prompt-based)</span>
+<span class="cm"># SAM 1 klasik — Segment Anything (prompt titik/box; untuk teks/video gunakan SAM 2/3)</span>
 <span class="kw">from</span> segment_anything <span class="kw">import</span> SamPredictor, sam_model_registry
 <span class="kw">import</span> cv2
 
@@ -371,8 +376,8 @@ best_mask = masks[scores.<span class="fn">argmax</span>()]   <span class="cm"># 
 <span class="kw">import</span> cv2
 <span class="kw">import</span> numpy <span class="kw">as</span> np
 
-<span class="cm"># YOLO pose estimation (17 keypoints COCO)</span>
-model = <span class="fn">YOLO</span>(<span class="st">"yolov8n-pose.pt"</span>)
+<span class="cm"># YOLO pose estimation (17 keypoints COCO; alternatif: "yolo11n-pose.pt" / "yolov8n-pose.pt" legacy)</span>
+model = <span class="fn">YOLO</span>(<span class="st">"yolo26n-pose.pt"</span>)
 results = model.<span class="fn">predict</span>(<span class="st">"video.mp4"</span>, stream=<span class="kw">True</span>)
 
 <span class="cm"># COCO skeleton: pasangan keypoint yang dihubungkan</span>
@@ -400,7 +405,7 @@ SKELETON = [
                     p1 = (<span class="fn">int</span>(person_kps[i,<span class="nm">0</span>]),<span class="fn">int</span>(person_kps[i,<span class="nm">1</span>]))
                     p2 = (<span class="fn">int</span>(person_kps[j,<span class="nm">0</span>]),<span class="fn">int</span>(person_kps[j,<span class="nm">1</span>]))
                     cv2.<span class="fn">line</span>(frame, p1, p2, (<span class="nm">255</span>,<span class="nm">128</span>,<span class="nm">0</span>), <span class="nm">2</span>)</pre></div></div>
-<div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><div class="ctxt"><strong>Latihan Fase 3</strong><ol style="margin:8px 0 0;padding-left:16px;"><li>Train YOLOv8-nano pada dataset custom sederhana (50–200 gambar, 2–3 kelas) dengan Roboflow atau LabelImg untuk anotasi</li><li>Bandingkan inference speed YOLOv8n vs YOLOv8x pada GPU — berapa FPS masing-masing?</li><li>Implementasi U-Net sederhana untuk binary segmentation (foreground vs background)</li><li>Jalankan SAM pada gambar apapun dan eksperimen dengan berbagai jenis prompt (titik, box)</li><li>Visualisasikan pose estimation pada video pendek dengan skeleton overlay</li></ol></div></div>
+<div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><div class="ctxt"><strong>Latihan Fase 3</strong><ol style="margin:8px 0 0;padding-left:16px;"><li>Train YOLO26-nano atau YOLO11n pada dataset custom sederhana (50–200 gambar, 2–3 kelas) dengan Roboflow, CVAT, atau Label Studio untuk anotasi</li><li>Bandingkan inference speed <code>yolo26n</code> vs <code>yolo26x</code> (atau <code>yolo11n</code> vs <code>yolo26n</code> NMS-free) pada GPU — berapa FPS masing-masing?</li><li>Implementasi U-Net sederhana untuk binary segmentation (foreground vs background)</li><li>Jalankan SAM (1/2/3) pada gambar apapun dan eksperimen dengan berbagai jenis prompt (titik, box, atau teks di SAM 3)</li><li>Visualisasikan pose estimation pada video pendek dengan skeleton overlay</li></ol></div></div>
 </div><!-- /cv3e -->
 
 </section><!-- /cvfase3 -->

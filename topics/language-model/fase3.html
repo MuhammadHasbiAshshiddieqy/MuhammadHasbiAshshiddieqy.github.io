@@ -71,7 +71,7 @@
 
         <span class="cm"># Masking: abaikan padding tokens</span>
         <span class="kw">if</span> mask <span class="kw">is not</span> <span class="kw">None</span>:
-            scores = scores.<span class="fn">masked_fill</span>(mask == <span class="nm">0</span>, <span class="nm">-1e9</span>)
+            scores = scores.<span class="fn">masked_fill</span>(mask == <span class="nm">0</span>, <span class="fn">float</span>(<span class="st">"-inf"</span>))  <span class="cm"># aman di fp16/bf16 (hindari overflow -1e9)</span>
 
         <span class="cm"># Softmax → attention weights (sum = 1)</span>
         weights = F.<span class="fn">softmax</span>(scores, dim=-<span class="nm">1</span>)  <span class="cm"># [batch, src_len]</span>
@@ -173,7 +173,8 @@
     var lw=cw>10?cw:380, lh=Math.round(lw*(280/380));
     var dpr=window.devicePixelRatio||1;
     canvas.width=lw*dpr; canvas.height=lh*dpr;
-    canvas.style.width=lw+'px'; canvas.style.height=lh+'px';
+    canvas.style.width='100%'; canvas.style.maxWidth=lw+'px'; canvas.style.height='auto'; canvas.style.aspectRatio=lw+' / '+lh;
+    canvas._lw=lw; canvas._lh=lh;
     ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
     W=lw; H=lh;
     buildOutputTokens();
@@ -307,7 +308,7 @@
 
     <span class="cm"># Step 2: Masking (untuk causal LM: token tidak boleh lihat masa depan)</span>
     <span class="kw">if</span> mask <span class="kw">is not</span> <span class="kw">None</span>:
-        scores = scores.<span class="fn">masked_fill</span>(mask == <span class="nm">0</span>, <span class="nm">-1e9</span>)  <span class="cm"># set ke -inf → softmax ≈ 0</span>
+        scores = scores.<span class="fn">masked_fill</span>(mask == <span class="nm">0</span>, <span class="fn">float</span>(<span class="st">"-inf"</span>))  <span class="cm"># aman di fp16/bf16 → softmax = 0</span>
 
     <span class="cm"># Step 3: Softmax → attention weights</span>
     weights = F.<span class="fn">softmax</span>(scores, dim=-<span class="nm">1</span>)  <span class="cm"># [batch, heads, seq_q, seq_k]</span>
@@ -344,7 +345,7 @@
 
 <div class="callout warn">
 <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
-<div class="ctxt"><strong>O(n²) kompleksitas adalah bottleneck nyata</strong>Self-attention menghitung attention score antara setiap pasangan token: untuk sequence panjang n, ini O(n²) dalam waktu dan memori. Untuk n=1000 ini fine, tapi n=32.000 (GPT-4 extended) atau n=1.000.000 (Gemini Ultra) membutuhkan teknik khusus: FlashAttention (I/O-aware recomputation), Sparse Attention, Linear Attention, atau approximate methods. Ini adalah area riset aktif hingga 2025.</div>
+<div class="ctxt"><strong>O(n²) kompleksitas adalah bottleneck nyata</strong>Self-attention menghitung attention score antara setiap pasangan token: untuk sequence panjang n, ini O(n²) dalam waktu dan memori. Untuk n=1000 ini fine, tapi konteks 128K–2M+ token pada LLM modern (Gemini 3.x, GPT-5.x/6, Claude 4.6/5.x) membutuhkan teknik khusus: FlashAttention (I/O-aware tiling), Ring Attention, Multi-head Latent Attention (MLA), Sliding Window / Sparse Attention, atau arsitektur hybrid SSM. Ini tetap menjadi area riset aktif hingga kini.</div>
 </div>
 
 <div class="viz-wrap">
@@ -418,7 +419,7 @@
         <span class="cm"># Scaled dot-product attention (paralel untuk semua heads)</span>
         scores = torch.<span class="fn">matmul</span>(Q, K.<span class="fn">transpose</span>(-<span class="nm">2</span>, -<span class="nm">1</span>)) / math.<span class="fn">sqrt</span>(self.d_k)
         <span class="kw">if</span> mask <span class="kw">is not</span> <span class="kw">None</span>:
-            scores = scores.<span class="fn">masked_fill</span>(mask == <span class="nm">0</span>, -<span class="nm">1e9</span>)
+            scores = scores.<span class="fn">masked_fill</span>(mask == <span class="nm">0</span>, <span class="fn">float</span>(<span class="st">"-inf"</span>))  <span class="cm"># aman di fp16/bf16</span>
         weights = F.<span class="fn">softmax</span>(scores, dim=-<span class="nm">1</span>)
         attn = torch.<span class="fn">matmul</span>(weights, V)  <span class="cm"># [batch, heads, seq, d_k]</span>
 
@@ -449,13 +450,13 @@
         x = x + self.pe[:, :x.<span class="fn">size</span>(<span class="nm">1</span>)]
         <span class="kw">return</span> self.<span class="fn">dropout</span>(x)
 
-<span class="cm"># Modern alternative: RoPE (Rotary Position Embedding) — digunakan LLaMA, GPT-NeoX</span>
-<span class="cm"># RoPE encode posisi sebagai rotasi dalam ruang complex — extrapolate ke panjang yang lebih panjang</span></pre></div>
+<span class="cm"># Modern alternative: RoPE (Rotary Position Embedding) — digunakan Llama, Mistral, Qwen, DeepSeek</span>
+<span class="cm"># RoPE encode posisi relatif sebagai rotasi berpasangan (diperluas ke long-context via YaRN/NTK scaling)</span></pre></div>
 </div>
 
 <div class="callout info">
 <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
-<div class="ctxt"><strong>Sinusoidal PE vs Learned PE vs RoPE</strong>Sinusoidal PE dari paper asli Transformer: deterministik, bisa extrapolate ke sequence lebih panjang dari training. Learned PE: dilatih dari data, mungkin lebih baik untuk panjang yang dilihat saat training, tapi tidak bisa extrapolate. RoPE (Rotary): encoding relatif berbasis rotasi, generalizes lebih baik dan menjadi standard di LLM modern (LLaMA, Mistral, Qwen). ALiBi: alternatif berbasis position bias tanpa embedding eksplisit.</div>
+<div class="ctxt"><strong>Sinusoidal PE vs Learned PE vs RoPE</strong>Sinusoidal PE dari paper asli Transformer: deterministik dan bisa dihitung untuk panjang berapa pun, meski secara empiris tetap melemah saat melampaui panjang training. Learned PE: dilatih dari data, baik untuk panjang yang dilihat saat training tapi tidak mendukung extrapolasi. RoPE (Rotary): encoding relatif berbasis rotasi yang menjadi standar LLM modern (Llama, Mistral, Qwen, DeepSeek) — sering dikombinasikan dengan scaling seperti YaRN/NTK untuk ekstensi konteks panjang. ALiBi: alternatif berbasis bias jarak linier tanpa embedding eksplisit.</div>
 </div>
 
 <div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
@@ -544,7 +545,8 @@
     var lw=cw>10?cw:400, lh=Math.round(lw*(260/400));
     var dpr=window.devicePixelRatio||1;
     canvas.width=lw*dpr; canvas.height=lh*dpr;
-    canvas.style.width=lw+'px'; canvas.style.height=lh+'px';
+    canvas.style.width='100%'; canvas.style.maxWidth=lw+'px'; canvas.style.height='auto'; canvas.style.aspectRatio=lw+' / '+lh;
+    canvas._lw=lw; canvas._lh=lh;
     ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
     W=lw; H=lh;
   }
@@ -581,7 +583,7 @@
 
     // Draw all dimension waves faintly
     for(var d=0;d<12;d++){
-      var divTerm = Math.pow(10000, 2*d/d_model);
+      var divTerm = Math.pow(10000, 2*Math.floor(d/2)/d_model);
       var alpha = d===dimIdx?1:0.08;
       var lineW = d===dimIdx?2.5:0.5;
       var isEven = d%2===0;
@@ -669,7 +671,7 @@
 <span class="kw">import</span> torch.nn <span class="kw">as</span> nn
 
 <span class="kw">class</span> <span class="fn">TransformerEncoderLayer</span>(nn.<span class="fn">Module</span>):
-    <span class="st">"""Satu encoder block: MHA → Add&Norm → FFN → Add&Norm."""</span>
+    <span class="st">"""Satu encoder block (Pre-LN): LN → MHA → Add → LN → FFN → Add."""</span>
     <span class="kw">def</span> <span class="fn">__init__</span>(self, d_model: <span class="tp">int</span> = <span class="nm">512</span>, num_heads: <span class="tp">int</span> = <span class="nm">8</span>,
                  d_ff: <span class="tp">int</span> = <span class="nm">2048</span>, dropout: <span class="tp">float</span> = <span class="nm">0.1</span>):
         <span class="fn">super</span>().<span class="fn">__init__</span>()
@@ -785,7 +787,7 @@
 <div class="gc"><h4>Encoder-Only (BERT style)</h4><p><strong>Self-attention: bidirectional</strong> — setiap token bisa memperhatikan semua token lain. Dilatih dengan Masked Language Modeling (MLM): prediksi token yang di-mask. Kekuatan: representasi kontekstual sangat kaya untuk understanding. Lemah: tidak dirancang untuk text generation. Contoh: BERT, RoBERTa, DeBERTa, ELECTRA.</p></div>
 <div class="gc"><h4>Decoder-Only (GPT style)</h4><p><strong>Self-attention: causal (autoregressive)</strong> — hanya bisa lihat token sebelumnya. Dilatih dengan causal language modeling: prediksi token berikutnya. Kekuatan: text generation natural, in-context learning powerful, satu model untuk banyak task tanpa fine-tuning. Contoh: GPT series, LLaMA, Mistral, Gemini, Claude.</p></div>
 <div class="gc"><h4>Encoder-Decoder (T5 style)</h4><p><strong>Encoder: bidirectional, Decoder: causal + cross-attention.</strong> Dilatih dengan denoising objectives. Kekuatan: sangat baik untuk conditional generation (translation, summarization, Q&A) karena encoder membangun representasi input yang kaya. Contoh: T5, BART, mBART, Flan-T5.</p></div>
-<div class="gc"><h4>Kapan memilih mana?</h4><p>Classification, NER, extractive QA → Encoder-only. Text generation, chat, code → Decoder-only. Translation, summarization, structured generation → Encoder-decoder. Di 2024, decoder-only model besar sering mengalahkan encoder-decoder untuk semua task berkat scale dan RLHF.</p></div>
+<div class="gc"><h4>Kapan memilih mana?</h4><p>Classification, NER, extractive QA → Encoder-only. Text generation, chat, code, reasoning → Decoder-only. Translation, summarization, structured generation → Encoder-decoder. Di era modern (2024–2026), decoder-only model besar sering mengungguli encoder-decoder di hampir semua task berkat scale, RLHF/RLVR, dan arsitektur MoE.</p></div>
 </div>
 
 <div class="cmp">
@@ -813,7 +815,7 @@ Cocok untuk: generation, completion, chat</pre></div>
 
 <div class="callout info">
 <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
-<div class="ctxt"><strong>Mengapa decoder-only mendominasi 2023–2025?</strong>Skalabilitas: decoder-only lebih mudah di-scale karena tidak ada asimetri encoder/decoder. Fleksibilitas: satu model untuk semua task via prompting, tanpa fine-tuning per task. In-context learning: LLM skala besar menunjukkan kemampuan few-shot yang kuat dari decoder-only training. RLHF juga lebih natural untuk decoder-only karena evaluasi berbasis generation.</div>
+<div class="ctxt"><strong>Mengapa decoder-only mendominasi 2023–2026?</strong>Skalabilitas: decoder-only lebih mudah di-scale karena tidak ada asimetri encoder/decoder. Fleksibilitas: satu model untuk semua task via prompting, tanpa fine-tuning per task. In-context learning: LLM skala besar menunjukkan kemampuan few-shot yang kuat dari decoder-only training. Post-training (RLHF, DPO, GRPO/RLVR) juga lebih natural untuk decoder-only karena evaluasi berbasis generation.</div>
 </div>
 
 <div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>

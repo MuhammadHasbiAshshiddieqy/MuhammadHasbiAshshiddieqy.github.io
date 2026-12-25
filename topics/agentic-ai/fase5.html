@@ -61,6 +61,7 @@
             <span class="kw">if</span> cmd_base <span class="kw">not in</span> self.allowed_cmds:
                 <span class="kw">return</span> {<span class="st">"error"</span>: <span class="st">f"Command '{cmd_base}' not in allowlist"</span>}
         <span class="kw">try</span>:
+            <span class="cm"># Demo sederhana — di prod hindari shell=True / jalankan dalam container sandbox</span>
             result = subprocess.<span class="fn">run</span>(
                 command, shell=<span class="kw">True</span>, capture_output=<span class="kw">True</span>, text=<span class="kw">True</span>,
                 timeout=timeout, cwd=self.workspace,
@@ -139,58 +140,89 @@ CODING_TOOLS_SCHEMA = [
         <span class="kw">return</span> base64.<span class="fn">b64encode</span>(buf.<span class="fn">getvalue</span>()).<span class="fn">decode</span>()
 
     <span class="kw">def</span> <span class="fn">execute_action</span>(self, action: <span class="tp">dict</span>):
-        t = action[<span class="st">"type"</span>]
-        <span class="kw">if</span> t == <span class="st">"mouse_move"</span>:
-            pyautogui.<span class="fn">moveTo</span>(action[<span class="st">"x"</span>], action[<span class="st">"y"</span>], duration=<span class="nm">0.3</span>)
+        t = action[<span class="st">"action"</span>]
+        coord = action.<span class="fn">get</span>(<span class="st">"coordinate"</span>)
+        <span class="kw">if</span> t == <span class="st">"mouse_move"</span> <span class="kw">and</span> coord:
+            pyautogui.<span class="fn">moveTo</span>(coord[<span class="nm">0</span>], coord[<span class="nm">1</span>], duration=<span class="nm">0.3</span>)
         <span class="kw">elif</span> t == <span class="st">"left_click"</span>:
-            pyautogui.<span class="fn">click</span>(action[<span class="st">"x"</span>], action[<span class="st">"y"</span>])
+            pyautogui.<span class="fn">click</span>(*(coord <span class="kw">or</span> ()))
         <span class="kw">elif</span> t == <span class="st">"double_click"</span>:
-            pyautogui.<span class="fn">doubleClick</span>(action[<span class="st">"x"</span>], action[<span class="st">"y"</span>])
+            pyautogui.<span class="fn">doubleClick</span>(*(coord <span class="kw">or</span> ()))
         <span class="kw">elif</span> t == <span class="st">"right_click"</span>:
-            pyautogui.<span class="fn">rightClick</span>(action[<span class="st">"x"</span>], action[<span class="st">"y"</span>])
+            pyautogui.<span class="fn">rightClick</span>(*(coord <span class="kw">or</span> ()))
         <span class="kw">elif</span> t == <span class="st">"type"</span>:
-            pyautogui.<span class="fn">typewrite</span>(action[<span class="st">"text"</span>], interval=<span class="nm">0.05</span>)
+            pyautogui.<span class="fn">write</span>(action[<span class="st">"text"</span>], interval=<span class="nm">0.05</span>)
         <span class="kw">elif</span> t == <span class="st">"key"</span>:
-            pyautogui.<span class="fn">hotkey</span>(*action[<span class="st">"key"</span>].<span class="fn">split</span>(<span class="st">"+"</span>))   <span class="cm"># e.g. "ctrl+c"</span>
-        <span class="kw">elif</span> t == <span class="st">"scroll"</span>:
-            pyautogui.<span class="fn">scroll</span>(action.<span class="fn">get</span>(<span class="st">"direction"</span>, <span class="nm">3</span>), x=action[<span class="st">"x"</span>], y=action[<span class="st">"y"</span>])
+            keys = [k.<span class="fn">lower</span>() <span class="kw">for</span> k <span class="kw">in</span> action[<span class="st">"text"</span>].<span class="fn">split</span>(<span class="st">"+"</span>)]
+            pyautogui.<span class="fn">hotkey</span>(*keys)   <span class="cm"># e.g. "ctrl+c" (map X11 keysym sesuai OS)</span>
+        <span class="kw">elif</span> t == <span class="st">"scroll"</span> <span class="kw">and</span> coord:
+            direction = action.<span class="fn">get</span>(<span class="st">"scroll_direction"</span>, <span class="st">"down"</span>)
+            amount = <span class="fn">int</span>(action.<span class="fn">get</span>(<span class="st">"scroll_amount"</span>, <span class="nm">3</span>))
+            <span class="kw">if</span> direction <span class="kw">in</span> (<span class="st">"up"</span>, <span class="st">"down"</span>):
+                clicks = amount <span class="kw">if</span> direction == <span class="st">"up"</span> <span class="kw">else</span> -amount
+                pyautogui.<span class="fn">scroll</span>(clicks, x=coord[<span class="nm">0</span>], y=coord[<span class="nm">1</span>])
+            <span class="kw">else</span>:
+                clicks = amount <span class="kw">if</span> direction == <span class="st">"right"</span> <span class="kw">else</span> -amount
+                pyautogui.<span class="fn">hscroll</span>(clicks, x=coord[<span class="nm">0</span>], y=coord[<span class="nm">1</span>])
         <span class="kw">elif</span> t == <span class="st">"screenshot"</span>:
-            <span class="kw">pass</span>   <span class="cm"># Handled at loop level</span>
+            <span class="kw">pass</span>   <span class="cm"># Screenshot dikirim kembali sebagai tool_result</span>
 
-    <span class="kw">async def</span> <span class="fn">run</span>(self, task: <span class="tp">str</span>, max_steps: <span class="tp">int</span> = <span class="nm">50</span>) -> <span class="tp">str</span>:
-        messages = []
-        <span class="kw">for</span> step <span class="kw">in</span> <span class="fn">range</span>(max_steps):
-            <span class="cm"># Build message dengan screenshot saat ini</span>
-            content = [
-                {<span class="st">"type"</span>: <span class="st">"image"</span>, <span class="st">"source"</span>: {
-                    <span class="st">"type"</span>: <span class="st">"base64"</span>, <span class="st">"media_type"</span>: <span class="st">"image/png"</span>,
-                    <span class="st">"data"</span>: self.<span class="fn">screenshot</span>()}},
-                {<span class="st">"type"</span>: <span class="st">"text"</span>, <span class="st">"text"</span>: <span class="st">f"Task: {task}\nStep {step+1}/{max_steps}"</span>}
-            ]
-            messages = [{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: content}]
+    <span class="kw">def</span> <span class="fn">run</span>(self, task: <span class="tp">str</span>, max_steps: <span class="tp">int</span> = <span class="nm">50</span>) -> <span class="tp">str</span>:
+        messages = [{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: [
+            {<span class="st">"type"</span>: <span class="st">"image"</span>, <span class="st">"source"</span>: {
+                <span class="st">"type"</span>: <span class="st">"base64"</span>, <span class="st">"media_type"</span>: <span class="st">"image/png"</span>,
+                <span class="st">"data"</span>: self.<span class="fn">screenshot</span>()}},
+            {<span class="st">"type"</span>: <span class="st">"text"</span>, <span class="st">"text"</span>: task}
+        ]}]
+        tools = [{
+            <span class="st">"type"</span>: <span class="st">"computer_20251124"</span>,
+            <span class="st">"name"</span>: <span class="st">"computer"</span>,
+            <span class="st">"display_width_px"</span>: self.display[<span class="nm">0</span>],
+            <span class="st">"display_height_px"</span>: self.display[<span class="nm">1</span>],
+            <span class="st">"display_number"</span>: <span class="nm">1</span>
+        }]
 
-            response = self.client.messages.<span class="fn">create</span>(
+        <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(max_steps):
+            response = self.client.beta.messages.<span class="fn">create</span>(
                 model=<span class="st">"claude-opus-4-6"</span>,
                 max_tokens=<span class="nm">1024</span>,
-                tools=[{
-                    <span class="st">"type"</span>: <span class="st">"computer_20241022"</span>,
-                    <span class="st">"name"</span>: <span class="st">"computer"</span>,
-                    <span class="st">"display_width_px"</span>: self.display[<span class="nm">0</span>],
-                    <span class="st">"display_height_px"</span>: self.display[<span class="nm">1</span>],
-                    <span class="st">"display_number"</span>: <span class="nm">1</span>
-                }],
+                betas=[<span class="st">"computer-use-2025-11-24"</span>],
+                tools=tools,
                 messages=messages
             )
+            messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: response.content})
 
             <span class="kw">if</span> response.stop_reason == <span class="st">"end_turn"</span>:
                 texts = [b <span class="kw">for</span> b <span class="kw">in</span> response.content <span class="kw">if</span> b.type == <span class="st">"text"</span>]
                 <span class="kw">return</span> texts[<span class="nm">0</span>].text <span class="kw">if</span> texts <span class="kw">else</span> <span class="st">"Task completed"</span>
 
+            tool_results = []
             <span class="kw">for</span> block <span class="kw">in</span> response.content:
                 <span class="kw">if</span> block.type == <span class="st">"tool_use"</span>:
-                    self.<span class="fn">execute_action</span>(block.input)
+                    <span class="kw">try</span>:
+                        self.<span class="fn">execute_action</span>(block.input)
+                        result_content = [{<span class="st">"type"</span>: <span class="st">"image"</span>, <span class="st">"source"</span>: {
+                            <span class="st">"type"</span>: <span class="st">"base64"</span>, <span class="st">"media_type"</span>: <span class="st">"image/png"</span>,
+                            <span class="st">"data"</span>: self.<span class="fn">screenshot</span>()}}]
+                        tool_results.<span class="fn">append</span>({
+                            <span class="st">"type"</span>: <span class="st">"tool_result"</span>,
+                            <span class="st">"tool_use_id"</span>: block.id,
+                            <span class="st">"content"</span>: result_content
+                        })
+                    <span class="kw">except Exception as</span> e:
+                        tool_results.<span class="fn">append</span>({
+                            <span class="st">"type"</span>: <span class="st">"tool_result"</span>,
+                            <span class="st">"tool_use_id"</span>: block.id,
+                            <span class="st">"is_error"</span>: <span class="kw">True</span>,
+                            <span class="st">"content"</span>: <span class="fn">str</span>(e)
+                        })
+
+            <span class="kw">if not</span> tool_results:
+                <span class="kw">break</span>
+            messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: tool_results})
 
         <span class="kw">return</span> <span class="st">"Max steps reached"</span></pre></div></div>
+<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span><div class="ctxt"><strong>Versi GA Computer Use (2026)</strong>Contoh di atas memakai beta <code>computer_20251124</code> dengan header <code>betas=["computer-use-2025-11-24"]</code> (pengganti <code>computer_20241022</code> yang sudah usang / khusus Claude 3.5). Untuk implementasi baru, Anthropic juga sudah merilis tool GA <strong><code>computer_toolset_20260801</code></strong> yang tidak lagi memerlukan beta header via <code>client.messages.create(...)</code>.</div></div>
 <div class="callout warn"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div class="ctxt"><strong>Selalu gunakan VM atau container terisolasi</strong>Computer use agent bisa mengklik tombol yang salah, menghapus file, atau berinteraksi dengan hal yang tidak seharusnya. Jangan pernah jalankan di production machine atau machine yang berisi data sensitif tanpa VM isolation.</div></div>
 <div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span><div class="ctxt"><strong>Production: Docker + X11 forwarding atau headless browser</strong><code>pyautogui</code> cocok untuk pembelajaran dan prototyping di mesin lokal. Di production, computer use modern dieksekusi di dalam <strong>Docker container dengan X11 forwarding</strong> (virtual display via Xvfb) untuk isolasi mutlak dan latensi lebih rendah tanpa overhead VM penuh. Alternatif yang makin populer: gunakan <strong>headless browser</strong> (Playwright/Puppeteer) yang diinjeksi dengan visi — agent menerima screenshot dari browser, lalu mengeksekusi klik/ketik via Playwright API, bukan pyautogui. Pendekatan ini lebih deterministik, lebih mudah di-scale, dan tidak perlu display server.</div></div>
 </div><!-- /s5b -->
@@ -254,7 +286,7 @@ not full rewrites.</span></pre></div></div>
 <tr><td>LangGraph</td><td>Graph-based state machine, checkpointing, streaming, human-in-loop</td><td>Verbose, banyak boilerplate, learning curve</td><td>Complex multi-step workflows dengan explicit state transitions</td><td><span class="tag green">Stable</span></td></tr>
 <tr><td>Pydantic AI</td><td>Type-safe, clean API, async native, great DX, actively maintained</td><td>Ecosystem lebih kecil, relatif baru</td><td>Python backends yang butuh type safety dan clean codebase</td><td><span class="tag teal">Growing</span></td></tr>
 <tr><td>CrewAI</td><td>High-level abstractions, role-based agents, easy to get started</td><td>Less control, "magic" sulit di-debug saat ada masalah</td><td>Rapid prototyping multi-agent scenarios, non-technical teams</td><td><span class="tag teal">Growing</span></td></tr>
-<tr><td>AutoGen (Microsoft)</td><td>Conversation-based multi-agent, GUI builder tersedia</td><td>Opinionated, heavy dependencies, Microsoft-centric</td><td>Enterprise teams, agentic conversations antar LLM</td><td><span class="tag green">Stable</span></td></tr>
+<tr><td>Microsoft Agent Framework (ex-AutoGen + SK)</td><td>Hasil penggabungan AutoGen &amp; Semantic Kernel (GA April 2026); unified multi-agent &amp; workflow</td><td>Migrasi ekosistem masih berjalan; AutoGen &amp; Semantic Kernel lama dalam maintenance mode (fork komunitas: AG2)</td><td>Enterprise teams &amp; project .NET/Python baru</td><td><span class="tag green">Stable</span></td></tr>
 <tr><td>Agno</td><td>Lightweight, fast startup, clean DX, multi-modal support</td><td>Ecosystem lebih kecil dari LangGraph</td><td>Simple to medium complexity agents, tim yang nilai simplicity</td><td><span class="tag teal">Growing</span></td></tr>
 <tr><td>Smolagents (HuggingFace)</td><td>Minimal codebase, code-as-action approach, open models</td><td>Less mature ecosystem, designed for HF models</td><td>Research, prototyping dengan open-source models</td><td><span class="tag amber">Emerging</span></td></tr>
 </tbody>
@@ -348,9 +380,8 @@ not full rewrites.</span></pre></div></div>
     <text x="-64" y="121" class="lbl">CrewAI</text>
   </g>
 
-  <text x="340" y="20" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#5a5a6a">
-    Bare-metal vs LangGraph &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Pydantic AI vs CrewAI
-  </text>
+  <text x="175" y="24" text-anchor="middle" font-family="IBM Plex Mono" font-size="10.5" fill="#9999aa">Bare-metal vs LangGraph</text>
+  <text x="500" y="24" text-anchor="middle" font-family="IBM Plex Mono" font-size="10.5" fill="#9999aa">Pydantic AI vs CrewAI</text>
 </svg>
 </div>
 </div>
@@ -367,7 +398,7 @@ not full rewrites.</span></pre></div></div>
 </div>
 <div class="cc"><h3>Tiga arsitektur multimodal agent</h3><ul>
 <li><strong>Cascaded (STT → LLM → TTS)</strong> — audio dikonversi ke teks (Whisper), diproses LLM, response dikonversi kembali ke audio (ElevenLabs/TTS). Latency ~2–4 detik. Mudah di-debug tapi terasa tidak natural</li>
-<li><strong>Native audio model</strong> — model menerima audio langsung dan output audio (GPT-4o Realtime, Gemini Live). Latency &lt;1 detik. Lebih natural tapi lebih mahal dan kurang kontrol</li>
+<li><strong>Native audio model</strong> — model menerima audio langsung dan output audio (OpenAI Realtime GPT-5.x, Gemini Live; <em>catatan:</em> <code>GPT-4o Realtime</code> deprecated, shutdown API 20 Jan 2027). Latency &lt;1 detik. Lebih natural tapi lebih mahal dan kurang kontrol</li>
 <li><strong>Vision + action agent</strong> — menerima screenshot/kamera, reasoning visual, eksekusi klik/ketik (Computer Use). Tidak butuh API khusus — cukup Claude dengan tool screenshot</li>
 </ul></div>
 
@@ -394,7 +425,7 @@ not full rewrites.</span></pre></div></div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
       <div style="background:rgba(124,109,250,.1);border:1px solid rgba(124,109,250,.3);border-radius:6px;padding:8px 12px;text-align:center;min-width:80px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(124,109,250,1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 2px;display:block"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg><span style="font-size:10px;color:var(--text3);">User Audio</span></div>
       <div style="color:var(--text3);">→</div>
-      <div style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:6px;padding:8px 24px;text-align:center;display:flex;align-items:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(245,158,11,1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Native Multimodal Model<br><span style="font-size:10px;color:var(--text3);">GPT-4o Realtime / Gemini Live</span></span></div>
+      <div style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:6px;padding:8px 24px;text-align:center;display:flex;align-items:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(245,158,11,1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Native Multimodal Model<br><span style="font-size:10px;color:var(--text3);">OpenAI Realtime (GPT-5.x) / Gemini Live</span></span></div>
       <div style="color:var(--text3);">→</div>
       <div style="background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.3);border-radius:6px;padding:8px 12px;text-align:center;min-width:80px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(74,222,128,1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 2px;display:block"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="15" y1="9" x2="21" y2="9"/><line x1="15" y1="12" x2="21" y2="12"/><line x1="15" y1="15" x2="21" y2="15"/></svg><span style="font-size:10px;color:var(--text3);">Audio Out</span></div>
     </div>
@@ -422,7 +453,7 @@ anthropic_client = anthropic.<span class="fn">Anthropic</span>()
 
     <span class="cm"># Step 2: LLM dengan tools (agent bisa call tools!)</span>
     response = anthropic_client.messages.<span class="fn">create</span>(
-        model=<span class="st">"claude-opus-4-8"</span>,
+        model=<span class="st">"claude-sonnet-5-6"</span>,  <span class="cm"># cepat untuk voice; atau claude-haiku-5-5</span>
         max_tokens=<span class="nm">512</span>,
         system=<span class="st">"""Kamu adalah voice assistant yang helpful.
 Jawab singkat dan natural — ini akan diucapkan, bukan dibaca.
@@ -431,8 +462,10 @@ Hindari bullet points, markdown, atau list yang panjang."""</span>,
         messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: transcript}]
     )
 
+    <span class="cm"># Di production: tangani stop_reason == "tool_use" dalam agent loop</span>
     text_response = <span class="fn">next</span>(
-        b.text <span class="kw">for</span> b <span class="kw">in</span> response.content <span class="kw">if</span> b.type == <span class="st">"text"</span>
+        (b.text <span class="kw">for</span> b <span class="kw">in</span> response.content <span class="kw">if</span> b.type == <span class="st">"text"</span>),
+        <span class="st">"Maaf, saya perlu memeriksa informasi itu dulu."</span>
     )
     <span class="fn">print</span>(<span class="st">f"Agent menjawab: {text_response}"</span>)
 
@@ -450,7 +483,7 @@ Hindari bullet points, markdown, atau list yang panjang."""</span>,
 <li><strong>Interruption handling</strong> — user mungkin memotong agent di tengah berbicara. Sistem harus bisa stop playback dan mulai dengar lagi (VAD — Voice Activity Detection)</li>
 <li><strong>Response length calibration</strong> — system prompt harus secara eksplisit minta response singkat. LLM yang biasa menulis panjang akan membuat user bosan mendengar</li>
 <li><strong>Latency budget</strong> — STT ~300ms + LLM ~500ms + TTS ~400ms = ~1.2 detik minimum. Gunakan streaming di setiap layer untuk mengurangi latency persepsi</li>
-<li><strong>Multimodal context</strong> — kalau agent menerima gambar, pastikan model yang digunakan support vision (Claude claude-opus-4-8, GPT-4o). Gambar = token yang banyak, atur budget dengan ketat</li>
+<li><strong>Multimodal context</strong> — kalau agent menerima gambar, pastikan model yang digunakan support vision (Claude <code>claude-sonnet-5-6</code> / <code>claude-opus-5-6</code>, GPT-5.x/GPT-6 — <em>hindari GPT-4o legacy yang dijadwalkan shutdown API 14 Jan 2027</em>). Gambar = token yang banyak, atur budget dengan ketat</li>
 </ul></div>
 <div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>2026: voice agent makin mudah</strong>LiveKit, Daily.co, dan Vapi.ai menyediakan infrastruktur WebRTC + VAD + STT/TTS siap pakai — kamu tinggal plug-in LLM-mu. Untuk prototype cepat, mulai dari sini sebelum bangun pipeline sendiri.</div></div>
 </div><!-- /s5f -->
@@ -465,14 +498,14 @@ Hindari bullet points, markdown, atau list yang panjang."""</span>,
 </div>
 <div class="prose">
 <p>Vision-Language Model (VLM) bukan hanya "model yang bisa lihat gambar" — ketika dipakai sebagai reasoning engine sebuah agent, VLM memungkinkan agent untuk memahami dunia visual secara mendalam: membaca diagram, menganalisis screenshot UI, menginterpretasi grafik data, dan merespons terhadap perubahan visual di environment. Ini membuka kelas use case yang tidak mungkin dengan teks saja.</p>
-<p>Model seperti Claude claude-opus-4-8, GPT-4o, dan Gemini 1.5 Pro sudah mature untuk production vision reasoning. Open-source alternatif: LLaVA, InternVL2, Qwen-VL — bisa dijalankan lokal via Ollama atau vLLM.</p>
+<p>Model seperti Claude <code>claude-sonnet-5-6</code> / <code>claude-opus-5-6</code> (legacy 4.6 juga mendukung), GPT-5.x/GPT-6, dan Gemini 3.x (mis. <code>Gemini 3.8 Flash</code>) sudah mature untuk production vision reasoning. <em>Catatan:</em> <code>Gemini 1.5 Pro</code> / <code>Gemini 1.0</code> sudah retired (404), dan <code>GPT-4o</code> / <code>gpt-4o-mini</code> sudah deprecated (shutdown API 14 Jan 2027). Open-source alternatif: LLaVA, InternVL2, Qwen-VL — bisa dijalankan lokal via Ollama atau vLLM.</p>
 </div>
 <div class="grid2">
 <div class="gc"><h4>VLM vs LLM sebagai agent brain</h4>
 <p>LLM murni bergantung pada deskripsi teks dari state dunia. VLM menerima gambar langsung — tidak ada information loss dari konversi visual → teks. Untuk domain seperti UI automation, medical imaging, dan analisis dokumen visual, ini bukan sekadar nyaman: akurasinya secara fundamental lebih tinggi.</p>
 </div>
 <div class="gc"><h4>Token budget untuk gambar</h4>
-<p>Gambar mengkonsumsi token jauh lebih banyak daripada teks setara. Claude menghitung gambar berdasarkan resolusi; GPT-4o menggunakan tile system. Aturan praktis: resize gambar ke resolusi terendah yang masih cukup untuk task, gunakan <code>detail: "low"</code> untuk overview dan <code>detail: "high"</code> hanya ketika detail penting. Untuk agent yang loop banyak, ini bisa beda 10x dalam cost.</p>
+<p>Gambar mengkonsumsi token jauh lebih banyak daripada teks setara. Claude menghitung gambar berdasarkan resolusi; keluarga OpenAI GPT (GPT-4o legacy hingga GPT-5.x/GPT-6) menggunakan tile system. Aturan praktis: resize gambar ke resolusi terendah yang masih cukup untuk task, gunakan <code>detail: "low"</code> untuk overview dan <code>detail: "high"</code> hanya ketika detail penting. Untuk agent yang loop banyak, ini bisa beda 10x dalam cost.</p>
 </div>
 <div class="gc"><h4>Grounding: dari piksel ke aksi</h4>
 <p>VLM yang baik bisa melakukan <em>grounding</em> — menghubungkan instruksi teks dengan lokasi spesifik di gambar. "Klik tombol Submit" membutuhkan model yang bisa identify koordinat pixel tombol tersebut. Model khusus seperti SeeClick dan Qwen-VL dioptimasi untuk grounding tugas UI.</p>
@@ -491,8 +524,10 @@ client = anthropic.<span class="fn">Anthropic</span>()
 <span class="kw">def</span> <span class="fn">encode_image</span>(path_or_url: <span class="tp">str</span>) -> <span class="tp">dict</span>:
     <span class="st">"""Encode gambar lokal atau URL sebagai Anthropic image block."""</span>
     <span class="kw">if</span> path_or_url.<span class="fn">startswith</span>(<span class="st">"http"</span>):
-        data = httpx.<span class="fn">get</span>(path_or_url).content
-        media_type = <span class="st">"image/jpeg"</span>
+        r = httpx.<span class="fn">get</span>(path_or_url)
+        r.<span class="fn">raise_for_status</span>()
+        data = r.content
+        media_type = r.headers.<span class="fn">get</span>(<span class="st">"content-type"</span>, <span class="st">"image/jpeg"</span>).<span class="fn">split</span>(<span class="st">";"</span>)[<span class="nm">0</span>]
     <span class="kw">else</span>:
         data = Path(path_or_url).<span class="fn">read_bytes</span>()
         ext = Path(path_or_url).suffix.<span class="fn">lower</span>()
@@ -513,13 +548,13 @@ client = anthropic.<span class="fn">Anthropic</span>()
     messages = history + [{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: content}]
 
     response = client.messages.<span class="fn">create</span>(
-        model=<span class="st">"claude-opus-4-8"</span>,
+        model=<span class="st">"claude-opus-5-6"</span>,
         max_tokens=<span class="nm">1024</span>,
         system=<span class="st">"""Kamu adalah visual reasoning agent. Untuk setiap gambar:
 1. Deskripsikan apa yang kamu lihat secara akurat (UI elements, teks, layout)
 2. Identifikasi elemen yang relevan dengan task
 3. Tentukan aksi spesifik: klik koordinat (x,y), ketik teks, atau scroll
-4. Jika task selesai, jawab dengan DONE: <ringkasan hasil>
+4. Jika task selesai, jawab dengan DONE: &lt;ringkasan hasil&gt;
 
 Format aksi: ACTION: {"type": "click", "x": 123, "y": 456}
               ACTION: {"type": "type", "text": "hello"}
@@ -537,7 +572,7 @@ Format aksi: ACTION: {"type": "click", "x": 123, "y": 456}
         history=[]
     )
     <span class="fn">print</span>(result)</pre></div></div>
-<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Open-source alternatif yang bisa dijalankan lokal</strong>Jika tidak ingin bergantung pada API berbayar: <strong>LLaVA-1.6</strong> (via Ollama: <code>ollama run llava</code>), <strong>InternVL2-8B</strong>, atau <strong>Qwen2-VL-7B</strong> tersedia via HuggingFace. Untuk grounding khusus UI: coba <strong>SeeClick</strong> atau <strong>CogAgent</strong>. Performa di bawah GPT-4o/Claude untuk complex reasoning, tapi sudah sangat baik untuk task-task spesifik yang sudah di-fine-tune.</div></div>
+<div class="callout info"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Open-source alternatif yang bisa dijalankan lokal</strong>Jika tidak ingin bergantung pada API berbayar: <strong>LLaVA-1.6</strong> (via Ollama: <code>ollama run llava</code>), <strong>InternVL2-8B</strong>, atau <strong>Qwen2-VL-7B</strong> tersedia via HuggingFace. Untuk grounding khusus UI: coba <strong>SeeClick</strong> atau <strong>CogAgent</strong>. Performa di bawah GPT-5.x/Claude 5.x untuk complex reasoning, tapi sudah sangat baik untuk task-task spesifik yang sudah di-fine-tune.</div></div>
 </div><!-- /s5g -->
 
 <div class="divider"></div>
@@ -594,7 +629,9 @@ TOOLS = [
 
 <span class="kw">def</span> <span class="fn">execute_vision_tool</span>(tool_name: <span class="tp">str</span>, tool_input: <span class="tp">dict</span>) -> <span class="tp">str</span>:
     <span class="st">"""Eksekusi vision tool — memanggil VLM dengan gambar + pertanyaan."""</span>
-    img_data = base64.<span class="fn">b64encode</span>(Path(tool_input[<span class="st">"image_path"</span>]).<span class="fn">read_bytes</span>()).<span class="fn">decode</span>()
+    p = Path(tool_input[<span class="st">"image_path"</span>])
+    img_data = base64.<span class="fn">b64encode</span>(p.<span class="fn">read_bytes</span>()).<span class="fn">decode</span>()
+    media_type = {<span class="st">".png"</span>:<span class="st">"image/png"</span>,<span class="st">".jpg"</span>:<span class="st">"image/jpeg"</span>,<span class="st">".jpeg"</span>:<span class="st">"image/jpeg"</span>,<span class="st">".webp"</span>:<span class="st">"image/webp"</span>}.<span class="fn">get</span>(p.suffix.<span class="fn">lower</span>(), <span class="st">"image/png"</span>)
 
     <span class="kw">if</span> tool_name == <span class="st">"analyze_image"</span>:
         prompt = tool_input[<span class="st">"question"</span>]
@@ -605,11 +642,11 @@ TOOLS = [
         system = <span class="st">"Ekstrak data dari gambar. Balas HANYA dengan JSON valid, tanpa penjelasan."</span>
 
     resp = client.messages.<span class="fn">create</span>(
-        model=<span class="st">"claude-opus-4-8"</span>,
+        model=<span class="st">"claude-opus-5-6"</span>,
         max_tokens=<span class="nm">1024</span>,
         system=system,
         messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: [
-            {<span class="st">"type"</span>:<span class="st">"image"</span>,<span class="st">"source"</span>:{<span class="st">"type"</span>:<span class="st">"base64"</span>,<span class="st">"media_type"</span>:<span class="st">"image/png"</span>,<span class="st">"data"</span>:img_data}},
+            {<span class="st">"type"</span>:<span class="st">"image"</span>,<span class="st">"source"</span>:{<span class="st">"type"</span>:<span class="st">"base64"</span>,<span class="st">"media_type"</span>:media_type,<span class="st">"data"</span>:img_data}},
             {<span class="st">"type"</span>:<span class="st">"text"</span>,<span class="st">"text"</span>:prompt}
         ]}]
     )
@@ -621,11 +658,11 @@ TOOLS = [
 
     <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(max_turns):
         resp = client.messages.<span class="fn">create</span>(
-            model=<span class="st">"claude-opus-4-8"</span>, max_tokens=<span class="nm">2048</span>, tools=TOOLS, messages=messages
+            model=<span class="st">"claude-opus-5-6"</span>, max_tokens=<span class="nm">2048</span>, tools=TOOLS, messages=messages
         )
 
         <span class="kw">if</span> resp.stop_reason == <span class="st">"end_turn"</span>:
-            <span class="kw">return</span> <span class="fn">next</span>(b.text <span class="kw">for</span> b <span class="kw">in</span> resp.content <span class="kw">if</span> b.type == <span class="st">"text"</span>)
+            <span class="kw">return</span> <span class="fn">next</span>((b.text <span class="kw">for</span> b <span class="kw">in</span> resp.content <span class="kw">if</span> b.type == <span class="st">"text"</span>), <span class="st">""</span>)
 
         messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: resp.content})
         tool_results = []
@@ -729,9 +766,9 @@ PIPELINE_TOOLS = [
 
     results = {}
 
-    <span class="kw">while True</span>:
+    <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">15</span>):  <span class="cm"># selalu batasi max iterations</span>
         resp = client.messages.<span class="fn">create</span>(
-            model=<span class="st">"claude-opus-4-8"</span>,
+            model=<span class="st">"claude-opus-5-6"</span>,
             max_tokens=<span class="nm">2048</span>,
             tools=PIPELINE_TOOLS,
             system=<span class="st">"""Kamu adalah vision pipeline orchestrator.
@@ -765,7 +802,9 @@ Gunakan tools secara sequential untuk menganalisis gambar:
                     <span class="st">"type"</span>:<span class="st">"tool_result"</span>,<span class="st">"tool_use_id"</span>:block.id,<span class="st">"content"</span>:mock_result
                 })
 
-        messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: tool_results})</pre></div></div>
+        messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: tool_results})
+
+    <span class="kw">return</span> {<span class="st">"error"</span>: <span class="st">"Max iterations reached"</span>, <span class="st">"steps"</span>: results}</pre></div></div>
 <div class="cc"><h3>Pola paralel vs sequential</h3><ul>
 <li><strong>Sequential</strong> — setiap langkah butuh output dari langkah sebelumnya. Contoh: detect dulu → crop → classify crop. Lebih mudah di-debug, latency adalah jumlah semua langkah.</li>
 <li><strong>Paralel (fan-out)</strong> — ketika banyak objek terdeteksi dan setiap objek bisa dianalisis independen. Kirim semua crops ke classifier secara bersamaan dengan <code>asyncio.gather()</code>. Latency = langkah terlama, bukan jumlah semua langkah.</li>
@@ -784,7 +823,7 @@ Gunakan tools secara sequential untuk menganalisis gambar:
 <ul class="chk">
 <li>Bisa jelaskan bagaimana LLM memutuskan kapan call tool vs jawab langsung, dan apa pengaruh temperature terhadap keputusan ini</li>
 <li>Bisa implement agent harness minimal dari scratch dalam &lt;100 baris Python tanpa framework</li>
-<li>Paham perbedaan 4 jenis memory dan bisa pilih strategi yang tepat untuk use case spesifik</li>
+<li>Paham perbedaan 5 jenis memory dan bisa pilih strategi yang tepat untuk use case spesifik</li>
 <li>Bisa tulis tool schema — deskripsi, argumen, return format — yang LLM hampir tidak pernah salah interpretasi</li>
 <li>Bisa implement context management untuk agent yang run lebih dari 1 jam tanpa crash karena overflow</li>
 <li>Paham cara kerja KV cache dan prompt caching, serta bisa mengaktifkan caching untuk hemat 60–90% cost di agent yang loop banyak</li>

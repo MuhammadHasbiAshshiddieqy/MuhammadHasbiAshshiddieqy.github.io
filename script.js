@@ -6,12 +6,33 @@ function fixCanvasDPI(canvas, logicalW, logicalH) {
   var dpr = window.devicePixelRatio || 1;
   canvas.width = logicalW * dpr;
   canvas.height = logicalH * dpr;
-  canvas.style.width = logicalW + 'px';
-  canvas.style.height = logicalH + 'px';
+  canvas.style.width = '100%';
+  canvas.style.maxWidth = logicalW + 'px';
+  canvas.style.height = 'auto';
+  canvas.style.aspectRatio = logicalW + ' / ' + logicalH;
+  canvas._lw = logicalW;
+  canvas._lh = logicalH;
   var ctx = canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return { ctx: ctx, W: logicalW, H: logicalH };
 }
+
+// Keep all canvases inside an active topic crisp and aspect-ratio locked on any viewport
+function syncResponsiveCanvases(root) {
+  if (!root) return;
+  var dpr = window.devicePixelRatio || 1;
+  root.querySelectorAll('canvas').forEach(function(c) {
+    if (!c.width || !c.height) return;
+    var lw = c._lw || c._logicalW || Math.round(c.width / dpr);
+    var lh = c._lh || c._logicalH || Math.round(c.height / dpr);
+    if (!lw || !lh) return;
+    c.style.width = '100%';
+    c.style.maxWidth = Math.round(lw) + 'px';
+    c.style.height = 'auto';
+    c.style.aspectRatio = lw + ' / ' + lh;
+  });
+}
+window.syncResponsiveCanvases = syncResponsiveCanvases;
 
 // ── Lazy-load (Agentic AI) ────────────────────────────────────────────────────
 var FASE_FILES = {
@@ -69,6 +90,19 @@ var LM_FASE_CONTAINERS = {
   'lmi4':'lmfase4-container','lmi5':'lmfase5-container','lmi6':'lmfase6-container'
 };
 
+// ── Lazy-load (Cybersecurity) ─────────────────────────────────────────────────
+var CS_FASE_FILES = {
+  'cs0':'topics/cybersecurity/fase0.html', 'cs1':'topics/cybersecurity/fase1.html',
+  'cs2':'topics/cybersecurity/fase2.html', 'cs3':'topics/cybersecurity/fase3.html',
+  'cs4':'topics/cybersecurity/fase4.html', 'cs5':'topics/cybersecurity/fase5.html',
+  'cs6':'topics/cybersecurity/fase6.html'
+};
+var CS_FASE_CONTAINERS = {
+  'cs0':'csfase0-container','cs1':'csfase1-container','cs2':'csfase2-container',
+  'cs3':'csfase3-container','cs4':'csfase4-container','cs5':'csfase5-container',
+  'cs6':'csfase6-container'
+};
+
 var loadedFases = {};
 
 function loadFase(faseId) {
@@ -76,8 +110,8 @@ function loadFase(faseId) {
   var files = (activeCurriculum === 'language-model') ? LM_FASE_FILES : FASE_FILES;
   var containers = (activeCurriculum === 'language-model') ? LM_FASE_CONTAINERS : FASE_CONTAINERS;
   // cek kedua map karena faseId bisa dari salah satu
-  var file = AIF_FASE_FILES[faseId] || MLOPS_FASE_FILES[faseId] || LM_FASE_FILES[faseId] || CV_FASE_FILES[faseId] || FASE_FILES[faseId];
-  var containerId = AIF_FASE_CONTAINERS[faseId] || MLOPS_FASE_CONTAINERS[faseId] || LM_FASE_CONTAINERS[faseId] || CV_FASE_CONTAINERS[faseId] || FASE_CONTAINERS[faseId];
+  var file = AIF_FASE_FILES[faseId] || MLOPS_FASE_FILES[faseId] || LM_FASE_FILES[faseId] || CV_FASE_FILES[faseId] || CS_FASE_FILES[faseId] || FASE_FILES[faseId];
+  var containerId = AIF_FASE_CONTAINERS[faseId] || MLOPS_FASE_CONTAINERS[faseId] || LM_FASE_CONTAINERS[faseId] || CV_FASE_CONTAINERS[faseId] || CS_FASE_CONTAINERS[faseId] || FASE_CONTAINERS[faseId];
   if (!file || !containerId) return Promise.resolve();
   var container = document.getElementById(containerId);
   if (!container) return Promise.resolve();
@@ -123,10 +157,11 @@ function openCurriculum(id) {
     : id === 'mlops' ? 'MLOps & Model Deployment'
     : id === 'ai-fundamentals' ? 'AI Fundamentals dari Nol'
     : id === 'computer-vision' ? 'Computer Vision Mastery'
+    : id === 'cybersecurity' ? 'Cybersecurity & Ethical Hacking A–Z'
     : 'Agentic AI Mastery';
   enterCurriculum(id, label);
-  var firstFase = id === 'language-model' ? 'lmi1' : id === 'mlops' ? 'mlopsi1' : id === 'ai-fundamentals' ? 'aif0' : id === 'computer-vision' ? 'cvi0' : 'i0';
-  var startPage = id === 'language-model' ? 'lmfi1' : id === 'mlops' ? 'mlopsfi1' : id === 'ai-fundamentals' ? 'aifi0' : id === 'computer-vision' ? 'cvfi0' : 'fi0';
+  var firstFase = id === 'language-model' ? 'lmi1' : id === 'mlops' ? 'mlopsi1' : id === 'ai-fundamentals' ? 'aif0' : id === 'computer-vision' ? 'cvi0' : id === 'cybersecurity' ? 'cs0' : 'i0';
+  var startPage = id === 'language-model' ? 'lmfi1' : id === 'mlops' ? 'mlopsfi1' : id === 'ai-fundamentals' ? 'aifi0' : id === 'computer-vision' ? 'cvfi0' : id === 'cybersecurity' ? 'csfi0' : 'fi0';
   loadFase(firstFase).then(function(){ goToPage(startPage); });
 }
 
@@ -142,7 +177,7 @@ function showLanding() {
   hideAll();
   document.getElementById('landing').classList.add('landing--active');
   document.getElementById('layout').classList.add('layout--no-sidebar');
-  document.getElementById('header-sub').innerHTML = (typeof t === 'function' ? t('header.sub') : 'Open Knowledge — AI &amp; Engineering');
+  document.getElementById('header-sub').innerHTML = (typeof t === 'function' ? t('header.sub') : 'Open Knowledge — AI, Engineering &amp; Cybersecurity');
   history.replaceState(null,'','#');
   document.querySelector('.main').scrollTo({top:0});
   document.querySelectorAll('.cs').forEach(function(s){ s.style.display='none'; });
@@ -160,38 +195,50 @@ function renderSidebar(curriculum) {
         ['aif0a','0.1 Apa itu AI?'],
         ['aif0b','0.2 AI vs ML vs Deep Learning'],
         ['aif0c','0.3 Cara Mesin Belajar'],
-        ['aif0d','0.4 Tiga Jenis Pembelajaran']
+        ['aif0d','0.4 Tiga Jenis Pembelajaran'],
+        ['aif0g','Glosarium Fase 0'],
+        ['aif0q','Mini Kuis Fase 0']
       ]),
       sbPhase('aif1','Fase 1 — ML Klasik','aifi1',[
         ['aif1a','1.1 Linear Regression'],
         ['aif1b','1.2 Logistic Regression'],
         ['aif1c','1.3 Decision Tree'],
         ['aif1d','1.4 Random Forest'],
-        ['aif1e','1.5 SVM']
+        ['aif1e','1.5 SVM'],
+        ['aif1f','1.6 K-Means Clustering'],
+        ['aif1g','1.7 Evaluasi & Confusion Matrix']
       ]),
       sbPhase('aif2','Fase 2 — Neural Networks','aifi2',[
         ['aif2a','2.1 Neuron Tiruan'],
         ['aif2b','2.2 Activation Functions'],
         ['aif2c','2.3 Backpropagation'],
-        ['aif2d','2.4 ANN Interaktif']
+        ['aif2d','2.4 ANN Interaktif'],
+        ['aif2f','2.5 Masalah Training NN'],
+        ['aif2e','Playground Eksperimen']
       ]),
       sbPhase('aif3','Fase 3 — CNN','aifi3',[
         ['aif3a','3.1 Konvolusi & Filter'],
         ['aif3b','3.2 Feature Maps'],
         ['aif3c','3.3 Pooling'],
-        ['aif3d','3.4 Arsitektur CNN']
+        ['aif3d','3.4 Arsitektur CNN'],
+        ['aif3e','3.5 Transfer Learning']
       ]),
       sbPhase('aif4','Fase 4 — RNN & LSTM','aifi4',[
         ['aif4a','4.1 RNN & Vanishing Gradient'],
         ['aif4b','4.2 LSTM Memory Cell'],
-        ['aif4c','4.3 Seq2Seq & Aplikasi']
+        ['aif4d','4.3 GRU — Gated Recurrent Unit'],
+        ['aif4c','4.4 Seq2Seq & Aplikasi'],
+        ['aif4e','4.5 Attention vs Tanpa Attention']
       ]),
       sbPhase('aif5','Fase 5 — Transformer & LLM','aifi5',[
         ['aif5a','5.1 Attention Mechanism'],
         ['aif5b','5.2 Arsitektur Transformer'],
         ['aif5c','5.3 LLM & Pre-training'],
-        ['aif5d','5.4 Peta Model Modern'],
-        ['aif5e','5.5 Dari Sini, Ke Mana?']
+        ['aif5f','5.4 Tokenisasi'],
+        ['aif5g','5.5 Temperature & Sampling'],
+        ['aif5d','5.6 Peta Model Modern'],
+        ['aif5e','5.7 Dari Sini, Ke Mana?'],
+        ['aif5e1','Etika & Limitasi AI']
       ])
     ].join('');
   } else if (curriculum === 'agentic-ai') {
@@ -350,6 +397,55 @@ function renderSidebar(curriculum) {
         ['cv5e','5.5 Checklist CV Engineer']
       ])
     ].join('');
+  } else if (curriculum === 'cybersecurity') {
+    sc.innerHTML = [
+      '<div class="sidebar-topic-label">Cybersecurity &amp; Ethical Hacking A–Z</div>',
+      sbPhase('cs0','Fase 0 — Orientasi &amp; Metodologi','csfi0',[
+        ['cs0a','0.1 Etika, Legalitas &amp; RoE'],
+        ['cs0b','0.2 Metodologi Pentest (7 Fase)'],
+        ['cs0c','0.3 Setup Lab Praktik Aman'],
+        ['cs0d','0.4 Katalog Master Tools (50+)']
+      ]),
+      sbPhase('cs1','Fase 1 — Fondasi Sistem &amp; Jaringan','csfi1',[
+        ['cs1a','1.1 Linux &amp; Windows Internals'],
+        ['cs1b','1.2 Jaringan, TCP/IP &amp; OSI'],
+        ['cs1c','1.3 HTTP(S), JWT &amp; OAuth 2.0'],
+        ['cs1d','1.4 Kriptografi &amp; Hashing']
+      ]),
+      sbPhase('cs2','Fase 2 — Recon &amp; Scanning','csfi2',[
+        ['cs2a','2.1 OSINT &amp; Attack Surface'],
+        ['cs2b','2.2 Port Scanning (Nmap)'],
+        ['cs2c','2.3 Web &amp; API Discovery'],
+        ['cs2d','2.4 Vuln Scan &amp; Triage']
+      ]),
+      sbPhase('cs3','Fase 3 — Web, API &amp; AI Security','csfi3',[
+        ['cs3a','3.1 Intercepting Proxy'],
+        ['cs3b','3.2 SQL Injection &amp; Defense'],
+        ['cs3c','3.3 SSRF, CmdInj &amp; SSTI'],
+        ['cs3d','3.4 IDOR, BOLA &amp; Race Cond.'],
+        ['cs3e','3.5 XSS, CSRF, CORS &amp; LFI'],
+        ['cs3f','3.6 API Top 10 &amp; AI/LLM']
+      ]),
+      sbPhase('cs4','Fase 4 — Internal, AD &amp; Lateral','csfi4',[
+        ['cs4a','4.1 Network Attacks &amp; Wireshark'],
+        ['cs4b','4.2 Exploit &amp; PrivEsc'],
+        ['cs4c','4.3 Active Directory &amp; Kerberos'],
+        ['cs4d','4.4 Pivoting &amp; Tunneling']
+      ]),
+      sbPhase('cs5','Fase 5 — Cloud &amp; DevSecOps','csfi5',[
+        ['cs5a','5.1 Cloud Security &amp; IAM'],
+        ['cs5b','5.2 Container &amp; Kubernetes'],
+        ['cs5c','5.3 CI/CD &amp; Supply Chain']
+      ]),
+      sbPhase('cs6','Fase 6 — Defense, SOC &amp; IR','csfi6',[
+        ['cs6a','6.1 Defense-in-Depth &amp; Zero Trust'],
+        ['cs6b','6.2 SOC, SIEM &amp; Sigma/YARA'],
+        ['cs6c','6.3 Honeypot &amp; Deception'],
+        ['cs6d','6.4 Incident Response (PICERL)'],
+        ['cs6e','6.5 Report, STRIDE &amp; Glosarium']
+      ]),
+      '<div style="padding:10px 16px 4px;margin-top:6px;border-top:1px solid var(--border);"><a class="sit" style="margin:0;padding:6px 8px;font-size:11px;color:#93c5fd;border-left:none;" href="pdfs/Panduan-Praktis-Cybersecurity-A-Z.pdf" target="_blank" rel="noopener">↗ Buka E-Book PDF (ID · 83 Hal)</a><a class="sit" style="margin:0;padding:6px 8px;font-size:11px;color:#c4b5fd;border-left:none;" href="pdfs/Practical-Cybersecurity-Guide-A-Z.pdf" target="_blank" rel="noopener">↗ Open E-Book PDF (EN · 79p)</a></div>'
+    ].join('');
   } else {
     sc.innerHTML = [
       '<div class="sidebar-topic-label">Language Model Fundamentals</div>',
@@ -424,7 +520,7 @@ function renderSidebar(curriculum) {
     a.addEventListener('click', function(e){
       e.preventDefault();
       var id = a.getAttribute('href').replace('#','');
-      var allTopics = activeCurriculum === 'language-model' ? LM_TOPICS : activeCurriculum === 'mlops' ? MLOPS_TOPICS : activeCurriculum === 'ai-fundamentals' ? AIF_TOPICS : activeCurriculum === 'computer-vision' ? CV_TOPICS : TOPICS;
+      var allTopics = activeCurriculum === 'language-model' ? LM_TOPICS : activeCurriculum === 'mlops' ? MLOPS_TOPICS : activeCurriculum === 'ai-fundamentals' ? AIF_TOPICS : activeCurriculum === 'computer-vision' ? CV_TOPICS : activeCurriculum === 'cybersecurity' ? CS_TOPICS : TOPICS;
       var idx = allTopics.indexOf(id);
       if (idx >= 0) goTo(idx);
       document.getElementById('sidebar').classList.remove('open');
@@ -451,32 +547,33 @@ function sbGlossary() {
 
 // ── AI FUNDAMENTALS Topics ────────────────────────────────────────────────────
 var AIF_TOPICS = [
-  'aif0a','aif0b','aif0c','aif0d',
-  'aif1a','aif1b','aif1c','aif1d','aif1e',
-  'aif2a','aif2b','aif2c','aif2d',
-  'aif3a','aif3b','aif3c','aif3d',
-  'aif4a','aif4b','aif4c',
-  'aif5a','aif5b','aif5c','aif5d','aif5e'
+  'aif0a','aif0b','aif0c','aif0d','aif0g','aif0q',
+  'aif1a','aif1b','aif1c','aif1d','aif1e','aif1f','aif1g',
+  'aif2a','aif2b','aif2c','aif2d','aif2f','aif2e',
+  'aif3a','aif3b','aif3c','aif3d','aif3e',
+  'aif4a','aif4b','aif4d','aif4c','aif4e',
+  'aif5a','aif5b','aif5c','aif5f','aif5g','aif5d','aif5e','aif5e1'
 ];
 var AIF_TOPIC_LABELS = {
-  'aif0a':'0.1 Apa itu AI?','aif0b':'0.2 AI vs ML vs Deep Learning','aif0c':'0.3 Cara Mesin Belajar','aif0d':'0.4 Tiga Jenis Pembelajaran',
-  'aif1a':'1.1 Linear Regression','aif1b':'1.2 Logistic Regression','aif1c':'1.3 Decision Tree','aif1d':'1.4 Random Forest','aif1e':'1.5 SVM',
-  'aif2a':'2.1 Neuron Tiruan','aif2b':'2.2 Activation Functions','aif2c':'2.3 Backpropagation','aif2d':'2.4 ANN Interaktif',
-  'aif3a':'3.1 Konvolusi & Filter','aif3b':'3.2 Feature Maps','aif3c':'3.3 Pooling','aif3d':'3.4 Arsitektur CNN',
-  'aif4a':'4.1 RNN & Vanishing Gradient','aif4b':'4.2 LSTM Memory Cell','aif4c':'4.3 Seq2Seq & Aplikasi',
-  'aif5a':'5.1 Attention Mechanism','aif5b':'5.2 Arsitektur Transformer','aif5c':'5.3 LLM & Pre-training','aif5d':'5.4 Peta Model Modern','aif5e':'5.5 Dari Sini, Ke Mana?'
+  'aif0a':'0.1 Apa itu AI?','aif0b':'0.2 AI vs ML vs Deep Learning','aif0c':'0.3 Cara Mesin Belajar','aif0d':'0.4 Tiga Jenis Pembelajaran','aif0g':'Glosarium Fase 0','aif0q':'Mini Kuis Fase 0',
+  'aif1a':'1.1 Linear Regression','aif1b':'1.2 Logistic Regression','aif1c':'1.3 Decision Tree','aif1d':'1.4 Random Forest','aif1e':'1.5 SVM','aif1f':'1.6 K-Means Clustering','aif1g':'1.7 Evaluasi & Confusion Matrix',
+  'aif2a':'2.1 Neuron Tiruan','aif2b':'2.2 Activation Functions','aif2c':'2.3 Backpropagation','aif2d':'2.4 ANN Interaktif','aif2f':'2.5 Masalah Training NN','aif2e':'Playground Eksperimen',
+  'aif3a':'3.1 Konvolusi & Filter','aif3b':'3.2 Feature Maps','aif3c':'3.3 Pooling','aif3d':'3.4 Arsitektur CNN','aif3e':'3.5 Transfer Learning',
+  'aif4a':'4.1 RNN & Vanishing Gradient','aif4b':'4.2 LSTM Memory Cell','aif4d':'4.3 GRU — Gated Recurrent Unit','aif4c':'4.4 Seq2Seq & Aplikasi','aif4e':'4.5 Attention vs Tanpa Attention',
+  'aif5a':'5.1 Attention Mechanism','aif5b':'5.2 Arsitektur Transformer','aif5c':'5.3 LLM & Pre-training','aif5f':'5.4 Tokenisasi','aif5g':'5.5 Temperature & Sampling','aif5d':'5.6 Peta Model Modern','aif5e':'5.7 Dari Sini, Ke Mana?','aif5e1':'Etika & Limitasi AI'
 };
 var AIF_PHASE_MAP = {
-  'aif0a':'aif0','aif0b':'aif0','aif0c':'aif0','aif0d':'aif0',
-  'aif1a':'aif1','aif1b':'aif1','aif1c':'aif1','aif1d':'aif1','aif1e':'aif1',
-  'aif2a':'aif2','aif2b':'aif2','aif2c':'aif2','aif2d':'aif2',
-  'aif3a':'aif3','aif3b':'aif3','aif3c':'aif3','aif3d':'aif3',
-  'aif4a':'aif4','aif4b':'aif4','aif4c':'aif4',
-  'aif5a':'aif5','aif5b':'aif5','aif5c':'aif5','aif5d':'aif5','aif5e':'aif5'
+  'aif0a':'aif0','aif0b':'aif0','aif0c':'aif0','aif0d':'aif0','aif0g':'aif0','aif0q':'aif0',
+  'aif1a':'aif1','aif1b':'aif1','aif1c':'aif1','aif1d':'aif1','aif1e':'aif1','aif1f':'aif1','aif1g':'aif1',
+  'aif2a':'aif2','aif2b':'aif2','aif2c':'aif2','aif2d':'aif2','aif2f':'aif2','aif2e':'aif2',
+  'aif3a':'aif3','aif3b':'aif3','aif3c':'aif3','aif3d':'aif3','aif3e':'aif3',
+  'aif4a':'aif4','aif4b':'aif4','aif4d':'aif4','aif4c':'aif4','aif4e':'aif4',
+  'aif5a':'aif5','aif5b':'aif5','aif5c':'aif5','aif5f':'aif5','aif5g':'aif5','aif5d':'aif5','aif5e':'aif5','aif5e1':'aif5'
 };
 var AIF_PHASE_NUMS = {'aif0':'0','aif1':'1','aif2':'2','aif3':'3','aif4':'4','aif5':'5'};
-var AIF_PHASE_LAST  = {3:'aifi1', 8:'aifi2', 12:'aifi3', 16:'aifi4', 19:'aifi5'};
-var AIF_PHASE_FIRST = {0:'aifhome', 4:'aifi1', 9:'aifi2', 13:'aifi3', 17:'aifi4', 20:'aifi5'};
+// idx: 0-5=aif0(6), 6-12=aif1(7), 13-18=aif2(6), 19-23=aif3(5), 24-28=aif4(5), 29-36=aif5(8)
+var AIF_PHASE_LAST  = {5:'aifi1', 12:'aifi2', 18:'aifi3', 23:'aifi4', 28:'aifi5'};
+var AIF_PHASE_FIRST = {0:'aifhome', 6:'aifi1', 13:'aifi2', 19:'aifi3', 24:'aifi4', 29:'aifi5'};
 var AIF_PAGE_LABELS = {'aifhome':'Beranda AI Fundamentals','aifi0':'Fase 0 — Pengenalan AI','aifi1':'Fase 1 — ML Klasik','aifi2':'Fase 2 — Neural Networks','aifi3':'Fase 3 — CNN','aifi4':'Fase 4 — RNN & LSTM','aifi5':'Fase 5 — Transformer & LLM'};
 var AIF_PHASE_INTRO_MAP = {'aif0':'aifi0','aif1':'aifi1','aif2':'aifi2','aif3':'aifi3','aif4':'aifi4','aif5':'aifi5'};
 var AIF_PAGES = ['aifi0','aifi1','aifi2','aifi3','aifi4','aifi5'];
@@ -618,6 +715,42 @@ var CV_PAGE_LABELS = {'cvhome':'Beranda CV','cvfi0':'Fase 0 — Pengenalan CV','
 var CV_PHASE_INTRO_MAP = {'cvi0':'cvfi0','cvi1':'cvfi1','cvi2':'cvfi2','cvi3':'cvfi3','cvi4a':'cvfi4a','cvi4b':'cvfi4b','cvi5':'cvfi5'};
 var CV_PAGES = ['cvhome','cvfi0','cvfi1','cvfi2','cvfi3','cvfi4a','cvfi4b','cvfi5'];
 
+// ── CYBERSECURITY Topics ──────────────────────────────────────────────────────
+var CS_TOPICS = [
+  'cs0a','cs0b','cs0c','cs0d',
+  'cs1a','cs1b','cs1c','cs1d',
+  'cs2a','cs2b','cs2c','cs2d',
+  'cs3a','cs3b','cs3c','cs3d','cs3e','cs3f',
+  'cs4a','cs4b','cs4c','cs4d',
+  'cs5a','cs5b','cs5c',
+  'cs6a','cs6b','cs6c','cs6d','cs6e'
+];
+var CS_TOPIC_LABELS = {
+  'cs0a':'0.1 Etika, Legalitas & Ruang Lingkup','cs0b':'0.2 Metodologi Pentest (7 Fase PTES)','cs0c':'0.3 Setup Lab Praktik Aman','cs0d':'0.4 Katalog Master Tools & Versi (50+)',
+  'cs1a':'1.1 Linux & Windows Internals','cs1b':'1.2 Jaringan, TCP/IP & Peta OSI','cs1c':'1.3 HTTP(S), Session, JWT & OAuth 2.0','cs1d':'1.4 Kriptografi Praktis & Hashing',
+  'cs2a':'2.1 OSINT & Attack Surface Management','cs2b':'2.2 Active Port Scanning (Nmap & Masscan)','cs2c':'2.3 Web & API Asset Discovery','cs2d':'2.4 Vulnerability Scanning & Triage',
+  'cs3a':'3.1 Intercepting Proxy (Burp/Caido/ZAP)','cs3b':'3.2 SQL Injection & Parameterized Defense','cs3c':'3.3 SSRF, Command Injection & SSTI','cs3d':'3.4 IDOR, BOLA & Race Condition','cs3e':'3.5 XSS, CSRF, CORS, Upload & LFI','cs3f':'3.6 OWASP API Top 10 & AI/LLM Security',
+  'cs4a':'4.1 Network Attacks, Wireshark & tcpdump','cs4b':'4.2 Exploitation, Password Audit & PrivEsc','cs4c':'4.3 Active Directory, Kerberos & Identity','cs4d':'4.4 Pivoting, Tunneling & Lateral Movement',
+  'cs5a':'5.1 Cloud Security (AWS/Azure/GCP & IAM)','cs5b':'5.2 Container & Kubernetes Security','cs5c':'5.3 CI/CD Pipeline & Supply Chain',
+  'cs6a':'6.1 Defense-in-Depth, Zero Trust & WAF/EDR','cs6b':'6.2 SOC, SIEM, Sigma/YARA & Purple Team','cs6c':'6.3 Honeypot, Honeytoken & Cyber Deception','cs6d':'6.4 Incident Response (PICERL) & DFIR','cs6e':'6.5 Reporting, STRIDE, GRC & Glosarium A–Z'
+};
+var CS_PHASE_MAP = {
+  'cs0a':'cs0','cs0b':'cs0','cs0c':'cs0','cs0d':'cs0',
+  'cs1a':'cs1','cs1b':'cs1','cs1c':'cs1','cs1d':'cs1',
+  'cs2a':'cs2','cs2b':'cs2','cs2c':'cs2','cs2d':'cs2',
+  'cs3a':'cs3','cs3b':'cs3','cs3c':'cs3','cs3d':'cs3','cs3e':'cs3','cs3f':'cs3',
+  'cs4a':'cs4','cs4b':'cs4','cs4c':'cs4','cs4d':'cs4',
+  'cs5a':'cs5','cs5b':'cs5','cs5c':'cs5',
+  'cs6a':'cs6','cs6b':'cs6','cs6c':'cs6','cs6d':'cs6','cs6e':'cs6'
+};
+var CS_PHASE_NUMS = {'cs0':'0','cs1':'1','cs2':'2','cs3':'3','cs4':'4','cs5':'5','cs6':'6'};
+// idx: 0-3=cs0(4), 4-7=cs1(4), 8-11=cs2(4), 12-17=cs3(6), 18-21=cs4(4), 22-24=cs5(3), 25-29=cs6(5)
+var CS_PHASE_LAST  = {3:'csfi1', 7:'csfi2', 11:'csfi3', 17:'csfi4', 21:'csfi5', 24:'csfi6'};
+var CS_PHASE_FIRST = {0:'cshome', 4:'csfi1', 8:'csfi2', 12:'csfi3', 18:'csfi4', 22:'csfi5', 25:'csfi6'};
+var CS_PAGE_LABELS = {'cshome':'Beranda Cybersecurity','csfi0':'Fase 0 — Orientasi & Metodologi','csfi1':'Fase 1 — Fondasi Sistem & Jaringan','csfi2':'Fase 2 — Recon & Scanning','csfi3':'Fase 3 — Web, API & AI Security','csfi4':'Fase 4 — Internal, AD & Lateral','csfi5':'Fase 5 — Cloud & DevSecOps','csfi6':'Fase 6 — Defense, SOC & IR'};
+var CS_PHASE_INTRO_MAP = {'cs0':'csfi0','cs1':'csfi1','cs2':'csfi2','cs3':'csfi3','cs4':'csfi4','cs5':'csfi5','cs6':'csfi6'};
+var CS_PAGES = ['cshome','csfi0','csfi1','csfi2','csfi3','csfi4','csfi5','csfi6'];
+
 var currentIdx = 0;
 
 // ── Inject nav bars ───────────────────────────────────────────────────────────
@@ -631,6 +764,8 @@ function injectNavBars() {
     topics = AIF_TOPICS; phaseLastMap = AIF_PHASE_LAST; phaseFirstMap = AIF_PHASE_FIRST; pageLabels = AIF_PAGE_LABELS;
   } else if (activeCurriculum === 'computer-vision') {
     topics = CV_TOPICS; phaseLastMap = CV_PHASE_LAST; phaseFirstMap = CV_PHASE_FIRST; pageLabels = CV_PAGE_LABELS;
+  } else if (activeCurriculum === 'cybersecurity') {
+    topics = CS_TOPICS; phaseLastMap = CS_PHASE_LAST; phaseFirstMap = CS_PHASE_FIRST; pageLabels = CS_PAGE_LABELS;
   } else {
     topics = TOPICS; phaseLastMap = PHASE_LAST; phaseFirstMap = PHASE_FIRST; pageLabels = PAGE_LABELS;
   }
@@ -650,12 +785,12 @@ function injectNavBars() {
       nextLabel = pageLabels[nextPageId] || nextPageId;
       nextBtn = '<button class="tnbtn primary" onclick="goToPage(\''+nextPageId+'\')">'+(t('nav.next')||'Selanjutnya →')+'</button>';
     } else {
-      nextLabel = (activeCurriculum === 'language-model' ? LM_TOPIC_LABELS : activeCurriculum === 'mlops' ? MLOPS_TOPIC_LABELS : activeCurriculum === 'ai-fundamentals' ? AIF_TOPIC_LABELS : activeCurriculum === 'computer-vision' ? CV_TOPIC_LABELS : TOPIC_LABELS)[topics[idx+1]] || '';
+      nextLabel = (activeCurriculum === 'language-model' ? LM_TOPIC_LABELS : activeCurriculum === 'mlops' ? MLOPS_TOPIC_LABELS : activeCurriculum === 'ai-fundamentals' ? AIF_TOPIC_LABELS : activeCurriculum === 'computer-vision' ? CV_TOPIC_LABELS : activeCurriculum === 'cybersecurity' ? CS_TOPIC_LABELS : TOPIC_LABELS)[topics[idx+1]] || '';
       nextBtn = '<button class="tnbtn primary next-btn-t" data-idx="'+idx+'">'+(t('nav.next')||'Selanjutnya →')+'</button>';
     }
 
     var prevBtn;
-    if (prevPageId === 'home' || prevPageId === 'lmhome' || prevPageId === 'mlopshome' || prevPageId === 'aifhome' || prevPageId === 'cvhome') {
+    if (prevPageId === 'home' || prevPageId === 'lmhome' || prevPageId === 'mlopshome' || prevPageId === 'aifhome' || prevPageId === 'cvhome' || prevPageId === 'cshome') {
       prevBtn = '<button class="tnbtn" onclick="showLanding()">← '+(t('sidebar.back')||'Semua Topik')+'</button>';
     } else if (prevPageId) {
       prevBtn = '<button class="tnbtn" onclick="goToPage(\''+prevPageId+'\')">'+(t('nav.prev')||'← Sebelumnya')+'</button>';
@@ -683,12 +818,12 @@ var LM_PAGES = ['lmfi1','lmfi2','lmfi3','lmfi4','lmfi5','lmfi6'];
 var MLOPS_PAGES = ['mlopsfi1','mlopsfi2','mlopsfi3','mlopsfi4','mlopsfi5'];
 
 function hideAll() {
-  var allPageIds = AA_PAGES.concat(LM_PAGES).concat(MLOPS_PAGES).concat(AIF_PAGES).concat(CV_PAGES);
+  var allPageIds = AA_PAGES.concat(LM_PAGES).concat(MLOPS_PAGES).concat(AIF_PAGES).concat(CV_PAGES).concat(CS_PAGES);
   allPageIds.forEach(function(id){
     var el = document.getElementById(id);
     if (el) { el.classList.remove('page-home--active'); el.classList.remove('fase-intro--active'); }
   });
-  TOPICS.concat(LM_TOPICS).concat(MLOPS_TOPICS).concat(AIF_TOPICS).concat(CV_TOPICS).forEach(function(id){
+  TOPICS.concat(LM_TOPICS).concat(MLOPS_TOPICS).concat(AIF_TOPICS).concat(CV_TOPICS).concat(CS_TOPICS).forEach(function(id){
     var el = document.getElementById(id);
     if (el) el.classList.remove('sub--active');
   });
@@ -706,6 +841,7 @@ function goToPage(pageId, skipPush) {
   Object.keys(LM_PHASE_INTRO_MAP).forEach(function(k){ if (LM_PHASE_INTRO_MAP[k] === pageId) faseId = k; });
   Object.keys(AIF_PHASE_INTRO_MAP).forEach(function(k){ if (AIF_PHASE_INTRO_MAP[k] === pageId) faseId = k; });
   Object.keys(CV_PHASE_INTRO_MAP).forEach(function(k){ if (CV_PHASE_INTRO_MAP[k] === pageId) faseId = k; });
+  Object.keys(CS_PHASE_INTRO_MAP).forEach(function(k){ if (CS_PHASE_INTRO_MAP[k] === pageId) faseId = k; });
 
   if (faseId) {
     loadFase(faseId).then(function(){
@@ -739,10 +875,10 @@ function _showPage(pageId, skipPush) {
 
 // ── goTo ──────────────────────────────────────────────────────────────────────
 function goTo(idx, skipPush) {
-  var topics = activeCurriculum === 'language-model' ? LM_TOPICS : activeCurriculum === 'mlops' ? MLOPS_TOPICS : activeCurriculum === 'ai-fundamentals' ? AIF_TOPICS : activeCurriculum === 'computer-vision' ? CV_TOPICS : TOPICS;
-  var phaseMap = activeCurriculum === 'language-model' ? LM_PHASE_MAP : activeCurriculum === 'mlops' ? MLOPS_PHASE_MAP : activeCurriculum === 'ai-fundamentals' ? AIF_PHASE_MAP : activeCurriculum === 'computer-vision' ? CV_PHASE_MAP : PHASE_MAP;
-  var phaseNums = activeCurriculum === 'language-model' ? LM_PHASE_NUMS : activeCurriculum === 'mlops' ? MLOPS_PHASE_NUMS : activeCurriculum === 'ai-fundamentals' ? AIF_PHASE_NUMS : activeCurriculum === 'computer-vision' ? CV_PHASE_NUMS : PHASE_NUMS;
-  var phaseIntroMap = activeCurriculum === 'language-model' ? LM_PHASE_INTRO_MAP : activeCurriculum === 'mlops' ? MLOPS_PHASE_INTRO_MAP : activeCurriculum === 'ai-fundamentals' ? AIF_PHASE_INTRO_MAP : activeCurriculum === 'computer-vision' ? CV_PHASE_INTRO_MAP : PHASE_INTRO_MAP;
+  var topics = activeCurriculum === 'language-model' ? LM_TOPICS : activeCurriculum === 'mlops' ? MLOPS_TOPICS : activeCurriculum === 'ai-fundamentals' ? AIF_TOPICS : activeCurriculum === 'computer-vision' ? CV_TOPICS : activeCurriculum === 'cybersecurity' ? CS_TOPICS : TOPICS;
+  var phaseMap = activeCurriculum === 'language-model' ? LM_PHASE_MAP : activeCurriculum === 'mlops' ? MLOPS_PHASE_MAP : activeCurriculum === 'ai-fundamentals' ? AIF_PHASE_MAP : activeCurriculum === 'computer-vision' ? CV_PHASE_MAP : activeCurriculum === 'cybersecurity' ? CS_PHASE_MAP : PHASE_MAP;
+  var phaseNums = activeCurriculum === 'language-model' ? LM_PHASE_NUMS : activeCurriculum === 'mlops' ? MLOPS_PHASE_NUMS : activeCurriculum === 'ai-fundamentals' ? AIF_PHASE_NUMS : activeCurriculum === 'computer-vision' ? CV_PHASE_NUMS : activeCurriculum === 'cybersecurity' ? CS_PHASE_NUMS : PHASE_NUMS;
+  var phaseIntroMap = activeCurriculum === 'language-model' ? LM_PHASE_INTRO_MAP : activeCurriculum === 'mlops' ? MLOPS_PHASE_INTRO_MAP : activeCurriculum === 'ai-fundamentals' ? AIF_PHASE_INTRO_MAP : activeCurriculum === 'computer-vision' ? CV_PHASE_INTRO_MAP : activeCurriculum === 'cybersecurity' ? CS_PHASE_INTRO_MAP : PHASE_INTRO_MAP;
 
   if (idx < 0 || idx >= topics.length) return;
   var nextId = topics[idx];
@@ -781,6 +917,15 @@ function goTo(idx, skipPush) {
       bar.style.width='0';
       setTimeout(function(){ bar.style.transition='width 1.2s cubic-bezier(.4,0,.2,1)'; bar.style.width=bar.getAttribute('data-tw')||tw; },80);
     });
+    // Ensure canvases redraw cleanly once the active topic is visible & keep aspect ratio locked
+    requestAnimationFrame(function(){
+      window.dispatchEvent(new Event('resize'));
+      syncResponsiveCanvases(el);
+      setTimeout(function(){
+        window.dispatchEvent(new Event('resize'));
+        syncResponsiveCanvases(el);
+      }, 60);
+    });
   });
 }
 
@@ -814,6 +959,7 @@ function enterCurriculum(id, label) {
   var mlopsTopicIdx = MLOPS_TOPICS.indexOf(hash);
   var aifTopicIdx = AIF_TOPICS.indexOf(hash);
   var cvTopicIdx = CV_TOPICS.indexOf(hash);
+  var csTopicIdx = CS_TOPICS.indexOf(hash);
 
   if (!hash || hash === 'landing') {
     document.getElementById('landing').classList.add('landing--active');
@@ -855,6 +1001,15 @@ function enterCurriculum(id, label) {
     Object.keys(PHASE_INTRO_MAP).forEach(function(k){ if (PHASE_INTRO_MAP[k]===hash) faseId=k; });
     if (faseId) loadFase(faseId).then(function(){ goToPage(hash, true); });
     else goToPage(hash, true);
+  } else if (csTopicIdx >= 0) {
+    enterCurriculum('cybersecurity','Cybersecurity & Ethical Hacking A–Z');
+    goTo(csTopicIdx, true);
+  } else if (CS_PAGES.indexOf(hash) >= 0) {
+    enterCurriculum('cybersecurity','Cybersecurity & Ethical Hacking A–Z');
+    var csFaseId = null;
+    Object.keys(CS_PHASE_INTRO_MAP).forEach(function(k){ if (CS_PHASE_INTRO_MAP[k]===hash) csFaseId=k; });
+    if (csFaseId) loadFase(csFaseId).then(function(){ goToPage(hash, true); });
+    else goToPage(hash, true);
   } else if (mlopsTopicIdx >= 0) {
     enterCurriculum('mlops','MLOps & Model Deployment');
     goTo(mlopsTopicIdx, true);
@@ -872,10 +1027,13 @@ function enterCurriculum(id, label) {
   window.addEventListener('popstate', function() {
     var h = location.hash.replace('#','');
     if (!h || h === 'landing') { showLanding(); return; }
-    var lmIdx = LM_TOPICS.indexOf(h), aaIdx = TOPICS.indexOf(h), mlIdx = MLOPS_TOPICS.indexOf(h), aifIdx = AIF_TOPICS.indexOf(h), cvIdx = CV_TOPICS.indexOf(h);
+    var lmIdx = LM_TOPICS.indexOf(h), aaIdx = TOPICS.indexOf(h), mlIdx = MLOPS_TOPICS.indexOf(h), aifIdx = AIF_TOPICS.indexOf(h), cvIdx = CV_TOPICS.indexOf(h), csIdx = CS_TOPICS.indexOf(h);
     if (aifIdx >= 0) {
       if (activeCurriculum !== 'ai-fundamentals') enterCurriculum('ai-fundamentals','AI Fundamentals dari Nol');
       goTo(aifIdx, true);
+    } else if (csIdx >= 0) {
+      if (activeCurriculum !== 'cybersecurity') enterCurriculum('cybersecurity','Cybersecurity & Ethical Hacking A–Z');
+      goTo(csIdx, true);
     } else if (cvIdx >= 0) {
       if (activeCurriculum !== 'computer-vision') enterCurriculum('computer-vision','Computer Vision Mastery');
       goTo(cvIdx, true);
@@ -900,9 +1058,105 @@ function enterCurriculum(id, label) {
     } else if (AA_PAGES.indexOf(h) >= 0) {
       if (activeCurriculum !== 'agentic-ai') enterCurriculum('agentic-ai','Agentic AI Mastery');
       goToPage(h, true);
+    } else if (CS_PAGES.indexOf(h) >= 0) {
+      if (activeCurriculum !== 'cybersecurity') enterCurriculum('cybersecurity','Cybersecurity & Ethical Hacking A–Z');
+      goToPage(h, true);
     } else if (MLOPS_PAGES.indexOf(h) >= 0) {
       if (activeCurriculum !== 'mlops') enterCurriculum('mlops','MLOps & Model Deployment');
       goToPage(h, true);
     }
   });
+})();
+
+// ── Read-only PDF download counter (GitHub Releases) ──────────────────────────
+(function loadPdfDownloadCounts() {
+  var elId = document.getElementById('dl-count-id');
+  var elEn = document.getElementById('dl-count-en');
+  if (!elId && !elEn) return;
+
+  var OWNER_REPO = 'MuhammadHasbiAshshiddieqy/MuhammadHasbiAshshiddieqy.github.io';
+  var TAG = 'cybersecurity-guide-v1.0';
+  var ASSET_ID = 'Panduan-Praktis-Cybersecurity-A-Z.pdf';
+  var ASSET_EN = 'Practical-Cybersecurity-Guide-A-Z.pdf';
+  var CACHE_KEY = 'pts_pdf_dl_v1';
+  var CACHE_TTL_MS = 5 * 60 * 1000;
+
+  function formatCount(n, lang) {
+    var num = Number(n);
+    if (!Number.isFinite(num) || num < 0) return '—';
+    var formatted = num.toLocaleString(lang === 'id' ? 'id-ID' : 'en-US');
+    return formatted + (lang === 'id' ? ' unduhan' : (num === 1 ? ' download' : ' downloads'));
+  }
+
+  function renderCounts(idCount, enCount) {
+    if (elId && idCount !== null && idCount !== undefined) elId.textContent = formatCount(idCount, 'id');
+    if (elEn && enCount !== null && enCount !== undefined) elEn.textContent = formatCount(enCount, 'en');
+  }
+
+  function readCache() {
+    try {
+      var raw = sessionStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || Date.now() - parsed.ts > CACHE_TTL_MS) return null;
+      return parsed;
+    } catch (e) { return null; }
+  }
+
+  function writeCache(idCount, enCount) {
+    try {
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), id: idCount, en: enCount }));
+    } catch (e) {}
+  }
+
+  function fetchShieldFallback(assetName) {
+    var url = 'https://img.shields.io/github/downloads/' + OWNER_REPO + '/' + TAG + '/' + assetName + '.json';
+    return fetch(url)
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(data) {
+        if (!data || typeof data.value !== 'string') return null;
+        var clean = data.value.trim();
+        if (/^\d+$/.test(clean)) return parseInt(clean, 10);
+        if (/^\d+(?:\.\d+)?[kKmM]$/.test(clean)) return clean;
+        return null;
+      })
+      .catch(function() { return null; });
+  }
+
+  var cached = readCache();
+  if (cached) {
+    renderCounts(cached.id, cached.en);
+    return;
+  }
+
+  fetch('https://api.github.com/repos/' + OWNER_REPO + '/releases/tags/' + TAG, {
+    headers: { 'Accept': 'application/vnd.github+json' }
+  })
+    .then(function(r) {
+      if (!r.ok) throw new Error('GH API ' + r.status);
+      return r.json();
+    })
+    .then(function(release) {
+      var idCount = null, enCount = null;
+      (release.assets || []).forEach(function(a) {
+        if (a.name === ASSET_ID && typeof a.download_count === 'number') idCount = a.download_count;
+        if (a.name === ASSET_EN && typeof a.download_count === 'number') enCount = a.download_count;
+      });
+      if (idCount !== null || enCount !== null) {
+        renderCounts(idCount, enCount);
+        writeCache(idCount, enCount);
+      }
+    })
+    .catch(function() {
+      Promise.all([fetchShieldFallback(ASSET_ID), fetchShieldFallback(ASSET_EN)]).then(function(res) {
+        var idVal = res[0], enVal = res[1];
+        if (typeof idVal === 'number' || typeof enVal === 'number') {
+          renderCounts(idVal, enVal);
+          writeCache(idVal, enVal);
+        } else {
+          if (elId && typeof idVal === 'string') elId.textContent = idVal + ' unduhan';
+          if (elEn && typeof enVal === 'string') elEn.textContent = enVal + ' downloads';
+        }
+      });
+    });
 })();

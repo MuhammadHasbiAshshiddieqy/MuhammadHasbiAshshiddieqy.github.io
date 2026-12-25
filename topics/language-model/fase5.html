@@ -4,7 +4,7 @@
   <div class="sbadge p5">05</div>
   <div>
     <div class="stitle">Fase 5 — Modern LLM</div>
-    <div class="sdesc">Scaling laws yang memprediksi kemampuan model, Mixture of Experts yang membuat model lebih efisien, teknik inference optimization untuk production, hingga multimodal frontier dan panduan praktis memilih LLM yang tepat. Fase ini menjembatani teori dengan dunia nyata 2025.</div>
+    <div class="sdesc">Scaling laws yang memprediksi kemampuan model, Mixture of Experts yang membuat model lebih efisien, teknik inference optimization untuk production, hingga multimodal frontier dan panduan praktis memilih LLM yang tepat. Fase ini menjembatani teori dengan dunia nyata 2026.</div>
     <div class="smeta"><span class="mc">5 topik</span><span class="mc">Minggu 9–10</span><span class="mc">Cutting Edge</span></div>
   </div>
 </div>
@@ -53,7 +53,7 @@
 <div class="prose">
 <h4>Tiga konsep penting dari scaling literature</h4>
 <ul>
-<li><strong>Compute-optimal training (Chinchilla)</strong> — N tokens ≈ 20 × N params adalah sweet spot. LLaMA 7B (LLaMA 2) dilatih dengan 2T token (285× dari Chinchilla-optimal) — justru overtraining, tapi hasilnya model yang lebih baik saat inference dengan biaya yang sama. Ini menunjukkan bahwa "optimal untuk training cost" berbeda dari "optimal untuk inference deployment".</li>
+<li><strong>Compute-optimal training (Chinchilla)</strong> — D ≈ 20 × N params adalah sweet spot compute-optimal (untuk 7B ≈ 140B token). Sebagai perbandingan, LLaMA 1 7B dilatih dengan 1T token (~7.1× Chinchilla-optimal, ~143 token/param), sedangkan LLaMA 2 7B dilatih dengan 2T token (~14.3× dari Chinchilla-optimal 140B, yaitu ~286 token/parameter) — sengaja overtrained agar lebih hemat saat inference. Ini menunjukkan bahwa "optimal untuk training cost" berbeda dari "optimal untuk inference deployment".</li>
 <li><strong>Emergent abilities</strong> — kemampuan yang tidak ada di model kecil tiba-tiba muncul di model skala tertentu tanpa transisi gradual: few-shot arithmetic, chain-of-thought reasoning, multilingual understanding. Apakah ini benar-benar emergent atau hanya artifact dari metrik evaluasi yang kasar masih diperdebatkan.</li>
 <li><strong>Inference-optimal vs training-optimal</strong> — trade-off nyata: kamu bisa melatih model kecil lebih lama (lebih murah saat deployment) vs model besar lebih singkat (lebih murah saat training). Pilihan bergantung pada volume inference yang diharapkan.</li>
 </ul>
@@ -87,8 +87,8 @@ beta = <span class="nm">0.28</span>
     <span class="st">"""Hitung optimal N dan D untuk budget compute C = 6ND (approx)."""</span>
     <span class="cm"># C = 6 × N × D (rule of thumb: 6 FLOPs per token per parameter)</span>
     <span class="cm"># Chinchilla: D/N ≈ 20 (train 20 tokens per parameter)</span>
-    N_optimal = <span class="nm">0</span>.<span class="nm">5</span> * (compute_budget / (<span class="nm">6</span> * tokens_per_param)) ** <span class="nm">0.5</span>
-    D_optimal = <span class="nm">20</span> * N_optimal
+    N_optimal = (compute_budget / (<span class="nm">6</span> * tokens_per_param)) ** <span class="nm">0.5</span>
+    D_optimal = tokens_per_param * N_optimal
     <span class="kw">return</span> N_optimal, D_optimal
 
 <span class="cm"># Contoh: untuk $1M GPU budget (~10^23 FLOPs)</span>
@@ -106,7 +106,7 @@ loss_grid = <span class="fn">chinchilla_loss</span>(N_grid, D_grid)</pre></div>
 </div>
 
 <div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
-<li><strong>[Konseptual]</strong> LLaMA 7B dilatih dengan 2 triliun token, jauh melebihi Chinchilla-optimal (~140B). Mengapa ini masuk akal secara bisnis jika tujuannya adalah deployment? Hitung compute yang dihemat jika kita mengunakan model 7B yang overtrained vs model 30B yang Chinchilla-optimal dengan performa akhir yang sama.</li>
+<li><strong>[Konseptual]</strong> LLaMA 2 7B dilatih dengan 2 triliun token (~14.3× dari Chinchilla-optimal ~140B, atau ~286 token/parameter). Mengapa ini masuk akal secara bisnis jika tujuannya adalah deployment? Hitung compute yang dihemat jika kita menggunakan model 7B yang overtrained vs model 30B yang Chinchilla-optimal dengan performa akhir yang sama.</li>
 <li><strong>[Kode]</strong> Implementasikan fungsi <code>chinchilla_loss</code> dan buat plot isocurve: untuk setiap level loss yang sama, berapa kombinasi N dan D yang mencapainya? Tandai posisi GPT-3, Chinchilla, dan LLaMA 2 di plot ini.</li>
 <li><strong>[Eksplorasi]</strong> Baca paper "Emergent Abilities of Large Language Models" (Wei et al., 2022) dan paper tandingan "Are Emergent Abilities of Large Language Models a Mirage?" (Schaeffer et al., 2023). Apa argumen utama masing-masing pihak?</li>
 </ul></div>
@@ -114,52 +114,64 @@ loss_grid = <span class="fn">chinchilla_loss</span>(N_grid, D_grid)</pre></div>
 <div class="viz-wrap">
 <div class="viz-title">Compute-Optimal Frontier — Di Mana Posisi Model-mu?</div>
 <div class="viz-body">
-<svg class="arch-svg" viewBox="0 0 680 280" xmlns="http://www.w3.org/2000/svg" style="max-height:300px;">
+<svg class="arch-svg" viewBox="0 0 680 310" xmlns="http://www.w3.org/2000/svg" style="max-height:330px;">
   <!-- Axes -->
-  <line x1="60" y1="240" x2="640" y2="240" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
-  <line x1="60" y1="240" x2="60" y2="20" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
-  <text x="340" y="268" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#5a5a6a">Model Parameters (N) — log scale</text>
-  <text x="18" y="140" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#5a5a6a" transform="rotate(-90,18,140)">Training Tokens (D)</text>
+  <line x1="72" y1="228" x2="646" y2="228" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+  <line x1="72" y1="228" x2="72" y2="24" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+  <text x="359" y="266" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="#88889a">Model Parameters (N) — log scale</text>
+  <text x="24" y="126" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="#88889a" transform="rotate(-90,24,126)">Training Tokens (D)</text>
 
-  <!-- Grid labels -->
-  <text x="140" y="254" font-family="IBM Plex Mono" font-size="8" fill="var(--text3)">100M</text>
-  <text x="260" y="254" font-family="IBM Plex Mono" font-size="8" fill="var(--text3)">1B</text>
-  <text x="380" y="254" font-family="IBM Plex Mono" font-size="8" fill="var(--text3)">10B</text>
-  <text x="500" y="254" font-family="IBM Plex Mono" font-size="8" fill="var(--text3)">100B</text>
-  <text x="620" y="254" font-family="IBM Plex Mono" font-size="8" fill="var(--text3)">1T</text>
+  <!-- Y-axis ticks -->
+  <text x="64" y="205" text-anchor="end" font-family="IBM Plex Mono" font-size="8" fill="#6b6b7d">100B</text>
+  <text x="64" y="150" text-anchor="end" font-family="IBM Plex Mono" font-size="8" fill="#6b6b7d">500B</text>
+  <text x="64" y="95" text-anchor="end" font-family="IBM Plex Mono" font-size="8" fill="#6b6b7d">1.4T</text>
+  <text x="64" y="42" text-anchor="end" font-family="IBM Plex Mono" font-size="8" fill="#6b6b7d">15T</text>
 
-  <!-- Chinchilla-optimal line (D = 20N) -->
-  <line x1="140" y1="170" x2="620" y2="50" stroke="rgba(74,222,128,0.3)" stroke-width="1.5" stroke-dasharray="6,3"/>
-  <text x="540" y="55" font-family="IBM Plex Mono" font-size="9" fill="rgba(74,222,128,0.7)">Chinchilla-optimal</text>
-  <text x="540" y="68" font-family="IBM Plex Mono" font-size="8" fill="rgba(74,222,128,0.5)">D ≈ 20×N</text>
+  <!-- X-axis ticks -->
+  <text x="140" y="246" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#88889a">1B</text>
+  <text x="260" y="246" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#88889a">10B</text>
+  <text x="380" y="246" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#88889a">70B</text>
+  <text x="500" y="246" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#88889a">175B</text>
+  <text x="615" y="246" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#88889a">500B+</text>
 
-  <!-- Over-trained region -->
-  <rect x="60" y="20" width="580" height="170" fill="rgba(245,158,11,0.03)" stroke="none"/>
-  <text x="350" y="250" font-family="IBM Plex Mono" font-size="7" fill="rgba(245,158,11,0.3)">over-trained (compute-inefficient training, inference-efficient deployment)</text>
+  <!-- Region shading -->
+  <polygon points="72,24 646,24 646,44 72,196" fill="rgba(245,158,11,0.05)" stroke="none"/>
+  <polygon points="72,196 646,44 646,228 72,228" fill="rgba(248,113,113,0.04)" stroke="none"/>
 
-  <!-- Under-trained region -->
-  <text x="350" y="242" font-family="IBM Plex Mono" font-size="7" fill="rgba(248,113,113,0.3)">under-trained (compute-inefficient)</text>
+  <!-- Region labels (cleanly separated inside chart area) -->
+  <text x="108" y="48" font-family="IBM Plex Mono" font-size="8.5" fill="rgba(245,158,11,0.72)">Over-trained zone (inference-efficient)</text>
+  <text x="415" y="212" font-family="IBM Plex Mono" font-size="8.5" fill="rgba(248,113,113,0.72)">Under-trained zone (needs more tokens)</text>
 
-  <!-- Model positions -->
-  <circle cx="380" cy="240" r="5" fill="rgba(248,113,113,0.8)"/>
-  <text x="388" y="236" font-family="IBM Plex Mono" font-size="8" fill="rgba(248,113,113,0.8)">GPT-3 175B</text>
+  <!-- Chinchilla-optimal line (D ≈ 20N) -->
+  <line x1="72" y1="196" x2="646" y2="44" stroke="rgba(74,222,128,0.5)" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="515" y="48" font-family="IBM Plex Mono" font-size="9" fill="rgba(74,222,128,0.85)">Chinchilla-optimal</text>
+  <text x="515" y="61" font-family="IBM Plex Mono" font-size="8" fill="rgba(74,222,128,0.65)">D ≈ 20 × N</text>
 
-  <circle cx="310" cy="190" r="5" fill="rgba(74,222,128,0.8)"/>
-  <text x="280" y="185" font-family="IBM Plex Mono" font-size="8" fill="rgba(74,222,128,0.8)">Chinchilla 70B</text>
+  <!-- Model positions (meaningfully placed!) -->
+  <circle cx="500" cy="172" r="5" fill="rgba(248,113,113,0.9)"/>
+  <text x="510" y="175" font-family="IBM Plex Mono" font-size="8.5" fill="rgba(248,113,113,0.9)">GPT-3 175B (~300B tok)</text>
 
-  <circle cx="220" cy="100" r="5" fill="rgba(245,158,11,0.8)"/>
-  <text x="160" y="95" font-family="IBM Plex Mono" font-size="8" fill="rgba(245,158,11,0.8)">LLaMA 7B</text>
+  <circle cx="380" cy="116" r="5" fill="rgba(74,222,128,0.9)"/>
+  <text x="390" y="119" font-family="IBM Plex Mono" font-size="8.5" fill="rgba(74,222,128,0.9)">Chinchilla 70B (~1.4T tok)</text>
 
-  <circle cx="260" cy="120" r="5" fill="rgba(245,158,11,0.8)"/>
-  <text x="268" y="115" font-family="IBM Plex Mono" font-size="8" fill="rgba(245,158,11,0.8)">LLaMA 13B</text>
+  <circle cx="235" cy="110" r="5" fill="rgba(245,158,11,0.9)"/>
+  <text x="225" y="109" text-anchor="end" font-family="IBM Plex Mono" font-size="8.5" fill="rgba(245,158,11,0.9)">LLaMA 1 7B (1T)</text>
 
-  <!-- Legend -->
-  <rect x="460" y="240" width="8" height="8" rx="2" fill="rgba(74,222,128,0.5)"/>
-  <text x="474" y="249" font-family="IBM Plex Mono" font-size="8" fill="#5a5a6a">Optimal</text>
-  <rect x="530" y="240" width="8" height="8" rx="2" fill="rgba(245,158,11,0.5)"/>
-  <text x="544" y="249" font-family="IBM Plex Mono" font-size="8" fill="#5a5a6a">Over-trained</text>
-  <rect x="620" y="240" width="8" height="8" rx="2" fill="rgba(248,113,113,0.5)"/>
-  <text x="634" y="249" font-family="IBM Plex Mono" font-size="8" fill="#5a5a6a">Under</text>
+  <circle cx="235" cy="87" r="5" fill="rgba(245,158,11,0.9)"/>
+  <text x="225" y="86" text-anchor="end" font-family="IBM Plex Mono" font-size="8.5" fill="rgba(245,158,11,0.9)">LLaMA 2 7B (2T)</text>
+
+  <circle cx="278" cy="110" r="5" fill="rgba(245,158,11,0.9)"/>
+  <text x="278" y="124" text-anchor="middle" font-family="IBM Plex Mono" font-size="8.5" fill="rgba(245,158,11,0.9)">LLaMA 1 13B (1T)</text>
+
+  <!-- Legend cleanly centered at bottom -->
+  <g transform="translate(215, 286)">
+    <rect x="0" y="0" width="9" height="9" rx="2" fill="rgba(74,222,128,0.7)"/>
+    <text x="14" y="8" font-family="IBM Plex Mono" font-size="8.5" fill="#9999aa">Optimal</text>
+    <rect x="85" y="0" width="9" height="9" rx="2" fill="rgba(245,158,11,0.7)"/>
+    <text x="99" y="8" font-family="IBM Plex Mono" font-size="8.5" fill="#9999aa">Over-trained</text>
+    <rect x="195" y="0" width="9" height="9" rx="2" fill="rgba(248,113,113,0.7)"/>
+    <text x="209" y="8" font-family="IBM Plex Mono" font-size="8.5" fill="#9999aa">Under-trained</text>
+  </g>
 </svg>
 </div>
 </div>
@@ -175,12 +187,12 @@ loss_grid = <span class="fn">chinchilla_loss</span>(N_grid, D_grid)</pre></div>
     <div class="viz-canvas-controls">
       <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Parameters (N): <span id="sc-n-val" style="color:var(--accent);">10B</span></label>
       <input type="range" id="sc-n" min="1" max="7" value="4" style="width:100%;margin:4px 0 12px;accent-color:var(--accent);">
-      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Training Tokens (D): <span id="sc-d-val" style="color:var(--teal);">500B</span></label>
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Training Tokens (D): <span id="sc-d-val" style="color:var(--teal);">1T</span></label>
       <input type="range" id="sc-d" min="1" max="7" value="4" style="width:100%;margin:4px 0 16px;accent-color:var(--teal);">
       <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:2.2;color:var(--text2);background:var(--bg3);padding:12px;border-radius:8px;">
-        <div>Predicted Loss: <strong id="sc-loss" style="color:var(--coral);font-size:14px;">2.85</strong></div>
-        <div style="font-size:10px;color:var(--text3);">D/N ratio: <span id="sc-ratio">20.0</span></div>
-        <div style="font-size:10px;color:var(--text3);margin-top:4px;">Status: <span id="sc-status" style="color:var(--green);">Chinchilla-optimal</span></div>
+        <div>Predicted Loss: <strong id="sc-loss" style="color:var(--coral);font-size:14px;">2.03</strong></div>
+        <div style="font-size:10px;color:var(--text3);">D/N ratio: <span id="sc-ratio">100.0</span></div>
+        <div style="font-size:10px;color:var(--text3);margin-top:4px;">Status: <span id="sc-status" style="color:var(--amber);">Over-trained (efficient inference)</span></div>
         <div style="font-size:9px;color:var(--text3);margin-top:6px;">Loss = 1.69 + 406.4/N<sup>0.34</sup> + 410.7/D<sup>0.28</sup></div>
       </div>
     </div>
@@ -200,7 +212,8 @@ loss_grid = <span class="fn">chinchilla_loss</span>(N_grid, D_grid)</pre></div>
     var lw=cw>10?cw:400,lh=Math.round(lw*(280/400));
     var dpr=window.devicePixelRatio||1;
     cv.width=lw*dpr;cv.height=lh*dpr;
-    cv.style.width=lw+'px';cv.style.height=lh+'px';
+    cv.style.width='100%';cv.style.maxWidth=lw+'px';cv.style.height='auto';cv.style.aspectRatio=lw+' / '+lh;
+    cv._lw=lw;cv._lh=lh;
     ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
     W=lw;H=lh;}
 
@@ -235,22 +248,28 @@ loss_grid = <span class="fn">chinchilla_loss</span>(N_grid, D_grid)</pre></div>
     ctx.beginPath();ctx.moveTo(margin,r);ctx.lineTo(W-20,r);ctx.stroke();
     ctx.beginPath();ctx.moveTo(margin,r);ctx.lineTo(margin,20);ctx.stroke();
 
-    // Chinchilla line
+    // Chinchilla line (D = 20 * N → logD = logN + log10(20))
+    var minLogN=8,maxLogN=11.7,minLogD=10,maxLogD=13.7;
+    var chStartLogD = minLogD, chStartLogN = chStartLogD - Math.log10(20);
+    var chEndLogN = maxLogN, chEndLogD = chEndLogN + Math.log10(20);
+    var chX1 = margin + ((chStartLogN-minLogN)/(maxLogN-minLogN))*(W-margin-20);
+    var chY1 = r - ((chStartLogD-minLogD)/(maxLogD-minLogD))*(r-40);
+    var chX2 = margin + ((chEndLogN-minLogN)/(maxLogN-minLogN))*(W-margin-20);
+    var chY2 = r - ((chEndLogD-minLogD)/(maxLogD-minLogD))*(r-40);
     ctx.strokeStyle='rgba(74,222,128,0.3)';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);
-    ctx.beginPath();ctx.moveTo(margin,r-10);ctx.lineTo(W-20,30);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(chX1,chY1);ctx.lineTo(chX2,chY2);ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle='rgba(74,222,128,0.5)';ctx.font='8px IBM Plex Mono,monospace';
-    ctx.fillText('Chinchilla-optimal',W-130,35);
+    ctx.fillText('Chinchilla-optimal (D=20N)',W-155,chY2-6);
 
     // Model positions
     var models = [
-      {name:'GPT-3 175B',logN:Math.log10(1.75e11),logD:Math.log10(3e11),color:'rgba(248,113,113,0.8)'},
-      {name:'Chinchilla 70B',logN:Math.log10(7e10),logD:Math.log10(1.4e12),color:'rgba(74,222,128,0.8)'},
-      {name:'LLaMA 7B',logN:Math.log10(7e9),logD:Math.log10(2e12),color:'rgba(245,158,11,0.8)'},
-      {name:'LLaMA 13B',logN:Math.log10(1.3e10),logD:Math.log10(2e12),color:'rgba(245,158,11,0.7)'},
+      {name:'GPT-3 175B (300B)',logN:Math.log10(1.75e11),logD:Math.log10(3e11),color:'rgba(248,113,113,0.8)'},
+      {name:'Chinchilla 70B (1.4T)',logN:Math.log10(7e10),logD:Math.log10(1.4e12),color:'rgba(74,222,128,0.8)'},
+      {name:'LLaMA 1 7B (1T)',logN:Math.log10(7e9),logD:Math.log10(1e12),color:'rgba(245,158,11,0.7)'},
+      {name:'LLaMA 2 7B (2T)',logN:Math.log10(7e9),logD:Math.log10(2e12),color:'rgba(245,158,11,0.85)'},
+      {name:'LLaMA 2 13B (2T)',logN:Math.log10(1.3e10),logD:Math.log10(2e12),color:'rgba(245,158,11,0.7)'},
     ];
-
-    var minLogN=8,maxLogN=11.7,minLogD=10,maxLogD=13.7;
     models.forEach(function(m){
       var px = margin + ((m.logN-minLogN)/(maxLogN-minLogN))*(W-margin-20);
       var py = r - ((m.logD-minLogD)/(maxLogD-minLogD))*(r-40);
@@ -293,7 +312,7 @@ loss_grid = <span class="fn">chinchilla_loss</span>(N_grid, D_grid)</pre></div>
 <div class="subtit"><span class="ac">5.2</span> Mixture of Experts <span class="subid">// skala tanpa compute proporsional</span></div>
 <div class="prose">
 <p>Dense model — model Transformer standar — mengaktifkan semua parameter untuk setiap token yang diproses. Mixture of Experts (MoE) menawarkan alternatif yang lebih efisien: alih-alih satu FFN besar yang digunakan untuk semua token, miliki N "expert" FFN yang spesialis, dan hanya aktifkan K expert (biasanya 2) untuk setiap token. Hasilnya: model dengan total parameter sangat besar (parameter counts yang diklaim biasanya mengacu pada total parameter) tapi compute per token jauh lebih rendah.</p>
-<p>Gemini 1.0 MoE, GPT-4 (spekulatif), Mixtral 8×7B, dan Grok adalah contoh nyata. Mixtral 8×7B memiliki total 47B parameter tapi hanya menggunakan ~13B parameter aktif per token — performa setara dengan model 65B dense tapi dengan biaya inference setara model 13B. Ini adalah trade-off yang sangat menarik untuk production deployment.</p>
+<p>Milestone historis seperti Mixtral 8×7B (2023), Gemini 1.5 (2024, secara resmi memakai Sparse MoE), dan arsitektur GPT-4 (dilaporkan spekulatif memakai MoE) membuka jalan bagi gelombang MoE modern di 2025–2026 seperti <strong>DeepSeek-V3</strong> (671B total / 37B aktif), <strong>Llama 4</strong> (Scout &amp; Maverick), dan <strong>Qwen 3 MoE</strong>. Mixtral 8×7B memiliki total 47B parameter tapi hanya mengaktifkan ~13B parameter per token — performa kompetitif dengan model dense besar tapi biaya compute per token setara model ~13B.</p>
 </div>
 
 <div class="cb">
@@ -404,8 +423,11 @@ loss_grid = <span class="fn">chinchilla_loss</span>(N_grid, D_grid)</pre></div>
     var dpr = window.devicePixelRatio || 1;
     cv.width  = W * dpr;
     cv.height = H * dpr;
-    cv.style.width  = W + 'px';
-    cv.style.height = H + 'px';
+    cv.style.width  = '100%';
+    cv.style.maxWidth = W + 'px';
+    cv.style.height = 'auto';
+    cv.style.aspectRatio = W + ' / ' + H;
+    cv._lw = W; cv._lh = H;
     ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // reset + scale
     cv.style.cursor = 'pointer';
@@ -658,27 +680,27 @@ model = <span class="fn">AutoModelForCausalLM</span>.<span class="fn">from_pretr
     quantization_config=bnb_config_int4,
     device_map=<span class="st">"auto"</span>,
 )
-<span class="cm"># Memory: ~8GB float16 → ~4GB int8 → ~2.5GB int4</span>
+<span class="cm"># Memory Llama 3.1 8B (~8.03B params): ~16 GB float16/bf16 → ~8–9 GB int8 → ~5–6 GB int4</span>
 
 <span class="cm"># === 3. KV Cache Memory Estimation ===</span>
 <span class="kw">def</span> <span class="fn">kv_cache_size_bytes</span>(
     num_layers: <span class="tp">int</span>,
-    num_heads: <span class="tp">int</span>,
+    num_kv_heads: <span class="tp">int</span>,
     head_dim: <span class="tp">int</span>,
     max_seq_len: <span class="tp">int</span>,
     batch_size: <span class="tp">int</span>,
-    dtype_bytes: <span class="tp">int</span> = <span class="nm">2</span>  <span class="cm"># float16 = 2 bytes</span>
+    dtype_bytes: <span class="tp">int</span> = <span class="nm">2</span>  <span class="cm"># float16/bfloat16 = 2 bytes</span>
 ) -> <span class="tp">float</span>:
-    <span class="st">"""Hitung ukuran KV cache dalam GB."""</span>
-    <span class="cm"># 2 × (K + V) × layers × heads × head_dim × seq × batch</span>
-    total = <span class="nm">2</span> * num_layers * num_heads * head_dim * max_seq_len * batch_size * dtype_bytes
-    <span class="kw">return</span> total / (<span class="nm">1024</span>**<span class="nm">3</span>)  <span class="cm"># convert ke GB</span>
+    <span class="st">"""Hitung ukuran KV cache dalam GiB (gunakan n_kv_heads, bukan query heads!)."""</span>
+    <span class="cm"># 2 × (K + V) × layers × num_kv_heads × head_dim × seq × batch × dtype_bytes</span>
+    total = <span class="nm">2</span> * num_layers * num_kv_heads * head_dim * max_seq_len * batch_size * dtype_bytes
+    <span class="kw">return</span> total / (<span class="nm">1024</span>**<span class="nm">3</span>)  <span class="cm"># convert ke GiB</span>
 
-<span class="cm"># LLaMA 3.1 8B: 32 layers, 32 heads, 128 head_dim</span>
-kv_gb = <span class="fn">kv_cache_size_bytes</span>(<span class="nm">32</span>, <span class="nm">32</span>, <span class="nm">128</span>, max_seq_len=<span class="nm">8192</span>, batch_size=<span class="nm">1</span>)
-<span class="fn">print</span>(<span class="st">f"KV cache (8K context, bs=1): {kv_gb:.2f} GB"</span>)  <span class="cm"># ~4 GB</span>
-kv_gb_128k = <span class="fn">kv_cache_size_bytes</span>(<span class="nm">32</span>, <span class="nm">32</span>, <span class="nm">128</span>, max_seq_len=<span class="nm">131072</span>, batch_size=<span class="nm">1</span>)
-<span class="fn">print</span>(<span class="st">f"KV cache (128K context, bs=1): {kv_gb_128k:.2f} GB"</span>)  <span class="cm"># ~64 GB!</span>
+<span class="cm"># Llama 3.1 8B (GQA): 32 layers, 32 query heads, 8 KV heads, 128 head_dim</span>
+kv_gb = <span class="fn">kv_cache_size_bytes</span>(<span class="nm">32</span>, <span class="nm">8</span>, <span class="nm">128</span>, max_seq_len=<span class="nm">8192</span>, batch_size=<span class="nm">1</span>)
+<span class="fn">print</span>(<span class="st">f"KV cache (8K context, bs=1): {kv_gb:.2f} GB"</span>)    <span class="cm"># 1.00 GB (vs 4 GB jika MHA 32 KV heads)</span>
+kv_gb_128k = <span class="fn">kv_cache_size_bytes</span>(<span class="nm">32</span>, <span class="nm">8</span>, <span class="nm">128</span>, max_seq_len=<span class="nm">131072</span>, batch_size=<span class="nm">1</span>)
+<span class="fn">print</span>(<span class="st">f"KV cache (128K context, bs=1): {kv_gb_128k:.2f} GB"</span>)  <span class="cm"># 16.00 GB (vs 64 GB jika MHA!)</span>
 
 <span class="cm"># === 4. Speculative Decoding — 2-4× speedup tanpa quality loss ===</span>
 <span class="cm"># Idea: gunakan model kecil (draft) untuk generate N token, verifikasi dengan model besar</span>
@@ -706,7 +728,7 @@ kv_gb_128k = <span class="fn">kv_cache_size_bytes</span>(<span class="nm">32</sp
 
 <div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
 <li><strong>[Konseptual]</strong> Jelaskan mengapa LLM inference seringkali memory bandwidth-bound bukan compute-bound. Berapa FLOPs yang diperlukan untuk satu forward pass vs berapa GB data yang harus dipindahkan? Apa implikasinya untuk hardware selection?</li>
-<li><strong>[Kode]</strong> Benchmark inference throughput (token/detik) untuk LLama 3.1 8B dalam tiga konfigurasi: float16, INT8, INT4. Gunakan GPU yang tersedia. Buat tabel perbandingan: throughput, memory usage, dan kualitas (berikan contoh output).</li>
+<li><strong>[Kode]</strong> Benchmark inference throughput (token/detik) untuk Llama 3.1 8B dalam tiga konfigurasi: float16, INT8, INT4. Gunakan GPU yang tersedia. Buat tabel perbandingan: throughput, memory usage, dan kualitas (berikan contoh output).</li>
 <li><strong>[Eksplorasi]</strong> Deploy model menggunakan vLLM: <code>python -m vllm.entrypoints.openai.api_server --model meta-llama/Llama-3.1-8B-Instruct</code>. Uji dengan 50 concurrent requests menggunakan asyncio. Bandingkan throughput dengan naive sequential inference.</li>
 </ul></div>
 
@@ -716,7 +738,7 @@ kv_gb_128k = <span class="fn">kv_cache_size_bytes</span>(<span class="nm">32</sp
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;font-size:11px;">
     <div>
       <div style="font-weight:600;color:var(--accent);margin-bottom:10px;font-family:'IBM Plex Mono',monospace;font-size:10px;">Ukuran KV Cache per Layer</div>
-      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:6px;">Formula: 2 × num_heads × head_dim × seq_len × 2 bytes (fp16)</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:6px;">Formula: 2 × num_kv_heads (8, GQA) × head_dim × seq_len × 2 bytes (fp16)</div>
       <div class="cbar-row"><div class="cbar-label" style="width:90px;">seq=1K</div><div class="cbar-track"><div class="cbar-fill" style="--tw:15%;background:var(--green);"></div></div><div class="cbar-val">~4 MB</div></div>
       <div class="cbar-row"><div class="cbar-label" style="width:90px;">seq=8K</div><div class="cbar-track"><div class="cbar-fill" style="--tw:35%;background:var(--teal);"></div></div><div class="cbar-val">~32 MB</div></div>
       <div class="cbar-row"><div class="cbar-label" style="width:90px;">seq=32K</div><div class="cbar-track"><div class="cbar-fill" style="--tw:60%;background:var(--amber);"></div></div><div class="cbar-val">~128 MB</div></div>
@@ -748,19 +770,19 @@ kv_gb_128k = <span class="fn">kv_cache_size_bytes</span>(<span class="nm">32</sp
     <div class="viz-canvas-controls">
       <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Layers: <span id="kv-l-val" style="color:var(--accent);">32</span></label>
       <input type="range" id="kv-l" min="4" max="96" step="4" value="32" style="width:100%;margin:4px 0 8px;accent-color:var(--accent);">
-      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Heads: <span id="kv-h-val" style="color:var(--teal);">32</span></label>
-      <input type="range" id="kv-h" min="4" max="64" step="4" value="32" style="width:100%;margin:4px 0 8px;accent-color:var(--teal);">
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">KV Heads (GQA): <span id="kv-h-val" style="color:var(--teal);">8</span></label>
+      <input type="range" id="kv-h" min="1" max="64" step="1" value="8" style="width:100%;margin:4px 0 8px;accent-color:var(--teal);">
       <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Head Dim: <span id="kv-d-val" style="color:var(--amber);">128</span></label>
       <input type="range" id="kv-d" min="64" max="256" step="16" value="128" style="width:100%;margin:4px 0 8px;accent-color:var(--amber);">
-      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Seq Length: <span id="kv-s-val" style="color:var(--coral);">4096</span></label>
+      <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Seq Length: <span id="kv-s-val" style="color:var(--coral);">8192</span></label>
       <input type="range" id="kv-s" min="1" max="6" value="4" style="width:100%;margin:4px 0 12px;accent-color:var(--coral);">
       <label style="font-size:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;">Batch Size: <span id="kv-bs-val" style="color:var(--green);">1</span></label>
       <input type="range" id="kv-bs" min="1" max="32" value="1" style="width:100%;margin:4px 0 0;accent-color:var(--green);">
     </div>
     <div style="flex:1 1 200px;min-width:0;text-align:center;">
       <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:4px;">KV Cache Size</div>
-      <div style="font-size:36px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:var(--accent);" id="kv-size">4.0 GB</div>
-      <div style="font-size:9px;color:var(--text3);margin-bottom:12px;">Formula: 2 × L × H × D × S × B × 2 bytes</div>
+      <div style="font-size:36px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:var(--accent);" id="kv-size">1.0 GB</div>
+      <div style="font-size:9px;color:var(--text3);margin-bottom:12px;">Formula: 2 × L × H<sub>kv</sub> × D × S × B × 2 bytes</div>
       <div style="width:100%;height:20px;background:var(--bg3);border-radius:10px;overflow:hidden;">
         <div id="kv-bar" style="height:100%;background:linear-gradient(90deg,var(--green),var(--teal),var(--amber),var(--coral));border-radius:10px;transition:width .3s;width:25%;"></div>
       </div>
@@ -784,7 +806,8 @@ kv_gb_128k = <span class="fn">kv_cache_size_bytes</span>(<span class="nm">32</sp
     var lw=cw>10?cw:300,lh=Math.round(lw*(80/300));
     var dpr=window.devicePixelRatio||1;
     cv.width=lw*dpr;cv.height=lh*dpr;
-    cv.style.width=lw+'px';cv.style.height=lh+'px';
+    cv.style.width='100%';cv.style.maxWidth=lw+'px';cv.style.height='auto';cv.style.aspectRatio=lw+' / '+lh;
+    cv._lw=lw;cv._lh=lh;
     ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
     W=lw;H=lh;}
 
@@ -821,7 +844,9 @@ kv_gb_128k = <span class="fn">kv_cache_size_bytes</span>(<span class="nm">32</sp
     // Canvas: model weight vs KV cache comparison
     if(!ctx) return;
     ctx.clearRect(0,0,W,H);
-    var modelGB = (L*Hd*D*D*2)/(1024*1024*1024)*0.25; // rough estimate
+    var qHeads = Math.max(Hd, 32);
+    var dModel = qHeads * D;
+    var modelGB = (12 * L * dModel * dModel * 2) / (1024*1024*1024); // rough dense Transformer fp16 weight estimate
     var maxW=W-140;
     var modelW=Math.min(maxW,modelGB/40*maxW);
     var kvW=Math.min(maxW,kvGB/40*maxW);
@@ -861,7 +886,7 @@ kv_gb_128k = <span class="fn">kv_cache_size_bytes</span>(<span class="nm">32</sp
 <div class="sub" id="lm5d">
 <div class="subtit"><span class="ac">5.4</span> Multimodal &amp; Beyond <span class="subid">// melampaui teks</span></div>
 <div class="prose">
-<p>LLM modern tidak lagi terbatas pada teks. Kemampuan memahami dan menghasilkan berbagai modalitas — gambar, audio, video, kode, data tabular — telah menjadi frontier aktif dan salah satu differentiator terbesar antar model 2024–2025. Fondasi multimodal bukan hanya menambahkan "input gambar" ke LLM, melainkan membangun shared representasi space di mana konsep yang sama bisa diekspresikan dalam modalitas berbeda.</p>
+<p>LLM modern tidak lagi terbatas pada teks. Kemampuan memahami dan menghasilkan berbagai modalitas — gambar, audio, video, kode, data tabular — telah menjadi frontier aktif dan salah satu differentiator terbesar antar model 2025–2026. Fondasi multimodal bukan hanya menambahkan "input gambar" ke LLM, melainkan membangun shared representasi space di mana konsep yang sama bisa diekspresikan dalam modalitas berbeda.</p>
 <p>CLIP (Contrastive Language-Image Pre-training, OpenAI 2021) adalah salah satu contribution terpenting: dengan melatih encoder gambar dan encoder teks secara contrastive pada pasangan gambar-caption dari internet, CLIP menghasilkan embedding space di mana gambar dan deskripsinya berada berdekatan. CLIP menjadi backbone visual encoder untuk hampir semua vision-language model yang mengikutinya.</p>
 </div>
 
@@ -869,8 +894,8 @@ kv_gb_128k = <span class="fn">kv_cache_size_bytes</span>(<span class="nm">32</sp
 <h4>Arsitektur vision-language model</h4>
 <ul>
 <li><strong>CLIP-style (contrastive)</strong> — encoder terpisah untuk gambar dan teks, dilatih dengan contrastive loss. Hasilkan shared embedding space. Sangat baik untuk retrieval dan zero-shot classification. Tidak menghasilkan teks secara langsung.</li>
-<li><strong>Generative (LLaVA, GPT-4V style)</strong> — visual encoder (biasanya CLIP ViT) + projection layer + LLM decoder. Gambar dikonversi menjadi "visual tokens" yang ditambahkan ke konteks LLM. Model bisa menjawab pertanyaan tentang gambar dan menjelaskan konten visual dalam teks.</li>
-<li><strong>Native multimodal (Gemini, Claude 3 style)</strong> — ditraining dari awal dengan data multimodal, bukan gabungan model. Lebih seamless dalam memahami dan menghasilkan konten lintas modalitas.</li>
+<li><strong>Generative (LLaVA, era GPT-4V historis)</strong> — visual encoder (biasanya CLIP/SigLIP ViT) + projection layer + LLM decoder. Gambar dikonversi menjadi "visual tokens" yang ditambahkan ke konteks LLM. Pendekatan ini masih dipakai banyak model open-weights (mis. Qwen-VL, Llama 4 Vision).</li>
+<li><strong>Native multimodal (Gemini 3.x, Claude 4.6/5.x, GPT-5.x/6)</strong> — dilatih sejak awal dengan data lintas modalitas (teks, gambar, audio, video), bukan sekadar menempelkan encoder terpisah. Lebih seamless dalam reasoning dan generasi multimodal.</li>
 </ul>
 </div>
 
@@ -902,7 +927,7 @@ inputs = <span class="fn">clip_processor</span>(text=labels, images=image, retur
 <span class="cm"># === LLaVA: Visual Question Answering ===</span>
 model = <span class="fn">LlavaNextForConditionalGeneration</span>.<span class="fn">from_pretrained</span>(
     <span class="st">"llava-hf/llava-v1.6-mistral-7b-hf"</span>,
-    torch_dtype=torch.float16,
+    torch_dtype=torch.float16,  <span class="cm"># gunakan dtype=torch.float16 di transformers ≥4.56</span>
     device_map=<span class="st">"auto"</span>
 )
 processor = <span class="fn">LlavaNextProcessor</span>.<span class="fn">from_pretrained</span>(<span class="st">"llava-hf/llava-v1.6-mistral-7b-hf"</span>)
@@ -925,39 +950,39 @@ output = model.<span class="fn">generate</span>(**model_inputs, max_new_tokens=<
 </div>
 
 <div class="viz-wrap">
-<div class="viz-title">Frontier Multimodal — Landscape 2025</div>
+<div class="viz-title">Evolusi Multimodal — Milestone hingga Desember 2026</div>
 <div class="viz-body">
   <div class="timeline">
     <div class="tl-item">
       <div class="tl-dot"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div>
       <div class="tl-body">
-        <div class="tl-week">Vision → Text</div>
-        <div class="tl-title">GPT-4V, Claude 3, Gemini</div>
-        <div class="tl-desc">Analisis gambar, dokumen, diagram. State of the art 2023–2024. API tersedia secara luas.</div>
+        <div class="tl-week">Vision → Text (Historis 2023–2024)</div>
+        <div class="tl-title">GPT-4V, Claude 3, Gemini 1.0</div>
+        <div class="tl-desc">Milestone awal analisis gambar, dokumen, dan diagram. Model generasi ini kini sudah digantikan lini yang lebih baru.</div>
       </div>
     </div>
     <div class="tl-item">
       <div class="tl-dot"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
       <div class="tl-body">
         <div class="tl-week">Audio → Text</div>
-        <div class="tl-title">Whisper, Gemini 1.5, Qwen-Audio</div>
-        <div class="tl-desc">Speech recognition, audio understanding, music description. Whisper open-source menjadi standard.</div>
+        <div class="tl-title">Whisper, Gemini 1.5 (historis) → Gemini 3.x, Qwen 3 Omni</div>
+        <div class="tl-desc">Speech recognition, audio understanding, music description. Whisper open-source tetap populer sebagai baseline ASR.</div>
       </div>
     </div>
     <div class="tl-item">
       <div class="tl-dot"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg></div>
       <div class="tl-body">
         <div class="tl-week">Video Understanding</div>
-        <div class="tl-title">Gemini 1.5, GPT-4o, LLaVA-NeXT</div>
-        <div class="tl-desc">Memahami konten video panjang. Challenge: spatial-temporal reasoning, efficient processing.</div>
+        <div class="tl-title">Gemini 1.5 &amp; GPT-4o (historis) → Gemini 3.x, GPT-5.x/6</div>
+        <div class="tl-desc">Memahami konten video panjang secara temporal. Catatan: API GPT-4o dijadwalkan sunset 14 Jan 2027.</div>
       </div>
     </div>
     <div class="tl-item">
       <div class="tl-dot"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
       <div class="tl-body">
-        <div class="tl-week">Native Multimodal</div>
-        <div class="tl-title">Gemini 2.0, GPT-4o (omni), Claude 3.7</div>
-        <div class="tl-desc">Input dan output lintas modalitas tanpa seam. Real-time audio conversation. Frontier aktif 2025.</div>
+        <div class="tl-week">Native Multimodal (Desember 2026)</div>
+        <div class="tl-title">Gemini 3.x, GPT-6 / 5.x, Claude 5.x / 4.6</div>
+        <div class="tl-desc">Reasoning &amp; input/output lintas modalitas (teks, gambar, audio, video) secara native dan real-time.</div>
       </div>
     </div>
   </div>
@@ -966,13 +991,13 @@ output = model.<span class="fn">generate</span>(**model_inputs, max_new_tokens=<
 
 <div class="callout tip">
 <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
-<div class="ctxt"><strong>Multimodal untuk software engineer</strong>Paling praktis saat ini: document understanding (PDF, invoice, diagram) dan code screenshot analysis. Claude 3 / GPT-4V bisa membaca screenshot UI, mengekstrak tabel dari PDF, mendeskripsikan arsitektur diagram. Ini use case yang langsung produktif tanpa perlu training custom.</div>
+<div class="ctxt"><strong>Multimodal untuk software engineer</strong>Paling praktis saat ini: document understanding (PDF, invoice, diagram) dan code screenshot analysis. Model modern seperti Claude 4.6/5.x, Gemini 3.x, dan GPT-5.x/6 bisa membaca screenshot UI, mengekstrak tabel dari PDF, dan mendeskripsikan arsitektur diagram tanpa perlu training custom.</div>
 </div>
 
 <div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
 <li><strong>[Konseptual]</strong> Jelaskan trade-off antara "plug-in visual encoder ke LLM" (LLaVA approach) vs "train multimodal dari scratch" (Gemini approach). Untuk startup dengan sumber daya terbatas, mana yang lebih practical dan mengapa?</li>
 <li><strong>[Kode]</strong> Gunakan CLIP untuk semantic image search: embed 100 gambar dan sebuah query teks, temukan gambar yang paling relevan. Bandingkan dengan text-based search menggunakan alt-text atau filename.</li>
-<li><strong>[Eksplorasi]</strong> Uji GPT-4o atau Claude pada task multimodal yang menantang: berikan screenshot kode dengan bug dan minta model menjelaskan bug tersebut. Bandingkan dengan hanya memberikan teks kode tanpa screenshot. Apakah visual context membantu?</li>
+<li><strong>[Eksplorasi]</strong> Uji model multimodal modern (mis. GPT-5.x/6, Gemini 3.x, atau Claude 4.6/5.x) pada task yang menantang: berikan screenshot kode dengan bug dan minta model menjelaskan bug tersebut. Bandingkan dengan hanya memberikan teks kode tanpa screenshot. Apakah visual context membantu?</li>
 </ul></div>
 
 </div><!-- /lm5d -->
@@ -984,7 +1009,7 @@ output = model.<span class="fn">generate</span>(**model_inputs, max_new_tokens=<
 <div class="subtit"><span class="ac">5.5</span> Memilih &amp; Mengevaluasi LLM <span class="subid">// panduan praktis 2026</span></div>
 <div class="prose">
 <p>Dengan ratusan LLM tersedia — open source maupun proprietary — memilih model yang tepat untuk use case spesifik bisa terasa overwhelming. Benchmark publik membantu, tapi sering tidak merepresentasikan performa pada task spesifik kamu. Prinsip utama: <strong>benchmark publik adalah starting point, bukan endpoint</strong>. Selalu evaluasi pada data dan task yang actual kamu gunakan sebelum commit ke production.</p>
-<p>Lanskap LLM berubah sangat cepat — model yang state-of-the-art enam bulan lalu sering sudah dilampaui. Di Juni 2026, lini terkuat termasuk Claude Sonnet 4 dan Opus 4 (Anthropic), GPT-4o dan o-series (OpenAI), Gemini 2.5 series (Google), dan beberapa strong open-source models (LLaMA 3.3+, Qwen 3, Mistral Large). Namun patokan yang lebih abadi adalah dimensi evaluasi dan kriteria pemilihan — bukan nama model yang spesifik.</p>
+<p>Lanskap LLM berubah sangat cepat — model yang state-of-the-art enam bulan lalu sering sudah dilampaui. Di Desember 2026, lini terkuat termasuk <strong>Claude 5.x / 4.6</strong> (Anthropic, mis. Claude Sonnet 4.6), <strong>GPT-6 / 5.x</strong> (OpenAI — catatan: API GPT-4o dan gpt-4o-mini dijadwalkan sunset 14 Jan 2027), <strong>Gemini 3.x</strong> (Google), serta model open-weights kuat seperti <strong>Llama 3.3 / 4</strong>, <strong>Qwen 3</strong>, <strong>DeepSeek-V3 / R1</strong>, dan <strong>Mistral Large</strong>. Namun patokan yang lebih abadi adalah dimensi evaluasi dan kriteria pemilihan — bukan nama model yang spesifik.</p>
 </div>
 
 <div class="prose">
@@ -1003,10 +1028,16 @@ output = model.<span class="fn">generate</span>(**model_inputs, max_new_tokens=<
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">llm_evaluation.py</span></div>
 <div class="cbb"><pre><span class="kw">import</span> asyncio
 <span class="kw">import</span> time
-<span class="kw">from</span> anthropic <span class="kw">import</span> Anthropic
+<span class="kw">from</span> anthropic <span class="kw">import</span> AsyncAnthropic
 <span class="kw">from</span> openai <span class="kw">import</span> AsyncOpenAI
 <span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
-<span class="kw">from</span> statistics <span class="kw">import</span> mean, stdev, quantiles
+<span class="kw">from</span> statistics <span class="kw">import</span> mean, quantiles
+
+<span class="cm"># Contoh harga ilustratif per 1M token (USD) — selalu cek halaman pricing resmi provider!</span>
+MODEL_PRICING_PER_1M = {
+    <span class="st">"gpt-6-luna"</span>: (<span class="nm">0.20</span>, <span class="nm">0.80</span>),          <span class="cm"># (input, output) — ganti sesuai tarif terbaru</span>
+    <span class="st">"claude-sonnet-4-6"</span>: (<span class="nm">3.00</span>, <span class="nm">15.00</span>),  <span class="cm"># (input, output) — ganti sesuai tarif terbaru</span>
+}
 
 <span class="nd">@dataclass</span>
 <span class="kw">class</span> <span class="fn">EvalResult</span>:
@@ -1019,34 +1050,55 @@ output = model.<span class="fn">generate</span>(**model_inputs, max_new_tokens=<
     avg_output_tokens: <span class="tp">float</span>
 
 <span class="kw">async def</span> <span class="fn">evaluate_model</span>(model_id: <span class="tp">str</span>, test_cases: <span class="tp">list</span>[<span class="tp">dict</span>]) -> <span class="fn">EvalResult</span>:
-    <span class="st">"""Evaluasi model pada test cases dengan metrik latency, cost, accuracy."""</span>
-    client = <span class="fn">AsyncOpenAI</span>()  <span class="cm"># atau Anthropic() — abstraksi client</span>
+    <span class="st">"""Evaluasi model pada test cases dengan routing provider OpenAI vs Anthropic."""</span>
+    <span class="kw">if not</span> test_cases:
+        <span class="kw">raise</span> ValueError(<span class="st">"test_cases tidak boleh kosong"</span>)
+    is_anthropic = model_id.<span class="fn">startswith</span>(<span class="st">"claude-"</span>)
+    openai_client = <span class="kw">None if</span> is_anthropic <span class="kw">else</span> <span class="fn">AsyncOpenAI</span>()
+    anthropic_client = <span class="fn">AsyncAnthropic</span>() <span class="kw">if</span> is_anthropic <span class="kw">else None</span>
+    in_price, out_price = MODEL_PRICING_PER_1M.<span class="fn">get</span>(model_id, (<span class="nm">0.0</span>, <span class="nm">0.0</span>))
+
     latencies = []
     costs = []
+    output_token_counts = []
     correct = <span class="nm">0</span>
 
     <span class="kw">for</span> tc <span class="kw">in</span> test_cases:
         start = time.<span class="fn">perf_counter</span>()
-        response = <span class="kw">await</span> client.chat.completions.<span class="fn">create</span>(
-            model=model_id,
-            messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: tc[<span class="st">"input"</span>]}],
-            max_tokens=<span class="nm">500</span>,
-            temperature=<span class="nm">0</span>,  <span class="cm"># deterministic untuk eval</span>
-        )
+        <span class="kw">if</span> is_anthropic:
+            response = <span class="kw">await</span> anthropic_client.messages.<span class="fn">create</span>(
+                model=model_id,
+                messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: tc[<span class="st">"input"</span>]}],
+                max_tokens=<span class="nm">500</span>,
+                temperature=<span class="nm">0</span>,
+            )
+            output = response.content[<span class="nm">0</span>].text
+            input_tokens = response.usage.input_tokens
+            output_tokens = response.usage.output_tokens
+        <span class="kw">else</span>:
+            response = <span class="kw">await</span> openai_client.chat.completions.<span class="fn">create</span>(
+                model=model_id,
+                messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: tc[<span class="st">"input"</span>]}],
+                max_tokens=<span class="nm">500</span>,
+                temperature=<span class="nm">0</span>,  <span class="cm"># deterministic untuk eval</span>
+            )
+            output = response.choices[<span class="nm">0</span>].message.content
+            input_tokens = response.usage.prompt_tokens
+            output_tokens = response.usage.completion_tokens
+
         latency = (time.<span class="fn">perf_counter</span>() - start) * <span class="nm">1000</span>
         latencies.<span class="fn">append</span>(latency)
+        output_token_counts.<span class="fn">append</span>(output_tokens)
 
-        output = response.choices[<span class="nm">0</span>].message.content
         <span class="kw">if</span> tc[<span class="st">"checker"</span>](output):  <span class="cm"># task-specific checker function</span>
             correct += <span class="nm">1</span>
 
-        <span class="cm"># Cost calculation (example: GPT-4o pricing)</span>
-        input_tokens = response.usage.prompt_tokens
-        output_tokens = response.usage.completion_tokens
-        cost = (input_tokens * <span class="nm">0.005</span> + output_tokens * <span class="nm">0.015</span>) / <span class="nm">1000</span>
+        <span class="cm"># Cost per request dari tarif per 1M token (bukan hardcoded tarif lama GPT-4o)</span>
+        cost = (input_tokens * in_price + output_tokens * out_price) / <span class="nm">1_000_000</span>
         costs.<span class="fn">append</span>(cost)
 
-    p95 = <span class="fn">quantiles</span>(latencies, n=<span class="nm">20</span>)[<span class="nm">18</span>]  <span class="cm"># 95th percentile</span>
+    <span class="cm"># Guard quantiles(): butuh minimal 2 data point agar tidak StatisticsError</span>
+    p95 = <span class="fn">quantiles</span>(latencies, n=<span class="nm">20</span>)[<span class="nm">18</span>] <span class="kw">if</span> <span class="fn">len</span>(latencies) >= <span class="nm">2</span> <span class="kw">else</span> latencies[<span class="nm">0</span>]
     <span class="kw">return</span> <span class="fn">EvalResult</span>(
         model=model_id,
         task=<span class="st">"your_task"</span>,
@@ -1054,17 +1106,17 @@ output = model.<span class="fn">generate</span>(**model_inputs, max_new_tokens=<
         avg_latency_ms=<span class="fn">mean</span>(latencies),
         p95_latency_ms=p95,
         cost_per_1k=<span class="fn">mean</span>(costs) * <span class="nm">1000</span>,
-        avg_output_tokens=<span class="fn">mean</span>([tc.usage.completion_tokens <span class="kw">for</span> tc <span class="kw">in</span> test_cases])
+        avg_output_tokens=<span class="fn">mean</span>(output_token_counts),
     )
 
-<span class="cm"># Run evaluasi paralel untuk beberapa model</span>
-<span class="kw">async def</span> <span class="fn">compare_models</span>():
-    models = [<span class="st">"gpt-4o-mini"</span>, <span class="st">"gpt-4o"</span>, <span class="st">"claude-sonnet-4-6"</span>]
+<span class="cm"># Run evaluasi paralel lintas provider (catatan: gpt-4o / gpt-4o-mini sunset 14 Jan 2027)</span>
+<span class="kw">async def</span> <span class="fn">compare_models</span>(test_cases: <span class="tp">list</span>[<span class="tp">dict</span>]):
+    models = [<span class="st">"gpt-6-luna"</span>, <span class="st">"claude-sonnet-4-6"</span>]
     results = <span class="kw">await</span> asyncio.<span class="fn">gather</span>(*[
         <span class="fn">evaluate_model</span>(m, test_cases) <span class="kw">for</span> m <span class="kw">in</span> models
     ])
-    <span class="cm"># Sort by accuracy × (1/cost) untuk efficiency frontier</span>
-    <span class="kw">return</span> <span class="fn">sorted</span>(results, key=<span class="kw">lambda</span> r: r.accuracy / r.cost_per_1k, reverse=<span class="kw">True</span>)</pre></div>
+    <span class="cm"># Sort by accuracy / cost untuk efficiency frontier (guard pembagian nol)</span>
+    <span class="kw">return</span> <span class="fn">sorted</span>(results, key=<span class="kw">lambda</span> r: r.accuracy / <span class="fn">max</span>(r.cost_per_1k, <span class="nm">1e-9</span>), reverse=<span class="kw">True</span>)</pre></div>
 </div>
 
 <div class="viz-wrap">
@@ -1072,9 +1124,9 @@ output = model.<span class="fn">generate</span>(**model_inputs, max_new_tokens=<
 <div class="viz-body">
   <div style="overflow-x:auto">
   <table class="rt">
-  <thead><tr><th>Kriteria</th><th>Closed API (Claude, GPT-4o)</th><th>Open Source (LLaMA, Qwen)</th></tr></thead>
+  <thead><tr><th>Kriteria</th><th>Closed API (Claude 4.6/5.x, GPT-6/5.x, Gemini 3.x)</th><th>Open Weights (Llama 4, Qwen 3, DeepSeek)</th></tr></thead>
   <tbody>
-  <tr><td>Performa SOTA</td><td>Terdepan — model terbaru selalu closed</td><td>Seringkali 3–12 bulan di belakang</td></tr>
+  <tr><td>Performa SOTA</td><td>Terdepan — frontier terbaru umumnya closed</td><td>Sangat kompetitif; selisih tipis di banyak task</td></tr>
   <tr><td>Cost at scale</td><td>Mahal untuk volume tinggi</td><td>Murah setelah sunk cost infra</td></tr>
   <tr><td>Data privacy</td><td>Data keluar ke provider</td><td>Bisa self-host, data tetap lokal</td></tr>
   <tr><td>Latency control</td><td>Tergantung provider</td><td>Full control atas hardware</td></tr>
@@ -1106,16 +1158,7 @@ output = model.<span class="fn">generate</span>(**model_inputs, max_new_tokens=<
 <li><strong>[Eksplorasi]</strong> Pilih satu benchmark dari daftar di atas (rekomendasi: SWE-bench Lite). Jalankan 3 model berbeda (satu open, dua closed) dan bandingkan hasilnya. Apakah ranking di SWE-bench sesuai dengan pengalaman menggunakan model-model tersebut untuk coding tasks sehari-hari?</li>
 </ul></div>
 
-<div class="topic-nav">
-  <div class="topic-nav-info">
-    <div class="topic-nav-counter">Topik 30 / 36</div>
-    <div class="topic-nav-title">Fase 6 — Generative AI in Practice</div>
-  </div>
-  <div class="topic-nav-btns">
-    <button class="tnbtn" onclick="goTo(28)">← 5.5 Memilih LLM</button>
-    <button class="tnbtn primary" onclick="goToPage('lmfi6')">Selanjutnya →</button>
-  </div>
-</div>
+</div><!-- /lm5e -->
 
 <!-- ═══ 5F — Distributed Training ═══ -->
 <div class="sub" id="lm5f">
@@ -1178,8 +1221,8 @@ output = model.<span class="fn">generate</span>(**model_inputs, max_new_tokens=<
     <span class="st">"""Estimasi memory usage untuk training LLM."""</span>
     bytes_per_param = <span class="nm">2</span>  <span class="cm"># bfloat16</span>
     params_gb = params_billions * <span class="nm">1e9</span> * bytes_per_param / <span class="nm">1e9</span>
-    <span class="cm"># Optimizer state: 2× model (Adam: fp32 master weights + fp32 variance)</span>
-    optimizer_gb = params_gb * <span class="nm">2</span> * <span class="nm">2</span>  <span class="cm"># fp32 = 4 bytes = 2× bf16</span>
+    <span class="cm"># Optimizer state mixed-precision AdamW: 12 bytes/param (fp32 master + m + v = 6× bf16)</span>
+    optimizer_gb = params_gb * <span class="nm">6</span>
     <span class="cm"># Gradient: 1× model (bfloat16)</span>
     gradient_gb = params_gb
     <span class="cm"># Activations: roughly hidden_dim * seq_len * batch * num_layers * 4 bytes</span>
@@ -1220,7 +1263,7 @@ mem = <span class="fn">estimate_memory</span>(<span class="nm">7</span>, <span c
         <button onclick="distStrat('3d')" id="ds-btn-3d" style="font-family:'IBM Plex Mono',monospace;font-size:8px;padding:4px 8px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;">3D</button>
       </div>
       <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;line-height:2;padding:10px;background:var(--bg3);border-radius:8px;">
-        <div>Memory/GPU: <strong id="ds-mem" style="color:var(--accent);">14GB</strong></div>
+        <div>Memory/GPU: <strong id="ds-mem" style="color:var(--accent);">28GB</strong></div>
         <div>Comm Overhead: <strong id="ds-comm" style="color:var(--teal);">15%</strong></div>
         <div>Utilization: <strong id="ds-util" style="color:var(--amber);">85%</strong></div>
       </div>
@@ -1231,13 +1274,13 @@ mem = <span class="fn">estimate_memory</span>(<span class="nm">7</span>, <span c
 <script>
 (function(){
   var cv,ctx,W=420,H=240,strat='fsdp',sizes=['1B','7B','13B','70B'];
-  function initDs(){cv=document.getElementById('dist-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function initDs(){cv=document.getElementById('dist-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
   window.distStrat=function(s){strat=s;['fsdp','tp','pp','3d'].forEach(function(x){var b=document.getElementById('ds-btn-'+x);b.style.background=x===s?'var(--accent-glow)':'transparent';b.style.color=x===s?'var(--accent)':'var(--text3)';b.style.borderColor=x===s?'var(--accent)':'var(--border)';});drawDs();};
   function drawDs(){
     if(!ctx)return;
     var si=parseInt(document.getElementById('ds-size').value);
     var gpu=parseInt(document.getElementById('ds-gpu').value);
-    var sz=sizes[si];var params={3:{mem:28,layers:32},7:{mem:56,layers:32},13:{mem:100,layers:40},70:{mem:280,layers:80}};
+    var sz=sizes[si];var params={1:{mem:16,layers:24},7:{mem:112,layers:32},13:{mem:208,layers:40},70:{mem:1120,layers:80}};
     var p=params[si===0?1:si===1?7:si===2?13:70];
     document.getElementById('ds-size-val').textContent=sz;
     document.getElementById('ds-gpu-val').textContent=gpu;
@@ -1291,7 +1334,5 @@ mem = <span class="fn">estimate_memory</span>(<span class="nm">7</span>, <span c
 <li><strong>[Eksplorasi]</strong> Baca paper ZeRO (Rajbhandari et al., 2020) dan FSDP documentation PyTorch. Apa tradeoff antara FSDP "FULL_SHARD" vs "SHARD_GRAD_OP" vs "NO_SHARD"? Kapan setiap mode lebih optimal?</li>
 </ul></div>
 </div><!-- /lm5f -->
-
-</div><!-- /lm5e -->
 
 </section><!-- /lmfase5 -->

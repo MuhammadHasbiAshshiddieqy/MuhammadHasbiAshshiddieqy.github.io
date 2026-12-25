@@ -129,11 +129,21 @@ menimpa file lama) — website akan update sendiri dalam 1–2 menit.
 
 ---
 
-## 7. Catatan
+## 7. Fitur Template Tambahan (opsional di `data/villas.js`)
 
-- Tombol booking memakai `wa.me`, jadi kalau nomor belum diganti dari
-  contoh (`6281234567890`), booking akan salah alamat — pastikan langkah
-  no. 2 di atas sudah dilakukan sebelum website dibagikan ke calon tamu.
+Selain `site`, `commonFacilities`, dan `villas`, template ini sekarang mendukung beberapa field opsional agar mudah dipakai ulang untuk penginapan lain tanpa mengubah HTML/CSS:
+
+- `trustStats` — 4 poin highlight singkat tepat di bawah kalkulator booking cepat.
+- `categories` — tombol filter kategori di atas grid vila (cocokkan dengan `category` di tiap vila: `"besar"`, `"sedang"`, `"privat"`, dll.).
+- `nearby` — daftar destinasi/fasilitas terdekat di samping peta Google Maps.
+- `faqs` — daftar pertanyaan umum yang tampil sebagai accordion interaktif.
+- Pada tiap objek di `villas`: `badge` (label kecil di pojok kartu), `category`, `highlights` (array tag ringkas), `illustrationTheme` (`"melati"`, `"kenanga"`, atau `"anggrek"` untuk warna ilustrasi pratinjau sebelum foto asli diunggah).
+- **Kalkulator Booking Cepat & Carousel Modal**: otomatis menghitung jumlah malam + estimasi biaya dan mendukung foto tanpa batas (tombol prev/next + thumbnail).
+
+## 8. Catatan
+
+- Halaman `/penginapan/` sengaja diberi `<meta name="robots" content="noindex,nofollow">` dan tetap terisolasi (tanpa tautan dari situs utama).
+- Tombol booking memakai `wa.me`, jadi pastikan `whatsapp` di `data/villas.js` sudah benar sebelum dibagikan ke tamu.
 - Peta lokasi memakai Google Maps embed biasa (tidak butuh API key/berbayar).
   Kalau ingin ganti titik lokasi, edit `mapsEmbedUrl` di `data/villas.js`
   dengan link embed dari Google Maps (Bagikan → Sematkan peta → copy URL

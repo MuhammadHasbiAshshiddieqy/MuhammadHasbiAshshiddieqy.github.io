@@ -202,6 +202,7 @@
     </div>
   </div>
 </div>
+</div>
 
 <!-- 2F: Masalah dalam Training -->
 <div class="sub" id="aif2f">
@@ -322,7 +323,6 @@
 </div>
 
 <div class="callout tip"><span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><div class="ctxt"><strong>Rangkuman Fase 2 — Neural Networks</strong><p style="margin:6px 0 0">Kamu sudah memahami neuron tiruan (weighted sum + activation), empat fungsi aktivasi utama (Sigmoid/Tanh/ReLU/Leaky ReLU), mekanisme backpropagation dengan visualisasi gradient descent, melihat ANN bekerja secara interaktif, dan mengenal masalah-masalah nyata: overfitting, vanishing/exploding gradient, saddle point, dan local minima. Fase berikutnya: CNN — bagaimana neural network "melihat" gambar.</p></div></div>
-</div>
 
 <style>
 .viz-block{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;overflow:hidden;margin:20px 0;}
@@ -409,10 +409,10 @@ updateNeuron();
 /* ── Activation Functions ─────────────────────────── */
 var activeAFs=['sigmoid','tanh','relu','leaky'];
 var afInfo={
-  sigmoid:{fn:function(x){return 1/(1+Math.exp(-x));},color:'#7c6dfa',label:'Sigmoid: f(x) = 1/(1+e⁻ˣ)',desc:'Output selalu antara 0–1. Bagus untuk probabilitas di output layer. <strong>Masalah: Vanishing gradient</strong> — saat |x| besar, gradient mendekati 0 sehingga layer awal berhenti belajar.'},
-  tanh:{fn:function(x){return Math.tanh(x);},color:'#2dd4bf',label:'Tanh: f(x) = (eˣ-e⁻ˣ)/(eˣ+e⁻ˣ)',desc:'Output antara -1 dan 1, zero-centered (lebih baik dari sigmoid). Masih mengalami vanishing gradient di ujung-ujung kurva.'},
-  relu:{fn:function(x){return Math.max(0,x);},color:'#4ade80',label:'ReLU: f(x) = max(0, x)',desc:'Paling populer. Sangat sederhana dan cepat. <strong>Masalah: Dying ReLU</strong> — neuron bisa "mati" jika inputnya selalu negatif (output selalu 0, gradient selalu 0).'},
-  leaky:{fn:function(x){return x>0?x:0.01*x;},color:'#f59e0b',label:'Leaky ReLU: f(x) = max(0.01x, x)',desc:'Solusi untuk Dying ReLU: untuk x negatif, outputnya bukan 0 tapi nilai kecil (0.01x). Neuron tidak pernah benar-benar "mati".'}
+  sigmoid:{fn:function(x){return 1/(1+Math.exp(-x));},color:'#7c6dfa',label:'Sigmoid: f(x) = 1/(1+e⁻ˣ)',desc:'Output 0–1, turunan f\'(x) = f(x)(1−f(x)) (maks. 0.25 di x=0). Bagus untuk probabilitas di output layer. <strong>Masalah: Vanishing gradient</strong> — saat |x| besar, turunan mendekati 0 sehingga layer awal berhenti belajar.'},
+  tanh:{fn:function(x){return Math.tanh(x);},color:'#2dd4bf',label:'Tanh: f(x) = (eˣ-e⁻ˣ)/(eˣ+e⁻ˣ)',desc:'Output −1–1 (zero-centered), turunan f\'(x) = 1−tanh²(x) (maks. 1 di x=0). Lebih baik dari sigmoid, tapi masih mengalami vanishing gradient di ujung-ujung kurva.'},
+  relu:{fn:function(x){return Math.max(0,x);},color:'#4ade80',label:'ReLU: f(x) = max(0, x)',desc:'Paling populer. Sangat sederhana dan cepat; turunan f\'(x) = 1 untuk x&gt;0 dan 0 untuk x&lt;0. <strong>Masalah: Dying ReLU</strong> — neuron bisa "mati" jika inputnya selalu negatif (output dan gradient selalu 0).'},
+  leaky:{fn:function(x){return x>0?x:0.01*x;},color:'#f59e0b',label:'Leaky ReLU: f(x) = max(0.01x, x)',desc:'Solusi untuk Dying ReLU: untuk x negatif, output = 0.01x dan turunan f\'(x) = 0.01 (bukan 0). Neuron tidak pernah benar-benar "mati".'}
 };
 function drawAF(){
   var c=document.getElementById('afCanvas');
@@ -609,14 +609,15 @@ function annStep(){
     loss+=-lbl*Math.log(o+1e-7)-(1-lbl)*Math.log(1-o+1e-7);
     if((o>0.5?1:0)===lbl) correct++;
     var dL=o-lbl;
+    var oldW2=annW2.slice();
     // update W2
     for(var i=0;i<h;i++){
       annW2[i]-=lr*dL*fwd.h1r[i];
     }
     annB2-=lr*dL;
-    // update W1
+    // update W1 (using pre-update W2 for exact chain rule)
     for(var i=0;i<h;i++){
-      var dh=dL*annW2[i]*(1-fwd.h1r[i]*fwd.h1r[i]);
+      var dh=dL*oldW2[i]*(1-fwd.h1r[i]*fwd.h1r[i]);
       annW1[i][0]-=lr*dh*d[0];
       annW1[i][1]-=lr*dh*d[1];
       annB1[i]-=lr*dh;
@@ -703,9 +704,9 @@ document.getElementById('ann-train-btn').addEventListener('click',function(){
   if(!annW1) initWeights();
   annTraining=true; this.disabled=true; document.getElementById('ann-stop-btn').disabled=false;
   annTimer=setInterval(function(){
-    for(var i=0;i<5;i++) annStep();
+    var res;
+    for(var i=0;i<5;i++) res=annStep();
     annEpoch+=5;
-    var res=annStep();
     document.getElementById('ann-epoch').textContent=annEpoch;
     document.getElementById('ann-loss').textContent=res.loss.toFixed(4);
     document.getElementById('ann-acc').textContent=(res.acc*100).toFixed(0)+'%';
@@ -814,12 +815,12 @@ drawANNNet();
     }
     ctx.stroke();
 
-    // minimum marker
+    // minimum marker (true global min of 0.5x^2 + 0.12 sin(3x) is at x ≈ -0.258)
     ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
-    ctx.beginPath(); ctx.moveTo(toSX(0), pad); ctx.lineTo(toSX(0), pad + H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(toSX(-0.258), pad); ctx.lineTo(toSX(-0.258), pad + H); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = '#2dd4bf'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
-    ctx.fillText('Global Min', toSX(0), pad - 4);
+    ctx.fillText('Global Min', toSX(-0.258), pad - 4);
 
     // history trail
     if(gdHistory.length > 1){
@@ -954,7 +955,7 @@ drawANNNet();
     var pad = 40, W = lw - pad * 2 - 10, H = lh - pad * 2;
     var n = s.train.length;
     function toSX(i){ return pad + i * W / (n - 1); }
-    function toSY(v){ return pad + (v / 1.1) * H; }
+    function toSY(v){ return pad + H - (v / 1.1) * H; }
 
     // grid
     ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
@@ -1112,18 +1113,18 @@ drawANNNet();
 
   var trapCurves = {
     localmin: {
-      fn: function(x){ return 0.15*x*x*x*x - 0.8*x*x + 0.5*x + 2.5; },
+      fn: function(x){ return 0.15*x*x*x*x - 0.8*x*x - 0.5*x + 2.5; },
       ballStart: -2.2,
-      msg: 'Local Minima — Bola terjebak di lembah kecil di sebelah kiri. Ini bukan titik terendah (ada lembah yang lebih dalam di kanan), tapi gradient di sini = 0 sehingga optimizer berhenti.',
+      msg: 'Local Minima — Bola terjebak di lembah kecil di sebelah kiri (x ≈ −1.45). Ini bukan titik terendah (lembah global lebih dalam di kanan, x ≈ 1.77), tapi gradient di sini = 0 sehingga optimizer berhenti.',
       msgColor: 'var(--amber)',
-      markerX: 1.85, markerLabel: 'Global Min'
+      markerX: 1.77, markerLabel: 'Global Min'
     },
     saddle: {
-      fn: function(x){ return 0.2*x*x*x - 0.6*x + 1.5; },
-      ballStart: -2.0,
-      msg: 'Saddle Point (Tapal Kuda) — Di titik tengah, kurva datar dari satu arah tapi menurun dari arah lain. Gradient mendekati 0, optimizer bisa "beku" di sini. Lebih umum terjadi di jaringan berdimensi tinggi.',
+      fn: function(x){ return 0.15*x*x*x + 1.5; },
+      ballStart: 2.0,
+      msg: 'Saddle Point / Titik Belok — Di x = 0, gradien f\'(0) = 0 dan kelengkungan f\'\'(0) = 0 sehingga optimizer melambat drastis atau "beku" di dataran ini (ilustrasi 1D; di dimensi tinggi berbentuk tapal kuda).',
       msgColor: 'var(--text2)',
-      markerX: 1.0, markerLabel: 'Saddle Point'
+      markerX: 0.0, markerLabel: 'Saddle Point'
     },
     global: {
       fn: function(x){ return 0.4*(x-0.5)*(x-0.5) + 0.2; },

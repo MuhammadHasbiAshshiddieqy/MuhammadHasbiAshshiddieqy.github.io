@@ -155,8 +155,10 @@
     var dpr = window.devicePixelRatio || 1;
     cv.width  = logicalW * dpr;
     cv.height = logicalH * dpr;
-    cv.style.width  = logicalW + 'px';
-    cv.style.height = logicalH + 'px';
+    cv.style.width  = '100%';
+    cv.style.maxWidth = logicalW + 'px';
+    cv.style.height = 'auto';
+    cv.style.aspectRatio = logicalW + ' / ' + logicalH;
     var ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // reset + scale — TIDAK menumpuk
     cv._logicalW = logicalW;
@@ -441,10 +443,15 @@
 
   // ── ResizeObserver ──
   function resizeCanvas(cv, drawFn) {
-    var w = cv.parentElement.clientWidth;
-    if (w < 10) return;
-    var ratio = getLH(cv) / getLW(cv);
-    var lw = w, lh = Math.round(w * ratio);
+    if (!cv || cv.offsetParent === null) return;
+    var base = logicalDims[cv.id];
+    var maxW = base ? base.W : 340;
+    var maxH = base ? base.H : 260;
+    var pw = cv.parentElement ? cv.parentElement.clientWidth : maxW;
+    if (pw < 10) return;
+    var lw = Math.max(240, Math.min(pw, maxW));
+    var lh = Math.round(lw * (maxH / maxW));
+    if (cv._logicalW === lw && cv._logicalH === lh) return;
     applyDPI(cv, lw, lh);
     drawFn();
   }
@@ -457,8 +464,10 @@
     ];
     canvasDrawMap.forEach(function(pair) {
       var cv = document.getElementById(pair[0]);
-      if (!cv) return;
-      new ResizeObserver(function() { resizeCanvas(cv, pair[1]); }).observe(cv);
+      if (!cv || !cv.parentElement) return;
+      new ResizeObserver(function() {
+        requestAnimationFrame(function() { resizeCanvas(cv, pair[1]); });
+      }).observe(cv.parentElement);
     });
   }
 
@@ -488,7 +497,7 @@
 <div class="prose">
 <h4>Activation functions yang sering digunakan di NLP</h4>
 <ul>
-<li><strong>ReLU (Rectified Linear Unit)</strong> — <code>max(0, x)</code>. Menghindari vanishing gradient, komputasi cepat. Masalah: "dying ReLU" jika neuron selalu negatif → gradiennya nol permanen.</li>
+<li><strong>ReLU (Rectified Linear Unit)</strong> — <code>max(0, x)</code>. Mengurangi risiko vanishing gradient untuk aktivasi positif (<code>x &gt; 0</code>) dan komputasinya cepat. Masalah: "dying ReLU" jika neuron selalu negatif (gradiennya nol permanen).</li>
 <li><strong>GELU (Gaussian Error Linear Unit)</strong> — digunakan di BERT dan GPT. Smooth approximation dari ReLU, empirically lebih baik untuk transformer.</li>
 <li><strong>Sigmoid</strong> — <code>1/(1+e^-x)</code>, output 0–1. Cocok untuk output layer klasifikasi biner. Di hidden layer sudah jarang karena saturasi dan vanishing gradient.</li>
 <li><strong>Softmax</strong> — normalisasi vektor menjadi distribusi probabilitas (sum=1). Digunakan di output layer LM untuk mendistribusikan probabilitas di atas vocabulary.</li>
@@ -646,7 +655,7 @@ criterion = nn.<span class="fn">CrossEntropyLoss</span>()
 <div class="subtit"><span class="ac">2.3</span> RNN &amp; Sequence Modeling <span class="subid">// memori dalam urutan</span></div>
 <div class="prose">
 <p>Recurrent Neural Network (RNN) didesain untuk data sekuensial: hidden state dari langkah sebelumnya diumpankan ke langkah berikutnya, sehingga jaringan secara teori "mengingat" konteks masa lalu. Ini adalah lompatan konseptual besar dari feedforward network yang memperlakukan setiap input sebagai independen.</p>
-<p>Masalah terbesar RNN — yang memotivasi lahirnya LSTM, GRU, dan akhirnya Attention — adalah <strong>vanishing gradient</strong>. Saat training dengan backpropagation through time (BPTT), gradien harus dipropagasi melewati ratusan langkah. Karena gradien dikali dengan weight matrix di setiap langkah, jika weight matrix eigenvalue &lt; 1, gradien menyusut secara eksponensial dan dependensi jarak jauh tidak bisa dipelajari. Inilah alasan kenapa RNN dasar hanya efektif untuk konteks pendek.</p>
+<p>Masalah terbesar RNN — yang memotivasi lahirnya LSTM, GRU, dan akhirnya Attention — adalah <strong>vanishing gradient</strong>. Saat training dengan backpropagation through time (BPTT), gradien harus dipropagasi melewati ratusan langkah. Karena gradien dikali dengan weight matrix (dan turunan aktivasi ≤ 1) di setiap langkah, jika spectral norm (singular value terbesar) matriks bobot &lt; 1, gradien menyusut secara eksponensial dan dependensi jarak jauh tidak bisa dipelajari. Inilah alasan kenapa RNN dasar hanya efektif untuk konteks pendek.</p>
 </div>
 
 <div class="cb">
@@ -668,7 +677,7 @@ criterion = nn.<span class="fn">CrossEntropyLoss</span>()
         <span class="cm"># x: [batch, seq_len, input_size]</span>
         batch_size, seq_len, _ = x.<span class="fn">shape</span>
         <span class="kw">if</span> h <span class="kw">is</span> <span class="kw">None</span>:
-            h = torch.<span class="fn">zeros</span>(batch_size, self.hidden_size)
+            h = torch.<span class="fn">zeros</span>(batch_size, self.hidden_size, device=x.device, dtype=x.dtype)
 
         outputs = []
         <span class="kw">for</span> t <span class="kw">in</span> <span class="fn">range</span>(seq_len):
@@ -742,10 +751,10 @@ criterion = nn.<span class="fn">CrossEntropyLoss</span>()
 <div class="prose">
 <h4>Anatomy LSTM — empat komponen</h4>
 <ul>
-<li><strong>Forget Gate</strong> (<code>f_t = σ(W_f·[h_{t-1}, x_t])</code>) — memutuskan berapa banyak cell state lama yang dipertahankan. Nilai mendekati 0 = "lupakan", mendekati 1 = "ingat".</li>
-<li><strong>Input Gate</strong> (<code>i_t = σ(W_i·[h_{t-1}, x_t])</code>) — memutuskan nilai baru mana yang ditambahkan ke cell state.</li>
-<li><strong>Cell Update</strong> (<code>C̃_t = tanh(W_C·[h_{t-1}, x_t])</code>) — kandidat nilai baru yang akan ditambahkan.</li>
-<li><strong>Output Gate</strong> (<code>o_t = σ(W_o·[h_{t-1}, x_t])</code>) — memutuskan bagian cell state mana yang menjadi hidden output.</li>
+<li><strong>Forget Gate</strong> (<code>f_t = σ(W_f·[h_{t-1}, x_t] + b_f)</code>) — memutuskan berapa banyak cell state lama yang dipertahankan. Nilai mendekati 0 = "lupakan", mendekati 1 = "ingat".</li>
+<li><strong>Input Gate</strong> (<code>i_t = σ(W_i·[h_{t-1}, x_t] + b_i)</code>) — memutuskan nilai baru mana yang ditambahkan ke cell state.</li>
+<li><strong>Cell Update</strong> (<code>C̃_t = tanh(W_C·[h_{t-1}, x_t] + b_C)</code>, lalu <code>C_t = f_t⊙C_{t-1} + i_t⊙C̃_t</code>) — kandidat nilai baru dan pembaruan cell state secara aditif.</li>
+<li><strong>Output Gate</strong> (<code>o_t = σ(W_o·[h_{t-1}, x_t] + b_o)</code>, lalu <code>h_t = o_t⊙tanh(C_t)</code>) — memutuskan bagian cell state mana yang menjadi hidden output.</li>
 </ul>
 </div>
 
@@ -815,7 +824,8 @@ criterion = nn.<span class="fn">CrossEntropyLoss</span>()
   <div class="cmp">
     <div class="cmpc good">
       <div class="cmph">LSTM — lebih powerful</div>
-      <div class="cmpb"><pre>Parameter per unit: 4 × (input + hidden + 1)
+      <div class="cmpb"><pre>Parameter total: 4 × h × (input + h + 1)
+  (PyTorch memakai 2 bias/gate: +4×h)
 Gate: forget, input, output + cell state
 Memory: explicit cell state (long-term)
 Sequence: sangat panjang (1000+ token)
@@ -823,7 +833,8 @@ Parameter count: lebih banyak → lebih lambat</pre></div>
     </div>
     <div class="cmpc good">
       <div class="cmph">GRU — lebih efisien</div>
-      <div class="cmpb"><pre>Parameter per unit: 3 × (input + hidden + 1)
+      <div class="cmpb"><pre>Parameter total: 3 × h × (input + h + 1)
+  (PyTorch memakai 2 bias/gate: +3×h)
 Gate: reset, update (tidak ada cell state)
 Memory: implisit dalam hidden state
 Sequence: pendek-sedang (&lt;500 token)
@@ -835,7 +846,7 @@ Parameter count: lebih sedikit → lebih cepat</pre></div>
 
 <div class="callout tip">
 <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
-<div class="ctxt"><strong>Kapan masih pakai LSTM/GRU di 2024?</strong>Untuk sebagian besar NLP tasks skala besar, Transformer adalah pilihan yang jelas. Tapi LSTM/GRU masih relevan untuk: deployment di embedded systems dengan memory sangat terbatas, time series prediction dengan sequence sangat panjang (10K+ timestep dimana Transformer quadratic attention menjadi bottleneck), dan online learning dimana model harus memproses data streaming satu token per waktu.</div>
+<div class="ctxt"><strong>Kapan masih pakai LSTM/GRU di 2026?</strong>Untuk sebagian besar NLP tasks skala besar, Transformer (dan arsitektur linear/SSM seperti Mamba atau hybrid attention) adalah pilihan utama. Tapi LSTM/GRU masih relevan untuk: deployment di embedded systems dengan memory sangat terbatas, time series prediction dengan sequence panjang dimana attention kuadratik menjadi bottleneck, dan online learning dimana model memproses data streaming satu token per waktu.</div>
 </div>
 
 <div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
@@ -969,12 +980,12 @@ Parameter count: lebih sedikit → lebih cepat</pre></div>
   <text x="175" y="64" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#5a5a6a">step 1: &lt;SOS&gt;</text>
 
   <!-- Teacher forcing: ground truth fed as input -->
-  <rect x="290" y="32" width="160" height="42" rx="6" fill="rgba(74,222,128,0.06)" stroke="rgba(74,222,128,0.25)" stroke-dasharray="3,2"/>
-  <text x="370" y="50" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="rgba(74,222,128,0.8)">✅ Ground Truth Input</text>
-  <text x="370" y="65" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#5a5a6a">"I" → "love" → "&lt;EOS&gt;"</text>
+  <rect x="330" y="30" width="175" height="44" rx="6" fill="rgba(74,222,128,0.06)" stroke="rgba(74,222,128,0.25)" stroke-dasharray="3,2"/>
+  <text x="417" y="48" text-anchor="middle" font-family="IBM Plex Mono" font-size="8.5" fill="rgba(74,222,128,0.85)">✅ Ground Truth Input</text>
+  <text x="417" y="64" text-anchor="middle" font-family="IBM Plex Mono" font-size="7.5" fill="#7a7a8a">"I" → "love" → "&lt;EOS&gt;"</text>
 
-  <line x1="220" y1="53" x2="370" y2="53" stroke="rgba(74,222,128,0.3)" stroke-width="1" stroke-dasharray="4,2"/>
-  <text x="295" y="48" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="rgba(74,222,128,0.6)">each step gets correct token</text>
+  <line x1="220" y1="53" x2="327" y2="53" stroke="rgba(74,222,128,0.4)" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#tfarr2)"/>
+  <text x="274" y="45" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="rgba(74,222,128,0.7)">correct token</text>
 
   <!-- INFERENCE section -->
   <text x="150" y="110" font-family="IBM Plex Mono" font-size="10" fill="rgba(248,113,113,0.9)">🚀 INFERENCE (autoregressive)</text>
@@ -990,14 +1001,14 @@ Parameter count: lebih sedikit → lebih cepat</pre></div>
   <text x="175" y="152" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#5a5a6a">step 1: &lt;SOS&gt;</text>
 
   <!-- Feedback loop -->
-  <rect x="290" y="120" width="170" height="42" rx="6" fill="rgba(248,113,113,0.06)" stroke="rgba(248,113,113,0.25)" stroke-dasharray="3,2"/>
-  <text x="375" y="138" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="rgba(248,113,113,0.8)">⚠️ Own Prediction as Input</text>
-  <text x="375" y="153" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#5a5a6a">pred₁ → pred₂ → ... → &lt;EOS&gt;</text>
+  <rect x="330" y="120" width="175" height="42" rx="6" fill="rgba(248,113,113,0.06)" stroke="rgba(248,113,113,0.25)" stroke-dasharray="3,2"/>
+  <text x="417" y="138" text-anchor="middle" font-family="IBM Plex Mono" font-size="8.5" fill="rgba(248,113,113,0.85)">⚠️ Own Prediction Input</text>
+  <text x="417" y="153" text-anchor="middle" font-family="IBM Plex Mono" font-size="7.5" fill="#7a7a8a">pred₁ → pred₂ → ... → &lt;EOS&gt;</text>
 
-  <line x1="220" y1="141" x2="288" y2="141" stroke="rgba(248,113,113,0.3)" stroke-width="1"/>
+  <line x1="220" y1="141" x2="327" y2="141" stroke="rgba(248,113,113,0.4)" stroke-width="1" marker-end="url(#tfarr3)"/>
   <!-- Feedback arc -->
-  <path d="M375,162 L375,180 Q375,190 385,190 L460,190 Q470,190 470,180 L470,156" fill="none" stroke="rgba(248,113,113,0.4)" stroke-width="1" stroke-dasharray="3,3"/>
-  <text x="510" y="180" font-family="IBM Plex Mono" font-size="7" fill="rgba(248,113,113,0.5)">↺ feedback</text>
+  <path d="M417,162 L417,178 Q417,184 425,184 L502,184 Q512,184 512,174 L512,152" fill="none" stroke="rgba(248,113,113,0.45)" stroke-width="1" stroke-dasharray="3,3" marker-end="url(#tfarr3)"/>
+  <text x="524" y="176" font-family="IBM Plex Mono" font-size="7.5" fill="rgba(248,113,113,0.7)">↺ feedback</text>
 
   <!-- Error accumulation -->
   <rect x="15" y="190" width="640" height="44" rx="6" fill="rgba(248,113,113,0.04)" stroke="rgba(248,113,113,0.15)"/>
@@ -1052,7 +1063,7 @@ Parameter count: lebih sedikit → lebih cepat</pre></div>
     <span class="kw">def</span> <span class="fn">lr_lambda</span>(current_step: <span class="tp">int</span>):
         <span class="kw">if</span> current_step < warmup_steps:
             <span class="kw">return</span> current_step / <span class="fn">max</span>(<span class="nm">1</span>, warmup_steps)  <span class="cm"># linear warmup</span>
-        progress = (current_step - warmup_steps) / <span class="fn">max</span>(<span class="nm">1</span>, total_steps - warmup_steps)
+        progress = <span class="fn">min</span>(<span class="nm">1.0</span>, (current_step - warmup_steps) / <span class="fn">max</span>(<span class="nm">1</span>, total_steps - warmup_steps))
         <span class="kw">return</span> <span class="fn">max</span>(<span class="nm">0.0</span>, <span class="nm">0.5</span> * (<span class="nm">1.0</span> + math.<span class="fn">cos</span>(math.pi * progress)))  <span class="cm"># cosine decay</span>
     <span class="kw">return</span> <span class="fn">LambdaLR</span>(optimizer, lr_lambda)
 
@@ -1089,7 +1100,7 @@ Parameter count: lebih sedikit → lebih cepat</pre></div>
 
 <div class="callout info">
 <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
-<div class="ctxt"><strong>Layer Norm vs Batch Norm untuk NLP</strong>Batch Normalization tidak bekerja baik untuk NLP karena panjang sequence bervariasi dan batch size sering kecil. Layer Normalization (<code>nn.LayerNorm</code>) menormalisasi di atas feature dimension per sample — tidak bergantung pada batch size dan bekerja baik untuk sequence variable length. Semua Transformer modern menggunakan Layer Norm, bukan Batch Norm.</div>
+<div class="ctxt"><strong>Layer Norm vs Batch Norm untuk NLP</strong>Batch Normalization tidak bekerja baik untuk NLP karena panjang sequence bervariasi dan batch size sering kecil. Layer Normalization (<code>nn.LayerNorm</code>) — dan variannya yang lebih ringan, <strong>RMSNorm</strong> — menormalisasi di atas feature dimension per token tanpa bergantung pada batch size. Transformer modern umumnya memakai LayerNorm atau RMSNorm (standar pada Llama, Qwen, Mistral, DeepSeek), bukan Batch Norm.</div>
 </div>
 
 <div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>

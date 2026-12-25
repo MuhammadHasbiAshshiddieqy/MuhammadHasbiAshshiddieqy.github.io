@@ -67,14 +67,14 @@
 <span class="kw">class</span> <span class="fn">CascadeDetector</span>:
     <span class="kw">def</span> <span class="fn">__init__</span>(self):
         <span class="kw">from</span> ultralytics <span class="kw">import</span> YOLO
-        self.fast  = <span class="fn">YOLO</span>(<span class="st">"yolov8n.engine"</span>)  <span class="cm"># nano TRT — kecepatan</span>
-        self.accu  = <span class="fn">YOLO</span>(<span class="st">"yolov8x.engine"</span>)  <span class="cm"># xlarge TRT — akurasi</span>
+        self.fast  = <span class="fn">YOLO</span>(<span class="st">"yolo26n.engine"</span>)  <span class="cm"># nano TRT NMS-free (alternatif: yolo11n / yolov8n)</span>
+        self.accu  = <span class="fn">YOLO</span>(<span class="st">"yolo26x.engine"</span>)  <span class="cm"># xlarge TRT — akurasi</span>
         self.conf_thresh = <span class="nm">0.3</span>
 
     <span class="kw">def</span> <span class="fn">predict</span>(self, frame):
         <span class="cm"># Stage 1: fast model — proses semua frame</span>
         fast_results = self.fast.<span class="fn">predict</span>(frame, conf=self.conf_thresh, verbose=<span class="kw">False</span>)
-        <span class="kw">if not</span> fast_results[<span class="nm">0</span>].boxes: <span class="kw">return</span> []
+        <span class="kw">if</span> <span class="fn">len</span>(fast_results[<span class="nm">0</span>].boxes) == <span class="nm">0</span>: <span class="kw">return</span> []
         <span class="cm"># Stage 2: only if something detected — crop dan refine</span>
         crops = [frame[<span class="fn">int</span>(b[<span class="nm">1</span>]):<span class="fn">int</span>(b[<span class="nm">3</span>]),<span class="fn">int</span>(b[<span class="nm">0</span>]):<span class="fn">int</span>(b[<span class="nm">2</span>])] <span class="kw">for</span> b <span class="kw">in</span> fast_results[<span class="nm">0</span>].boxes.xyxy]
         precise = [self.accu.<span class="fn">predict</span>(c, conf=<span class="nm">0.5</span>, verbose=<span class="kw">False</span>) <span class="kw">for</span> c <span class="kw">in</span> crops]
@@ -231,14 +231,14 @@ window.addEventListener('resize',draw);
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">triton_client.py</span></div>
 <div class="cbb"><pre><span class="cm"># Triton model repository structure:</span>
 <span class="cm"># models/</span>
-<span class="cm">#   yolov8n/</span>
+<span class="cm">#   yolo26n/  (NMS-free nms=False → output [batch, 300, 6])</span>
 <span class="cm">#     config.pbtxt</span>
 <span class="cm">#     1/</span>
 <span class="cm">#       model.onnx  (atau model.plan untuk TensorRT)</span>
 
 <span class="cm"># config.pbtxt minimal untuk ONNX model</span>
 CONFIG = <span class="st">"""
-name: "yolov8n"
+name: "yolo26n"
 platform: "onnxruntime_onnx"
 max_batch_size: 32
 input [{ name: "images" data_type: TYPE_FP32 dims: [3, 640, 640] }]
@@ -258,7 +258,7 @@ client = grpcclient.<span class="fn">InferenceServerClient</span>(url=<span clas
     inp = grpcclient.<span class="fn">InferInput</span>(<span class="st">"images"</span>, image_np.shape, <span class="st">"FP32"</span>)
     inp.<span class="fn">set_data_from_numpy</span>(image_np)
     output = grpcclient.<span class="fn">InferRequestedOutput</span>(<span class="st">"output0"</span>)
-    result = client.<span class="fn">infer</span>(<span class="st">"yolov8n"</span>, inputs=[inp], outputs=[output])
+    result = client.<span class="fn">infer</span>(<span class="st">"yolo26n"</span>, inputs=[inp], outputs=[output])
     <span class="kw">return</span> result.<span class="fn">as_numpy</span>(<span class="st">"output0"</span>)
 
 <span class="cm"># Async batch client untuk throughput test</span>
@@ -268,6 +268,7 @@ client = grpcclient.<span class="fn">InferenceServerClient</span>(url=<span clas
 <span class="kw">async def</span> <span class="fn">load_test</span>(n_requests=<span class="nm">1000</span>):
     <span class="kw">async with</span> grpcclient_async.<span class="fn">InferenceServerClient</span>(<span class="st">"localhost:8001"</span>) <span class="kw">as</span> ac:
         dummy = np.<span class="fn">random</span>.<span class="fn">rand</span>(<span class="nm">1</span>,<span class="nm">3</span>,<span class="nm">640</span>,<span class="nm">640</span>).<span class="fn">astype</span>(np.float32)
+        <span class="cm"># triton_detect_async: helper async serupa triton_detect</span>
         tasks = [<span class="fn">triton_detect_async</span>(ac, dummy) <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(n_requests)]
         results = <span class="kw">await</span> asyncio.<span class="fn">gather</span>(*tasks)</pre></div></div>
 </div><!-- /cv5b -->
@@ -295,7 +296,8 @@ client = grpcclient.<span class="fn">InferenceServerClient</span>(url=<span clas
 </div>
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">cv_monitoring.py</span></div>
-<div class="cbb"><pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+<div class="cbb"><pre><span class="kw">import</span> cv2
+<span class="kw">import</span> numpy <span class="kw">as</span> np
 <span class="kw">from</span> scipy <span class="kw">import</span> stats
 <span class="kw">from</span> prometheus_client <span class="kw">import</span> Histogram, Counter, Gauge, start_http_server
 
@@ -303,8 +305,8 @@ client = grpcclient.<span class="fn">InferenceServerClient</span>(url=<span clas
 INFERENCE_LATENCY = <span class="fn">Histogram</span>(<span class="st">'cv_inference_latency_ms'</span>, <span class="st">'Inference latency in ms'</span>,
                                buckets=[<span class="nm">5</span>,<span class="nm">10</span>,<span class="nm">20</span>,<span class="nm">50</span>,<span class="nm">100</span>,<span class="nm">200</span>,<span class="nm">500</span>])
 DETECTIONS_COUNT  = <span class="fn">Counter</span>(<span class="st">'cv_detections_total'</span>, <span class="st">'Total detections'</span>, [<span class="st">'class_name'</span>])
-CONF_SCORE        = <span class="fn">Histogram</span>(<span class="st">'cv_confidence_score'</span>, <span class="st">'Detection confidence',
-                               buckets=[.3,.4,.5,.6,.7,.8,.9,.95,.99])</span>
+CONF_SCORE        = <span class="fn">Histogram</span>(<span class="st">'cv_confidence_score'</span>, <span class="st">'Detection confidence'</span>,
+                               buckets=[<span class="nm">.3</span>,<span class="nm">.4</span>,<span class="nm">.5</span>,<span class="nm">.6</span>,<span class="nm">.7</span>,<span class="nm">.8</span>,<span class="nm">.9</span>,<span class="nm">.95</span>,<span class="nm">.99</span>])
 IMAGE_BRIGHTNESS  = <span class="fn">Gauge</span>(<span class="st">'cv_image_mean_brightness'</span>, <span class="st">'Mean pixel brightness'</span>)
 
 <span class="cm"># Drift detector berbasis statistik</span>
@@ -332,10 +334,10 @@ IMAGE_BRIGHTNESS  = <span class="fn">Gauge</span>(<span class="st">'cv_image_mea
         <span class="st">'ok'</span>: brightness > <span class="nm">30</span> <span class="kw">and</span> blur_var > <span class="nm">100</span>,
         <span class="st">'brightness'</span>: brightness,
         <span class="st">'sharpness'</span>: blur_var,
-        <span class="st">'issues'</span>: [
-            <span class="st">'too dark'</span> <span class="kw">if</span> brightness < <span class="nm">30</span> <span class="kw">else</span> <span class="kw">None</span>,
-            <span class="st">'too blurry'</span> <span class="kw">if</span> blur_var < <span class="nm">100</span> <span class="kw">else</span> <span class="kw">None</span>
-        ]
+        <span class="st">'issues'</span>: [msg <span class="kw">for</span> msg <span class="kw">in</span> [
+            <span class="st">'too dark'</span> <span class="kw">if</span> brightness <= <span class="nm">30</span> <span class="kw">else</span> <span class="kw">None</span>,
+            <span class="st">'too blurry'</span> <span class="kw">if</span> blur_var <= <span class="nm">100</span> <span class="kw">else</span> <span class="kw">None</span>,
+        ] <span class="kw">if</span> msg]
     }</pre></div></div>
 </div><!-- /cv5c -->
 
@@ -364,7 +366,7 @@ IMAGE_BRIGHTNESS  = <span class="fn">Gauge</span>(<span class="st">'cv_image_mea
 <li><strong>Roboflow</strong>: platform lengkap: anotasi + augmentasi + export ke berbagai format (YOLO, COCO, Pascal VOC)</li>
 <li><strong>CVAT</strong>: open-source, dari Intel, sangat powerful untuk detection dan segmentation</li>
 <li><strong>Scale AI / Labelbox</strong>: enterprise, managed annotation services dengan QA</li>
-<li><strong>SAM-assisted annotation</strong>: gunakan SAM untuk auto-mask suggestion — annotator hanya konfirmasi, bukan gambar manual</li>
+<li><strong>SAM-assisted annotation</strong>: gunakan SAM / SAM 2 / SAM 3 untuk auto-mask suggestion (SAM 3 mendukung prompt teks open-vocabulary) — annotator cukup meninjau &amp; konfirmasi</li>
 </ul>
 </div>
 </div>
@@ -391,7 +393,7 @@ IMAGE_BRIGHTNESS  = <span class="fn">Gauge</span>(<span class="st">'cv_image_mea
         selected.<span class="fn">append</span>(<span class="fn">int</span>(dists.<span class="fn">argmin</span>()))
     <span class="kw">return</span> selected
 
-<span class="cm"># SAM-assisted annotation: auto-generate mask proposals</span>
+<span class="cm"># SAM-assisted annotation (contoh SAM 1 klasik; untuk teks/video gunakan SAM 2/3)</span>
 <span class="kw">from</span> segment_anything <span class="kw">import</span> SamPredictor, sam_model_registry
 <span class="kw">from</span> ultralytics <span class="kw">import</span> YOLO
 
@@ -435,10 +437,10 @@ IMAGE_BRIGHTNESS  = <span class="fn">Gauge</span>(<span class="st">'cv_image_mea
 
 <div class="cc"><h3>Detection &amp; Segmentation</h3>
 <ul class="cl">
-  <li>Training YOLOv8/v11 pada dataset custom, anotasi dengan LabelImg atau Roboflow</li>
-  <li>Implementasi dan debug pipeline NMS secara manual</li>
+  <li>Training YOLO26/YOLO11/YOLOv8 pada dataset custom (pahami dual license AGPL-3.0 / komersial Ultralytics), anotasi dengan Roboflow, CVAT, atau Label Studio</li>
+  <li>Implementasi dan debug pipeline NMS secara manual (serta pahami head NMS-free YOLO26)</li>
   <li>Semantic segmentation dengan U-Net, evaluasi mIoU</li>
-  <li>Instance segmentation dengan YOLO-seg, penggunaan SAM untuk prompt-based segmentation</li>
+  <li>Instance segmentation dengan YOLO-seg, penggunaan SAM (1/2/3) untuk prompt-based segmentation</li>
   <li>Pose estimation dengan keypoint visualization dan skeleton overlay</li>
 </ul>
 </div>
@@ -458,10 +460,10 @@ IMAGE_BRIGHTNESS  = <span class="fn">Gauge</span>(<span class="st">'cv_image_mea
 <div class="cc"><h3>Generative CV (Opsional tapi direkomendasikan)</h3>
 <ul class="cl">
   <li>Zero-shot classification dengan CLIP, image-text similarity search</li>
-  <li>Generate gambar dengan Stable Diffusion, eksperimen dengan CFG scale dan step count</li>
-  <li>Fine-tune SD dengan LoRA pada custom dataset (5–30 gambar)</li>
-  <li>Inpainting dan image editing dengan SD pipeline</li>
-  <li>Generate video pendek dengan AnimateDiff atau CogVideoX</li>
+  <li>Generate gambar dengan FLUX.2 atau Stable Diffusion, eksperimen dengan CFG/guidance scale dan step count</li>
+  <li>Fine-tune SD/FLUX dengan LoRA pada custom dataset (5–30 gambar)</li>
+  <li>Inpainting dan image editing (FLUX.1 Fill / FLUX.2 atau SDXL Inpainting)</li>
+  <li>Generate video pendek dengan Wan2.2, CogVideoX, atau AnimateDiff</li>
 </ul>
 </div>
 

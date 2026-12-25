@@ -53,6 +53,9 @@
 <span class="kw">from</span> functools <span class="kw">import</span> wraps
 <span class="kw">import</span> anthropic
 
+<span class="kw">class</span> <span class="fn">ContextOverflowError</span>(<span class="tp">Exception</span>):
+    <span class="kw">pass</span>
+
 <span class="kw">def</span> <span class="fn">with_retry</span>(max_retries=<span class="nm">3</span>, base_delay=<span class="nm">1.0</span>, exponential=<span class="kw">True</span>):
     <span class="kw">def</span> <span class="fn">decorator</span>(fn):
         @<span class="fn">wraps</span>(fn)
@@ -170,7 +173,7 @@
   <text x="599" y="176" font-family="IBM Plex Mono" font-size="9" fill="#5a5a6a">▶ stop</text>
 
   <!-- Bottom note -->
-  <text x="340" y="290" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#5a5a6a">Prinsip: API errors → retry di harness | Tool errors → return ke LLM | Context → compress | Max iter → graceful stop</text>
+  <text x="340" y="294" text-anchor="middle" font-family="IBM Plex Mono" font-size="8.5" fill="#88889a">API errors → retry di harness  |  Tool errors → return ke LLM  |  Context → compress  |  Max iter → stop</text>
 </svg>
 </div>
 </div>
@@ -200,7 +203,7 @@
 <script>
 (function(){
   var cv,ctx,W=400,H=240;
-  function initRt(){cv=document.getElementById('retry-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function initRt(){cv=document.getElementById('retry-canvas');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);}
 
   function drawRt(){
     if(!ctx)return;
@@ -362,7 +365,7 @@ logger = logging.<span class="fn">getLogger</span>(<span class="st">"agent.trace
 
 <div class="cb">
 <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">langfuse_integration.py</span></div>
-<div class="cbb"><pre><span class="cm"># pip install langfuse anthropic</span>
+<div class="cbb"><pre><span class="cm"># pip install "langfuse>=2.0,&lt;3.0" anthropic  (v2 API; v3 beralih ke OpenTelemetry)</span>
 <span class="kw">from</span> langfuse <span class="kw">import</span> Langfuse
 <span class="kw">import</span> anthropic, os
 
@@ -373,17 +376,17 @@ langfuse = <span class="fn">Langfuse</span>(
 )
 client = anthropic.<span class="fn">Anthropic</span>()
 
-<span class="kw">async def</span> <span class="fn">agent_step_with_trace</span>(messages: <span class="tp">list</span>, trace_id: <span class="tp">str</span>, iteration: <span class="tp">int</span>):
+<span class="kw">def</span> <span class="fn">agent_step_with_trace</span>(messages: <span class="tp">list</span>, trace_id: <span class="tp">str</span>, iteration: <span class="tp">int</span>):
     <span class="cm"># Buat generation span di Langfuse</span>
     generation = langfuse.<span class="fn">generation</span>(
         trace_id=trace_id,
         name=<span class="fn">f</span><span class="st">"llm_call_iter_{iteration}"</span>,
-        model=<span class="st">"claude-haiku-4-5-20251001"</span>,
+        model=<span class="st">"claude-haiku-5-5"</span>,
         input=messages
     )
 
     response = client.messages.<span class="fn">create</span>(
-        model=<span class="st">"claude-haiku-4-5-20251001"</span>,
+        model=<span class="st">"claude-haiku-5-5"</span>,
         max_tokens=<span class="nm">4096</span>,
         messages=messages
     )
@@ -452,7 +455,7 @@ active_runs = <span class="fn">Gauge</span>(<span class="st">"agent_active_runs"
 <div class="grid2">
 <div class="gc"><h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Prompt Caching</h4><p>Anthropic mendukung prompt caching untuk system prompts panjang. Cache hit bisa mengurangi biaya secara signifikan (sering puluhan persen hingga &gt;90% tergantung model dan pricing saat itu) dan latency hingga 85%. Syarat: system prompt stabil dan &gt;1024 tokens. Untuk agent dengan system prompt panjang yang stabil (tool descriptions, persona, rules), ini bisa hemat sangat signifikan — cek pricing terbaru provider karena angka spesifik bisa berubah.</p></div>
 <div class="gc"><h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg> Parallel Tool Calls</h4><p>Ketika LLM menghasilkan multiple tool calls dalam satu response, eksekusi semuanya concurrent. Untuk 3 tools masing-masing 500ms: parallel = 500ms vs sequential = 1500ms. Selalu gunakan asyncio.gather().</p></div>
-<div class="gc"><h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg> Model Routing</h4><p>Tidak semua tasks butuh model terbesar. Haiku untuk simple tasks (classification, extraction), Sonnet untuk reasoning menengah, Opus hanya untuk tasks genuinely kompleks. Bisa hemat 10-50x cost.</p></div>
+<div class="gc"><h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg> Model Routing</h4><p>Tidak semua tasks butuh model terbesar. Haiku untuk simple tasks (classification, extraction), Sonnet untuk reasoning menengah, Opus hanya untuk tasks genuinely kompleks. Bisa hemat 5–40x cost (mis. <code>claude-haiku-5-5</code> vs <code>claude-opus-5-6</code>).</p></div>
 <div class="gc"><h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Response Streaming</h4><p>Gunakan streaming API untuk mulai memproses response sebelum selesai. Penting untuk UX — user melihat progress daripada loading spinner. Juga membantu deteksi early stopping jika model clearly off-track.</p></div>
 <div class="gc"><h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="10" y1="14" x2="3" y2="21"/><line x1="21" y1="3" x2="14" y2="10"/></svg> Prompt Compression</h4><p>Compress tool results yang panjang sebelum inject ke context. Untuk bash output panjang, truncate dengan smart summary. Untuk file contents, hanya ambil bagian yang relevan.</p></div>
 <div class="gc"><h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Result Caching</h4><p>Cache tool results yang idempotent (web search, file reads yang jarang berubah). Redis dengan TTL yang sesuai. Untuk research agents, bisa skip duplicate searches dan hemat banyak API calls.</p></div>
@@ -478,12 +481,12 @@ response = client.messages.<span class="fn">create</span>(
     task_lower = task.<span class="fn">lower</span>()
     <span class="cm"># Simple classification/extraction tasks</span>
     <span class="kw">if</span> <span class="fn">any</span>(kw <span class="kw">in</span> task_lower <span class="kw">for</span> kw <span class="kw">in</span> [<span class="st">"classify"</span>, <span class="st">"extract"</span>, <span class="st">"summarize briefly"</span>]):
-        <span class="kw">return</span> <span class="st">"claude-haiku-4-5"</span>       <span class="cm"># Murah dan cepat</span>
+        <span class="kw">return</span> <span class="st">"claude-haiku-5-5"</span>       <span class="cm"># Murah &amp; cepat (legacy: "claude-haiku-4-5")</span>
     <span class="cm"># Complex reasoning, multi-step analysis</span>
     <span class="kw">elif</span> <span class="fn">any</span>(kw <span class="kw">in</span> task_lower <span class="kw">for</span> kw <span class="kw">in</span> [<span class="st">"analyze"</span>, <span class="st">"design"</span>, <span class="st">"architecture"</span>]):
-        <span class="kw">return</span> <span class="st">"claude-opus-4-6"</span>        <span class="cm"># Most capable</span>
+        <span class="kw">return</span> <span class="st">"claude-opus-5-6"</span>        <span class="cm"># Most capable (legacy: "claude-opus-4-6")</span>
     <span class="kw">else</span>:
-        <span class="kw">return</span> <span class="st">"claude-sonnet-4-6"</span>      <span class="cm"># Default balanced</span>
+        <span class="kw">return</span> <span class="st">"claude-sonnet-5-6"</span>      <span class="cm"># Default balanced (legacy: "claude-sonnet-4-6")</span>
 
 <span class="cm"># 3. Token budget — jangan default ke max_tokens</span>
 <span class="kw">def</span> <span class="fn">estimate_max_tokens</span>(task_type: <span class="tp">str</span>) -> <span class="tp">int</span>:
@@ -527,9 +530,15 @@ response = client.messages.<span class="fn">create</span>(
 <div class="cbb"><pre><span class="cm"># Cost calculator — hitung estimasi biaya per agent run</span>
 <span class="cm"># Harga per 1 juta token (cek pricing terbaru di console.anthropic.com/settings/plans)</span>
 MODEL_PRICING = {
-    <span class="st">"claude-haiku-4-5-20251001"</span>: {<span class="st">"input"</span>: <span class="nm">0.80</span>, <span class="st">"output"</span>: <span class="nm">4.00</span>},
-    <span class="st">"claude-sonnet-4-6"</span>:        {<span class="st">"input"</span>: <span class="nm">3.00</span>, <span class="st">"output"</span>: <span class="nm">15.00</span>},
-    <span class="st">"claude-opus-4-8"</span>:          {<span class="st">"input"</span>: <span class="nm">15.00</span>, <span class="st">"output"</span>: <span class="nm">75.00</span>},
+    <span class="cm"># Current 5.x (dateless IDs)</span>
+    <span class="st">"claude-haiku-5-5"</span>:          {<span class="st">"input"</span>: <span class="nm">0.10</span>, <span class="st">"output"</span>: <span class="nm">0.50</span>},   <span class="cm"># ≤100K ctx</span>
+    <span class="st">"claude-sonnet-5-6"</span>:         {<span class="st">"input"</span>: <span class="nm">2.00</span>, <span class="st">"output"</span>: <span class="nm">10.00</span>},  <span class="cm"># 1M ctx</span>
+    <span class="st">"claude-opus-5-6"</span>:           {<span class="st">"input"</span>: <span class="nm">4.00</span>, <span class="st">"output"</span>: <span class="nm">20.00</span>},  <span class="cm"># 1M ctx</span>
+    <span class="cm"># Active legacy 4.x / 4.6</span>
+    <span class="st">"claude-haiku-4-5"</span>:          {<span class="st">"input"</span>: <span class="nm">1.00</span>, <span class="st">"output"</span>: <span class="nm">5.00</span>},   <span class="cm"># 200K ctx</span>
+    <span class="st">"claude-haiku-4-5-20251001"</span>: {<span class="st">"input"</span>: <span class="nm">1.00</span>, <span class="st">"output"</span>: <span class="nm">5.00</span>},   <span class="cm"># 200K ctx</span>
+    <span class="st">"claude-sonnet-4-6"</span>:         {<span class="st">"input"</span>: <span class="nm">3.00</span>, <span class="st">"output"</span>: <span class="nm">15.00</span>},  <span class="cm"># 1M ctx</span>
+    <span class="st">"claude-opus-4-6"</span>:           {<span class="st">"input"</span>: <span class="nm">5.00</span>, <span class="st">"output"</span>: <span class="nm">25.00</span>},  <span class="cm"># 1M ctx</span>
 }
 <span class="cm"># Cache read biasanya ~10% dari harga input — cek pricing halaman Anthropic</span>
 
@@ -565,7 +574,7 @@ result = <span class="fn">estimate_cost</span>(
     output_tokens=<span class="nm">500</span>,
     cache_read_tokens=<span class="nm">1500</span>  <span class="cm"># system prompt cached</span>
 )
-<span class="cm"># → total_usd: ~$0.000014 per run, per_1000_runs_usd: ~$0.014</span>
+<span class="cm"># → total_usd: $0.01395 per run, per_1000_runs_usd: $13.95</span>
 
 <span class="cm"># ── Tracker di harness — akumulasi cost per session ──────────────────────</span>
 <span class="kw">class</span> <span class="fn">SessionCostTracker</span>:
@@ -576,8 +585,10 @@ result = <span class="fn">estimate_cost</span>(
     <span class="kw">def</span> <span class="fn">track</span>(self, model: <span class="tp">str</span>, usage) -> <span class="tp">bool</span>:
         cost = <span class="fn">estimate_cost</span>(model, usage.input_tokens, usage.output_tokens,
                              <span class="fn">getattr</span>(usage, <span class="st">"cache_read_input_tokens"</span>, <span class="nm">0</span>))
+        <span class="kw">if</span> <span class="st">"error"</span> <span class="kw">in</span> cost:
+            <span class="kw">raise</span> <span class="tp">ValueError</span>(cost[<span class="st">"error"</span>])
         self.total_usd += cost[<span class="st">"total_usd"</span>]
-        <span class="kw">return</span> self.total_usd < self.budget_usd  <span class="cm"># False = budget habis</span>
+        <span class="kw">return</span> self.total_usd &lt; self.budget_usd  <span class="cm"># False = budget habis</span>
 
     <span class="kw">def</span> <span class="fn">report</span>(self) -> <span class="tp">str</span>:
         pct = (self.total_usd / self.budget_usd) * <span class="nm">100</span>
@@ -670,7 +681,7 @@ result = <span class="fn">estimate_cost</span>(
 </div>
 <div class="fsteps">
   <div class="fstep"><div class="fsn">1</div><div class="fst">Unit test tools</div><div class="fsd">Test setiap tool function secara isolated. Deterministik, cepat. Mock LLM calls, fokus ke business logic tool.</div></div>
-  <div class="fstep"><div class="fsn">2</div><div class="fsd">Test harness + tools tanpa LLM (mock responses). Verifikasi tool dispatch, state management, dan error handling.</div><div class="fst">Integration test loop</div></div>
+  <div class="fstep"><div class="fsn">2</div><div class="fst">Integration test loop</div><div class="fsd">Test harness + tools tanpa LLM (mock responses). Verifikasi tool dispatch, state management, dan error handling.</div></div>
   <div class="fstep"><div class="fsn">3</div><div class="fst">Golden dataset evals</div><div class="fsd">Kumpulkan sample tasks + expected outputs. Run agent, compare. Track regression antar versi model/prompt.</div></div>
   <div class="fstep"><div class="fsn">4</div><div class="fst">LLM-as-judge evals</div><div class="fsd">Gunakan LLM kedua untuk evaluate kualitas output agent. Lebih flexible dari exact-match untuk open-ended tasks.</div></div>
 </div>
@@ -709,9 +720,9 @@ result = <span class="fn">estimate_cost</span>(
             scores[<span class="st">"tools"</span>] = <span class="fn">len</span>(expected & used) / <span class="fn">len</span>(expected)
 
         <span class="cm"># Efficiency: apakah selesai dalam budget?</span>
-        scores[<span class="st">"efficiency"</span>] = <span class="nm">1.0</span> <span class="kw">if</span> run.iterations <= case.max_iterations <span class="kw">else</span> <span class="nm">0.5</span>
-        cost = (run.input_tokens * <span class="nm">0.000003</span> + run.output_tokens * <span class="nm">0.000015</span>)
-        scores[<span class="st">"cost"</span>] = <span class="nm">1.0</span> <span class="kw">if</span> cost <= case.max_cost_usd <span class="kw">else</span> <span class="nm">0.0</span>
+        scores[<span class="st">"efficiency"</span>] = <span class="nm">1.0</span> <span class="kw">if</span> run.iterations &lt;= case.max_iterations <span class="kw">else</span> <span class="nm">0.5</span>
+        cost = (run.input_tokens * <span class="nm">0.000003</span> + run.output_tokens * <span class="nm">0.000015</span>)  <span class="cm"># basis claude-sonnet-4-6 ($3/$15 per 1M)</span>
+        scores[<span class="st">"cost"</span>] = <span class="nm">1.0</span> <span class="kw">if</span> cost &lt;= case.max_cost_usd <span class="kw">else</span> <span class="nm">0.0</span>
 
         <span class="cm"># LLM-as-judge: open-ended quality assessment</span>
         <span class="kw">if</span> self.judge:
@@ -722,8 +733,8 @@ result = <span class="fn">estimate_cost</span>(
                 <span class="st">"iterations"</span>: run.iterations, <span class="st">"cost_usd"</span>: cost}
 
     <span class="kw">async def</span> <span class="fn">_judge_quality</span>(self, task: <span class="tp">str</span>, result: <span class="tp">str</span>) -> <span class="tp">float</span>:
-        <span class="st">"""LLM menilai kualitas output agent dari 0 sampai 1."""</span>
-        r = self.judge.messages.<span class="fn">create</span>(
+        <span class="st">"""LLM menilai kualitas output agent dari 0 sampai 1 (judge = AsyncAnthropic)."""</span>
+        r = <span class="kw">await</span> self.judge.messages.<span class="fn">create</span>(
             model=<span class="st">"claude-sonnet-4-6"</span>, max_tokens=<span class="nm">100</span>,
             messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>:
                 <span class="st">f"Task: {task}\nResult: {result}\n\n"</span>
@@ -820,7 +831,7 @@ result = <span class="fn">estimate_cost</span>(
             wait = <span class="nm">0.0</span>
             <span class="kw">if</span> req_count >= <span class="kw">self</span>.rpm:
                 wait = <span class="fn">max</span>(wait, <span class="nm">60</span> - (now - <span class="kw">self</span>.requests[<span class="nm">0</span>]))
-            <span class="kw">if</span> tok_count + estimated_tokens > <span class="kw">self</span>.tpm:
+            <span class="kw">if</span> <span class="kw">self</span>.tokens_used <span class="kw">and</span> tok_count + estimated_tokens > <span class="kw">self</span>.tpm:
                 wait = <span class="fn">max</span>(wait, <span class="nm">60</span> - (now - <span class="kw">self</span>.tokens_used[<span class="nm">0</span>][<span class="nm">0</span>]))
 
             <span class="kw">if</span> wait > <span class="nm">0</span>:
@@ -957,7 +968,7 @@ result = <span class="fn">estimate_cost</span>(
 <div class="cc"><h3>Lima teknik context engineering</h3><ul>
 <li><strong>Retrieval packing</strong> — jangan dump semua retrieved chunks begitu saja. Rank berdasarkan relevansi, dedup konten yang mirip, format agar model mudah membaca. Urutan penting: letakkan informasi paling relevan di awal dan akhir (primacy + recency effect)</li>
 <li><strong>Relevance filtering</strong> — sebelum memasukkan hasil tool ke context, strip bagian yang tidak relevan. HTML boilerplate, repetitive headers, metadata yang tidak perlu — buang. Model yang membaca signal lebih bersih menghasilkan output lebih baik</li>
-<li><strong>Context compression</strong> — untuk history percakapan yang panjang, summarize bagian lama menjadi ringkasan padat. Pertahankan detail verbatim hanya untuk turnakhir yang relevan</li>
+<li><strong>Context compression</strong> — untuk history percakapan yang panjang, summarize bagian lama menjadi ringkasan padat. Pertahankan detail verbatim hanya untuk turn akhir yang relevan</li>
 <li><strong>Context ranking</strong> — kalau ada beberapa sumber informasi, beri model signal tentang mana yang lebih terpercaya atau lebih baru. "The following is from official documentation (2024):" vs "The following is from a blog post (2021):"</li>
 <li><strong>Dynamic context assembly</strong> — susun context secara programatik berdasarkan task type, user role, dan state agent saat itu. Bukan satu template statik, tapi context yang dibangun ulang setiap request berdasarkan kebutuhan spesifiknya</li>
 </ul></div>
