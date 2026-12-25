@@ -143,10 +143,10 @@ function loadFase(faseId) {
   var container = document.getElementById(containerId);
   if (!container) return Promise.resolve();
   var fetchUrl = (typeof currentLang !== 'undefined' && currentLang === 'en') ? file.replace(/^topics\//, 'topics-en/') : file;
-  var bustedUrl = fetchUrl + '?v=20261226a';
+  var bustedUrl = fetchUrl + '?v=20261226b';
   loadedFases[faseId] = fetch(bustedUrl, { cache: 'no-cache' })
     .then(function(r){
-      if (!r.ok && fetchUrl !== file) return fetch(file + '?v=20261226a', { cache: 'no-cache' });
+      if (!r.ok && fetchUrl !== file) return fetch(file + '?v=20261226b', { cache: 'no-cache' });
       return r;
     })
     .then(function(r){ return r.text(); })
