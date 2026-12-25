@@ -219,7 +219,7 @@
 <div class="viz-block">
   <div class="viz-title">Visualisasi — Arsitektur CNN Lengkap</div>
   <div class="viz-body" style="padding:20px;">
-    <canvas id="cnnArchCanvas" style="width:100%;max-width:560px;height:200px;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="cnnArchCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px;">
       <button class="tnbtn primary" id="arch-animate" style="font-size:12px;">▶ Animasikan Aliran Data</button>
     </div>
@@ -261,7 +261,7 @@
       <button class="tnbtn tl-mode" data-m="full" style="font-size:11px;padding:5px 12px;">Fine-tuning Penuh</button>
       <button class="tnbtn tl-mode" data-m="scratch" style="font-size:11px;padding:5px 12px;">Dari Nol</button>
     </div>
-    <canvas id="tlCanvas" style="width:100%;max-width:560px;height:220px;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="tlCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
     <div id="tl-info" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-top:12px;font-size:12px;color:var(--text2);line-height:1.6;min-height:48px;"></div>
   </div>
 </div>
@@ -309,15 +309,20 @@
 
 /* ── Canvas Helper ─────────────────────────── */
 function fitCanvas(c, defW, defH){
-  if(!c) return [defW||560, defH||200, 1];
+  var dw = defW || 560, dh = defH || 220;
+  if(!c) return [dw, dh, 1];
   var dpr = window.devicePixelRatio || 1;
-  var parentW = c.parentElement ? c.parentElement.clientWidth : defW||560;
-  var w = Math.min(defW||560, Math.max(200, parentW - 32));
-  var h = defH || 200;
+  var parentW = c.parentElement ? c.parentElement.clientWidth : 0;
+  var avail = parentW > 60 ? (parentW - 32) : dw;
+  var w = Math.min(dw, Math.max(Math.min(dw, 260), avail));
+  var h = dh;
   c.width = Math.round(w * dpr);
   c.height = Math.round(h * dpr);
-  c.style.width = w + 'px';
-  c.style.height = h + 'px';
+  c._lw = w; c._lh = h;
+  c.style.width = '100%';
+  c.style.maxWidth = Math.round(w) + 'px';
+  c.style.height = 'auto';
+  c.style.aspectRatio = w + ' / ' + h;
   return [w, h, dpr];
 }
 

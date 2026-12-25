@@ -22,11 +22,13 @@ function syncResponsiveCanvases(root) {
   if (!root) return;
   var dpr = window.devicePixelRatio || 1;
   root.querySelectorAll('canvas').forEach(function(c) {
+    // Skip hidden canvases (e.g. inactive tabs) so we never lock maxWidth from clientWidth=0
+    if (c.offsetParent === null) return;
     if (!c.width || !c.height) return;
     if (!c._lw && !c._logicalW && c.width === 300 && c.height === 150 && !c.getAttribute('width')) return;
     var lw = c._lw || c._logicalW || Math.round(c.width / dpr);
     var lh = c._lh || c._logicalH || Math.round(c.height / dpr);
-    if (!lw || !lh) return;
+    if (!lw || !lh || lw < 80 || lh < 60) return;
     c.style.width = '100%';
     c.style.maxWidth = Math.round(lw) + 'px';
     c.style.height = 'auto';

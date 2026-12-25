@@ -131,11 +131,14 @@ var pred={x:80,y:40,w:120,h:140},gt={x:130,y:90,w:120,h:140};
 var dragging=null,offX=0,offY=0;
 function fitC(canvas,defW,defH){
   var dpr=window.devicePixelRatio||1;
-  var pw=canvas.parentElement?canvas.parentElement.clientWidth:defW;
-  var w=Math.min(defW,Math.max(200,pw-32));var h=defH;
+  var pw=canvas.parentElement?canvas.parentElement.clientWidth:0;
+  var avail=pw>60?(pw-32):defW;
+  var w=Math.min(defW,Math.max(Math.min(defW,260),avail));
+  var h=defH;
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
-  canvas.style.width=w+'px';canvas.style.height=h+'px';
-  var ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+  canvas._lw=w;canvas._lh=h;
+  canvas.style.width='100%';canvas.style.maxWidth=Math.round(w)+'px';canvas.style.height='auto';canvas.style.aspectRatio=w+' / '+h;
+  var ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
   return {ctx:ctx,W:w,H:h};
 }
 function iou(a,b){

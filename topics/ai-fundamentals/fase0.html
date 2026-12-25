@@ -402,7 +402,7 @@
       </div>
     </div>
 
-    <canvas id="aifLossCanvas" style="width:100%;max-width:560px;height:160px;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="aifLossCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
     <div id="aif-msg" style="text-align:center;font-size:13px;color:var(--text3);margin-top:12px;">Klik "Mulai Training" untuk melihat model belajar dari data.</div>
   </div>
 </div>
@@ -443,7 +443,7 @@
           <p><strong>Analogi:</strong> Murid mengerjakan soal dengan kunci jawaban tersedia. Lama-lama dia bisa menjawab soal baru yang belum pernah dilihat.</p>
         </div>
       </div>
-      <canvas id="aifSupCanvas" style="width:100%;max-width:500px;height:220px;display:block;margin:12px auto;border-radius:8px;background:#141416;"></canvas>
+      <canvas id="aifSupCanvas" style="width:100%;max-width:500px;height:auto;display:block;margin:12px auto;border-radius:8px;background:#141416;"></canvas>
       <p style="text-align:center;font-size:11px;color:var(--text3);margin:-4px 0 12px;">Model belajar garis pemisah antara dua kelas dari data berlabel</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 16px;">
         <span class="mc">Filter Spam</span><span class="mc">Prediksi Harga Rumah</span><span class="mc">Diagnosis Penyakit</span><span class="mc">Pengenalan Gambar</span>
@@ -459,7 +459,7 @@
           <p><strong>Analogi:</strong> Lempar 1000 foto ke meja tanpa label — komputer otomatis mengelompokkan foto pantai, gunung, kota, dan potret manusia.</p>
         </div>
       </div>
-      <canvas id="aifUnsupCanvas" style="width:100%;max-width:500px;height:220px;display:block;margin:12px auto;border-radius:8px;background:#141416;"></canvas>
+      <canvas id="aifUnsupCanvas" style="width:100%;max-width:500px;height:auto;display:block;margin:12px auto;border-radius:8px;background:#141416;"></canvas>
       <p style="text-align:center;font-size:11px;color:var(--text3);margin:-4px 0 12px;">K-Means Clustering: titik tanpa label dikelompokkan otomatis (⊗ centroid)</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 16px;">
         <span class="mc">Segmentasi Pelanggan</span><span class="mc">Topik Berita Otomatis</span><span class="mc">Analisis DNA</span><span class="mc">Rekomendasi Musik</span>
@@ -476,7 +476,7 @@
         </div>
       </div>
       <div style="position:relative;">
-        <canvas id="aifRLCanvas" style="width:100%;max-width:500px;height:220px;display:block;margin:12px auto;border-radius:8px;background:#141416;"></canvas>
+        <canvas id="aifRLCanvas" style="width:100%;max-width:500px;height:auto;display:block;margin:12px auto;border-radius:8px;background:#141416;"></canvas>
         <div style="text-align:center;margin-bottom:8px;">
           <button class="tnbtn primary" id="aif-rl-btn" style="font-size:12px;padding:6px 16px;">▶ Jalankan Agent</button>
         </div>
@@ -652,15 +652,20 @@
 
 /* ── Canvas Helper ─────────────────────────── */
 function fitCanvas(c, defW, defH){
-  if(!c) return [defW||500, defH||220, 1];
+  var dw = defW || 560, dh = defH || 220;
+  if(!c) return [dw, dh, 1];
   var dpr = window.devicePixelRatio || 1;
-  var parentW = c.parentElement ? c.parentElement.clientWidth : defW||500;
-  var w = Math.min(defW||500, Math.max(200, parentW - 32));
-  var h = defH || 220;
+  var parentW = c.parentElement ? c.parentElement.clientWidth : 0;
+  var avail = parentW > 60 ? (parentW - 32) : dw;
+  var w = Math.min(dw, Math.max(Math.min(dw, 260), avail));
+  var h = dh;
   c.width = Math.round(w * dpr);
   c.height = Math.round(h * dpr);
-  c.style.width = w + 'px';
-  c.style.height = h + 'px';
+  c._lw = w; c._lh = h;
+  c.style.width = '100%';
+  c.style.maxWidth = Math.round(w) + 'px';
+  c.style.height = 'auto';
+  c.style.aspectRatio = w + ' / ' + h;
   return [w, h, dpr];
 }
 
@@ -1012,19 +1017,26 @@ document.getElementById('aif-btn-reset').addEventListener('click', function(){
   render();
 })();
 
-// init
+// init (draw only once active/visible, or with fallback width)
 drawSup();
 drawLossChart();
 initRL();
 drawUnsup();
 
-// redraw on resize
+// redraw visible canvases on resize
 var resizeTimer;
 window.addEventListener('resize', function(){
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(function(){
-    drawSup(); drawUnsup(); drawRL(); drawLossChart();
-  }, 200);
+    var s = document.getElementById('aifSupCanvas');
+    var u = document.getElementById('aifUnsupCanvas');
+    var r = document.getElementById('aifRLCanvas');
+    var l = document.getElementById('aifLossCanvas');
+    if (s && s.offsetParent !== null) drawSup();
+    if (u && u.offsetParent !== null) drawUnsup();
+    if (r && r.offsetParent !== null) drawRL();
+    if (l && l.offsetParent !== null) drawLossChart();
+  }, 120);
 });
 
 })();

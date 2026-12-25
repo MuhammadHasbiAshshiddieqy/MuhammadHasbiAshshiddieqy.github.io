@@ -95,7 +95,7 @@
   <div class="viz-title">Visualisasi Interaktif — Attention Heatmap</div>
   <div class="viz-body" style="padding:16px;">
     <div style="margin-bottom:10px;text-align:center;font-size:12px;color:var(--text3);">Klik kata output untuk lihat mana kata input yang paling diperhatikan</div>
-    <canvas id="attentionCanvas" style="width:100%;max-width:500px;height:300px;display:block;margin:0 auto;border-radius:8px;background:#141416;cursor:pointer;"></canvas>
+    <canvas id="attentionCanvas" style="width:100%;max-width:500px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;cursor:pointer;"></canvas>
     <div id="att-msg" style="text-align:center;font-size:11px;color:var(--text3);margin-top:8px;font-family:'IBM Plex Mono',monospace;min-height:16px;"></div>
   </div>
 </div>
@@ -257,7 +257,7 @@
       <span id="temp-val" style="font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--accent);width:36px;">0.70</span>
       <span id="temp-label" style="font-size:11px;color:var(--text3);"></span>
     </div>
-    <canvas id="tempCanvas" style="width:100%;max-width:560px;height:220px;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="tempCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
     <div style="text-align:center;margin-top:10px;">
       <button class="tnbtn primary" id="temp-sample" style="font-size:12px;">Sample Token</button>
     </div>
@@ -554,15 +554,20 @@
 
 /* ── Canvas Helper ─────────────────────────── */
 function fitCanvas(c, defW, defH){
-  if(!c) return [defW||500, defH||300, 1];
+  var dw = defW || 560, dh = defH || 220;
+  if(!c) return [dw, dh, 1];
   var dpr = window.devicePixelRatio || 1;
-  var parentW = c.parentElement ? c.parentElement.clientWidth : defW||500;
-  var w = Math.min(defW||500, Math.max(200, parentW - 32));
-  var h = defH || 300;
+  var parentW = c.parentElement ? c.parentElement.clientWidth : 0;
+  var avail = parentW > 60 ? (parentW - 32) : dw;
+  var w = Math.min(dw, Math.max(Math.min(dw, 260), avail));
+  var h = dh;
   c.width = Math.round(w * dpr);
   c.height = Math.round(h * dpr);
-  c.style.width = w + 'px';
-  c.style.height = h + 'px';
+  c._lw = w; c._lh = h;
+  c.style.width = '100%';
+  c.style.maxWidth = Math.round(w) + 'px';
+  c.style.height = 'auto';
+  c.style.aspectRatio = w + ' / ' + h;
   return [w, h, dpr];
 }
 
@@ -638,20 +643,20 @@ function drawTransformer(highlightIdx){
   var c=document.getElementById('transformerCanvas');
   if(!c) return;
   var dpr=window.devicePixelRatio||1, lw=240, lh=360;
-  c.width=lw*dpr; c.height=lh*dpr; c.style.width=lw+'px'; c.style.height=lh+'px';
+  c.width=lw*dpr; c.height=lh*dpr; c._lw=lw; c._lh=lh; c.style.width='100%'; c.style.maxWidth=lw+'px'; c.style.height='auto'; c.style.aspectRatio=lw+' / '+lh;
   var ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
   ctx.fillStyle='#141416'; ctx.fillRect(0,0,lw,lh);
   // bracket for repeated layers
   ctx.strokeStyle='rgba(255,255,255,.1)'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
   ctx.strokeRect(108,115,122,152); ctx.setLineDash([]);
-  ctx.fillStyle='#334155'; ctx.font='8px IBM Plex Mono,monospace'; ctx.textAlign='right';
+  ctx.fillStyle='#9da5b4'; ctx.font='8px IBM Plex Mono,monospace'; ctx.textAlign='right';
   ctx.fillText('×N',228,190);
   tfComponents.forEach(function(comp,i){
     var active=i===highlightIdx;
     ctx.fillStyle=active?comp.color:'rgba(255,255,255,.04)';
     ctx.beginPath(); ctx.roundRect(comp.x-comp.w/2,comp.y,comp.w,comp.h,5); ctx.fill();
     ctx.strokeStyle=active?comp.color:'#1e293b'; ctx.lineWidth=active?2:1; ctx.stroke();
-    ctx.fillStyle=active?'#e2e8f0':'#475569'; ctx.font='8px DM Sans,sans-serif'; ctx.textAlign='center';
+    ctx.fillStyle=active?'#f3f4f6':'#c5c9d1'; ctx.font='8px DM Sans,sans-serif'; ctx.textAlign='center';
     comp.label.split('\n').forEach(function(line,li){ctx.fillText(line,comp.x,comp.y+comp.h*.5+(li-0.5)*10);});
     // arrows between
     if(i<tfComponents.length-1){

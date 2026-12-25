@@ -89,7 +89,7 @@
 <div class="viz-block">
   <div class="viz-title">Visualisasi Interaktif — Drag titik, lihat garis berubah</div>
   <div class="viz-body" style="padding:16px;">
-    <canvas id="linregCanvas" style="width:100%;max-width:560px;height:280px;display:block;margin:0 auto;cursor:crosshair;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="linregCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;cursor:crosshair;border-radius:8px;background:#141416;"></canvas>
     <div style="display:flex;gap:16px;justify-content:center;margin-top:10px;flex-wrap:wrap;">
       <span style="font-size:12px;color:var(--text3);">Klik canvas untuk tambah titik · Klik titik + drag untuk geser</span>
       <button class="tnbtn" id="linreg-clear" style="font-size:11px;padding:4px 12px;">Bersihkan</button>
@@ -131,7 +131,7 @@
         <span id="logit-thresh-val" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent);width:30px;">0.50</span>
       </label>
     </div>
-    <canvas id="logitCanvas" style="width:100%;max-width:560px;height:280px;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="logitCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
     <p style="text-align:center;font-size:11px;color:var(--text3);margin-top:8px;">Geser threshold untuk lihat bagaimana batas keputusan berubah</p>
   </div>
 </div>
@@ -158,7 +158,7 @@
 <div class="viz-block">
   <div class="viz-title">Visualisasi Interaktif — Pohon Keputusan "Layak Kredit?"</div>
   <div class="viz-body" style="padding:16px;">
-    <canvas id="dtreeCanvas" style="width:100%;max-width:560px;height:320px;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="dtreeCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
     <div style="text-align:center;margin-top:10px;">
       <button class="tnbtn primary" id="dtree-animate" style="font-size:12px;">▶ Animasikan Traversal</button>
     </div>
@@ -233,7 +233,7 @@
         </select>
       </label>
     </div>
-    <canvas id="svmCanvas" style="width:100%;max-width:560px;height:280px;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="svmCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
     <p style="text-align:center;font-size:11px;color:var(--text3);margin-top:8px;" id="svm-caption">Garis kuning = hyperplane, daerah abu = margin, titik dilingkari = support vectors</p>
   </div>
 </div>
@@ -271,7 +271,7 @@
       <button class="tnbtn" id="km-step" style="font-size:11px;padding:5px 12px;">Langkah Demi Langkah</button>
       <button class="tnbtn" id="km-reset" style="font-size:11px;padding:5px 10px;">↺ Reset</button>
     </div>
-    <canvas id="kmCanvas" style="width:100%;max-width:560px;height:300px;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="kmCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
     <div id="km-msg" style="text-align:center;font-size:12px;color:var(--text3);margin-top:10px;font-family:'IBM Plex Mono',monospace;min-height:18px;"></div>
   </div>
 </div>
@@ -315,7 +315,7 @@
         <div id="cm-metrics" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
     </div>
-    <canvas id="cmCanvas" style="width:100%;max-width:560px;height:160px;display:block;margin:16px auto 0;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="cmCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:16px auto 0;border-radius:8px;background:#141416;"></canvas>
     <div id="cm-msg" style="text-align:center;font-size:12px;color:var(--text3);margin-top:8px;min-height:18px;line-height:1.5;"></div>
   </div>
 </div>
@@ -351,15 +351,20 @@
 
 /* ── Canvas Helper ─────────────────────────── */
 function fitCanvas(c, defW, defH){
-  if(!c) return [defW||560, defH||280, 1];
+  var dw = defW || 560, dh = defH || 220;
+  if(!c) return [dw, dh, 1];
   var dpr = window.devicePixelRatio || 1;
-  var parentW = c.parentElement ? c.parentElement.clientWidth : defW||560;
-  var w = Math.min(defW||560, Math.max(200, parentW - 32));
-  var h = defH || 280;
+  var parentW = c.parentElement ? c.parentElement.clientWidth : 0;
+  var avail = parentW > 60 ? (parentW - 32) : dw;
+  var w = Math.min(dw, Math.max(Math.min(dw, 260), avail));
+  var h = dh;
   c.width = Math.round(w * dpr);
   c.height = Math.round(h * dpr);
-  c.style.width = w + 'px';
-  c.style.height = h + 'px';
+  c._lw = w; c._lh = h;
+  c.style.width = '100%';
+  c.style.maxWidth = Math.round(w) + 'px';
+  c.style.height = 'auto';
+  c.style.aspectRatio = w + ' / ' + h;
   return [w, h, dpr];
 }
 

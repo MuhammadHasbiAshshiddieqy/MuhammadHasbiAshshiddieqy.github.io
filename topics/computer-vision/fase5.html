@@ -132,11 +132,14 @@ if(!c) return;
 
 function setCanvas(canvas){
   var dpr=window.devicePixelRatio||1;
-  var W=Math.min(700,Math.max(320,canvas.parentElement?canvas.parentElement.clientWidth:560));
+  var pw=canvas.parentElement?canvas.parentElement.clientWidth:0;
+  var avail=pw>60?(pw-16):560;
+  var W=Math.min(700,Math.max(300,avail));
   var H=300;
   canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
-  canvas.style.width=W+'px';canvas.style.height=H+'px';
-  var ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+  canvas._lw=W;canvas._lh=H;
+  canvas.style.width='100%';canvas.style.maxWidth=Math.round(W)+'px';canvas.style.height='auto';canvas.style.aspectRatio=W+' / '+H;
+  var ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
   return {ctx:ctx,W:W,H:H};
 }
 

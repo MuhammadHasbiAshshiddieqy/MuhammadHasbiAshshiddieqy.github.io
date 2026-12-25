@@ -81,7 +81,7 @@
       <input type="text" id="rnn-input-text" value="Aku suka makan" placeholder="Masukkan teks..." style="background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:6px 12px;border-radius:6px;font-size:13px;width:200px;">
       <button class="tnbtn primary" id="rnn-run-btn" style="font-size:12px;margin-left:8px;">▶ Jalankan RNN</button>
     </div>
-    <canvas id="rnnCanvas" style="width:100%;max-width:560px;height:220px;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="rnnCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
     <div id="rnn-msg" style="text-align:center;font-size:11px;color:var(--text3);margin-top:8px;font-family:'IBM Plex Mono',monospace;min-height:16px;"></div>
   </div>
 </div>
@@ -120,7 +120,7 @@
       <button class="tnbtn lstm-gate-btn" data-gate="input" style="font-size:11px;padding:5px 12px;">Input Gate</button>
       <button class="tnbtn lstm-gate-btn" data-gate="output" style="font-size:11px;padding:5px 12px;">Output Gate</button>
     </div>
-    <canvas id="lstmCanvas" style="width:100%;max-width:560px;height:260px;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="lstmCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
     <div id="lstm-gate-info" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-top:12px;font-size:13px;color:var(--text2);line-height:1.6;"></div>
   </div>
 </div>
@@ -156,7 +156,7 @@
       <button class="tnbtn gru-view active" data-v="gru" style="font-size:11px;padding:5px 12px;">GRU</button>
       <button class="tnbtn gru-view" data-v="lstm" style="font-size:11px;padding:5px 12px;">LSTM (untuk perbandingan)</button>
     </div>
-    <canvas id="gruCanvas" style="width:100%;max-width:560px;height:240px;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="gruCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
     <div id="gru-info" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-top:12px;font-size:12px;color:var(--text2);line-height:1.6;"></div>
   </div>
 </div>
@@ -185,7 +185,7 @@
 <div class="viz-block">
   <div class="viz-title">Visualisasi Animasi — Penerjemahan Seq2Seq</div>
   <div class="viz-body" style="padding:16px;">
-    <canvas id="seq2seqCanvas" style="width:100%;max-width:560px;height:220px;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="seq2seqCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
     <div style="text-align:center;margin-top:10px;">
       <button class="tnbtn primary" id="s2s-btn" style="font-size:12px;">▶ Animasikan Terjemahan</button>
     </div>
@@ -240,7 +240,7 @@
       <button class="tnbtn att-compare active" data-c="noatt" style="font-size:11px;padding:5px 12px;">Tanpa Attention</button>
       <button class="tnbtn att-compare" data-c="att" style="font-size:11px;padding:5px 12px;">Dengan Attention</button>
     </div>
-    <canvas id="attCompCanvas" style="width:100%;max-width:560px;height:260px;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
+    <canvas id="attCompCanvas" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;border-radius:8px;background:#141416;"></canvas>
     <div style="text-align:center;margin-top:10px;">
       <button class="tnbtn primary" id="attcomp-run" style="font-size:12px;">▶ Animasikan Terjemahan</button>
     </div>
@@ -266,15 +266,20 @@
 
 /* ── Canvas Helper ─────────────────────────── */
 function fitCanvas(c, defW, defH){
-  if(!c) return [defW||560, defH||220, 1];
+  var dw = defW || 560, dh = defH || 220;
+  if(!c) return [dw, dh, 1];
   var dpr = window.devicePixelRatio || 1;
-  var parentW = c.parentElement ? c.parentElement.clientWidth : defW||560;
-  var w = Math.min(defW||560, Math.max(200, parentW - 32));
-  var h = defH || 220;
+  var parentW = c.parentElement ? c.parentElement.clientWidth : 0;
+  var avail = parentW > 60 ? (parentW - 32) : dw;
+  var w = Math.min(dw, Math.max(Math.min(dw, 260), avail));
+  var h = dh;
   c.width = Math.round(w * dpr);
   c.height = Math.round(h * dpr);
-  c.style.width = w + 'px';
-  c.style.height = h + 'px';
+  c._lw = w; c._lh = h;
+  c.style.width = '100%';
+  c.style.maxWidth = Math.round(w) + 'px';
+  c.style.height = 'auto';
+  c.style.aspectRatio = w + ' / ' + h;
   return [w, h, dpr];
 }
 
