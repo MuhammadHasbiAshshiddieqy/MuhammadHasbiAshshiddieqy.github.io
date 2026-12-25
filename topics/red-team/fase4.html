@@ -46,6 +46,20 @@
 #rtsec4 .rt4-inline-note {
   font-size:12px; color:var(--text3); line-height:1.55; margin-top:8px;
 }
+#rtsec4 .rt4z-grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:14px 0; }
+#rtsec4 .rt4z-card { background:var(--bg3); border:1px solid var(--border); border-radius:10px; padding:13px 15px; }
+#rtsec4 .rt4z-card h5 { font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--text); margin:0 0 6px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+#rtsec4 .rt4z-card p { font-size:12.5px; color:var(--text2); line-height:1.58; margin:0; }
+#rtsec4 .rt4z-grp-lbl { font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--text3); margin:10px 0 6px; }
+#rtsec4 .rt4z-canvas-wrap { background:#090b10; border:1px solid var(--border2); border-radius:10px; padding:10px; display:flex; justify-content:center; align-items:center; margin-top:10px; }
+#rtsec4 .rt4z-tel-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
+#rtsec4 .rt4z-tel { background:var(--bg3); border:1px solid var(--border); border-radius:9px; padding:11px 13px; min-width:0; }
+#rtsec4 .rt4z-tel-lbl { font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--text3); margin-bottom:4px; }
+#rtsec4 .rt4z-tel-val { font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600; color:var(--text); line-height:1.35; word-break:break-word; }
+#rtsec4 .rt4z-tel-sub { font-size:12px; color:var(--text2); margin-top:4px; line-height:1.48; }
+@media (max-width:680px) {
+  #rtsec4 .rt4z-grid2, #rtsec4 .rt4z-tel-grid { grid-template-columns:1fr; }
+}
 </style>
 
 <section class="cs p4" id="rtsec4">
@@ -56,14 +70,15 @@
       <div class="stitle">Fase 4 — Jaringan Internal, Audit Password &amp; Privilege Escalation</div>
       <div class="sdesc">Begitu penguji berizin memperoleh satu pijakan awal (<em>foothold</em>) di dalam jaringan kantor <code>10.10.20.0/24</code>, perimeter eksternal tidak lagi membatasi. Fase ini membedah secara mendalam serangan protokol broadcast LAN (ARP, LLMNR, NBT-NS, mDNS, mitm6) dan NTLM Relay, format hash serta strategi audit password <em>offline</em> dengan Hashcat, manajemen framework eksploitasi dan shell aman, hingga metodologi eskalasi hak lokal (<em>Privilege Escalation</em>) tingkat praktisi di Linux maupun Windows.</div>
       <div class="smeta">
-        <span class="mc">5 Modul (4.1–4.5)</span>
-        <span class="mc">Indeks Topik 15–19</span>
+        <span class="mc">6 Modul (4.0–4.5)</span>
+        <span class="mc">Indeks Topik 15–20</span>
         <span class="mc">Lab &amp; RoE Only (corp.lab)</span>
         <span class="mc">Prerequisite: Fase 3</span>
       </div>
     </div>
   </div>
   <div class="snav">
+    <a class="snavi" href="#rt4z">4.0 Internal Recon &amp; Scanning</a>
     <a class="snavi" href="#rt4a">4.1 Internal Network Attacks</a>
     <a class="snavi" href="#rt4b">4.2 Password &amp; Hashcat</a>
     <a class="snavi" href="#rt4c">4.3 Exploitation &amp; Safe Shells</a>
@@ -72,8 +87,8 @@
   </div>
   <div class="topic-nav">
     <div class="topic-nav-info">
-      <div class="topic-nav-counter">5 topik · Fase 04</div>
-      <div class="topic-nav-title">Mulai dari: 4.1 Internal Network Attacks (ARP, LLMNR, mitm6 &amp; NTLM Relay)</div>
+      <div class="topic-nav-counter">6 topik · Fase 04</div>
+      <div class="topic-nav-title">Mulai dari: 4.0 Internal Network Recon &amp; Scoped Scanning</div>
     </div>
     <div class="topic-nav-btns">
       <button class="tnbtn" onclick="goToPage('rtfi3')">← Fase 3</button>
@@ -81,6 +96,172 @@
     </div>
   </div>
 </div><!-- /rtfi4 -->
+
+<!-- =========================================================================
+     4.0 INTERNAL NETWORK RECON & SCOPED SCANNING
+     ========================================================================= -->
+<div class="sub" id="rt4z">
+  <div class="subtit"><span class="ac">4.0</span> Internal Network Recon &amp; Scoped Scanning <span class="subid">// situational awareness, passive discovery &amp; tunnel-aware probing</span></div>
+
+  <div class="prose">
+    <p>Begitu operator memperoleh satu <em>foothold</em> berizin di dalam jaringan laboratorium <code>corp.lab</code> (<code>10.10.20.0/24</code>), kesalahan paling sering adalah langsung menjalankan <code>nmap -T4 10.10.20.0/24</code>. Pemindaian agresif dari workstation biasa langsung memicu alert <strong>NDR (Zeek / Suricata)</strong>, memenuhi firewall internal, dan bahkan bisa gagal total saat lalu lintas melewati <strong>SOCKS5 / Proxychains</strong>. Disiplin profesional mengikuti urutan 4 langkah: mulai dari <em>orientasi nol-paket</em>, naik ke <em>enumerasi pasif</em>, baru <em>scanning terarah sesuai transport</em> — seluruhnya tetap dalam koridor <strong>Rules of Engagement (RoE)</strong>.</p>
+  </div>
+
+  <div class="rt4z-grid2">
+    <div class="rt4z-card">
+      <h5>Langkah 1 — Zero-Packet Local Orientation <span class="cs-badge-green">0 PAKET</span></h5>
+      <p>Sebelum mengirim satu paket pun ke jaringan, baca kondisi lokal host foothold: interface &amp; subnet (<code>ip a</code> / <code>ipconfig /all</code>), tabel routing (<code>ip route</code> / <code>route print</code>), cache tetangga Layer 2 (<code>ip neigh</code> / <code>arp -a</code>), DNS resolver (<code>/etc/resolv.conf</code>), socket aktif (<code>ss -tulpn</code>), dan pemetaan statis (<code>/etc/hosts</code>). Langkah ini kerap mengungkap <strong>dual-homed NIC</strong> serta subnet VLAN tersembunyi (mis. <code>10.10.30.0/24</code> server atau <code>10.10.40.0/24</code> DC) tanpa menimbulkan noise sama sekali.</p>
+    </div>
+    <div class="rt4z-card">
+      <h5>Langkah 2 — Low-Noise Host Discovery <span class="cs-badge-blue">PASIF / TERARAH</span></h5>
+      <p>Menjalankan <code>nmap -sn</code> atau ping sweep ke 254 IP sekaligus terlihat mencolok di sensor IDS karena menciptakan lonjakan ICMP/ARP horizontal dalam waktu singkat. Prioritaskan sumber pasif yang jauh lebih natural: enumerasi objek komputer melalui <strong>AD DNS / LDAP</strong> (saat foothold sudah domain-joined di <code>corp.lab</code>), pembacaan <strong>ARP cache</strong> yang terus terisi trafik normal, serta kueri <strong>reverse PTR</strong> terarah ke DNS internal untuk IP kandidat yang relevan dengan scope.</p>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Langkah 3 — Scoped Service Scanning &amp; Kendala Transport Tunnel</h4>
+    <p>Setelah daftar host prioritas terbentuk, batasi pemindaian hanya pada <strong>port layanan internal bernilai tinggi</strong>: <code>445</code> (SMB), <code>88</code> (Kerberos), <code>389/636</code> (LDAP/LDAPS), <code>5985</code> (WinRM), <code>3389</code> (RDP), <code>22</code> (SSH), <code>1433</code> (MSSQL), dan <code>5432</code> (PostgreSQL). Pemilihan flag Nmap wajib menyesuaikan jenis transport yang tersedia:</p>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Jalur Transport</th>
+          <th>Lapisan Jaringan</th>
+          <th>Mode Nmap yang Valid</th>
+          <th>Dukungan SYN / ICMP / ARP</th>
+          <th>Catatan Operasional &amp; Risiko</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Direct LAN</strong></td>
+          <td>Layer 2 / 3 langsung</td>
+          <td><code>-sS</code> (root) atau <code>-sT -T2</code></td>
+          <td><span class="cs-badge-green">Penuh (SYN + ICMP + ARP)</span></td>
+          <td>Paling cepat &amp; akurat; tetap batasi scope &amp; timing (<code>-T2</code>) agar tidak menembus ambang batas NDR.</td>
+        </tr>
+        <tr>
+          <td><strong>Ligolo-ng (<code>tun</code>)</strong></td>
+          <td>Layer 3 virtual TUN</td>
+          <td><code>-sS</code> atau <code>-sT</code> (tanpa proxychains)</td>
+          <td><span class="cs-badge-blue">L3 Native (TCP/UDP/ICMP)</span></td>
+          <td>Traffic IP asli melewati interface <code>tun</code> — tidak butuh proxychains! ARP ping L2 tetap tidak melintas ke subnet jauh (pakai <code>-Pn</code> jika ICMP diblokir).</td>
+        </tr>
+        <tr>
+          <td><strong>SOCKS5 / Proxychains</strong></td>
+          <td>Layer 4 TCP socket proxy</td>
+          <td><strong>Wajib</strong> <code>-sT -Pn --disable-arp-ping -n</code></td>
+          <td><span class="cs-badge-red">Tidak Ada (Hanya TCP Connect)</span></td>
+          <td><code>-sS</code>, ICMP ping, UDP scan, dan ARP discovery <strong>gagal</strong> lewat SOCKS5! Gunakan daftar port pendek &amp; paralelisme hati-hati agar pivot tidak macet.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <h4>Langkah 4 — Deteksi NDR (Zeek / Suricata) &amp; Segmentasi VLAN</h4>
+    <p>Sensor <strong>Network Detection &amp; Response (NDR)</strong> tidak hanya melihat satu koneksi, melainkan korelasi pola lintas host dan waktu. Defender mendeteksi dua pola utama: <strong>horizontal scan</strong> (1 IP sumber menyentuh banyak host pada port yang sama, mis. port <code>445</code> di seluruh <code>/24</code>) dan <strong>vertical scan</strong> (1 IP sumber mengetuk puluhan hingga ribuan port pada 1 host). Di Zeek, pola ini tercatat di <code>conn.log</code> (rasio status <code>S0</code>/<code>REJ</code> tinggi) dan <code>notice.log</code> (<code>Scan::Address_Scan</code>, <code>Scan::Port_Scan</code>), sedangkan Suricata memicu rule <em>ET SCAN</em> berdasarkan threshold paket per detik.</p>
+    <p>Kontrol pertahanan paling efektif adalah membatasi jangkauan sejak arsitektur jaringan: <strong>segmentasi VLAN</strong> (pisahkan workstation user, server aplikasi, database, dan Tier 0 DC), <strong>Private VLAN (PVLAN)</strong> atau client isolation agar workstation tak bisa saling bicara di port <code>445/3389/22</code>, aturan firewall internal <em>default-deny</em> east-west, serta honeypot/canary host internal untuk menangkap scan liar dengan sinyal false positive nyaris nol.</p>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">BASH · INTERNAL RECON</span>
+      <span class="cf">rt4z_internal_recon_scoped.sh</span>
+    </div>
+    <div class="cbb"><pre><span class="cm"># === LANGKAH 1: Zero-Packet Local Orientation (Linux / Windows) ===</span>
+<span class="fn">ip a</span> &amp;&amp; <span class="fn">ip route</span> &amp;&amp; <span class="fn">ip neigh</span>                 <span class="cm"># cek dual-homed NIC, gateway &amp; cache ARP</span>
+<span class="fn">cat</span> /etc/resolv.conf /etc/hosts              <span class="cm"># domain internal (corp.lab) &amp; host statis</span>
+<span class="fn">ss</span> <span class="tp">-tulpn</span>                                    <span class="cm"># port listening lokal (tanpa scan jaringan)</span>
+<span class="cm"># Windows ekuivalen: ipconfig /all | route print | arp -a | type C:\Windows\System32\drivers\etc\hosts</span>
+
+<span class="cm"># === LANGKAH 2: Low-Noise Discovery (tanpa ping sweep massal) ===</span>
+<span class="fn">dig</span> <span class="st">_ldap._tcp.dc._msdcs.corp.lab</span> SRV <span class="tp">+short</span> <span class="cm"># temukan DC via AD DNS</span>
+<span class="fn">dig</span> <span class="tp">-x</span> <span class="st">10.10.20.15</span> <span class="tp">+short</span>                    <span class="cm"># reverse PTR terarah pada host relevan</span>
+
+<span class="cm"># === LANGKAH 3A: Scoped Scan Direct LAN / Ligolo-ng TUN (in-scope corp.lab) ===</span>
+<span class="fn">nmap</span> <span class="tp">-sT -Pn -T2 --top-ports</span> 20 <span class="tp">-iL</span> targets.txt <span class="tp">-oA</span> scan_scoped_t2
+
+<span class="cm"># === LANGKAH 3B: Scoped Scan melalui SOCKS5 / Proxychains (WAJIB -sT -Pn -n) ===</span>
+<span class="fn">proxychains4 -q nmap</span> <span class="tp">-sT -Pn -n --disable-arp-ping</span> \
+  <span class="tp">-p</span> 22,88,389,445,3389,5985 <span class="tp">-iL</span> targets.txt</pre></div>
+  </div>
+
+  <!-- Interactive Visualization: Internal Scan Strategy & NDR Noise Simulator -->
+  <div class="viz-wrap" id="rt4z_scan_viz">
+    <div class="viz-title">Interactive Lab — Internal Scan Strategy &amp; NDR Noise Simulator (corp.lab · 10.10.20.0/24)</div>
+    <div class="viz-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:8px;">Pilih <strong>strategi recon/scanning</strong> dan <strong>jalur transport</strong> untuk melihat estimasi laju paket terhadap ambang batas alert <strong>Suricata / Zeek NDR</strong>, kompatibilitas flag Nmap, serta jejak log yang terbentuk.</p>
+
+      <div class="rt4z-grp-lbl">1. Strategi Recon / Scanning</div>
+      <div class="cs-ctrl-row" id="rt4z_strat_btns">
+        <button type="button" class="cs-pill-btn" data-strat="local">Local ARP/Route</button>
+        <button type="button" class="cs-pill-btn" data-strat="ldap">AD DNS/LDAP Enum</button>
+        <button type="button" class="cs-pill-btn active" data-strat="top10">Targeted Top-10 (-T2)</button>
+        <button type="button" class="cs-pill-btn" data-strat="full24">Full /24 TCP (-T3)</button>
+        <button type="button" class="cs-pill-btn" data-strat="flood">Aggressive Flood (-T5)</button>
+      </div>
+
+      <div class="rt4z-grp-lbl">2. Jalur Transport</div>
+      <div class="cs-ctrl-row" id="rt4z_trans_btns">
+        <button type="button" class="cs-pill-btn active" data-trans="direct">Direct LAN</button>
+        <button type="button" class="cs-pill-btn" data-trans="ligolo">Ligolo-ng (TUN)</button>
+        <button type="button" class="cs-pill-btn" data-trans="socks5">SOCKS5 Proxychains</button>
+      </div>
+
+      <div class="rt4z-canvas-wrap">
+        <canvas id="rt4z_scan_canvas" aria-label="Grafik simulasi laju paket pemindaian internal dan sebaran host terhadap ambang batas alert NDR Suricata dan Zeek"></canvas>
+      </div>
+
+      <div class="rt4z-tel-grid">
+        <div class="rt4z-tel">
+          <div class="rt4z-tel-lbl">Estimasi Volume Paket</div>
+          <div class="rt4z-tel-val" id="rt4z_tel_vol">—</div>
+          <div class="rt4z-tel-sub" id="rt4z_tel_vol_sub">—</div>
+        </div>
+        <div class="rt4z-tel">
+          <div class="rt4z-tel-lbl">Kompatibilitas Transport</div>
+          <div class="rt4z-tel-val" id="rt4z_tel_tr">—</div>
+          <div class="rt4z-tel-sub" id="rt4z_tel_tr_sub">—</div>
+        </div>
+        <div class="rt4z-tel">
+          <div class="rt4z-tel-lbl">Risiko Deteksi SOC</div>
+          <div class="rt4z-tel-val" id="rt4z_tel_risk">—</div>
+          <div class="rt4z-tel-sub" id="rt4z_tel_risk_sub">—</div>
+        </div>
+        <div class="rt4z-tel">
+          <div class="rt4z-tel-lbl">Artefak Log / Alert</div>
+          <div class="rt4z-tel-val" id="rt4z_tel_log">—</div>
+          <div class="rt4z-tel-sub" id="rt4z_tel_log_sub">—</div>
+        </div>
+      </div>
+
+      <div class="rt4z-grp-lbl">Perintah Efektif Tersanitasi</div>
+      <div class="cs-console" id="rt4z_cmd_preview" style="font-size:11px;padding:10px 12px;"></div>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+    <div class="ctxt">
+      <strong>Prioritas Port Internal &amp; Pertahanan Blue Team (East-West)</strong>
+      Blokir koneksi langsung antar-workstation pada port <code>445</code>, <code>3389</code>, <code>5985</code>, dan <code>22</code> melalui Windows Firewall / PVLAN agar satu laptop terinfeksi tidak dapat memetakan maupun menyerang rekan satu lantai. Di Zeek/Suricata, buat threshold deteksi terpisah untuk subnet workstation vs jump host admin resmi agar scanning tak sah terdeteksi dalam hitungan detik.
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan Modul 4.0</h3>
+    <p>Recon internal yang profesional selalu dimulai dari orientasi nol-paket (<code>ip a</code>, <code>ip route</code>, <code>arp -a</code>, <code>/etc/resolv.conf</code>), dilanjutkan discovery pasif (AD DNS/LDAP &amp; PTR terarah), lalu pemindaian port prioritas yang disesuaikan dengan lapisan tunnel (<strong>Ligolo-ng TUN</strong> mendukung L3 native, sedangkan <strong>SOCKS5/Proxychains</strong> wajib <code>-sT -Pn --disable-arp-ping -n</code>).</p>
+    <ul>
+      <li><strong>Latihan 1:</strong> Pada simulator di atas, ubah strategi ke <em>Full /24 TCP (-T3)</em> lalu bandingkan transport <em>Ligolo-ng (TUN)</em> vs <em>SOCKS5 Proxychains</em>. Flag apa yang otomatis ditambahkan?</li>
+      <li><strong>Latihan 2:</strong> Mengapa workstation biasa yang tiba-tiba mengakses port <code>445</code> pada 150 IP berbeda dalam 1 menit langsung terlihat di Zeek <code>conn.log</code> dan <code>notice.log</code>?</li>
+      <li><strong>Latihan 3:</strong> Di VM lab terisolasi, dokumentasikan output <code>ip route</code>, <code>arp -a</code>, dan <code>ss -tulpn</code> sebelum mengirim satu paket pun ke subnet lab.</li>
+    </ul>
+  </div>
+</div><!-- /rt4z -->
 
 <!-- =========================================================================
      4.1 INTERNAL NETWORK ATTACKS
@@ -932,11 +1113,11 @@ Akun layanan: gMSA / Virtual Account (tanpa pass)</pre></div>
 
   <div class="topic-nav" style="margin-top:28px;">
     <div class="topic-nav-info">
-      <div class="topic-nav-counter">Akhir Fase 04 · Indeks 19/29</div>
+      <div class="topic-nav-counter">Akhir Fase 04 · Indeks 20/31</div>
       <div class="topic-nav-title">Lanjut ke Fase 5 — Active Directory, Kerberos, ADCS &amp; C2</div>
     </div>
     <div class="topic-nav-btns">
-      <button class="tnbtn" onclick="goTo(18)">← 4.4 Linux PrivEsc</button>
+      <button class="tnbtn" onclick="goTo(19)">← 4.4 Linux PrivEsc</button>
       <button class="tnbtn primary" onclick="goToPage('rtfi5')">Fase 5 →</button>
     </div>
   </div>
@@ -945,6 +1126,436 @@ Akun layanan: gMSA / Virtual Account (tanpa pass)</pre></div>
 
 <script>
 (function(){
+  /* ---------------------------------------------------------------------
+     4.0 — Internal Scan Strategy & NDR Noise Simulator (Canvas 2D)
+     --------------------------------------------------------------------- */
+  (function initRt4ZScanSim(){
+    var cv = document.getElementById('rt4z_scan_canvas');
+    var stratWrap = document.getElementById('rt4z_strat_btns');
+    var transWrap = document.getElementById('rt4z_trans_btns');
+    if (!cv || !stratWrap || !transWrap) return;
+
+    function rt4zFixDPI(canvas, logicalW, logicalH){
+      if (typeof window.fixCanvasDPI === 'function') {
+        return window.fixCanvasDPI(canvas, logicalW, logicalH);
+      }
+      var dpr = window.devicePixelRatio || 1;
+      canvas.width = logicalW * dpr;
+      canvas.height = logicalH * dpr;
+      canvas.style.width = '100%';
+      canvas.style.maxWidth = logicalW + 'px';
+      canvas.style.height = 'auto';
+      canvas.style.aspectRatio = logicalW + ' / ' + logicalH;
+      canvas._lw = logicalW;
+      canvas._lh = logicalH;
+      var c = canvas.getContext('2d');
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx: c, W: logicalW, H: logicalH };
+    }
+
+    var strategies = {
+      local: {
+        name: 'Local ARP/Route',
+        hosts: 0,
+        totalPkts: 0,
+        baseSeries: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        risk: 'Nol (0%)',
+        riskColor: '#86efac',
+        riskSub: 'Tidak ada trafik keluar NIC; aman terhadap sensor jaringan.',
+        logTitle: 'Lokal Saja (Tanpa Alert)',
+        logSub: 'Hanya EDR/auditd bila perintah diburu lewat process creation.',
+        baseCmd: 'ip a && ip route && ip neigh && cat /etc/resolv.conf && ss -tulpn'
+      },
+      ldap: {
+        name: 'AD DNS/LDAP Enum',
+        hosts: 2,
+        totalPkts: 48,
+        baseSeries: [2, 5, 4, 3, 6, 4, 3, 5, 4, 3, 5, 4],
+        risk: 'Sangat Rendah',
+        riskColor: '#93c5fd',
+        riskSub: 'Menyerupai lookup wajar klien domain-joined ke DC01.',
+        logTitle: 'DNS / LDAP Normal Log',
+        logSub: 'Windows Event 4662 hanya muncul bila volume objek LDAP ditarik massal.',
+        baseCmd: 'dig _ldap._tcp.dc._msdcs.corp.lab SRV +short && dig -x 10.10.20.15 +short'
+      },
+      top10: {
+        name: 'Targeted Top-10 (-T2)',
+        hosts: 8,
+        totalPkts: 240,
+        baseSeries: [6, 12, 18, 15, 22, 19, 14, 24, 18, 16, 12, 10],
+        risk: 'Rendah–Sedang',
+        riskColor: '#fde68a',
+        riskSub: 'Di bawah ambang laju 100 pkt/s, tetapi tetap tercatat di conn.log.',
+        logTitle: 'Zeek conn.log (S0/REJ ringan)',
+        logSub: 'Host spread kecil (8 IP); risiko alert rendah bila dibatasi RoE.',
+        baseCmd: 'nmap -sS -Pn -T2 -p 22,88,389,445,636,1433,3389,5432,5985,8080 -iL targets_8.txt'
+      },
+      full24: {
+        name: 'Full /24 TCP (-T3)',
+        hosts: 254,
+        totalPkts: 5800,
+        baseSeries: [110, 195, 280, 310, 260, 320, 290, 245, 210, 185, 160, 125],
+        risk: 'Tinggi (Alert NDR)',
+        riskColor: '#f59e0b',
+        riskSub: 'Melewati ambang Suricata 100 pkt/s & sebaran 254 host!',
+        logTitle: 'Suricata ET SCAN + Zeek Notice',
+        logSub: 'Scan::Address_Scan & lonjakan TCP S0/REJ lintas 10.10.20.0/24.',
+        baseCmd: 'nmap -sS -Pn -T3 --top-ports 100 10.10.20.0/24'
+      },
+      flood: {
+        name: 'Aggressive Flood (-T5)',
+        hosts: 254,
+        totalPkts: 42000,
+        baseSeries: [1800, 3100, 4200, 3850, 4100, 3900, 3400, 2900, 2600, 2100, 1750, 1400],
+        risk: 'Kritis (SOC P1)',
+        riskColor: '#fca5a5',
+        riskSub: 'Hampir pasti memicu blokir otomatis NAC/Firewall & alarm SOC.',
+        logTitle: 'Alert Massal IDS / NDR / NAC',
+        logSub: 'ET SCAN Rapid Scan, Scan::Port_Scan, spike RST/S0, risiko DoS layanan lama.',
+        baseCmd: 'nmap -sS -Pn -T5 -p 1-1000 10.10.20.0/24  # JANGAN di produksi!'
+      }
+    };
+
+    var transports = {
+      direct: {
+        name: 'Direct LAN',
+        mult: 1.0,
+        cap: 99999,
+        compat: 'Penuh (L2/L3)',
+        compatColor: '#86efac',
+        compatSub: 'Mendukung -sS (root), -sT, UDP, ICMP ping, dan ARP discovery.',
+        banner: ''
+      },
+      ligolo: {
+        name: 'Ligolo-ng (TUN)',
+        mult: 0.78,
+        cap: 1600,
+        compat: 'L3 Native (TUN)',
+        compatColor: '#93c5fd',
+        compatSub: 'Routing IP asli tanpa proxychains; pakai -Pn bila ICMP/ARP L2 tidak lewat.',
+        banner: 'LIGOLO-NG TUN: L3 native (-sS/-sT OK, ARP L2 tidak melintas subnet)'
+      },
+      socks5: {
+        name: 'SOCKS5 Proxychains',
+        mult: 0.45,
+        cap: 180,
+        compat: 'Fallback: -sT -Pn',
+        compatColor: '#fde68a',
+        compatSub: 'SOCKS5 tidak mendukung SYN/ICMP — otomatis fallback ke -sT -Pn!',
+        banner: 'SOCKS5: SYN/ICMP/ARP DIBLOKIR -> AUTO FALLBACK -sT -Pn --disable-arp-ping'
+      }
+    };
+
+    var curStrat = 'top10';
+    var curTrans = 'direct';
+    var W = 640, H = 316;
+    var ctx = null;
+    var NDR_THRESHOLD = 100;
+
+    function logY(val, topY, plotH){
+      // Smooth piecewise-log mapping: 0 -> bottom, 1 -> ~20%, 10 -> ~42%, 100 -> ~65%, 1000 -> ~84%, 5000 -> top
+      if (val <= 0) return topY + plotH;
+      var norm = (Math.log(Math.max(1, val)) / Math.LN10) / 3.8; // max ~6300 pkt/s
+      if (norm > 1) norm = 1;
+      return topY + plotH - norm * plotH;
+    }
+
+    function rr(x, y, w, h, r){
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function effectiveSeries(st, tr){
+      if (curStrat === 'local' || curStrat === 'ldap') return st.baseSeries.slice();
+      return st.baseSeries.map(function(v){
+        if (v === 0) return 0;
+        var scaled = Math.round(v * tr.mult);
+        if (scaled > tr.cap) scaled = tr.cap;
+        return Math.max(1, scaled);
+      });
+    }
+
+    function buildCommand(st, tr){
+      if (curStrat === 'local' || curStrat === 'ldap') {
+        if (curTrans === 'socks5') {
+          return '# Transport SOCKS5 tidak diperlukan untuk ' + st.name + ' (jalankan dari shell foothold):\n' + st.baseCmd;
+        }
+        return st.baseCmd;
+      }
+      var cmd = st.baseCmd;
+      if (curTrans === 'socks5') {
+        cmd = cmd.replace('-sS', '-sT').replace('nmap ', 'proxychains4 -q nmap ');
+        if (cmd.indexOf('--disable-arp-ping') === -1) {
+          cmd = cmd.replace('-Pn ', '-Pn -n --disable-arp-ping ');
+        }
+        return '# Peringatan: SOCKS5 tidak mendukung SYN/ICMP — otomatis fallback ke -sT -Pn!\n' + cmd;
+      }
+      if (curTrans === 'ligolo') {
+        return '# Via interface tun Ligolo-ng (tanpa proxychains; L3 native)\n' + cmd + '  # atau ganti -sS ke -sT jika non-root';
+      }
+      return cmd;
+    }
+
+    function draw(){
+      if (!ctx) return;
+      var st = strategies[curStrat];
+      var tr = transports[curTrans];
+      var series = effectiveSeries(st, tr);
+      var peak = 0;
+      series.forEach(function(v){ if (v > peak) peak = v; });
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#090b10';
+      ctx.fillRect(0, 0, W, H);
+
+      var padL = 54, padR = 20, padT = 56, padB = 72;
+      var plotW = W - padL - padR;
+      var plotH = H - padT - padB;
+
+      // Header row
+      ctx.textAlign = 'left';
+      ctx.font = '700 12px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(st.name + '  [' + tr.name + ']', 18, 24);
+
+      var badgeTxt = peak === 0 ? 'PEAK: 0 pkt/s' : ('PEAK: ' + peak.toLocaleString('en-US') + ' pkt/s');
+      ctx.font = '600 10px "IBM Plex Mono", monospace';
+      var btw = ctx.measureText(badgeTxt).width;
+      var bx = W - 18 - btw - 16;
+      rr(bx, 11, btw + 16, 20, 5);
+      ctx.fillStyle = peak >= NDR_THRESHOLD ? 'rgba(248,113,113,0.18)' : (peak >= 15 ? 'rgba(245,158,11,0.18)' : 'rgba(74,222,128,0.16)');
+      ctx.fill();
+      ctx.strokeStyle = peak >= NDR_THRESHOLD ? '#f87171' : (peak >= 15 ? '#f59e0b' : '#4ade80');
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = peak >= NDR_THRESHOLD ? '#fca5a5' : (peak >= 15 ? '#fde68a' : '#86efac');
+      ctx.textAlign = 'center';
+      ctx.fillText(badgeTxt, bx + (btw + 16) / 2, 24.5);
+
+      // Optional transport warning sub-banner
+      ctx.textAlign = 'left';
+      ctx.font = '500 9.5px "IBM Plex Mono", monospace';
+      if (curTrans === 'socks5' && (curStrat === 'top10' || curStrat === 'full24' || curStrat === 'flood')) {
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText(tr.banner, 18, 42);
+      } else if (curTrans === 'ligolo' && (curStrat === 'top10' || curStrat === 'full24' || curStrat === 'flood')) {
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillText(tr.banner, 18, 42);
+      } else {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('Skala logaritmik laju paket per 5 detik vs ambang alert Suricata/Zeek NDR', 18, 42);
+      }
+
+      // Danger zone above NDR threshold
+      var thrY = logY(NDR_THRESHOLD, padT, plotH);
+      ctx.fillStyle = 'rgba(248,113,113,0.08)';
+      ctx.fillRect(padL, padT, plotW, thrY - padT);
+
+      // Horizontal grid & Y labels
+      var yTicks = [
+        { v: 0, lbl: '0' },
+        { v: 10, lbl: '10' },
+        { v: 100, lbl: '100' },
+        { v: 1000, lbl: '1k' },
+        { v: 5000, lbl: '5k' }
+      ];
+      yTicks.forEach(function(tk){
+        var gy = logY(tk.v, padT, plotH);
+        ctx.strokeStyle = tk.v === 0 ? 'rgba(148,163,184,0.35)' : 'rgba(255,255,255,0.07)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + plotW, gy); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(tk.lbl, padL - 8, gy + 3.5);
+      });
+
+      // Y-axis caption
+      ctx.save();
+      ctx.translate(15, padT + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 9.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Paket / detik (pps)', 0, 0);
+      ctx.restore();
+
+      // Bars
+      var n = series.length;
+      var slotW = plotW / n;
+      var barW = Math.max(14, slotW * 0.62);
+      series.forEach(function(v, idx){
+        var cx = padL + idx * slotW + slotW / 2;
+        var x = cx - barW / 2;
+        var y = logY(v, padT, plotH);
+        var h = (padT + plotH) - y;
+        var barCol = v === 0 ? '#334155' : (v >= 1000 ? '#f87171' : (v >= NDR_THRESHOLD ? '#f59e0b' : (v >= 15 ? '#60a5fa' : '#4ade80')));
+        if (h > 1) {
+          rr(x, y, barW, h, 3);
+          ctx.fillStyle = barCol;
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(x, padT + plotH - 2, barW, 2);
+        }
+        // X time label every 2 slots to keep clean at 390px mobile
+        if (idx % 2 === 1 || idx === 0) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '9.5px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(((idx + 1) * 5) + 's', cx, padT + plotH + 15);
+        }
+      });
+
+      // Zero wire noise annotation
+      if (peak === 0) {
+        ctx.fillStyle = '#86efac';
+        ctx.font = '700 11px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('0 PAKET KE JARINGAN — ZERO WIRE NOISE', padL + plotW / 2, padT + plotH - 24);
+      }
+
+      // NDR Threshold dashed line
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(padL, thrY); ctx.lineTo(padL + plotW, thrY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Pill label for NDR line
+      var thrLbl = 'AMBANG ALERT NDR (100 pkt/s)';
+      ctx.font = '700 9px "IBM Plex Mono", monospace';
+      var tlw = ctx.measureText(thrLbl).width;
+      rr(padL + 6, thrY - 19, tlw + 12, 15, 4);
+      ctx.fillStyle = 'rgba(38,18,24,0.94)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(248,113,113,0.75)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.fillStyle = '#fca5a5';
+      ctx.textAlign = 'left';
+      ctx.fillText(thrLbl, padL + 12, thrY - 8.5);
+
+      // Horizontal Scan Spread Bar at bottom (no dual-axis overlap!)
+      var barY = H - 36;
+      var labelW = 148;
+      var meterX = padL;
+      var meterW = plotW - labelW - 10;
+      var spreadPct = st.hosts / 254;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 9.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('SEBARAN HOST (/24):', meterX, barY - 6);
+
+      rr(meterX, barY, meterW, 12, 6);
+      ctx.fillStyle = '#1e293b';
+      ctx.fill();
+
+      if (spreadPct > 0) {
+        var fillW = Math.max(8, meterW * spreadPct);
+        rr(meterX, barY, fillW, 12, 6);
+        ctx.fillStyle = st.hosts >= 100 ? '#f87171' : (st.hosts >= 6 ? '#f59e0b' : '#60a5fa');
+        ctx.fill();
+      }
+      ctx.fillStyle = st.hosts >= 100 ? '#fca5a5' : (st.hosts >= 6 ? '#fde68a' : '#93c5fd');
+      ctx.font = '700 10px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(st.hosts + ' / 254 IP unik', meterX + meterW + 10, barY + 9.5);
+    }
+
+    function updateTelemetry(){
+      var st = strategies[curStrat];
+      var tr = transports[curTrans];
+      var estVol = st.totalPkts === 0 ? 0 : Math.round(st.totalPkts * (curTrans === 'socks5' ? 1.15 : 1.0));
+      var series = effectiveSeries(st, tr);
+      var peak = 0;
+      series.forEach(function(v){ if (v > peak) peak = v; });
+
+      var elVol = document.getElementById('rt4z_tel_vol');
+      var elVolSub = document.getElementById('rt4z_tel_vol_sub');
+      var elTr = document.getElementById('rt4z_tel_tr');
+      var elTrSub = document.getElementById('rt4z_tel_tr_sub');
+      var elRisk = document.getElementById('rt4z_tel_risk');
+      var elRiskSub = document.getElementById('rt4z_tel_risk_sub');
+      var elLog = document.getElementById('rt4z_tel_log');
+      var elLogSub = document.getElementById('rt4z_tel_log_sub');
+      var elCmd = document.getElementById('rt4z_cmd_preview');
+
+      if (elVol) elVol.textContent = estVol.toLocaleString('en-US') + ' paket';
+      if (elVolSub) elVolSub.textContent = 'Puncak ~' + peak.toLocaleString('en-US') + ' pkt/s · ' + st.hosts + ' host target unik' + (curTrans === 'socks5' && estVol > 0 ? ' (overhead TCP -sT)' : '');
+
+      if (elTr) {
+        elTr.textContent = (curStrat === 'local' || curStrat === 'ldap') ? 'Lokal / Host' : tr.compat;
+        elTr.style.color = (curStrat === 'local' || curStrat === 'ldap') ? '#86efac' : tr.compatColor;
+      }
+      if (elTrSub) {
+        elTrSub.textContent = (curStrat === 'local' || curStrat === 'ldap')
+          ? 'Berjalan langsung di shell foothold tanpa kebutuhan raw socket scanner.'
+          : tr.compatSub;
+      }
+
+      if (elRisk) {
+        var rTxt = st.risk;
+        var rCol = st.riskColor;
+        if (curTrans === 'socks5' && curStrat === 'full24') { rTxt = 'Sedang–Tinggi (Lambat)'; rCol = '#fde68a'; }
+        elRisk.textContent = rTxt;
+        elRisk.style.color = rCol;
+      }
+      if (elRiskSub) {
+        elRiskSub.textContent = (curTrans === 'socks5' && curStrat === 'full24')
+          ? 'Laju dibatasi SOCKS5, namun sebaran 254 host tetap mencolok di Zeek Address_Scan!'
+          : st.riskSub;
+      }
+
+      if (elLog) elLog.textContent = st.logTitle;
+      if (elLogSub) elLogSub.textContent = st.logSub;
+      if (elCmd) elCmd.textContent = buildCommand(st, tr);
+    }
+
+    function renderAll(){
+      stratWrap.querySelectorAll('[data-strat]').forEach(function(b){
+        b.classList.toggle('active', b.getAttribute('data-strat') === curStrat);
+      });
+      transWrap.querySelectorAll('[data-trans]').forEach(function(b){
+        b.classList.toggle('active', b.getAttribute('data-trans') === curTrans);
+      });
+      draw();
+      updateTelemetry();
+    }
+
+    stratWrap.addEventListener('click', function(e){
+      var b = e.target.closest('[data-strat]');
+      if (!b) return;
+      curStrat = b.getAttribute('data-strat');
+      renderAll();
+    });
+    transWrap.addEventListener('click', function(e){
+      var b = e.target.closest('[data-trans]');
+      if (!b) return;
+      curTrans = b.getAttribute('data-trans');
+      renderAll();
+    });
+
+    ctx = rt4zFixDPI(cv, W, H).ctx;
+    renderAll();
+    window.addEventListener('resize', function(){
+      if (!cv || cv.offsetParent === null) return;
+      ctx = rt4zFixDPI(cv, W, H).ctx;
+      draw();
+    });
+  })();
+
   /* ---------------------------------------------------------------------
      4.1 — Internal LAN Attack & GPO/Switch Hardening Simulator
      --------------------------------------------------------------------- */

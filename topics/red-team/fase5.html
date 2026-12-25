@@ -82,11 +82,11 @@
     <div class="sbadge">05</div>
     <div>
       <div class="stitle">Fase 5 — Active Directory, Kerberos, ADCS, Pivoting &amp; C2</div>
-      <div class="sdesc">Dalam simulasi Red Team perusahaan besar, sasaran utama hampir selalu berpusat pada <strong>identitas domain</strong> dan <strong>segmentasi jaringan internal</strong>. Fase ini mengupas tuntas graf serangan Active Directory dengan BloodHound CE, mekanisme protokol Kerberos v5 dan celahnya (AS-REP Roasting, Kerberoasting, Delegation/RBCD, Silver/Golden Ticket, double-reset <code>krbtgt</code>), penyalahgunaan sertifikat AD CS (<code>ESC1–ESC8</code>) dan AD Tiering, teknik pivoting/tunneling multi-hop (<code>Ligolo-ng</code>, <code>Chisel</code>, SSH), hingga arsitektur Command &amp; Control (Sliver/Mythic), OpSec, dan matematika deteksi beaconing serta jitter.</div>
+      <div class="sdesc">Dalam simulasi Red Team perusahaan besar, sasaran utama hampir selalu berpusat pada <strong>identitas domain</strong> dan <strong>segmentasi jaringan internal</strong>. Fase ini mengupas tuntas graf serangan Active Directory dengan BloodHound CE, mekanisme protokol Kerberos v5 dan celahnya (AS-REP Roasting, Kerberoasting, Delegation/RBCD, Silver/Golden Ticket, double-reset <code>krbtgt</code>), penyalahgunaan sertifikat AD CS (<code>ESC1–ESC8</code>) dan AD Tiering, teknik pivoting/tunneling multi-hop (<code>Ligolo-ng</code>, <code>Chisel</code>, SSH) beserta panduan double-pivot, arsitektur Command &amp; Control (Sliver/Mythic) dan matematika deteksi beaconing/jitter, hingga disiplin <strong>OPSEC, permukaan deteksi 6-lapis EDR/NDR/SIEM, dan deconfliction</strong> bersama tim Blue/Purple Team.</div>
       <div class="smeta">
-        <span class="mc">5 Modul (5.1–5.5)</span>
-        <span class="mc">Indeks Topik 20–24 / 30</span>
-        <span class="mc">3 SVG Interaktif · 1 Canvas 2D</span>
+        <span class="mc">6 Modul (5.1–5.6)</span>
+        <span class="mc">Indeks Topik 21–26</span>
+        <span class="mc">4 SVG Interaktif · 2 Canvas 2D</span>
         <span class="mc">Lab &amp; RoE Only (corp.lab)</span>
       </div>
     </div>
@@ -97,15 +97,16 @@
     <a class="snavi" href="#rt5c">5.3 ADCS (ESC1–8) &amp; Tier-0</a>
     <a class="snavi" href="#rt5d">5.4 Pivoting &amp; Lateral</a>
     <a class="snavi" href="#rt5e">5.5 C2, OpSec &amp; Jitter</a>
+    <a class="snavi" href="#rt5f">5.6 OPSEC &amp; Telemetry Surface</a>
   </div>
   <div class="topic-nav">
     <div class="topic-nav-info">
-      <div class="topic-nav-counter">5 topik · Fase 05 (Indeks 20–24 dari 30)</div>
+      <div class="topic-nav-counter">6 topik · Fase 05 (Indeks 21–26)</div>
       <div class="topic-nav-title">Mulai dari: 5.1 AD Enumeration &amp; BloodHound Attack Paths</div>
     </div>
     <div class="topic-nav-btns">
       <button class="tnbtn" onclick="goToPage('rtfi4')">← Fase 4</button>
-      <button class="tnbtn primary" onclick="goTo(20)">Mulai Fase 5 →</button>
+      <button class="tnbtn primary" onclick="goTo(21)">Mulai Fase 5 →</button>
     </div>
   </div>
 </div><!-- /rtfi5 -->
@@ -1349,6 +1350,202 @@ Entra Connect    : Dikunci sebagai aset Tier 0 setara DC!</pre></div>
     </div>
   </div>
 
+  <div class="prose">
+    <h4>Panduan Loncat Antar Host (Multi-Hop Lateral Movement &amp; Double-Pivot Decision Guide)</h4>
+    <p>Melengkapi tabel artefak di atas, dalam simulasi Red/Purple Team berizin sering kali diperlukan lebih dari satu lompatan (<em>multi-hop</em>) melintasi OS berbeda dan VLAN terpisah. Matriks keputusan berikut memandu pemilihan protokol berdasarkan sistem operasi target, material autentikasi yang sah, tingkat kebisingan pada log SOC, dan kontrol <em>micro-segmentation</em> yang seharusnya memutus jalur tersebut.</p>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Protokol &amp; Port</th>
+          <th>OS Target</th>
+          <th>Material Auth</th>
+          <th>Risiko Noise &amp; Artefak Log SOC</th>
+          <th>Kontrol Micro-Seg</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>SSH</strong> (<code>22/tcp</code>)</td>
+          <td>Linux / macOS / Windows OpenSSH</td>
+          <td>SSH key, password, sertifikat SSH CA, atau agent forwarding</td>
+          <td>Rendah–Sedang; <code>auth.log</code> / <code>journald</code> (<code>Accepted publickey</code>), Sysmon Linux <code>ID 1/3</code>, anomali <code>AllowTcpForwarding</code></td>
+          <td>Batasi SSH hanya dari bastion/jump VLAN; matikan <code>AllowTcpForwarding</code> &amp; <code>PermitTunnel</code> pada server non-bastion.</td>
+        </tr>
+        <tr>
+          <td><strong>WinRM / PSRemoting</strong> (<code>5985/5986</code>)</td>
+          <td>Windows Server &amp; Client</td>
+          <td>Tiket Kerberos, hash/password NTLM, atau sertifikat mTLS</td>
+          <td>Sedang–Tinggi; <code>4624 Type 3</code>, <code>4648</code>, PowerShell Script Block <code>4104</code>, Module <code>4103</code>, Sysmon <code>1/3</code> (<code>wsmprovhost.exe</code>)</td>
+          <td>Tutup HTTP <code>5985</code>, wajibkan HTTPS <code>5986</code> + channel binding, allowlist hanya dari PAW/VLAN manajemen.</td>
+        </tr>
+        <tr>
+          <td><strong>SMB / Admin Shares</strong> (<code>445/tcp</code>)</td>
+          <td>Windows (&amp; Samba Linux)</td>
+          <td>Tiket Kerberos, NTLM/PtH, atau kredensial admin lokal</td>
+          <td>Tinggi; <code>4624 Type 3</code>, <code>5140/5145</code> (<code>ADMIN$</code>/<code>C$</code>), <code>7045</code> (service baru), <code>4698</code> (jika memakai task), Sysmon <code>11/17/18</code></td>
+          <td>Wajib SMB Signing, blokir <code>445</code> east-west antar-workstation &amp; dari DMZ, aktifkan LAPS.</td>
+        </tr>
+        <tr>
+          <td><strong>WMI / DCOM</strong> (<code>135</code> + dynamic)</td>
+          <td>Windows Domain Host</td>
+          <td>Tiket Kerberos atau autentikasi NTLM admin</td>
+          <td>Sedang–Tinggi; <code>4624 Type 3</code>, <code>4648</code>, Sysmon <code>1</code> (parent <code>WmiPrvSE.exe</code>), <code>WMI-Activity/Operational</code> <code>5857–5861</code></td>
+          <td>Saring RPC endpoint mapper &amp; port dinamis antar-VLAN; audit izin DCOM dan pantau child <code>WmiPrvSE.exe</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>RDP</strong> (<code>3389/tcp</code>)</td>
+          <td>Windows (&amp; XRDP Linux)</td>
+          <td>Password, Restricted Admin (Kerberos/PtH), atau MFA/smartcard</td>
+          <td>Tinggi (sesi interaktif); <code>4624 Type 10</code>, <code>4778/4779</code>, <code>1149</code> (RemoteConnectionManager), jejak profil/clipboard</td>
+          <td>Wajib NLA + MFA, larang RDP dari DMZ/Tier-2 ke Tier-1/0, paksa lewat PAW / Jump Host teraudit.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="rt5-grid2">
+    <div class="rt5-card">
+      <h5><span>Konsep Double-Pivot (<code>tun0</code> → <code>tun1</code>)</span><span class="mc">Layer-3 Chaining</span></h5>
+      <p style="margin-bottom:8px;"><strong>1. Hop 1 (<code>tun0</code> → <code>10.10.20.0/24</code>):</strong> Mesin penguji (<code>198.51.100.77</code>) membuka interface virtual <code>tun0</code> ke agen pertama di host DMZ (<code>10.10.10.15</code>) dan menambahkan rute ke subnet korporat <code>10.10.20.0/24</code>.</p>
+      <p style="margin-bottom:8px;"><strong>2. Agent Kedua di Host Jembatan:</strong> Host di <code>10.10.20.25</code> memiliki akses internal ke subnet DB terisolasi <code>10.10.30.0/24</code> namun tidak bisa keluar ke internet. Agen kedua terhubung ke <em>forwarded listener</em> pada host DMZ yang meneruskannya kembali ke proxy penguji.</p>
+      <p><strong>3. Hop 2 (<code>tun1</code> → <code>10.10.30.0/24</code>):</strong> Proxy penguji mengaktifkan sesi kedua pada interface <code>tun1</code> lalu menambahkan rute <code>10.10.30.0/24 dev tun1</code>. Trafik uji kini berjalan berantai: <code>Penguji → tun0 → DMZ → Corp → tun1 → DB Subnet</code>.</p>
+    </div>
+    <div class="rt5-card">
+      <h5><span>Checklist Disiplin Cleanup Double-Pivot</span><span class="mc">Wajib RoE</span></h5>
+      <p style="margin-bottom:6px;">Cabut artefak dari <strong>ujung terjauh kembali ke penguji</strong> agar tidak ada rute atau proses yatim yang tertinggal:</p>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;line-height:1.75;color:var(--text);">
+        ✓ <code>ip route del 10.10.30.0/24 dev tun1</code><br>
+        ✓ <code>ip route del 10.10.20.0/24 dev tun0</code><br>
+        ✓ <code>ip link set tun1 down &amp;&amp; ip link del tun1</code><br>
+        ✓ <code>ip link set tun0 down &amp;&amp; ip link del tun0</code><br>
+        ✓ Hentikan proses agen Hop 2, lalu Hop 1, lalu proxy &amp; listener<br>
+        ✓ Hapus biner uji, SSH key lab, &amp; catat hash/timestamp cleanup UTC
+      </p>
+    </div>
+  </div>
+
+  <div class="viz-wrap" id="rt5d_hop_viz">
+    <div class="viz-title">Interactive Explorer — Multi-Hop Lateral Movement &amp; Double-Pivot (4 Skenario)</div>
+    <div class="viz-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:10px;">Pilih skenario lompatan antar-host untuk melihat <strong>node aktif, rute virtual (<code>tun0</code>/<code>tun1</code> atau <code>ProxyJump</code>), titik pemutusan firewall, prasyarat autentikasi, Event ID SOC per hop,</strong> serta perbaikan segmentasi defensifnya.</p>
+      <div class="cs-ctrl-row" id="rt5d_hop_btns">
+        <button class="cs-pill-btn active" data-scn="ssh_jump">1. Linux DMZ → Linux App (SSH ProxyJump)</button>
+        <button class="cs-pill-btn" data-scn="ligolo_win">2. Linux Jump → Windows Host (WinRM/SMB via Ligolo-ng)</button>
+        <button class="cs-pill-btn" data-scn="win_wmi">3. Windows Corp → Tier-1 Server (Kerberos / WMI)</button>
+        <button class="cs-pill-btn" data-scn="double_pivot">4. Double Pivot: DMZ → Corp → Restricted DB Subnet</button>
+      </div>
+
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg id="rt5d_hop_svg" viewBox="0 0 920 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram interaktif hop-by-hop lateral movement dan double-pivot lintas subnet">
+          <rect x="4" y="4" width="912" height="312" rx="14" fill="#0d0e14" stroke="rgba(255,255,255,0.09)" stroke-width="1"/>
+
+          <!-- Top Banner -->
+          <text id="rt5d_hop_title_svg" x="24" y="29" font-family="IBM Plex Mono, monospace" font-size="10.2" font-weight="600" fill="#cbd5e1">SKENARIO 1 — LINUX DMZ → LINUX APP (SSH PROXYJUMP)</text>
+          <rect x="698" y="13" width="198" height="22" rx="5" fill="#182032" stroke="rgba(96,165,250,0.45)"/>
+          <text id="rt5d_hop_route_badge" x="797" y="27.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.6" font-weight="600" fill="#93c5fd">RUTE: SSH -J :22 (2 HOP)</text>
+
+          <!-- Zone Backgrounds -->
+          <rect x="20" y="46" width="174" height="218" rx="10" fill="rgba(148,163,184,0.04)" stroke="rgba(148,163,184,0.22)" stroke-dasharray="4 3"/>
+          <text x="107" y="64" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#94a3b8">LAB OPERATOR</text>
+
+          <rect x="246" y="46" width="178" height="218" rx="10" fill="rgba(245,158,11,0.04)" stroke="rgba(245,158,11,0.24)"/>
+          <text id="rt5d_z1_lbl" x="335" y="64" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fde68a">DMZ · 10.10.10.0/24</text>
+
+          <rect x="476" y="46" width="184" height="218" rx="10" fill="rgba(96,165,250,0.04)" stroke="rgba(96,165,250,0.24)"/>
+          <text id="rt5d_z2_lbl" x="568" y="64" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#93c5fd">CORP · 10.10.20.0/24</text>
+
+          <rect x="712" y="46" width="188" height="218" rx="10" fill="rgba(248,113,113,0.04)" stroke="rgba(248,113,113,0.25)"/>
+          <text id="rt5d_z3_lbl" x="806" y="64" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fca5a5">RESTRICTED · 10.10.30.0/24</text>
+
+          <!-- Firewall Cut-Points -->
+          <rect id="rt5d_fw1" x="213" y="56" width="14" height="198" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="1.3"/>
+          <rect x="196" y="274" width="48" height="18" rx="4" fill="#1e293b" stroke="rgba(148,163,184,0.4)"/>
+          <text id="rt5d_fw1_lbl" x="220" y="286" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.6" fill="#cbd5e1">FW-A</text>
+
+          <rect id="rt5d_fw2" x="443" y="56" width="14" height="198" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="1.3"/>
+          <rect x="426" y="274" width="48" height="18" rx="4" fill="#1e293b" stroke="rgba(148,163,184,0.4)"/>
+          <text id="rt5d_fw2_lbl" x="450" y="286" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.6" fill="#cbd5e1">FW-B</text>
+
+          <rect id="rt5d_fw3" x="679" y="56" width="14" height="198" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="1.3"/>
+          <rect x="662" y="274" width="48" height="18" rx="4" fill="#1e293b" stroke="rgba(148,163,184,0.4)"/>
+          <text id="rt5d_fw3_lbl" x="686" y="286" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.6" fill="#cbd5e1">FW-C</text>
+
+          <!-- Connections -->
+          <line id="rt5d_e1" x1="180" y1="158" x2="260" y2="158" stroke="#2dd4bf" stroke-width="2.6" stroke-dasharray="6 4"/>
+          <rect id="rt5d_p1" x="183" y="122" width="74" height="20" rx="4" fill="#101f24" stroke="#2dd4bf"/>
+          <text id="rt5d_t1" x="220" y="135" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.2" font-weight="600" fill="#99f6e4">SSH :22</text>
+
+          <line id="rt5d_e2" x1="410" y1="158" x2="490" y2="158" stroke="#f59e0b" stroke-width="2.6" stroke-dasharray="6 4"/>
+          <rect id="rt5d_p2" x="413" y="122" width="74" height="20" rx="4" fill="#241c10" stroke="#f59e0b"/>
+          <text id="rt5d_t2" x="450" y="135" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.2" font-weight="600" fill="#fde68a">ProxyJump :22</text>
+
+          <line id="rt5d_e3" x1="646" y1="158" x2="726" y2="158" stroke="#475569" stroke-width="2.2" stroke-dasharray="5 4" opacity="0.35"/>
+          <rect id="rt5d_p3" x="649" y="122" width="74" height="20" rx="4" fill="#131620" stroke="#475569" opacity="0.45"/>
+          <text id="rt5d_t3" x="686" y="135" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.2" fill="#94a3b8" opacity="0.55">Terputus</text>
+
+          <!-- Cut-point markers (shield badges) -->
+          <g id="rt5d_cut1" opacity="0">
+            <circle cx="220" cy="186" r="10.5" fill="#14532d" stroke="#4ade80" stroke-width="1.5"/>
+            <text x="220" y="189.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="700" fill="#86efac">✓</text>
+          </g>
+          <g id="rt5d_cut2" opacity="1">
+            <circle cx="450" cy="186" r="10.5" fill="#3f1d24" stroke="#f87171" stroke-width="1.5"/>
+            <text x="450" y="189.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="700" fill="#fca5a5">!</text>
+          </g>
+          <g id="rt5d_cut3" opacity="0">
+            <circle cx="686" cy="186" r="10.5" fill="#3f1d24" stroke="#f87171" stroke-width="1.5"/>
+            <text x="686" y="189.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="700" fill="#fca5a5">!</text>
+          </g>
+
+          <!-- Node 0: Operator -->
+          <g id="rt5d_n0">
+            <rect x="34" y="106" width="146" height="106" rx="10" fill="#151c28" stroke="#60a5fa" stroke-width="1.7"/>
+            <text x="107" y="129" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#93c5fd">OPERATOR BOX</text>
+            <text id="rt5d_n0_name" x="107" y="152" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="700" fill="#f8fafc">lab-operator</text>
+            <text id="rt5d_n0_ip" x="107" y="171" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#cbd5e1">198.51.100.77</text>
+            <text id="rt5d_n0_role" x="107" y="194" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.8" fill="#93c5fd">ssh -J / Proxy</text>
+          </g>
+
+          <!-- Node 1: Hop 1 -->
+          <g id="rt5d_n1">
+            <rect id="rt5d_n1_box" x="260" y="106" width="150" height="106" rx="10" fill="#221b11" stroke="#f59e0b" stroke-width="1.8"/>
+            <text id="rt5d_n1_os" x="335" y="129" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#fde68a">LINUX · HOP 1</text>
+            <text id="rt5d_n1_name" x="335" y="152" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="700" fill="#fef3c7">dmz-bastion01</text>
+            <text id="rt5d_n1_ip" x="335" y="171" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#d1d5db">10.10.10.15</text>
+            <text id="rt5d_n1_role" x="335" y="194" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.8" fill="#fde68a">ProxyJump Host</text>
+          </g>
+
+          <!-- Node 2: Hop 2 -->
+          <g id="rt5d_n2">
+            <rect id="rt5d_n2_box" x="490" y="106" width="156" height="106" rx="10" fill="#131e2c" stroke="#2dd4bf" stroke-width="1.8"/>
+            <text id="rt5d_n2_os" x="568" y="129" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#99f6e4">LINUX · TARGET</text>
+            <text id="rt5d_n2_name" x="568" y="152" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="700" fill="#f0fdfa">app-lnx02</text>
+            <text id="rt5d_n2_ip" x="568" y="171" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#cbd5e1">10.10.20.18</text>
+            <text id="rt5d_n2_role" x="568" y="194" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.8" fill="#99f6e4">sshd :22 (Key)</text>
+          </g>
+
+          <!-- Node 3: Target DB / Tier-1 -->
+          <g id="rt5d_n3" opacity="0.34">
+            <rect id="rt5d_n3_box" x="726" y="106" width="160" height="106" rx="10" fill="#171923" stroke="#64748b" stroke-width="1.5"/>
+            <text id="rt5d_n3_os" x="806" y="129" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#94a3b8">TIDAK DIJANGKAU</text>
+            <text id="rt5d_n3_name" x="806" y="152" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="700" fill="#cbd5e1">db-priv01</text>
+            <text id="rt5d_n3_ip" x="806" y="171" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#94a3b8">10.10.30.21</text>
+            <text id="rt5d_n3_role" x="806" y="194" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.8" fill="#94a3b8">Restricted Subnet</text>
+          </g>
+
+          <!-- Route Ribbon Footer inside SVG -->
+          <rect x="20" y="294" width="880" height="18" rx="4" fill="rgba(255,255,255,0.03)"/>
+          <text id="rt5d_hop_footer" x="32" y="306.5" font-family="IBM Plex Mono, monospace" font-size="8.1" fill="#94a3b8">Jalur aktif: 198.51.100.77 → dmz-bastion01 (:22) → app-lnx02 (:22) · Tanda (!) = titik cut-point micro-segmentation prioritas</text>
+        </svg>
+      </div>
+
+      <div class="rt5-detail" id="rt5d_hop_detail" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
   <div class="cc">
     <h3>Ringkasan &amp; Latihan Modul 5.4</h3>
     <p><em>Pivoting</em> mengubah satu kompromi perimeter menjadi jangkauan lintas-VLAN apabila trafik <em>egress</em> dan <em>east-west</em> tidak disaring. Zero-Trust micro-segmentation membendung blast radius tepat pada layanan yang diizinkan (mis. <code>:5432</code> saja).</p>
@@ -1618,15 +1815,204 @@ Cleanup       : Verifikasi hapus + attestation sign-off</pre></div>
 
   <div class="topic-nav" style="margin-top:28px;">
     <div class="topic-nav-info">
-      <div class="topic-nav-counter">Akhir Fase 05 · Indeks 24/29</div>
-      <div class="topic-nav-title">Lanjut ke Fase 6 — Attack Chaining, Reporting, CVSS v4.0 &amp; Retesting</div>
+      <div class="topic-nav-counter">Topik 25 · Fase 05 (Indeks 21–26)</div>
+      <div class="topic-nav-title">Lanjut ke: 5.6 OPSEC, Detection Surface &amp; Telemetry Awareness</div>
     </div>
     <div class="topic-nav-btns">
-      <button class="tnbtn" onclick="goTo(23)">← 5.4 Pivoting &amp; Lateral</button>
-      <button class="tnbtn primary" onclick="goToPage('rtfi6')">Fase 6 →</button>
+      <button class="tnbtn" onclick="goTo(24)">← 5.4 Pivoting &amp; Lateral</button>
+      <button class="tnbtn primary" onclick="goTo(26)">5.6 OPSEC &amp; Telemetry →</button>
     </div>
   </div>
 </div><!-- /rt5e -->
+
+<!-- =========================================================================
+     5.6 OPSEC, DETECTION SURFACE & TELEMETRY AWARENESS
+     ========================================================================= -->
+<div class="sub" id="rt5f">
+  <div class="subtit"><span class="ac">5.6</span> OPSEC, Detection Surface &amp; Telemetry Awareness <span class="subid">// arsitektur sensor EDR/NDR/SIEM &amp; disiplin Red/Purple Team</span></div>
+
+  <div class="prose">
+    <p>Dalam simulasi <em>Red Team</em> dan <em>Purple Team</em> berizin, tujuan <strong>OPSEC (Operations Security)</strong> bukanlah merusak atau mematikan sistem keamanan klien, melainkan memahami secara arsitektural <strong>apa yang diamati oleh tiap lapisan sensor perusahaan</strong>. Pendekatan berbasis <em>detection surface</em> membantu operator menjaga cakupan uji tetap rapi, meminimalkan gangguan produksi, dan menghasilkan umpan balik konkret bagi Blue Team untuk menutup <em>blind spot</em> menggunakan Sysmon, ETW, Sigma, dan NDR.</p>
+
+    <p><strong>Batasan edukasi &amp; keamanan:</strong> Modul ini bersifat murni konseptual, arsitektural, dan berpasangan dengan kontrol defensif — tidak memuat kode <em>bypass</em> EDR/AV, <em>memory patching</em>, maupun <em>loader</em> senjata apa pun.</p>
+
+    <h4>Permukaan Deteksi Enterprise 6-Lapis (6-Layer Detection Surface)</h4>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Lapisan Sensor</th>
+          <th>Sumber Telemetri / Event ID</th>
+          <th>Sinyal Perilaku yang Diamati</th>
+          <th>Penguatan Blue Team (Hardening)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Process &amp; Command Line</strong></td>
+          <td>Security <code>4688</code> (+ cmdline audit), Sysmon <code>ID 1</code>, Linux <code>auditd</code> / Sysmon <code>1</code></td>
+          <td>Hubungan <em>parent–child</em> proses, argumen perintah, konteks user, integrity level, dan direktori kerja.</td>
+          <td>Aktifkan GPO <em>Include command line in process creation events</em> serta forwarding real-time ke SIEM.</td>
+        </tr>
+        <tr>
+          <td><strong>2. Script &amp; Runtime Inspection</strong></td>
+          <td>PowerShell Script Block <code>4104</code>, Module <code>4103</code>, arsitektur AMSI (<em>konseptual</em>)</td>
+          <td>Konten skrip pada saat evaluasi runtime oleh interpreter (PowerShell, WSH, .NET) sebelum instruksi dijalankan.</td>
+          <td>Aktifkan Script Block Logging <code>4104</code>, <em>Constrained Language Mode</em>, dan kebijakan skrip bertanda tangan.</td>
+        </tr>
+        <tr>
+          <td><strong>3. Kernel &amp; Memory Telemetry</strong></td>
+          <td>ETW-TI (<em>konseptual</em>), Sysmon <code>ID 8</code> / <code>ID 10</code>, sinyal <em>unbacked executable memory</em></td>
+          <td>Interaksi lintas-proses sensitif, alokasi halaman memori eksekusi tanpa modul file resmi di disk, dan anomali thread.</td>
+          <td>Terapkan EDR ber-telemetri kernel dengan proteksi <em>tamper</em> resmi; korelasikan dengan telemetri proses &amp; identitas.</td>
+        </tr>
+        <tr>
+          <td><strong>4. Disk, Binary &amp; App Control</strong></td>
+          <td>SHA-256 / IMPHASH, Sysmon <code>ID 11 / 15 / 23</code>, WDAC / AppLocker, Mark-of-the-Web</td>
+          <td>Pembuatan file di folder temporer, aliran ADS <code>Zone.Identifier</code>, reputasi tanda tangan digital, biner di luar allowlist.</td>
+          <td>Implementasikan WDAC/AppLocker (Audit → Enforce) serta blokir eksekusi dari <code>%TEMP%</code> atau folder unduhan user.</td>
+        </tr>
+        <tr>
+          <td><strong>5. Network &amp; NDR Analytics</strong></td>
+          <td>Zeek (<code>conn</code>/<code>ssl</code>/<code>dns</code>), Suricata IDS, sidik jari TLS <strong>JA4+</strong>, periodisitas <strong>FFT / RITA</strong></td>
+          <td>Pola callback berkala, penyimpangan JA4+ terhadap baseline browser/OS, lonjakan DNS unik, dan trafik keluar tak wajar.</td>
+          <td>Pasang NDR pasif pada titik egress &amp; segmen east-west; gabungkan skor periodisitas dengan usia domain dan allowlist ASN.</td>
+        </tr>
+        <tr>
+          <td><strong>6. Identity &amp; SIEM Correlation</strong></td>
+          <td>Kerberos <code>4768 / 4769 / 4771</code>, Logon <code>4624 / 4625 / 4648</code>, DCSync <code>4662</code>, grafik UEBA</td>
+          <td>Autentikasi lintas-host tidak biasa, enkripsi tiket lemah, akses objek AD sensitif, serta korelasi waktu lintas 5 layer lain.</td>
+          <td>Bangun aturan korelasi lintas-sumber di SIEM/SOAR dan kurasi <em>Sigma rules</em> yang diuji rutin lewat Purple Team.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <h4>Mengapa Aksi Berisik &amp; LOLBins Tetap Tertangkap?</h4>
+    <p>Penggunaan biner bawaan sistem (<em>Living-off-the-Land Binaries</em> / LOLBins) tidak menghilangkan jejak di lingkungan dengan telemetri matang. Sensor modern tidak hanya memeriksa reputasi file, melainkan mengorelasikan konteks perilaku di seluruh lapisan:</p>
+  </div>
+
+  <div class="rt5-grid3">
+    <div class="rt5-card">
+      <h5><span>Anomali Pohon Proses</span><span class="mc">Sysmon 1</span></h5>
+      <p>Rantai <em>parent–child</em> tidak lazim seperti <code>winword.exe → powershell.exe</code>, <code>w3wp.exe → cmd.exe</code>, atau <code>WmiPrvSE.exe</code> yang meluncurkan interpreter skrip langsung menaikkan skor risiko meskipun biner anaknya bertanda tangan Microsoft.</p>
+    </div>
+    <div class="rt5-card">
+      <h5><span>Outbound Langka Biner Sistem</span><span class="mc">NDR / JA4+</span></h5>
+      <p>Apabila utilitas administrasi bawaan OS atau aplikasi perkantoran tiba-tiba membuka sesi TLS keluar ke IP/domain baru dengan sidik jari <strong>JA4+</strong> berbeda dari baseline perusahaan, korelasi Sysmon <code>ID 3</code> + Zeek segera mengangkat alert triase.</p>
+    </div>
+    <div class="rt5-card">
+      <h5><span>Fan-Out Lintas Subnet</span><span class="mc">SIEM / UEBA</span></h5>
+      <p>Aktivitas pemindaian port atau percobaan autentikasi paralel ke puluhan host dalam waktu singkat (<em>cross-subnet fan-out</em>) meninggalkan pola jelas pada <code>4624 / 4625 / 5140</code> dan log firewall meski tidak satu pun file baru jatuh ke disk.</p>
+    </div>
+  </div>
+
+  <div class="viz-wrap" id="rt5f_opsec_viz">
+    <div class="viz-title">Interactive Analyzer — 6-Layer Telemetry Visibility &amp; OPSEC Noise</div>
+    <div class="viz-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:10px;">Pilih <strong>profil perilaku pengujian berizin</strong> dan <strong>tingkat kematangan pertahanan Blue Team</strong> untuk melihat seberapa terlihat tiap lapisan sensor (0–100%), mengenali <em>blind spot</em>, serta mendapatkan rekomendasi <em>hardening</em> / konsep <em>Sigma rule</em>.</p>
+
+      <div class="cs-ctrl-row" id="rt5f_opsec_profiles">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">PROFIL:</span>
+        <button class="cs-pill-btn active" data-prof="noisy">Noisy Scanner + Drop-to-Disk</button>
+        <button class="cs-pill-btn" data-prof="enc_ps">Encoded PowerShell Execution</button>
+        <button class="cs-pill-btn" data-prof="lolbin">Native LOLBins Activity</button>
+        <button class="cs-pill-btn" data-prof="scoped">Scoped Low-Rate Assessment + Deconfliction</button>
+        <button class="cs-pill-btn" data-prof="beacon">Periodic Beacon vs Jitter</button>
+      </div>
+
+      <div class="cs-ctrl-row" id="rt5f_opsec_tiers" style="margin-top:-6px;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);">TIER BLUE TEAM:</span>
+        <button class="cs-pill-btn active rt5-pill-red" data-tier="t0">Default Windows Logs</button>
+        <button class="cs-pill-btn rt5-pill-amber" data-tier="t1">Sysmon + PS 4104</button>
+        <button class="cs-pill-btn rt5-pill-green" data-tier="t2">Full EDR + NDR + SIEM</button>
+      </div>
+
+      <div class="rt5-canvas-wrap">
+        <canvas id="rt5f_opsec_canvas" width="760" height="304" aria-label="Grafik batang horizontal visibilitas deteksi pada 6 lapisan sensor keamanan enterprise"></canvas>
+      </div>
+
+      <div class="rt5-detail" id="rt5f_opsec_readout">
+        <div class="rt5-grid3" style="margin:0 0 10px;">
+          <div class="rt5-kpi">
+            <div class="rt5-kpi-lbl">Skor Visibilitas Rata-rata</div>
+            <div class="rt5-kpi-val" id="rt5f_ro_avg">—</div>
+            <div class="rt5-kpi-sub" id="rt5f_ro_avg_sub">—</div>
+          </div>
+          <div class="rt5-kpi">
+            <div class="rt5-kpi-lbl">Sensor Paling Efektif</div>
+            <div class="rt5-kpi-val" id="rt5f_ro_best" style="font-size:14px;">—</div>
+            <div class="rt5-kpi-sub" id="rt5f_ro_best_sub">—</div>
+          </div>
+          <div class="rt5-kpi">
+            <div class="rt5-kpi-lbl">Celah (Blind Spot) Utama</div>
+            <div class="rt5-kpi-val" id="rt5f_ro_blind" style="font-size:14px;">—</div>
+            <div class="rt5-kpi-sub" id="rt5f_ro_blind_sub">—</div>
+          </div>
+        </div>
+        <div class="rt5-meta-lbl" style="margin-top:6px;">Analisis Telemetri pada Tier Ini</div>
+        <p id="rt5f_ro_analysis" style="font-size:12.5px;color:var(--text2);line-height:1.6;margin:0 0 8px;"></p>
+        <div class="rt5-meta-lbl">Rekomendasi Hardening / Sigma Rule (Konseptual)</div>
+        <div class="cs-console" id="rt5f_ro_sigma" style="margin-top:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Disiplin OPSEC &amp; Deconfliction Red Team Berizin</h4>
+  </div>
+
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">✕ Pengujian Tanpa Disiplin OPSEC</div>
+      <div class="cmpb"><pre>Akun &amp; IP    : Pakai akun acak tanpa catatan scope RoE
+Timestamp    : Tidak mencatat waktu aksi (sulit Purple replay)
+Dampak Disk  : Meninggalkan dump, skrip, &amp; file uji berceceran
+Intensitas   : Scan agresif memicu lockout akun / gangguan ops
+Cleanup      : Berkas sementara &amp; rute dibiarkan setelah selesai</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">✓ Operasi Red / Purple Team Profesional</div>
+      <div class="cmpb"><pre>Akun &amp; IP    : Akun uji khusus &amp; catatan allowlist triase SOC
+Timestamp    : Log UTC + MITRE ID lengkap untuk Purple replay
+Dampak Disk  : Non-destruktif, tanpa disk clutter / data dump berlebih
+Intensitas   : Terbatas sesuai rate limit &amp; jam kerja di RoE
+Cleanup      : Pembersihan instan &amp; verifikasi sign-off bersama</pre></div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>
+    <div class="ctxt">
+      <strong>Deconfliction Bukan Mematikan Deteksi</strong>
+      Catatan IP penguji atau akun simulasi khusus diberikan kepada <em>trusted contact</em> SOC/IR semata-mata agar tim respons insiden dapat membedakan uji terotorisasi dari serangan nyata saat triase — <strong>bukan</strong> untuk menonaktifkan rule atau membuat pengecualian permanen di produksi. Seluruh temuan <em>blind spot</em> harus segera ditutup dengan korelasi Sigma, audit log, dan pengujian ulang.
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan Modul 5.6</h3>
+    <p>Keunggulan defensif perusahaan lahir dari <strong>pertahanan berlapis (6-Layer Detection Surface)</strong>: satu tindakan mungkin redup di satu sensor, tetapi korelasi proses, skrip, memori, file, jaringan, dan identitas menutup celah tersebut. Bagi Red Team berizin, kesadaran OPSEC memastikan pengujian aman, terukur, dan bernilai tinggi bagi peningkatan ketahanan SOC.</p>
+    <ul>
+      <li><strong>Latihan 1:</strong> Pada analyzer Canvas 2D di atas, bandingkan profil <code>Encoded PowerShell Execution</code> pada tier <code>Default Windows Logs</code> vs <code>Sysmon + PS 4104</code>. Lapisan mana yang melompat paling tajam dan mengapa?</li>
+      <li><strong>Latihan 2:</strong> Mengapa profil <code>Scoped Low-Rate Assessment + Deconfliction</code> tetap mencapai skor deteksi tinggi pada tier <code>Full EDR + NDR + SIEM</code>? Sebutkan 2 sumber korelasi yang paling berperan.</li>
+      <li><strong>Latihan 3:</strong> Susun 4 poin wajib dalam daftar <em>deconfliction &amp; instant cleanup</em> yang diserahkan ke tim SOC sebelum dan sesudah sesi Purple Team.</li>
+    </ul>
+  </div>
+
+  <div class="topic-nav" style="margin-top:28px;">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">Akhir Fase 05 · Indeks 26</div>
+      <div class="topic-nav-title">Lanjut ke Fase 6 — Attack Chaining, Reporting, CVSS v4.0 &amp; Retesting</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="goTo(25)">← 5.5 C2 &amp; Beaconing</button>
+      <button class="tnbtn primary" onclick="goToPage('rtfi6')">Fase 6 →</button>
+    </div>
+  </div>
+</div><!-- /rt5f -->
 </section>
 
 <script>
@@ -2544,5 +2930,580 @@ Cleanup       : Verifikasi hapus + attestation sign-off</pre></div>
     });
   });
   genAndDrawC2();
+
+  /* =====================================================================
+     5.4 — Interactive Multi-Hop Lateral Movement & Double-Pivot Explorer
+     ===================================================================== */
+  var hopScenarios = {
+    ssh_jump: {
+      svgTitle: 'SKENARIO 1 — LINUX DMZ → LINUX APP (SSH PROXYJUMP)',
+      routeBadge: 'RUTE: SSH -J :22 (2 HOP)',
+      z1: 'DMZ · 10.10.10.0/24', z2: 'APP VLAN · 10.10.20.0/24', z3: 'RESTRICTED · 10.10.30.0/24',
+      n0: { os: 'OPERATOR BOX', name: 'lab-operator', ip: '198.51.100.77', role: 'ssh -J ProxyJump' },
+      n1: { os: 'LINUX · HOP 1', name: 'dmz-bastion01', ip: '10.10.10.15', role: 'AllowTcpForwarding', bg: '#221b11', stroke: '#f59e0b', osCol: '#fde68a', nameCol: '#fef3c7' },
+      n2: { os: 'LINUX · TARGET', name: 'app-lnx02', ip: '10.10.20.18', role: 'sshd :22 (Key)', bg: '#131e2c', stroke: '#2dd4bf', osCol: '#99f6e4', nameCol: '#f0fdfa' },
+      n3: { active: false, os: 'TIDAK DIJANGKAU', name: 'db-priv01', ip: '10.10.30.21', role: 'Terisolasi FW-C' },
+      e1: { col: '#2dd4bf', dash: '6 4', op: '1', lbl: 'SSH :22' },
+      e2: { col: '#f59e0b', dash: '6 4', op: '1', lbl: 'ProxyJump :22' },
+      e3: { col: '#475569', dash: '5 4', op: '0.32', lbl: 'Terputus' },
+      fw: ['ok', 'warn', 'off'],
+      footer: 'Jalur aktif: 198.51.100.77 → dmz-bastion01 (:22) → app-lnx02 (:22) · Tanda (!) = titik cut-point micro-segmentation prioritas',
+      auth: 'SSH key terotorisasi (atau sertifikat OpenSSH CA) untuk dmz-bastion01 dan app-lnx02; tidak menyimpan private key di bastion ketika memakai ProxyJump (-J).',
+      cut: 'FW-B (DMZ → App VLAN): batasi TCP :22 hanya dari VLAN bastion khusus ber-MFA. Pada host non-bastion, tetapkan AllowTcpForwarding no & PermitTunnel no.',
+      events: 'Hop 1 (dmz-bastion01): /var/log/auth.log (sshd Accepted publickey), Sysmon Linux ID 1/3. Hop 2 (app-lnx02): auth.log mencatat source IP dmz-bastion01 + sesi exec sshd.',
+      fix: 'Pisahkan bastion admin dari host DMZ publik, wajibkan SSH user certificate berumur pendek (short-lived), serta kumpulkan auth.log + auditd ke SIEM.'
+    },
+    ligolo_win: {
+      svgTitle: 'SKENARIO 2 — LINUX JUMP → WINDOWS HOST (WINRM/SMB VIA LIGOLO-NG)',
+      routeBadge: 'RUTE: tun0 → 10.10.20.0/24',
+      z1: 'DMZ · 10.10.10.0/24', z2: 'CORP · 10.10.20.0/24', z3: 'RESTRICTED · 10.10.30.0/24',
+      n0: { os: 'OPERATOR BOX', name: 'lab-operator', ip: '198.51.100.77', role: 'proxy + tun0 route' },
+      n1: { os: 'LINUX · HOP 1', name: 'dmz-web01', ip: '10.10.10.15', role: 'agent -> tun0', bg: '#221b11', stroke: '#f59e0b', osCol: '#fde68a', nameCol: '#fef3c7' },
+      n2: { os: 'WINDOWS · TARGET', name: 'win-corp07', ip: '10.10.20.25', role: 'WinRM :5986 / SMB :445', bg: '#231215', stroke: '#f87171', osCol: '#fca5a5', nameCol: '#f8fafc' },
+      n3: { active: false, os: 'BELUM DIJANGKAU', name: 'db-priv01', ip: '10.10.30.21', role: 'Perlu Hop 2' },
+      e1: { col: '#f59e0b', dash: '6 4', op: '1', lbl: 'tun0 :11601' },
+      e2: { col: '#f87171', dash: '6 4', op: '1', lbl: 'WinRM/SMB' },
+      e3: { col: '#475569', dash: '5 4', op: '0.32', lbl: 'Terputus' },
+      fw: ['warn', 'warn', 'off'],
+      footer: 'Jalur aktif: 198.51.100.77 (tun0) → dmz-web01 → win-corp07 (10.10.20.25) · Cleanup: ip route del 10.10.20.0/24 dev tun0',
+      auth: 'Kredensial/tiket domain sah (WinRM 5985/5986 atau admin share SMB 445) + akses tunnel berizin melalui rute tun0 menuju 10.10.20.0/24.',
+      cut: 'FW-A (egress :11601 blokir!) dan FW-B (DMZ → Corp blokir :445/:5985/:5986). DMZ hanya boleh menuju port aplikasi spesifik (mis. API/DB gateway).',
+      events: 'Hop 1 (Linux): SSH/agent auth.log, Sysmon Linux ID 3 (outbound tunnel). Hop 2 (Windows): 4624 Type 3, 4648, 5140/5145 (SMB), 7045 (jika service baru), 4698 (bila task dibuat), PS 4104, Sysmon 1/3.',
+      fix: 'Wajibkan WinRM HTTPS (5986), aktifkan SMB Signing & LAPS, blokir akses administratif dari DMZ ke Corp VLAN, serta pantau alert 7045/4698 dan wsmprovhost.exe.'
+    },
+    win_wmi: {
+      svgTitle: 'SKENARIO 3 — WINDOWS CORP → TIER-1 SERVER (KERBEROS / WMI)',
+      routeBadge: 'RUTE: KERBEROS :88 + WMI :135',
+      z1: 'CORP · 10.10.20.0/24', z2: 'SERVER · 10.10.30.0/24', z3: 'TIER-0 · 10.10.40.0/24',
+      n0: { os: 'LAB / SCOPE', name: 'corp-context', ip: '198.51.100.77', role: 'Deconfliction Log' },
+      n1: { os: 'WINDOWS · HOP 1', name: 'wks-corp04', ip: '10.10.20.42', role: 'Domain User/Admin', bg: '#131e2c', stroke: '#2dd4bf', osCol: '#99f6e4', nameCol: '#f0fdfa' },
+      n2: { os: 'WINDOWS · TIER-1', name: 'srv-app01', ip: '10.10.30.18', role: 'WMI / DCOM (+RDP)', bg: '#231215', stroke: '#f87171', osCol: '#fca5a5', nameCol: '#f8fafc' },
+      n3: { active: false, os: 'TIER-0 TERKUNCI', name: 'dc01.corp.lab', ip: '10.10.40.10', role: 'PAW Required' },
+      e1: { col: '#60a5fa', dash: '4 4', op: '0.85', lbl: 'Scope RoE' },
+      e2: { col: '#f87171', dash: '6 4', op: '1', lbl: 'Krb/WMI :135' },
+      e3: { col: '#4ade80', dash: 'none', op: '0.35', lbl: 'DENY T0' },
+      fw: ['ok', 'warn', 'ok'],
+      footer: 'Jalur aktif: wks-corp04 → srv-app01 (Kerberos :88 + RPC/WMI :135/dynamic) · Tier-0 (dc01) dikunci dari workstation Tier-2',
+      auth: 'Tiket Kerberos TGS (4769) untuk akun dengan hak admin pada srv-app01 (idealnya hanya lewat PAW, bukan workstation user biasa).',
+      cut: 'FW-B (Tier-2 → Tier-1): blokir RPC/WMI (:135 + port dinamis) & RDP (:3389) langsung dari workstation Corp. Izinkan administrasi hanya dari VLAN PAW.',
+      events: 'Hop 1→2 (Windows): 4624 Type 3 (WMI/Kerberos) atau Type 10 (bila fallback RDP), 4648 (kredensial eksplisit), 4769 (TGS), 4698/7045 (bila persistensi), Sysmon ID 1 (WmiPrvSE.exe) & ID 3.',
+      fix: 'Terapkan model AD Tiering ketat, masukkan akun Tier-1/0 ke Protected Users, aktifkan Windows Firewall east-west antar-subnet, dan buat alert child process WmiPrvSE.exe.'
+    },
+    double_pivot: {
+      svgTitle: 'SKENARIO 4 — DOUBLE PIVOT: DMZ → CORP → RESTRICTED DB SUBNET',
+      routeBadge: 'RUTE: tun0 → tun1 (3 HOP)',
+      z1: 'DMZ · 10.10.10.0/24', z2: 'CORP · 10.10.20.0/24', z3: 'RESTRICTED · 10.10.30.0/24',
+      n0: { os: 'OPERATOR BOX', name: 'lab-operator', ip: '198.51.100.77', role: 'tun0 + tun1 proxy' },
+      n1: { os: 'LINUX · HOP 1', name: 'dmz-web01', ip: '10.10.10.15', role: 'agent1 + fwd listener', bg: '#221b11', stroke: '#f59e0b', osCol: '#fde68a', nameCol: '#fef3c7' },
+      n2: { os: 'WIN/LNX · HOP 2', name: 'corp-jump02', ip: '10.10.20.25', role: 'agent2 -> tun1', bg: '#241c10', stroke: '#f59e0b', osCol: '#fde68a', nameCol: '#fef3c7' },
+      n3: { active: true, os: 'DB · TARGET', name: 'db-priv01', ip: '10.10.30.21', role: 'PostgreSQL :5432', bg: '#231215', stroke: '#f87171', osCol: '#fca5a5', nameCol: '#f8fafc' },
+      e1: { col: '#f59e0b', dash: '6 4', op: '1', lbl: 'tun0 :11601' },
+      e2: { col: '#f59e0b', dash: '6 4', op: '1', lbl: 'fwd listener' },
+      e3: { col: '#f87171', dash: '6 4', op: '1', lbl: 'tun1 :5432' },
+      fw: ['warn', 'warn', 'warn'],
+      footer: 'Jalur aktif: Penguji → tun0 (10.10.20.0/24) → dmz-web01 → corp-jump02 → tun1 (10.10.30.0/24) → db-priv01 (:5432) · Wajib cabut tun1 lalu tun0!',
+      auth: 'Hop 1: akses agen terotorisasi pada dmz-web01. Hop 2: hak lateral sah ke corp-jump02 (SSH key atau Kerberos/WinRM). Target: kredensial aplikasi DB berlingkup uji.',
+      cut: '3 cut-point independen: FW-A (egress tunnel), FW-B (DMZ → Corp port non-aplikasi), dan FW-C (Corp → Restricted DB wajib hanya dari app-server whitelist, bukan user host).',
+      events: 'Hop 1: SSH auth.log + Sysmon Linux 3. Hop 2: 4624 Type 3/10, 4648, 7045, 4698 (bila task/service), Sysmon 1/3 (koneksi listener lokal). Target: log autentikasi DB (pg_hba / audit).',
+      fix: 'Terapkan Zero-Trust micro-segmentation di FW-B & FW-C, isolasi subnet DB (allowlist IP app-server + TLS mTLS), dan pantau rantai koneksi berulang antar-host (east-west NDR).'
+    }
+  };
+
+  function setHopNode(prefix, cfg, isTargetActive) {
+    var box = document.getElementById(prefix + '_box');
+    var osEl = document.getElementById(prefix + '_os');
+    var nmEl = document.getElementById(prefix + '_name');
+    var ipEl = document.getElementById(prefix + '_ip');
+    var rlEl = document.getElementById(prefix + '_role');
+    var grp = document.getElementById(prefix);
+    if (grp && typeof isTargetActive === 'boolean') grp.setAttribute('opacity', isTargetActive ? '1' : '0.36');
+    if (box) {
+      box.setAttribute('fill', cfg.bg || '#171923');
+      box.setAttribute('stroke', cfg.stroke || '#64748b');
+      box.setAttribute('stroke-width', isTargetActive === false ? '1.4' : '1.8');
+    }
+    if (osEl) { osEl.textContent = cfg.os; osEl.setAttribute('fill', cfg.osCol || '#94a3b8'); }
+    if (nmEl) { nmEl.textContent = cfg.name; nmEl.setAttribute('fill', cfg.nameCol || '#cbd5e1'); }
+    if (ipEl) { ipEl.textContent = cfg.ip; ipEl.setAttribute('fill', isTargetActive === false ? '#94a3b8' : '#d1d5db'); }
+    if (rlEl) { rlEl.textContent = cfg.role; rlEl.setAttribute('fill', cfg.osCol || '#94a3b8'); }
+  }
+
+  function setHopEdge(idx, cfg) {
+    var e = document.getElementById('rt5d_e' + idx);
+    var p = document.getElementById('rt5d_p' + idx);
+    var t = document.getElementById('rt5d_t' + idx);
+    if (e) {
+      e.setAttribute('stroke', cfg.col);
+      e.setAttribute('stroke-dasharray', cfg.dash);
+      e.setAttribute('opacity', cfg.op);
+    }
+    if (p) {
+      p.setAttribute('stroke', cfg.col);
+      p.setAttribute('fill', cfg.col === '#4ade80' ? '#102218' : (cfg.col === '#2dd4bf' ? '#101f24' : (cfg.col === '#f59e0b' ? '#241c10' : (cfg.col === '#f87171' ? '#231215' : '#131620'))));
+      p.setAttribute('opacity', cfg.op);
+    }
+    if (t) {
+      t.textContent = cfg.lbl;
+      t.setAttribute('fill', cfg.col === '#4ade80' ? '#86efac' : (cfg.col === '#2dd4bf' ? '#99f6e4' : (cfg.col === '#f59e0b' ? '#fde68a' : (cfg.col === '#f87171' ? '#fca5a5' : '#94a3b8'))));
+      t.setAttribute('opacity', cfg.op);
+    }
+  }
+
+  function setHopFw(idx, state) {
+    var bar = document.getElementById('rt5d_fw' + idx);
+    var cut = document.getElementById('rt5d_cut' + idx);
+    if (bar) {
+      if (state === 'ok') { bar.setAttribute('fill', '#113022'); bar.setAttribute('stroke', '#4ade80'); }
+      else if (state === 'warn') { bar.setAttribute('fill', '#3f1d24'); bar.setAttribute('stroke', '#f87171'); }
+      else { bar.setAttribute('fill', '#1e293b'); bar.setAttribute('stroke', '#64748b'); }
+    }
+    if (cut) {
+      cut.setAttribute('opacity', state === 'off' ? '0' : '1');
+      var cir = cut.querySelector('circle');
+      var tx = cut.querySelector('text');
+      if (cir) {
+        cir.setAttribute('fill', state === 'ok' ? '#14532d' : '#3f1d24');
+        cir.setAttribute('stroke', state === 'ok' ? '#4ade80' : '#f87171');
+      }
+      if (tx) {
+        tx.textContent = state === 'ok' ? '✓' : '!';
+        tx.setAttribute('fill', state === 'ok' ? '#86efac' : '#fca5a5');
+      }
+    }
+  }
+
+  function renderHopScenario(key) {
+    var s = hopScenarios[key] || hopScenarios.ssh_jump;
+    var elT = document.getElementById('rt5d_hop_title_svg');
+    var elB = document.getElementById('rt5d_hop_route_badge');
+    var elF = document.getElementById('rt5d_hop_footer');
+    var z1 = document.getElementById('rt5d_z1_lbl');
+    var z2 = document.getElementById('rt5d_z2_lbl');
+    var z3 = document.getElementById('rt5d_z3_lbl');
+    if (elT) elT.textContent = s.svgTitle;
+    if (elB) elB.textContent = s.routeBadge;
+    if (elF) elF.textContent = s.footer;
+    if (z1) z1.textContent = s.z1;
+    if (z2) z2.textContent = s.z2;
+    if (z3) z3.textContent = s.z3;
+
+    var n0Name = document.getElementById('rt5d_n0_name');
+    var n0Ip = document.getElementById('rt5d_n0_ip');
+    var n0Role = document.getElementById('rt5d_n0_role');
+    if (n0Name) n0Name.textContent = s.n0.name;
+    if (n0Ip) n0Ip.textContent = s.n0.ip;
+    if (n0Role) n0Role.textContent = s.n0.role;
+
+    setHopNode('rt5d_n1', s.n1, true);
+    setHopNode('rt5d_n2', s.n2, true);
+    setHopNode('rt5d_n3', s.n3, !!s.n3.active);
+    setHopEdge(1, s.e1);
+    setHopEdge(2, s.e2);
+    setHopEdge(3, s.e3);
+    setHopFw(1, s.fw[0]);
+    setHopFw(2, s.fw[1]);
+    setHopFw(3, s.fw[2]);
+
+    var det = document.getElementById('rt5d_hop_detail');
+    if (det) {
+      clearEl(det);
+      var grid = document.createElement('div');
+      grid.className = 'rt5-grid2';
+      grid.style.margin = '0';
+      var items = [
+        { lbl: 'Prasyarat Autentikasi & Rute', val: s.auth },
+        { lbl: 'Cut-Point Firewall', val: s.cut },
+        { lbl: 'Jejak Event ID / Log SOC per Hop', val: s.events },
+        { lbl: 'Perbaikan Segmentasi Defensif', val: s.fix }
+      ];
+      items.forEach(function(it) {
+        var box = document.createElement('div');
+        box.className = 'rt5-card';
+        var h = document.createElement('div');
+        h.className = 'rt5-meta-lbl';
+        h.style.marginTop = '0';
+        h.textContent = it.lbl;
+        var p = document.createElement('p');
+        p.textContent = it.val;
+        box.appendChild(h);
+        box.appendChild(p);
+        grid.appendChild(box);
+      });
+      det.appendChild(grid);
+    }
+  }
+
+  var hopBtns = document.getElementById('rt5d_hop_btns');
+  if (hopBtns) {
+    hopBtns.querySelectorAll('.cs-pill-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        hopBtns.querySelectorAll('.cs-pill-btn').forEach(function(x) { x.classList.remove('active'); });
+        btn.classList.add('active');
+        renderHopScenario(btn.getAttribute('data-scn') || 'ssh_jump');
+      });
+    });
+  }
+  renderHopScenario('ssh_jump');
+
+  /* =====================================================================
+     5.6 — 6-Layer Telemetry Visibility & OPSEC Noise Analyzer (Canvas 2D)
+     ===================================================================== */
+  var opsecLayers = [
+    { name: 'Process & Cmd Line', shortName: '1. Process / Cmd', ref: '4688, Sysmon 1' },
+    { name: 'Script & Runtime (AMSI)', shortName: '2. Script / AMSI', ref: 'PS 4104 / 4103' },
+    { name: 'Kernel & Memory (ETW-TI)', shortName: '3. Kernel / Mem', ref: 'Sysmon 8/10, ETW' },
+    { name: 'Disk, Binary & App Ctrl', shortName: '4. Disk / AppCtrl', ref: 'Sysmon 11/15, WDAC' },
+    { name: 'Network & NDR Analytics', shortName: '5. Network / NDR', ref: 'Zeek, JA4+, RITA' },
+    { name: 'Identity & SIEM Corr.', shortName: '6. Identity / SIEM', ref: '4624/4769/4662' }
+  ];
+
+  var opsecData = {
+    noisy: {
+      label: 'Noisy Scanner + Drop-to-Disk',
+      t0: {
+        scores: [55, 20, 10, 48, 25, 45],
+        analysis: 'Pada Default Windows Logs, hanya lonjakan gagal login (4625) dan file berreputasi buruk di Defender yang sempat terlihat. Tanpa command-line logging, Sysmon, maupun NDR, sebagian besar konteks pemindaian dan proses anak luput dari pantauan SOC.',
+        sigma: 'title: High-Volume Failed Logon & Suspicious Drop\nlogsource: windows/security + defender\ncondition: count(EventID 4625) >= 25 in 2m OR temp_dir_exec_alert\naction: Aktifkan GPO 4688 cmdline + Sysmon segera!'
+      },
+      t1: {
+        scores: [90, 62, 42, 85, 45, 72],
+        analysis: 'Sysmon ID 1 dan ID 11 langsung menangkap biner baru yang dijatuhkan ke disk serta rentetan argumen scanner. Namun tanpa telemetri NDR dan memori kernel penuh, korelasi aliran jaringan lintas-VLAN masih belum lengkap.',
+        sigma: 'title: Scanner Binary Execution from Temp Path\nlogsource: sysmon (ID 1, 11, 3)\nselection: Image|contains: ["\\\\Temp\\\\", "\\\\Downloads\\\\"] AND dst_port_count > 15\ncondition: selection'
+      },
+      t2: {
+        scores: [97, 88, 86, 96, 94, 93],
+        analysis: 'Seluruh 6 lapisan menyala hijau kuat! File baru, hash tidak dikenal, argumen pemindaian, koneksi east-west ke banyak port, serta grafik korelasi SIEM langsung mengisolasi aktivitas dalam hitungan detik.',
+        sigma: 'title: Multi-Layer Cross-Subnet Fan-Out (Correlated)\nlogsource: edr + ndr (zeek) + siem\ncondition: unique_dst_hosts >= 15 in 1m AND unsigned_image == true\nresponse: Validasi IP terhadap log deconfliction RoE'
+      }
+    },
+    enc_ps: {
+      label: 'Encoded PowerShell Execution',
+      t0: {
+        scores: [38, 12, 5, 18, 15, 22],
+        analysis: 'Tanpa Script Block Logging (4104) dan audit command line 4688, eksekusi PowerShell ter-encode nyaris tak terlihat pada Event Viewer standar. Ini adalah blind spot klasik yang paling sering ditemukan saat asesmen awal.',
+        sigma: 'title: Baseline Hardening — Enable PowerShell Visibility\naction: Aktifkan GPO ScriptBlockLogging (4104) & ModuleLogging (4103)\naudit: IncludeCommandLine in Event 4688\nnote: Tanpa log ini, SIEM tidak memiliki bahan deteksi!'
+      },
+      t1: {
+        scores: [86, 94, 38, 45, 32, 58],
+        analysis: 'Kombinasi Sysmon ID 1 dan PowerShell 4104 langsung mengungkap teks skrip terdekode pada runtime beserta proses induknya. Celah utama bergeser ke telemetri memori kernel dan inspeksi jaringan egress.',
+        sigma: 'title: Suspicious PowerShell Script Block Execution\nlogsource: windows/powershell (EventID 4104) + sysmon (ID 1)\nselection: ParentImage|endswith: ["winword.exe", "wmiprvse.exe"] OR EncodedFlag\ncondition: selection'
+      },
+      t2: {
+        scores: [95, 97, 85, 78, 80, 90],
+        analysis: 'EDR + NDR + SIEM mengorelasikan perintah skrip (4104), perilaku runtime/AMSI, pohon proses, dan koneksi outbound tak lazim secara otomatis dengan tingkat kepastian sangat tinggi.',
+        sigma: 'title: Office/Service Spawning Script Interpreter + Outbound\nlogsource: edr + ps_4104 + ndr\ncondition: risky_parent_child AND outbound_rare_domain\ncontrol: Constrained Language Mode + WDAC policy'
+      }
+    },
+    lolbin: {
+      label: 'Native LOLBins Activity',
+      t0: {
+        scores: [30, 15, 5, 10, 18, 28],
+        analysis: 'Karena LOLBins adalah biner resmi bertanda tangan OS, AV berbasis signature dan log standar hampir tidak bereaksi. Tanpa Sysmon ID 1 (parent–child) dan NDR, aktivitas tampak seperti administrasi normal.',
+        sigma: 'title: Missing LOLBin Context on Default Logs\npriority: HIGH\naction: Deploy Sysmon config (SwiftonSecurity/OLAF baseline) + audit 4688\nfocus: Rekam ParentImage & CommandLine untuk biner sistem.'
+      },
+      t1: {
+        scores: [82, 68, 35, 38, 36, 62],
+        analysis: 'Sysmon ID 1 menyorot pohon proses tidak lazim (mis. aplikasi web/Office memanggil utilitas sistem). Celah tetap berada di inspeksi jaringan TLS/outbound serta visibilitas memori kernel.',
+        sigma: 'title: Rare Parent-Child Involving Native System Binary\nlogsource: sysmon (ID 1, 3)\nselection: Image|endswith: ["certutil.exe","mshta.exe","rundll32.exe"]\nfilter: ParentImage not in baseline_admin_parents'
+      },
+      t2: {
+        scores: [93, 86, 82, 72, 88, 91],
+        analysis: 'Pada tier matang, LOLBins tetap tertangkap jelas lewat kombinasi pohon proses, korelasi outbound JA4+ langka dari biner sistem, serta anomali urutan aksi pada grafik identitas SIEM.',
+        sigma: 'title: System Binary Rare External Network Connection\nlogsource: edr + zeek_ssl + siem\ncondition: os_signed_lolbin AND dst_is_external AND ja4_rare == true\ncontrol: WDAC allowlist + egress proxy filtering'
+      }
+    },
+    scoped: {
+      label: 'Scoped Low-Rate Assessment + Deconfliction',
+      t0: {
+        scores: [18, 10, 5, 12, 12, 24],
+        analysis: 'Aktivitas berkecepatan rendah sesuai rate limit RoE hampir tidak muncul pada log Windows bawaan. Nilai Purple Team menjadi sangat penting agar organisasi sadar bahwa "tidak ada alert" bukan berarti "aman".',
+        sigma: 'title: Telemetry Gap Finding — Low-Rate Activity Unlogged\nfinding: Kurang dari 25% sinyal terlihat pada Default Windows Logs.\naction: Prioritaskan central log shipping (Winlogbeat/WEF) & NDR egress.'
+      },
+      t1: {
+        scores: [54, 48, 25, 32, 28, 52],
+        analysis: 'Dengan Sysmon + 4104, beberapa jejak autentikasi dan perintah tetap tercatat untuk direplay bersama Blue Team menggunakan timestamp UTC. Namun celah NDR dan memori kernel tetap menghambat deteksi dini.',
+        sigma: 'title: Low-Rate Lateral Correlation (Purple Team Replay)\nlogsource: windows/security (4624/4648) + sysmon (1/3)\ncondition: distinct_target_hosts >= 3 by non_admin_src in 30m\nnote: Selalu uji rule lewat timestamp deconfliction log.'
+      },
+      t2: {
+        scores: [76, 72, 68, 60, 78, 88],
+        analysis: 'Meski aksi berjalan pelan dan sah secara RoE, korelasi Identity/SIEM (4624/4769/4648), NDR egress, dan perilaku EDR tetap menangkap pola tersebut — sehingga SOC dapat memvalidasinya terhadap catatan deconfliction.',
+        sigma: 'title: UEBA Identity & East-West Baseline Deviation\nlogsource: siem + ndr + edr\ncondition: rare_user_to_server_edge AND new_tls_destination\nprocess: Cocokkan IP/UTC terhadap tiket RoE tanpa disable rule!'
+      }
+    },
+    beacon: {
+      label: 'Periodic Beacon vs Jitter',
+      t0: {
+        scores: [15, 10, 5, 15, 14, 18],
+        analysis: 'Log Windows default tidak menganalisis statistik interval koneksi jaringan maupun sidik jari TLS. Tanpa NDR atau proxy TLS, callback asinkron (apalagi dengan jitter) hampir tidak terdeteksi.',
+        sigma: 'title: Visibility Gap — No Outbound Flow Analytics\naction: Rekam proxy/firewall egress log (src, dst, bytes, duration, SNI)\nnext: Pasang Zeek conn.log/ssl.log untuk analisis periodisitas.'
+      },
+      t1: {
+        scores: [50, 42, 34, 40, 35, 48],
+        analysis: 'Sysmon ID 3 mencatat proses mana yang menghubungi IP eksternal, namun tanpa analisis NDR (FFT/RITA) dan JA4+, membedakan beacon dari polling aplikasi modern seperti Teams atau Slack masih sulit dilakukan.',
+        sigma: 'title: Repeated Outbound Connections by Uncommon Process\nlogsource: sysmon (ID 3)\nselection: Initiated: true AND DestinationPort in [80, 443]\ncondition: count >= 20 in 1h AND Image not in known_browsers'
+      },
+      t2: {
+        scores: [74, 70, 82, 68, 92, 86],
+        analysis: 'NDR (Zeek/RITA/JA4+) langsung menjadi sensor terkuat! Meski jitter tinggi menyebar interval, keseragaman ukuran paket, usia domain baru, sidik jari JA4+ menyimpang, serta telemetri memori EDR mengungkap pola C2.',
+        sigma: 'title: Periodic Outbound Beacon Candidate (RITA / JA4+)\nlogsource: zeek (conn.log, ssl.log) + edr\ncondition: cv(delta_t) < 0.35 AND stdev(resp_bytes) < 80 AND ja4_anom\nresponse: Periksa proses terkait + cocokkan deconfliction UTC'
+      }
+    }
+  };
+
+  var opsecProf = 'noisy';
+  var opsecTier = 't0';
+  var opsecCanvas = document.getElementById('rt5f_opsec_canvas');
+
+  function getOpsecColor(v) {
+    if (v >= 70) return '#4ade80';
+    if (v >= 40) return '#fbbf24';
+    return '#f87171';
+  }
+
+  function drawOpsecAnalyzer() {
+    var entry = (opsecData[opsecProf] && opsecData[opsecProf][opsecTier]) || opsecData.noisy.t0;
+    var scores = entry.scores;
+
+    // Update KPI readout panel
+    var sum = 0, bestIdx = 0, worstIdx = 0;
+    for (var i = 0; i < scores.length; i++) {
+      sum += scores[i];
+      if (scores[i] > scores[bestIdx]) bestIdx = i;
+      if (scores[i] < scores[worstIdx]) worstIdx = i;
+    }
+    var avg = Math.round(sum / scores.length);
+    var elAvg = document.getElementById('rt5f_ro_avg');
+    var elAvgSub = document.getElementById('rt5f_ro_avg_sub');
+    var elBest = document.getElementById('rt5f_ro_best');
+    var elBestSub = document.getElementById('rt5f_ro_best_sub');
+    var elBlind = document.getElementById('rt5f_ro_blind');
+    var elBlindSub = document.getElementById('rt5f_ro_blind_sub');
+    var elAna = document.getElementById('rt5f_ro_analysis');
+    var elSig = document.getElementById('rt5f_ro_sigma');
+
+    if (elAvg) {
+      elAvg.textContent = avg + '%';
+      elAvg.style.color = getOpsecColor(avg);
+    }
+    if (elAvgSub) {
+      elAvgSub.textContent = avg >= 70 ? 'Deteksi Kuat (Matang)' : (avg >= 40 ? 'Deteksi Parsial' : 'Rentan (Banyak Blind Spot)');
+    }
+    if (elBest) {
+      elBest.textContent = opsecLayers[bestIdx].shortName;
+      elBest.style.color = '#86efac';
+    }
+    if (elBestSub) elBestSub.textContent = scores[bestIdx] + '% · ' + opsecLayers[bestIdx].ref;
+    if (elBlind) {
+      elBlind.textContent = opsecLayers[worstIdx].shortName;
+      elBlind.style.color = getOpsecColor(scores[worstIdx]);
+    }
+    if (elBlindSub) elBlindSub.textContent = scores[worstIdx] + '% · ' + opsecLayers[worstIdx].ref;
+    if (elAna) elAna.textContent = entry.analysis;
+    if (elSig) elSig.textContent = entry.sigma;
+
+    if (!opsecCanvas) return;
+    var parent = opsecCanvas.parentElement;
+    var parentW = parent ? parent.clientWidth - 20 : 0;
+    var logicalW;
+    if (parentW >= 280) {
+      logicalW = Math.min(760, parentW);
+    } else {
+      logicalW = (typeof window !== 'undefined' && window.innerWidth < 560)
+        ? Math.max(310, window.innerWidth - 52)
+        : 760;
+    }
+    var compact = logicalW < 600;
+    var logicalH = compact ? 372 : 308;
+
+    var res = rt5FixDPI(opsecCanvas, logicalW, logicalH);
+    var ctx = res.ctx;
+    var W = res.W;
+    var H = res.H;
+
+    // Explicit hex and rgba palette only
+    ctx.fillStyle = '#090c12';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+
+    // Header
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = (compact ? '600 11px' : '600 11.5px') + ' "IBM Plex Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(compact ? 'VISIBILITAS 6 LAPISAN SENSOR (%)' : 'VISIBILITAS DETEKSI PER LAPISAN SENSOR (0–100%)', 14, 24);
+
+    if (!compact) {
+      var tierTxt = opsecTier === 't0' ? 'TIER: DEFAULT WIN LOGS' : (opsecTier === 't1' ? 'TIER: SYSMON + PS 4104' : 'TIER: FULL EDR + NDR + SIEM');
+      ctx.fillStyle = opsecTier === 't0' ? '#fca5a5' : (opsecTier === 't1' ? '#fde68a' : '#86efac');
+      ctx.font = '600 10px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(tierTxt, W - 16, 24);
+    } else {
+      var tierShort = opsecTier === 't0' ? 'Default Win Logs' : (opsecTier === 't1' ? 'Sysmon + PS 4104' : 'Full EDR + NDR + SIEM');
+      ctx.fillStyle = opsecTier === 't0' ? '#fca5a5' : (opsecTier === 't1' ? '#fde68a' : '#86efac');
+      ctx.font = '500 10px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('Tier: ' + tierShort + '  |  Rata-rata: ' + avg + '%', 14, 41);
+    }
+
+    if (compact) {
+      // Mobile 2-line layout: label + value on top, full-width bar below (zero overlap at 390px!)
+      var padX = 14;
+      var barW = W - padX * 2;
+      var startY = 60;
+      var rowStep = 44;
+
+      // Subtle guide ticks across bars
+      [0, 25, 50, 75, 100].forEach(function(pct) {
+        var gx = padX + (pct / 100) * barW;
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.beginPath();
+        ctx.moveTo(gx, startY - 4);
+        ctx.lineTo(gx, startY + rowStep * 6 - 12);
+        ctx.stroke();
+      });
+
+      for (var m = 0; m < opsecLayers.length; m++) {
+        var val = scores[m];
+        var col = getOpsecColor(val);
+        var ry = startY + m * rowStep;
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 11px "IBM Plex Mono", monospace';
+        ctx.fillText(opsecLayers[m].shortName, padX, ry + 11);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = col;
+        ctx.font = '700 11px "IBM Plex Mono", monospace';
+        ctx.fillText(val + '%', W - padX, ry + 11);
+
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(padX, ry + 17, barW, 13);
+        ctx.fillStyle = col;
+        ctx.fillRect(padX, ry + 17, Math.max(3, (val / 100) * barW), 13);
+      }
+
+      // Scale ticks
+      ctx.fillStyle = '#64748b';
+      ctx.font = '9.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('0%', padX, 329);
+      ctx.textAlign = 'center';
+      ctx.fillText('50%', padX + barW * 0.5, 329);
+      ctx.textAlign = 'right';
+      ctx.fillText('100%', W - padX, 329);
+
+      // Legend compact (proportional spacing so 310px-599px never collides)
+      var ly = 352;
+      var l1 = padX;
+      var l2 = Math.round(padX + barW * 0.36);
+      var l3 = Math.round(padX + barW * 0.70);
+      ctx.fillStyle = '#4ade80'; ctx.fillRect(l1, ly - 8, 9, 9);
+      ctx.textAlign = 'left'; ctx.fillStyle = '#cbd5e1'; ctx.font = '9.2px "IBM Plex Mono", monospace';
+      ctx.fillText('>=70% Kuat', l1 + 12, ly);
+
+      ctx.fillStyle = '#fbbf24'; ctx.fillRect(l2, ly - 8, 9, 9);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillText('40-69% Med', l2 + 12, ly);
+
+      ctx.fillStyle = '#f87171'; ctx.fillRect(l3, ly - 8, 9, 9);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillText('<40% Celah', l3 + 12, ly);
+    } else {
+      // Desktop / Tablet single-row horizontal bar layout
+      var labelW = 216;
+      var rightPad = 56;
+      var trackX = labelW;
+      var trackW = W - trackX - rightPad;
+      var topY = 48;
+      var stepY = 35;
+
+      // Grid lines
+      [0, 25, 50, 75, 100].forEach(function(pct) {
+        var gx = trackX + (pct / 100) * trackW;
+        ctx.strokeStyle = pct === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)';
+        ctx.beginPath();
+        ctx.moveTo(gx, topY - 4);
+        ctx.lineTo(gx, topY + stepY * 6 - 10);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '9.5px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(pct + '%', gx, topY + stepY * 6 + 6);
+      });
+
+      for (var d = 0; d < opsecLayers.length; d++) {
+        var dv = scores[d];
+        var dCol = getOpsecColor(dv);
+        var dy = topY + d * stepY;
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 10.8px "IBM Plex Mono", monospace';
+        ctx.fillText(opsecLayers[d].name, 14, dy + 13);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '9.2px "IBM Plex Mono", monospace';
+        ctx.fillText(opsecLayers[d].ref, 14, dy + 25);
+
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(trackX, dy + 5, trackW, 18);
+
+        ctx.fillStyle = dCol;
+        ctx.fillRect(trackX, dy + 5, Math.max(3, (dv / 100) * trackW), 18);
+
+        ctx.fillStyle = dCol;
+        ctx.font = '700 11px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(dv + '%', trackX + trackW + 8, dy + 18);
+      }
+
+      // Legend bottom (spaced cleanly for >=600px)
+      var dly = H - 16;
+      ctx.fillStyle = '#4ade80'; ctx.fillRect(14, dly - 9, 10, 10);
+      ctx.textAlign = 'left'; ctx.fillStyle = '#cbd5e1'; ctx.font = '9.8px "IBM Plex Mono", monospace';
+      ctx.fillText('>=70% Kuat', 29, dly);
+
+      ctx.fillStyle = '#fbbf24'; ctx.fillRect(120, dly - 9, 10, 10);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillText('40–69% Parsial', 135, dly);
+
+      ctx.fillStyle = '#f87171'; ctx.fillRect(256, dly - 9, 10, 10);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillText('<40% Celah / Blind Spot', 271, dly);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('Rata-rata: ' + avg + '%', W - 16, dly);
+    }
+  }
+
+  var opProfWrap = document.getElementById('rt5f_opsec_profiles');
+  var opTierWrap = document.getElementById('rt5f_opsec_tiers');
+  if (opProfWrap) {
+    opProfWrap.querySelectorAll('.cs-pill-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        opProfWrap.querySelectorAll('.cs-pill-btn').forEach(function(x) { x.classList.remove('active'); });
+        btn.classList.add('active');
+        opsecProf = btn.getAttribute('data-prof') || 'noisy';
+        drawOpsecAnalyzer();
+      });
+    });
+  }
+  if (opTierWrap) {
+    opTierWrap.querySelectorAll('.cs-pill-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        opTierWrap.querySelectorAll('.cs-pill-btn').forEach(function(x) { x.classList.remove('active'); });
+        btn.classList.add('active');
+        opsecTier = btn.getAttribute('data-tier') || 't0';
+        drawOpsecAnalyzer();
+      });
+    });
+  }
+  var opResizeTimer = null;
+  window.addEventListener('resize', function() {
+    if (opResizeTimer) clearTimeout(opResizeTimer);
+    opResizeTimer = setTimeout(drawOpsecAnalyzer, 80);
+  });
+  drawOpsecAnalyzer();
 })();
 </script>

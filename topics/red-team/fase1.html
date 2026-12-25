@@ -35,6 +35,16 @@
   #rtsec1 .rt1-checklist li { display:flex; align-items:flex-start; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); font-size:12.5px; color:var(--text2); line-height:1.5; }
   #rtsec1 .rt1-checklist li:last-child { border-bottom:none; }
   #rtsec1 .rt1-tag-box { display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:10.5px; padding:2px 7px; border-radius:4px; margin:2px 3px 2px 0; background:rgba(124,109,250,.12); border:1px solid rgba(124,109,250,.3); color:#c4b5fd; }
+  #rtsec1 .rt1a-stage { cursor:pointer; outline:none; transition:opacity .15s; }
+  #rtsec1 .rt1a-stage:hover .rt1a-stage-box,
+  #rtsec1 .rt1a-stage:focus-visible .rt1a-stage-box { stroke-width:2.5; }
+  #rtsec1 .rt1a-stage.active .rt1a-stage-box { stroke-width:2.8; }
+  #rtsec1 .rt1a-ipmap-detail { background:var(--bg3); border:1px solid var(--border2); border-radius:10px; padding:14px 16px; margin-top:10px; }
+  #rtsec1 .rt1a-ipmap-meta { font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--text3); margin:0 0 5px; }
+  #rtsec1 .rt1a-ipmap-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:10px; }
+  @media (max-width:680px) {
+    #rtsec1 .rt1a-ipmap-grid { grid-template-columns:1fr; }
+  }
   @media (max-width:860px) {
     #rtsec1 .rt1-grid-4 { grid-template-columns:repeat(2,1fr); }
     #rtsec1 .rt1-stat-bar { grid-template-columns:repeat(2,1fr); }
@@ -434,6 +444,234 @@ mkdir -p recon/{passive,asn,secrets,meta}
         </tr>
       </tbody>
     </table>
+  </div>
+
+  <!-- Panduan Domain -> Pemilik Blok IP & Internal IP Discovery -->
+  <div class="prose">
+    <h4>Panduan Memetakan Domain → Pemilik Blok IP &amp; Internal IP Discovery (Eksternal vs Internal)</h4>
+    <p>Kesalahan klasik pemula adalah langsung memindai alamat IP yang dikembalikan <code>dig example.test</code>. Faktanya, sebagian besar domain produksi berada di belakang <strong>CDN, WAF, atau reverse proxy pihak ketiga</strong> (mis. Cloudflare, Akamai, AWS CloudFront). Memindai IP tersebut berarti melanggar <em>Rules of Engagement</em> karena aset itu bukan milik target. Karena itu, pemetaan IP harus dipisahkan secara tegas menjadi dua jalur: <strong>(A) External Ownership Mapping</strong> dan <strong>(B) Internal IP Discovery</strong>.</p>
+  </div>
+
+  <div class="rt1-grid-2">
+    <div class="rt1-card">
+      <h5>(A) External Ownership Mapping <span class="cs-badge-blue">EKSTERNAL</span></h5>
+      <p>Tujuan jalur ini adalah memastikan <strong>siapa pemilik legal blok IP</strong> di balik sebuah domain sebelum satu paket aktif pun dikirim. Rantai verifikasinya: resolve <code>A/AAAA/CNAME</code> → cek <strong>WHOIS / RDAP</strong> (baca field <code>OrgName</code>, <code>NetName</code>, <code>abuse</code>) → telusuri <strong>ASN &amp; BGP prefix</strong> (mis. <code>AS64512</code> → <code>198.51.100.0/24</code>) → bandingkan terhadap dokumen <em>in-scope</em>. Jika pemilik tercatat sebagai Cloudflare/AWS/Fastly/ISP bersama, <strong>berhenti</strong> — IP tersebut bukan origin milik organisasi target!</p>
+    </div>
+    <div class="rt1-card">
+      <h5>(B) Internal IP Discovery <span class="cs-badge-amber">LEAK + INTERNAL</span></h5>
+      <p>Alamat RFC 1918 (<code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>) tidak dapat dirutekan dari internet, namun sering <strong>bocor pasif</strong> lewat record publik <code>TXT/SPF</code> (<code>ip4:10.10.20.0/24</code>), salah konfigurasi <code>A/CNAME</code> publik, SAN sertifikat <em>Certificate Transparency</em> (<code>crt.sh</code>), atau file bundle JavaScript/source map. Bila operator sudah berada <strong>di dalam jaringan berizin</strong> (<code>corp.lab</code>), enumerasi beralih ke kueri <strong>AD DNS SRV</strong> dan <strong>reverse PTR</strong> yang terarah dan aman (read-only).</p>
+    </div>
+  </div>
+
+  <div class="rt1-table-wrap">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Teknik</th>
+          <th>Eksternal / Internal</th>
+          <th>Contoh Command Aman (read-only)</th>
+          <th>Informasi yang Diperoleh</th>
+          <th>Cara Blue Team Menutup Celah</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>DNS Resolve &amp; CNAME</td>
+          <td><span class="cs-badge-blue">Eksternal</span></td>
+          <td><code>dig +short A CNAME example.test</code></td>
+          <td>IP edge saat ini &amp; indikasi CDN/WAF (mis. alias proxy cloud).</td>
+          <td>Wajibkan WAF/CDN full proxy &amp; firewall origin hanya izinkan IP CDN.</td>
+        </tr>
+        <tr>
+          <td>WHOIS / RDAP Org Check</td>
+          <td><span class="cs-badge-blue">Eksternal</span></td>
+          <td><code>whois 198.51.100.14</code> / <code>rdap 198.51.100.14</code></td>
+          <td><code>OrgName</code>, <code>NetRange</code>, <code>CIDR</code>, kontak <code>abuse</code> pemilik resmi blok IP.</td>
+          <td>Perbarui registrasi SWIP/netblock &amp; pisahkan daftar aset milik sendiri vs vendor.</td>
+        </tr>
+        <tr>
+          <td>ASN &amp; BGP Prefix Enum</td>
+          <td><span class="cs-badge-blue">Eksternal</span></td>
+          <td><code>amass intel -org "Example Lab"</code></td>
+          <td>ASN (<code>AS64512</code>) &amp; seluruh prefix IPv4/IPv6 terkait organisasi.</td>
+          <td>Audit inventaris blok IP publik (ASM berkala) &amp; tutup layanan tak terpakai.</td>
+        </tr>
+        <tr>
+          <td>Audit SPF / TXT &amp; DNS</td>
+          <td><span class="cs-badge-amber">Leak Publik</span></td>
+          <td><code>dig +short TXT example.test</code></td>
+          <td>Daftar mail relay &amp; potensi kebocoran IP/CIDR privat RFC 1918.</td>
+          <td>Hapus subnet RFC 1918 dari SPF publik; terapkan <em>split-horizon DNS</em>.</td>
+        </tr>
+        <tr>
+          <td>CT Logs SAN &amp; JS Audit</td>
+          <td><span class="cs-badge-amber">Leak Publik</span></td>
+          <td><code>curl -s 'https://crt.sh/?q=%25.example.test&amp;output=json'</code></td>
+          <td>Nama host internal (<code>dev-vpn</code>, <code>erp-int</code>) &amp; URL privat di cert/JS.</td>
+          <td>Pisahkan CA internal untuk host privat &amp; nonaktifkan upload source map produksi.</td>
+        </tr>
+        <tr>
+          <td>AD DNS SRV Records</td>
+          <td><span class="cs-badge-purple">Internal (RoE)</span></td>
+          <td><code>dig _ldap._tcp.dc._msdcs.corp.lab SRV</code></td>
+          <td>Lokasi Domain Controller, KDC Kerberos, Global Catalog di <code>corp.lab</code>.</td>
+          <td>Segmentasi VLAN, blokir AXFR zona DNS, &amp; pantau kueri DNS anomali.</td>
+        </tr>
+        <tr>
+          <td>Reverse PTR Lookup</td>
+          <td><span class="cs-badge-purple">Internal (RoE)</span></td>
+          <td><code>dig -x 10.10.20.15</code></td>
+          <td>Mapping IP privat ke FQDN layanan (mis. <code>filesrv01.corp.lab</code>).</td>
+          <td>Higiene PTR (jangan tulis peran sensitif) &amp; batasi akses ke DNS resolver internal.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">BASH · DISCOVERY</span>
+      <span class="cf">rt1a_ip_ownership_discovery.sh</span>
+    </div>
+    <div class="cbb"><pre><span class="cm"># === (A) EXTERNAL OWNERSHIP MAPPING — read-only, placeholder RFC 2606 / 5737 ===</span>
+<span class="fn">dig</span> <span class="tp">+short</span> A <span class="st">example.test</span>
+<span class="fn">dig</span> <span class="tp">+short</span> CNAME <span class="st">www.example.test</span>            <span class="cm"># cek apakah mengarah ke CDN/WAF pihak ketiga!</span>
+<span class="fn">dig</span> <span class="tp">TXT</span> <span class="st">example.test</span> <span class="tp">+short</span>                  <span class="cm"># audit SPF: jangan sampai subnet 10.x / 192.168.x bocor</span>
+
+<span class="cm"># Verifikasi pemilik blok IP via WHOIS &amp; RDAP sebelum memasukkan IP ke scope aktif</span>
+<span class="fn">whois</span> <span class="st">198.51.100.14</span> | <span class="fn">grep -iE</span> <span class="st">'OrgName|NetName|CIDR|OriginAS|descr'</span>
+<span class="fn">rdap</span> <span class="st">198.51.100.0/24</span> | <span class="fn">grep -iE</span> <span class="st">'name|handle|cidr'</span>
+
+<span class="cm"># Pemetaan ASN / CIDR berdasarkan nama organisasi &amp; pengecekan CT Log SAN</span>
+<span class="fn">amass</span> intel <span class="tp">-org</span> <span class="st">"Example Lab Corp"</span>
+<span class="fn">curl</span> <span class="tp">-s</span> <span class="st">'https://crt.sh/?q=%25.example.test&amp;output=json'</span> \
+  | <span class="fn">jq</span> <span class="tp">-r</span> <span class="st">'.[].name_value'</span> | <span class="fn">sort -u</span> | <span class="fn">grep -iE</span> <span class="st">'int|corp|vpn|stage|dev'</span>
+
+<span class="cm"># === (B) INTERNAL AD DNS SRV &amp; PTR — HANYA di dalam jaringan corp.lab berizin RoE ===</span>
+<span class="fn">dig</span> <span class="st">_ldap._tcp.dc._msdcs.corp.lab</span> SRV <span class="tp">+short</span>    <span class="cm"># lokasi Domain Controller</span>
+<span class="fn">dig</span> <span class="st">_kerberos._tcp.corp.lab</span> SRV <span class="tp">+short</span>          <span class="cm"># lokasi KDC Kerberos (port 88)</span>
+<span class="fn">dig</span> <span class="tp">-x</span> <span class="st">10.10.20.15</span> <span class="tp">+short</span>                       <span class="cm"># reverse PTR terarah pada 1 host</span></pre></div>
+  </div>
+
+  <!-- Interactive Visualization: #rt1a_ipmap_viz -->
+  <div class="viz-wrap" id="rt1a_ipmap_viz">
+    <div class="viz-title">Lab Interaktif — Pipeline Domain → Pemilik Blok IP &amp; Internal IP Discovery (Klik Tahap 1–5)</div>
+    <div class="viz-body">
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg viewBox="0 0 860 206" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pipeline interaktif 5 tahap dari domain root ke WHOIS/RDAP, ASN/BGP CIDR, kebocoran DNS/SPF/CT publik, hingga AD DNS SRV dan PTR internal">
+          <defs>
+            <marker id="rt1a-ipm-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b"/>
+            </marker>
+          </defs>
+          <rect x="2" y="2" width="856" height="202" rx="12" fill="#090b10" stroke="#1e293b" stroke-width="1"/>
+          <text x="24" y="28" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e2e8f0">DOMAIN → IP OWNERSHIP &amp; INTERNAL IP PIPELINE (KLIK TAHAP 1–5)</text>
+          <text x="836" y="28" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#94a3b8" text-anchor="end">RFC 2606 / 5737 / 1918 · READ-ONLY</text>
+
+          <!-- Scope Divider between Stage 4 and Stage 5 -->
+          <line x1="679" y1="40" x2="679" y2="164" stroke="#f59e0b" stroke-width="1.3" stroke-dasharray="4 3"/>
+
+          <!-- Stage 1 -->
+          <g class="rt1a-stage active" data-stage="0" role="button" tabindex="0" aria-pressed="true" aria-label="Tahap 1: Domain Root">
+            <rect class="rt1a-stage-box" x="24" y="48" width="148" height="108" rx="9" fill="#0f1b2e" stroke="#60a5fa" stroke-width="2.6"/>
+            <rect x="34" y="58" width="60" height="17" rx="4" fill="#152b4a" stroke="#60a5fa" stroke-width="0.9"/>
+            <text x="64" y="70" font-family="IBM Plex Mono, monospace" font-size="8.2" font-weight="700" fill="#93c5fd" text-anchor="middle">TAHAP 1</text>
+            <text x="34" y="96" font-family="DM Sans, sans-serif" font-size="12" font-weight="700" fill="#f8fafc">Domain Root</text>
+            <text x="34" y="116" font-family="IBM Plex Mono, monospace" font-size="9" fill="#cbd5e1">example.test</text>
+            <text x="34" y="133" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#93c5fd">A / AAAA / CNAME</text>
+            <text x="34" y="147" font-family="IBM Plex Mono, monospace" font-size="7.8" fill="#94a3b8">Eksternal · Pasif/Semi</text>
+          </g>
+          <line x1="173" y1="102" x2="188" y2="102" stroke="#64748b" stroke-width="1.8" marker-end="url(#rt1a-ipm-arr)"/>
+
+          <!-- Stage 2 -->
+          <g class="rt1a-stage" data-stage="1" role="button" tabindex="0" aria-pressed="false" aria-label="Tahap 2: WHOIS dan RDAP Org">
+            <rect class="rt1a-stage-box" x="190" y="48" width="148" height="108" rx="9" fill="#0d1e18" stroke="#4ade80" stroke-width="1.3"/>
+            <rect x="200" y="58" width="60" height="17" rx="4" fill="#143326" stroke="#4ade80" stroke-width="0.9"/>
+            <text x="230" y="70" font-family="IBM Plex Mono, monospace" font-size="8.2" font-weight="700" fill="#86efac" text-anchor="middle">TAHAP 2</text>
+            <text x="200" y="96" font-family="DM Sans, sans-serif" font-size="12" font-weight="700" fill="#f8fafc">WHOIS / RDAP</text>
+            <text x="200" y="116" font-family="IBM Plex Mono, monospace" font-size="9" fill="#cbd5e1">Cek OrgName</text>
+            <text x="200" y="133" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#86efac">vs CDN / WAF!</text>
+            <text x="200" y="147" font-family="IBM Plex Mono, monospace" font-size="7.8" fill="#94a3b8">Gate Anti Salah Target</text>
+          </g>
+          <line x1="339" y1="102" x2="354" y2="102" stroke="#64748b" stroke-width="1.8" marker-end="url(#rt1a-ipm-arr)"/>
+
+          <!-- Stage 3 -->
+          <g class="rt1a-stage" data-stage="2" role="button" tabindex="0" aria-pressed="false" aria-label="Tahap 3: ASN dan BGP CIDR">
+            <rect class="rt1a-stage-box" x="356" y="48" width="148" height="108" rx="9" fill="#18132a" stroke="#a78bfa" stroke-width="1.3"/>
+            <rect x="366" y="58" width="60" height="17" rx="4" fill="#281d45" stroke="#a78bfa" stroke-width="0.9"/>
+            <text x="396" y="70" font-family="IBM Plex Mono, monospace" font-size="8.2" font-weight="700" fill="#c4b5fd" text-anchor="middle">TAHAP 3</text>
+            <text x="366" y="96" font-family="DM Sans, sans-serif" font-size="12" font-weight="700" fill="#f8fafc">ASN &amp; BGP CIDR</text>
+            <text x="366" y="116" font-family="IBM Plex Mono, monospace" font-size="9" fill="#cbd5e1">AS64512</text>
+            <text x="366" y="133" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#c4b5fd">198.51.100.0/24</text>
+            <text x="366" y="147" font-family="IBM Plex Mono, monospace" font-size="7.8" fill="#94a3b8">Netblock Terverifikasi</text>
+          </g>
+          <line x1="505" y1="102" x2="520" y2="102" stroke="#64748b" stroke-width="1.8" marker-end="url(#rt1a-ipm-arr)"/>
+
+          <!-- Stage 4 -->
+          <g class="rt1a-stage" data-stage="3" role="button" tabindex="0" aria-pressed="false" aria-label="Tahap 4: Public DNS, SPF, dan CT Leak">
+            <rect class="rt1a-stage-box" x="522" y="48" width="148" height="108" rx="9" fill="#241b0c" stroke="#f59e0b" stroke-width="1.3"/>
+            <rect x="532" y="58" width="60" height="17" rx="4" fill="#3a2a0f" stroke="#f59e0b" stroke-width="0.9"/>
+            <text x="562" y="70" font-family="IBM Plex Mono, monospace" font-size="8.2" font-weight="700" fill="#fde68a" text-anchor="middle">TAHAP 4</text>
+            <text x="532" y="96" font-family="DM Sans, sans-serif" font-size="11.6" font-weight="700" fill="#f8fafc">DNS/SPF/CT Leak</text>
+            <text x="532" y="116" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#cbd5e1">TXT/SPF &amp; SAN</text>
+            <text x="532" y="133" font-family="IBM Plex Mono, monospace" font-size="8.3" fill="#fde68a">Audit RFC 1918</text>
+            <text x="532" y="147" font-family="IBM Plex Mono, monospace" font-size="7.8" fill="#94a3b8">Leak IP Internal</text>
+          </g>
+          <line x1="671" y1="102" x2="686" y2="102" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#rt1a-ipm-arr)"/>
+
+          <!-- Stage 5 -->
+          <g class="rt1a-stage" data-stage="4" role="button" tabindex="0" aria-pressed="false" aria-label="Tahap 5: Internal AD DNS SRV dan PTR">
+            <rect class="rt1a-stage-box" x="688" y="48" width="148" height="108" rx="9" fill="#261218" stroke="#f87171" stroke-width="1.3"/>
+            <rect x="698" y="58" width="60" height="17" rx="4" fill="#3f1a22" stroke="#f87171" stroke-width="0.9"/>
+            <text x="728" y="70" font-family="IBM Plex Mono, monospace" font-size="8.2" font-weight="700" fill="#fca5a5" text-anchor="middle">TAHAP 5</text>
+            <text x="698" y="96" font-family="DM Sans, sans-serif" font-size="11.4" font-weight="700" fill="#f8fafc">AD DNS SRV/PTR</text>
+            <text x="698" y="116" font-family="IBM Plex Mono, monospace" font-size="9" fill="#cbd5e1">corp.lab</text>
+            <text x="698" y="133" font-family="IBM Plex Mono, monospace" font-size="8.3" fill="#fca5a5">10.10.20.0/24</text>
+            <text x="698" y="147" font-family="IBM Plex Mono, monospace" font-size="7.8" fill="#94a3b8">Khusus In-Scope</text>
+          </g>
+
+          <!-- Bottom Legend -->
+          <rect x="24" y="170" width="644" height="20" rx="5" fill="#111827" stroke="#1f2937" stroke-width="1"/>
+          <text x="346" y="183.5" font-family="IBM Plex Mono, monospace" font-size="8.3" fill="#93c5fd" text-anchor="middle">EKSTERNAL · PEMETAAN KEPEMILIKAN PUBLIK &amp; AUDIT KEBOCORAN</text>
+          <rect x="688" y="170" width="148" height="20" rx="5" fill="#2d1f07" stroke="#f59e0b" stroke-width="1"/>
+          <text x="762" y="183.5" font-family="IBM Plex Mono, monospace" font-size="8" font-weight="700" fill="#fde68a" text-anchor="middle">GATE: INTERNAL RoE</text>
+        </svg>
+      </div>
+
+      <div class="cs-ctrl-row" id="rt1a_ipmap_pills" style="margin-top:10px;">
+        <button type="button" class="cs-pill-btn active" data-stage="0">1. Domain Root</button>
+        <button type="button" class="cs-pill-btn" data-stage="1">2. WHOIS / RDAP</button>
+        <button type="button" class="cs-pill-btn" data-stage="2">3. ASN &amp; BGP CIDR</button>
+        <button type="button" class="cs-pill-btn" data-stage="3">4. DNS/SPF/CT Leak</button>
+        <button type="button" class="cs-pill-btn" data-stage="4">5. AD DNS SRV/PTR</button>
+      </div>
+
+      <div class="rt1a-ipmap-detail" id="rt1a_ipmap_detail">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <strong id="rt1a_ipmap_title" style="font-size:14px;color:var(--text);">1. Domain Root (example.test)</strong>
+          <span id="rt1a_ipmap_badge" class="cs-badge-blue">EKSTERNAL · RESOLVE</span>
+        </div>
+        <div class="rt1a-ipmap-grid">
+          <div>
+            <div class="rt1a-ipmap-meta">Output Tersanitasi</div>
+            <div class="cs-console" id="rt1a_ipmap_out" style="font-size:11px;padding:9px 11px;"></div>
+          </div>
+          <div>
+            <div class="rt1a-ipmap-meta">Perintah Read-Only</div>
+            <div class="cs-console" id="rt1a_ipmap_cmd" style="font-size:11px;padding:9px 11px;"></div>
+          </div>
+          <div>
+            <div class="rt1a-ipmap-meta">Ownership Verification Gate</div>
+            <p id="rt1a_ipmap_gate" style="font-size:12.5px;color:var(--text2);line-height:1.58;margin:0;"></p>
+          </div>
+          <div>
+            <div class="rt1a-ipmap-meta">Hardening Blue Team</div>
+            <p id="rt1a_ipmap_fix" style="font-size:12.5px;color:var(--text2);line-height:1.58;margin:0;"></p>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="callout tip">
@@ -1649,6 +1887,119 @@ $ <span class="fn">rpm</span> <span class="tp">-q --changelog</span> openssl | <
       render();
     });
     render();
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* LAB 1.1b — Interactive Domain -> IP Ownership Pipeline             */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initRt1AIpMap() {
+    var viz = document.getElementById('rt1a_ipmap_viz');
+    if (!viz) return;
+
+    var stages = [
+      {
+        title: '1. Domain Root (example.test)',
+        badge: 'EKSTERNAL · RESOLVE',
+        bcls: 'cs-badge-blue',
+        out: 'example.test.         300 IN A     198.51.100.14\nwww.example.test.     300 IN CNAME edge-proxy.cdn.example-net.\n# Catatan: IP tunggal belum membuktikan kepemilikan origin!',
+        cmd: 'dig +short A AAAA example.test\ndig +short CNAME www.example.test',
+        gate: 'Periksa apakah CNAME/IP mengarah ke CDN, WAF, atau shared hosting pihak ketiga (mis. Cloudflare, AWS CloudFront, Akamai). Jangan langsung menganggap IP hasil resolve sebagai aset milik target.',
+        fix: 'Aktifkan proxy penuh di belakang CDN/WAF, batasi firewall origin agar hanya menerima trafik dari rentang IP resmi CDN, dan hindari mengekspos record A origin tanpa proteksi.'
+      },
+      {
+        title: '2. WHOIS / RDAP & Verifikasi Organisasi',
+        badge: 'EKSTERNAL · OWNERSHIP GATE',
+        bcls: 'cs-badge-green',
+        out: 'NetRange:  198.51.100.0 - 198.51.100.255\nCIDR:      198.51.100.0/24\nOrgName:   Example Lab Corporation (EXL-01)\nOriginAS:  AS64512',
+        cmd: 'whois 198.51.100.14 | grep -iE "OrgName|NetName|CIDR|OriginAS"\nrdap 198.51.100.14 | grep -iE "name|handle|cidr"',
+        gate: 'WAJIB cocokkan OrgName dan kontak abuse terhadap entitas hukum pada Surat Izin / RoE. Jika OrgName bertuliskan Cloudflare Inc., Amazon Technologies, atau ISP bersama, keluarkan IP dari daftar port scan!',
+        fix: 'Pastikan data registrasi netblock/SWIP selalu mutakhir dan catat mana blok IP milik sendiri vs tenant cloud bersama di CMDB keamanan.'
+      },
+      {
+        title: '3. ASN & BGP Prefix CIDR (AS64512)',
+        badge: 'EKSTERNAL · NETBLOCK',
+        bcls: 'cs-badge-purple',
+        out: 'AS64512  →  198.51.100.0/24   (DMZ Web & Mail)\nAS64512  →  203.0.113.0/24    (VPN & Kantor Cabang)\n# Ditemukan via data routing publik BGP tanpa paket ke target.',
+        cmd: 'amass intel -org "Example Lab Corp"\ncurl -s "https://api.bgpview.io/asn/64512/prefixes" | jq -r ".data.ipv4_prefixes[].prefix"',
+        gate: 'Verifikasi status setiap prefix sebelum masuk scope aktif: anak perusahaan, ISP residensial, atau blok hasil akuisisi lama bisa memiliki kebijakan RoE terpisah dan tidak otomatis masuk izin.',
+        fix: 'Lakukan pemantauan External ASM rutin terhadap seluruh ASN & CIDR milik organisasi; segera tutup layanan lawas atau VPN yang tidak lagi dipakai di blok sekunder.'
+      },
+      {
+        title: '4. Public DNS / SPF / CT SAN Leak Audit',
+        badge: 'EKSTERNAL · AUDIT LEAK',
+        bcls: 'cs-badge-amber',
+        out: 'TXT "v=spf1 ip4:198.51.100.25 ip4:10.10.20.0/24 -all"  # [LEAK RFC1918!]\nCT SAN: erp-internal.example.test, dev-vpn.example.test\n# Pola subnet privat & nama host internal bocor dari data publik.',
+        cmd: 'dig TXT example.test +short\ncurl -s "https://crt.sh/?q=%25.example.test&output=json" | jq -r ".[].name_value" | sort -u',
+        gate: 'Jangan pernah mencoba merutekan atau memindai IP RFC 1918 dari internet eksternal; catat kebocoran sebagai temuan OSINT / information disclosure untuk dilaporkan dan diverifikasi hanya jika nanti diberi akses internal.',
+        fix: 'Hapus seluruh IP/CIDR RFC 1918 dari record SPF/TXT publik, terapkan split-horizon DNS, gunakan CA internal untuk sertifikat host privat agar tidak tercatat di CT Logs, dan sembunyikan source map JS.'
+      },
+      {
+        title: '5. Internal AD DNS SRV & Reverse PTR (corp.lab)',
+        badge: 'INTERNAL · KHUSUS IN-SCOPE',
+        bcls: 'cs-badge-red',
+        out: '_ldap._tcp.dc._msdcs.corp.lab → 0 100 389 dc01.corp.lab.\n_kerberos._tcp.corp.lab       → 0 100 88  dc01.corp.lab.\n15.20.10.10.in-addr.arpa      → filesrv01.corp.lab.',
+        cmd: 'dig _ldap._tcp.dc._msdcs.corp.lab SRV +short\ndig _kerberos._tcp.corp.lab SRV +short\ndig -x 10.10.20.15 +short',
+        gate: 'Gerbang mutlak: HANYA dijalankan dari foothold/jump host di dalam VLAN corp.lab yang tercantum eksplisit dalam RoE. Cek rute (ip route) dan subnet mask agar tidak menyasar segmen produksi terlarang.',
+        fix: 'Terapkan blokir zone transfer (AXFR) hanya ke secondary DNS resmi, pisahkan DNS zona sensitif dengan segmentasi VLAN, hapus deskripsi peran kritis di PTR, dan pantau kueri enumerasi DNS massal di SIEM/Zeek.'
+      }
+    ];
+
+    var stageEls = viz.querySelectorAll('.rt1a-stage');
+    var pillEls = viz.querySelectorAll('#rt1a_ipmap_pills .cs-pill-btn');
+    var titleEl = document.getElementById('rt1a_ipmap_title');
+    var badgeEl = document.getElementById('rt1a_ipmap_badge');
+    var outEl = document.getElementById('rt1a_ipmap_out');
+    var cmdEl = document.getElementById('rt1a_ipmap_cmd');
+    var gateEl = document.getElementById('rt1a_ipmap_gate');
+    var fixEl = document.getElementById('rt1a_ipmap_fix');
+
+    var baseStrokes = ['#60a5fa', '#4ade80', '#a78bfa', '#f59e0b', '#f87171'];
+
+    function selectStage(idx) {
+      var i = parseInt(idx, 10);
+      if (isNaN(i) || i < 0 || i >= stages.length) i = 0;
+      var s = stages[i];
+
+      stageEls.forEach(function(g, gi) {
+        var active = gi === i;
+        g.classList.toggle('active', active);
+        g.setAttribute('aria-pressed', active ? 'true' : 'false');
+        g.style.opacity = active ? '1' : '0.68';
+        var box = g.querySelector('.rt1a-stage-box');
+        if (box) {
+          box.setAttribute('stroke', active ? baseStrokes[gi] : baseStrokes[gi]);
+          box.setAttribute('stroke-width', active ? '2.8' : '1.2');
+        }
+      });
+      pillEls.forEach(function(b, bi) {
+        b.classList.toggle('active', bi === i);
+      });
+
+      if (titleEl) titleEl.textContent = s.title;
+      if (badgeEl) {
+        badgeEl.className = s.bcls;
+        badgeEl.textContent = s.badge;
+      }
+      if (outEl) outEl.textContent = s.out;
+      if (cmdEl) cmdEl.textContent = s.cmd;
+      if (gateEl) gateEl.textContent = s.gate;
+      if (fixEl) fixEl.textContent = s.fix;
+    }
+
+    stageEls.forEach(function(g) {
+      g.addEventListener('click', function() { selectStage(g.getAttribute('data-stage')); });
+      g.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          selectStage(g.getAttribute('data-stage'));
+        }
+      });
+    });
+    pillEls.forEach(function(b) {
+      b.addEventListener('click', function() { selectStage(b.getAttribute('data-stage')); });
+    });
+
+    selectStage(0);
   })();
 
   /* ══════════════════════════════════════════════════════════════════ */

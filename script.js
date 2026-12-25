@@ -721,28 +721,28 @@ var CV_PAGES = ['cvhome','cvfi0','cvfi1','cvfi2','cvfi3','cvfi4a','cvfi4b','cvfi
 // ── CYBERSECURITY 4-TRACK TREE (Foundations, Red, Blue, Purple/Cloud) ────────
 var CSF_TOPICS = [
   'csf0a','csf0b','csf0c','csf0d',
-  'csf1a','csf1b','csf1c','csf1d','csf1e',
+  'csf1a','csf1b','csf1f','csf1c','csf1d','csf1e',
   'csf2a','csf2b','csf2c','csf2d',
   'csf3a','csf3b','csf3c','csf3d','csf3e',
   'csf4a','csf4b','csf4c','csf4d'
 ];
 var CSF_TOPIC_LABELS = {
   'csf0a':'0.1 Etika, Legalitas & Ruang Lingkup','csf0b':'0.2 Metodologi Pentest (7 Fase PTES)','csf0c':'0.3 Setup Lab Praktik Aman','csf0d':'0.4 Katalog Master Tools & Versi (55+)',
-  'csf1a':'1.1 Linux Internals, Capabilities & Auditd','csf1b':'1.2 Windows Internals, SAM/LSASS & Sysmon','csf1c':'1.3 Memori Proses, ELF/PE, ASLR & DEP','csf1d':'1.4 Security Scripting (Bash/PS/Python)','csf1e':'1.5 Zona Jaringan Enterprise (DMZ/VLAN)',
+  'csf1a':'1.1 Linux Internals, Capabilities & Auditd','csf1b':'1.2 Windows Internals, SAM/LSASS & Sysmon','csf1f':'1.3 Active Directory Fundamentals','csf1c':'1.4 Memori Proses, ELF/PE, ASLR & DEP','csf1d':'1.5 Security Scripting (Bash/PS/Python)','csf1e':'1.6 Zona Jaringan Enterprise (DMZ/VLAN)',
   'csf2a':'2.1 OSI L1–L7 & Peta Serangan','csf2b':'2.2 TCP/IP, UDP & CIDR Subnetting','csf2c':'2.3 DNS, DNSSEC, ARP, DHCP & BGP','csf2d':'2.4 Wireshark 5.0.1 & tcpdump Deep-Dive',
   'csf3a':'3.1 HTTP/1.1/2/3 & Security Headers','csf3b':'3.2 Cookies & Stateful vs Stateless Session','csf3c':'3.3 JWT Internals & Signature Attacks','csf3d':'3.4 OAuth 2.0, OIDC, PKCE & SAML SSO','csf3e':'3.5 REST, GraphQL, gRPC & WebSocket',
   'csf4a':'4.1 Kriptografi Simetris, Asimetris & AEAD','csf4b':'4.2 Hashing, KDF, Argon2id & Password','csf4c':'4.3 TLS 1.3 Handshake, PKI & mTLS','csf4d':'4.4 HSM/TPM, Passkeys & Post-Quantum'
 };
 var CSF_PHASE_MAP = {
   'csf0a':'csf0','csf0b':'csf0','csf0c':'csf0','csf0d':'csf0',
-  'csf1a':'csf1','csf1b':'csf1','csf1c':'csf1','csf1d':'csf1','csf1e':'csf1',
+  'csf1a':'csf1','csf1b':'csf1','csf1f':'csf1','csf1c':'csf1','csf1d':'csf1','csf1e':'csf1',
   'csf2a':'csf2','csf2b':'csf2','csf2c':'csf2','csf2d':'csf2',
   'csf3a':'csf3','csf3b':'csf3','csf3c':'csf3','csf3d':'csf3','csf3e':'csf3',
   'csf4a':'csf4','csf4b':'csf4','csf4c':'csf4','csf4d':'csf4'
 };
 var CSF_PHASE_NUMS = {'csf0':'0','csf1':'1','csf2':'2','csf3':'3','csf4':'4'};
-var CSF_PHASE_LAST  = {3:'csffi1', 8:'csffi2', 12:'csffi3', 17:'csffi4'};
-var CSF_PHASE_FIRST = {0:'csfhome', 4:'csffi1', 9:'csffi2', 13:'csffi3', 18:'csffi4'};
+var CSF_PHASE_LAST  = {3:'csffi1', 9:'csffi2', 13:'csffi3', 18:'csffi4'};
+var CSF_PHASE_FIRST = {0:'csfhome', 4:'csffi1', 10:'csffi2', 14:'csffi3', 19:'csffi4'};
 var CSF_PAGE_LABELS = {'csfhome':'Beranda Foundations','csffi0':'Fase 0 — Orientasi & Metodologi','csffi1':'Fase 1 — OS, Memori & Arsitektur','csffi2':'Fase 2 — Jaringan & Paket','csffi3':'Fase 3 — Web, HTTP & Identitas','csffi4':'Fase 4 — Kriptografi, TLS & PQC'};
 var CSF_PHASE_INTRO_MAP = {'csf0':'csffi0','csf1':'csffi1','csf2':'csffi2','csf3':'csffi3','csf4':'csffi4'};
 var CSF_PAGES = ['csfhome','csffi0','csffi1','csffi2','csffi3','csffi4'];
@@ -751,29 +751,29 @@ var RT_TOPICS = [
   'rt1a','rt1b','rt1c','rt1d','rt1e',
   'rt2a','rt2b','rt2c','rt2d','rt2e',
   'rt3a','rt3b','rt3c','rt3d','rt3e',
-  'rt4a','rt4b','rt4c','rt4d','rt4e',
-  'rt5a','rt5b','rt5c','rt5d','rt5e',
+  'rt4z','rt4a','rt4b','rt4c','rt4d','rt4e',
+  'rt5a','rt5b','rt5c','rt5d','rt5e','rt5f',
   'rt6a','rt6b','rt6c','rt6d','rt6e'
 ];
 var RT_TOPIC_LABELS = {
   'rt1a':'1.1 Passive OSINT & ASM','rt1b':'1.2 Nmap 7.99, Masscan & NSE','rt1c':'1.3 Subdomain, Web & API Discovery','rt1d':'1.4 Nuclei 3.2+ Custom Templates','rt1e':'1.5 Triase Risiko (CVSS/EPSS/KEV)',
   'rt2a':'2.1 Intercepting Proxy Mastery','rt2b':'2.2 SQLi Deep-Dive & Defense','rt2c':'2.3 SSRF, CMDi, SSTI & Deserialization','rt2d':'2.4 XSS, CSP Bypass, CSRF & CORS','rt2e':'2.5 Request Smuggling, Upload & LFI',
   'rt3a':'3.1 Access Control, IDOR/BOLA & BFLA','rt3b':'3.2 Race Conditions (TOCTOU) & Logic','rt3c':'3.3 OWASP API Top 10:2023','rt3d':'3.4 GraphQL, gRPC & WebSocket','rt3e':'3.5 AI/LLM & Agentic Red Teaming',
-  'rt4a':'4.1 Internal Network & NTLM Relay','rt4b':'4.2 Password Auditing & Hashcat','rt4c':'4.3 Exploitation & Safe Shells','rt4d':'4.4 Linux Privilege Escalation','rt4e':'4.5 Windows Privilege Escalation',
-  'rt5a':'5.1 AD Enumeration & BloodHound','rt5b':'5.2 Kerberos Exploitation Deep-Dive','rt5c':'5.3 ADCS ESC1–ESC8 & Tier-0','rt5d':'5.4 Pivoting & Tunneling (Ligolo-ng)','rt5e':'5.5 C2 Architecture & Beaconing',
+  'rt4z':'4.0 Internal Network Recon & Scoped Scanning','rt4a':'4.1 Internal Network & NTLM Relay','rt4b':'4.2 Password Auditing & Hashcat','rt4c':'4.3 Exploitation & Safe Shells','rt4d':'4.4 Linux Privilege Escalation','rt4e':'4.5 Windows Privilege Escalation',
+  'rt5a':'5.1 AD Enumeration & BloodHound','rt5b':'5.2 Kerberos Exploitation Deep-Dive','rt5c':'5.3 ADCS ESC1–ESC8 & Tier-0','rt5d':'5.4 Pivoting & Tunneling (Ligolo-ng)','rt5e':'5.5 C2 Architecture & Beaconing','rt5f':'5.6 OPSEC, Detection Surface & Telemetry Awareness',
   'rt6a':'6.1 Attack Chaining & Kill Chain','rt6b':'6.2 Post-Exploit, Impact & Cleanup','rt6c':'6.3 CVSS v4.0 Scoring & Impact','rt6d':'6.4 Executive & Technical Reporting','rt6e':'6.5 Retesting & Patch Verification'
 };
 var RT_PHASE_MAP = {
   'rt1a':'rt1','rt1b':'rt1','rt1c':'rt1','rt1d':'rt1','rt1e':'rt1',
   'rt2a':'rt2','rt2b':'rt2','rt2c':'rt2','rt2d':'rt2','rt2e':'rt2',
   'rt3a':'rt3','rt3b':'rt3','rt3c':'rt3','rt3d':'rt3','rt3e':'rt3',
-  'rt4a':'rt4','rt4b':'rt4','rt4c':'rt4','rt4d':'rt4','rt4e':'rt4',
-  'rt5a':'rt5','rt5b':'rt5','rt5c':'rt5','rt5d':'rt5','rt5e':'rt5',
+  'rt4z':'rt4','rt4a':'rt4','rt4b':'rt4','rt4c':'rt4','rt4d':'rt4','rt4e':'rt4',
+  'rt5a':'rt5','rt5b':'rt5','rt5c':'rt5','rt5d':'rt5','rt5e':'rt5','rt5f':'rt5',
   'rt6a':'rt6','rt6b':'rt6','rt6c':'rt6','rt6d':'rt6','rt6e':'rt6'
 };
 var RT_PHASE_NUMS = {'rt1':'1','rt2':'2','rt3':'3','rt4':'4','rt5':'5','rt6':'6'};
-var RT_PHASE_LAST  = {4:'rtfi2', 9:'rtfi3', 14:'rtfi4', 19:'rtfi5', 24:'rtfi6'};
-var RT_PHASE_FIRST = {0:'rthome', 5:'rtfi2', 10:'rtfi3', 15:'rtfi4', 20:'rtfi5', 25:'rtfi6'};
+var RT_PHASE_LAST  = {4:'rtfi2', 9:'rtfi3', 14:'rtfi4', 20:'rtfi5', 26:'rtfi6'};
+var RT_PHASE_FIRST = {0:'rthome', 5:'rtfi2', 10:'rtfi3', 15:'rtfi4', 21:'rtfi5', 27:'rtfi6'};
 var RT_PAGE_LABELS = {'rthome':'Beranda Red Team','rtfi1':'Fase 1 — Recon & Vulnerability Triage','rtfi2':'Fase 2 — Web Exploitation','rtfi3':'Fase 3 — API, Logic & AI Red Team','rtfi4':'Fase 4 — Internal Network & PrivEsc','rtfi5':'Fase 5 — AD, Kerberos & C2','rtfi6':'Fase 6 — Chaining, CVSS & Reporting'};
 var RT_PHASE_INTRO_MAP = {'rt1':'rtfi1','rt2':'rtfi2','rt3':'rtfi3','rt4':'rtfi4','rt5':'rtfi5','rt6':'rtfi6'};
 var RT_PAGES = ['rthome','rtfi1','rtfi2','rtfi3','rtfi4','rtfi5','rtfi6'];
@@ -847,7 +847,7 @@ var CS_TRACKS = {
     introMap: CSF_PHASE_INTRO_MAP, pages: CSF_PAGES, homeId: 'csfhome',
     sidebar: [
       ['csf0','Fase 0 — Orientasi &amp; Metodologi','csffi0',[['csf0a','0.1 Etika, Legalitas &amp; RoE'],['csf0b','0.2 Metodologi PTES (7 Fase)'],['csf0c','0.3 Setup Lab Praktik Aman'],['csf0d','0.4 Katalog Tools (55+)']]],
-      ['csf1','Fase 1 — OS, Memori &amp; Zona','csffi1',[['csf1a','1.1 Linux Internals &amp; Auditd'],['csf1b','1.2 Windows, LSASS &amp; Sysmon'],['csf1c','1.3 Memori Proses, ELF/PE'],['csf1d','1.4 Security Scripting'],['csf1e','1.5 Zona Jaringan (DMZ/VLAN)']]],
+      ['csf1','Fase 1 — OS, AD, Memori &amp; Zona','csffi1',[['csf1a','1.1 Linux Internals &amp; Auditd'],['csf1b','1.2 Windows, LSASS &amp; Sysmon'],['csf1f','1.3 Active Directory Fundamentals'],['csf1c','1.4 Memori Proses, ELF/PE'],['csf1d','1.5 Security Scripting'],['csf1e','1.6 Zona Jaringan (DMZ/VLAN)']]],
       ['csf2','Fase 2 — Jaringan &amp; Paket','csffi2',[['csf2a','2.1 OSI L1–L7 &amp; Attack Map'],['csf2b','2.2 TCP/IP, UDP &amp; CIDR'],['csf2c','2.3 DNS, ARP, DHCP &amp; BGP'],['csf2d','2.4 Wireshark 5 &amp; tcpdump']]],
       ['csf3','Fase 3 — Web, HTTP &amp; Identitas','csffi3',[['csf3a','3.1 HTTP/1-3 &amp; Sec Headers'],['csf3b','3.2 Cookies &amp; Session'],['csf3c','3.3 JWT &amp; Signature Attacks'],['csf3d','3.4 OAuth 2.0, PKCE &amp; SAML'],['csf3e','3.5 REST, GraphQL &amp; gRPC']]],
       ['csf4','Fase 4 — Kriptografi, TLS &amp; PQC','csffi4',[['csf4a','4.1 Simetris, Asimetris &amp; AEAD'],['csf4b','4.2 Hashing &amp; Argon2id'],['csf4c','4.3 TLS 1.3, PKI &amp; mTLS'],['csf4d','4.4 HSM, Passkeys &amp; PQC']]]
@@ -864,8 +864,8 @@ var CS_TRACKS = {
       ['rt1','Fase 1 — Recon &amp; Triage','rtfi1',[['rt1a','1.1 Passive OSINT &amp; ASM'],['rt1b','1.2 Nmap 7.99 &amp; Masscan'],['rt1c','1.3 Web &amp; API Discovery'],['rt1d','1.4 Nuclei 3.2+ Templates'],['rt1e','1.5 Triase CVSS/EPSS/KEV']]],
       ['rt2','Fase 2 — Web Exploitation','rtfi2',[['rt2a','2.1 Intercepting Proxy'],['rt2b','2.2 SQL Injection Deep-Dive'],['rt2c','2.3 SSRF, CMDi &amp; SSTI'],['rt2d','2.4 XSS, CSP, CSRF &amp; CORS'],['rt2e','2.5 Smuggling, Upload &amp; LFI']]],
       ['rt3','Fase 3 — API, Logic &amp; AI Red','rtfi3',[['rt3a','3.1 IDOR/BOLA &amp; Access Ctrl'],['rt3b','3.2 Race Condition (TOCTOU)'],['rt3c','3.3 OWASP API Top 10:2023'],['rt3d','3.4 GraphQL, gRPC &amp; WS'],['rt3e','3.5 AI/LLM &amp; Agentic Red']]],
-      ['rt4','Fase 4 — Internal &amp; PrivEsc','rtfi4',[['rt4a','4.1 ARP/LLMNR &amp; NTLM Relay'],['rt4b','4.2 Password &amp; Hashcat'],['rt4c','4.3 Exploit &amp; Safe Shells'],['rt4d','4.4 Linux PrivEsc'],['rt4e','4.5 Windows PrivEsc']]],
-      ['rt5','Fase 5 — AD, Kerberos &amp; C2','rtfi5',[['rt5a','5.1 AD &amp; BloodHound'],['rt5b','5.2 Kerberos Exploitation'],['rt5c','5.3 ADCS ESC1–ESC8'],['rt5d','5.4 Pivoting &amp; Ligolo-ng'],['rt5e','5.5 C2 &amp; Beaconing']]],
+      ['rt4','Fase 4 — Internal &amp; PrivEsc','rtfi4',[['rt4z','4.0 Internal Recon &amp; Scanning'],['rt4a','4.1 ARP/LLMNR &amp; NTLM Relay'],['rt4b','4.2 Password &amp; Hashcat'],['rt4c','4.3 Exploit &amp; Safe Shells'],['rt4d','4.4 Linux PrivEsc'],['rt4e','4.5 Windows PrivEsc']]],
+      ['rt5','Fase 5 — AD, Kerberos &amp; C2','rtfi5',[['rt5a','5.1 AD &amp; BloodHound'],['rt5b','5.2 Kerberos Exploitation'],['rt5c','5.3 ADCS ESC1–ESC8'],['rt5d','5.4 Pivoting &amp; Ligolo-ng'],['rt5e','5.5 C2 &amp; Beaconing'],['rt5f','5.6 OPSEC &amp; Telemetry Surface']]],
       ['rt6','Fase 6 — Chaining &amp; Reporting','rtfi6',[['rt6a','6.1 Attack Chaining'],['rt6b','6.2 Post-Exploit &amp; Cleanup'],['rt6c','6.3 CVSS v4.0 Calculator'],['rt6d','6.4 Pentest Reporting'],['rt6e','6.5 Retesting &amp; Verification']]]
     ]
   },
