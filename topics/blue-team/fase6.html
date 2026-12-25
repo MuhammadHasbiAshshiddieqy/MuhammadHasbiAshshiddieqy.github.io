@@ -1,0 +1,1831 @@
+<section class="cs" id="btsec6">
+<style>
+#btsec6 .sbadge { background: rgba(56,189,248,.12); color: #38bdf8; border: 1px solid rgba(56,189,248,.3); }
+#btsec6 .bt6-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 16px 0; }
+#btsec6 .bt6-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+#btsec6 .bt6-card {
+  background: var(--bg2); border: 1px solid var(--border2); border-radius: 10px; padding: 14px 15px;
+}
+#btsec6 .bt6-card h5 {
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #38bdf8;
+  text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px;
+}
+#btsec6 .bt6-card p, #btsec6 .bt6-card li { font-size: 12.5px; color: var(--text2); line-height: 1.6; }
+#btsec6 .bt6-card p { margin: 0; }
+#btsec6 .bt6-card ul { margin: 6px 0 0; padding-left: 16px; }
+#btsec6 .bt6-mini-lbl {
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #94a3b8;
+  text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; display: block;
+}
+#btsec6 .bt6-panel {
+  background: var(--bg); border: 1px solid var(--border2); border-radius: 10px; padding: 15px; margin-top: 12px;
+}
+#btsec6 .bt6-panel-hdr {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+#btsec6 .bt6-panel-title { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; font-weight: 600; color: var(--text); }
+#btsec6 .bt6-code-box {
+  background: #09090b; border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 11.2px; line-height: 1.6; color: #cbd5e1;
+  white-space: pre-wrap; overflow-x: auto; margin: 0;
+}
+#btsec6 .bt6-detail-list { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 5px; }
+#btsec6 .bt6-detail-list li {
+  font-size: 12.5px; color: var(--text2); padding-left: 14px; position: relative; line-height: 1.55;
+}
+#btsec6 .bt6-detail-list li::before { content: '›'; position: absolute; left: 0; color: #38bdf8; font-weight: 700; }
+
+/* 6.1 PICERL Stepper + RFC 3227 Order of Volatility */
+#btsec6 .bt6-stepper { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
+#btsec6 .bt6-step-btn {
+  background: var(--bg); border: 1px solid var(--border2); border-radius: 9px; padding: 10px 8px;
+  cursor: pointer; text-align: center; transition: all .16s ease; font-family: inherit;
+}
+#btsec6 .bt6-step-btn:hover { border-color: rgba(56,189,248,.5); }
+#btsec6 .bt6-step-btn.active { border-color: rgba(56,189,248,.8); background: rgba(56,189,248,.12); }
+#btsec6 .bt6-step-num { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #38bdf8; font-weight: 700; }
+#btsec6 .bt6-step-name { font-size: 11.5px; color: var(--text); font-weight: 600; margin-top: 3px; line-height: 1.25; }
+#btsec6 .bt6-step-sla { font-family: 'IBM Plex Mono', monospace; font-size: 9.2px; color: var(--text3); margin-top: 3px; }
+#btsec6 .bt6-pdp-bar {
+  margin-top: 12px; padding: 11px 13px; border-radius: 8px;
+  background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.32);
+  font-size: 12px; color: #fde68a; line-height: 1.55;
+}
+#btsec6 .bt6-gate-box {
+  margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+  background: rgba(56,189,248,.07); border: 1px solid rgba(56,189,248,.28);
+  font-size: 12px; color: #bae6fd; line-height: 1.5;
+}
+#btsec6 .bt6-vol-bar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
+#btsec6 .bt6-vol-tier {
+  padding: 9px 8px; border-radius: 8px; border: 1px solid var(--border2);
+  cursor: pointer; text-align: left; font-family: inherit; background: var(--bg); transition: all .15s ease;
+}
+#btsec6 .bt6-vol-tier:hover { transform: translateY(-1px); }
+#btsec6 .bt6-vol-tier.active { box-shadow: 0 0 0 2px rgba(255,255,255,.45) inset; }
+#btsec6 .bt6-vol-rank { font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 700; }
+#btsec6 .bt6-vol-name { font-size: 11px; color: var(--text); font-weight: 600; margin-top: 3px; line-height: 1.25; }
+#btsec6 .bt6-vol-life { font-family: 'IBM Plex Mono', monospace; font-size: 8.6px; color: var(--text3); margin-top: 3px; }
+
+/* 6.2 Playbook columns */
+#btsec6 .bt6-phase-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+#btsec6 .bt6-phase-col {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 9px; padding: 12px 13px;
+}
+#btsec6 .bt6-phase-col h6 {
+  font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; text-transform: uppercase;
+  letter-spacing: .05em; margin: 0 0 7px; color: #38bdf8;
+}
+
+/* 6.3 Memory Process Tree Anomaly Inspector */
+#btsec6 .bt6-proc-layout { display: grid; grid-template-columns: 1.05fr 1.15fr; gap: 12px; align-items: start; }
+#btsec6 .bt6-proc-tree {
+  background: #090b10; border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+  display: flex; flex-direction: column; gap: 4px; max-height: 440px; overflow-y: auto;
+}
+#btsec6 .bt6-proc-row {
+  width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
+  border-radius: 7px; padding: 7px 9px; cursor: pointer; font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; color: #cbd5e1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  transition: all .14s ease;
+}
+#btsec6 .bt6-proc-row:hover { background: rgba(56,189,248,.07); border-color: rgba(56,189,248,.35); }
+#btsec6 .bt6-proc-row.active { background: rgba(56,189,248,.13); border-color: rgba(56,189,248,.75); color: #ffffff; }
+#btsec6 .bt6-proc-row.sev-crit { border-left: 3px solid #ef4444; background: rgba(239,68,68,.06); }
+#btsec6 .bt6-proc-row.sev-susp { border-left: 3px solid #f59e0b; background: rgba(245,158,11,.05); }
+#btsec6 .bt6-proc-row.sev-ok { border-left: 3px solid #22c55e; }
+#btsec6 .bt6-proc-row.hidden-row { display: none; }
+#btsec6 .bt6-proc-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#btsec6 .bt6-proc-kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+#btsec6 .bt6-kv-box {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px;
+}
+#btsec6 .bt6-kv-k { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--text3); text-transform: uppercase; }
+#btsec6 .bt6-kv-v { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text); margin-top: 2px; word-break: break-all; }
+
+/* 6.4 DFIR Attack Timeline Reconstructor */
+#btsec6 .bt6-tl-list {
+  display: flex; flex-direction: column; gap: 6px; max-height: 410px; overflow-y: auto; padding-right: 4px;
+}
+#btsec6 .bt6-tl-row {
+  width: 100%; text-align: left; background: #090b10; border: 1px solid var(--border);
+  border-left: 3px solid #38bdf8; border-radius: 8px; padding: 9px 11px; cursor: pointer;
+  display: grid; grid-template-columns: 158px 98px 1fr auto; gap: 10px; align-items: center;
+  font-family: inherit; transition: all .14s ease;
+}
+#btsec6 .bt6-tl-row:hover { border-color: rgba(56,189,248,.55); background: rgba(56,189,248,.05); }
+#btsec6 .bt6-tl-row.active { border-color: #38bdf8; background: rgba(56,189,248,.12); }
+#btsec6 .bt6-tl-row.anom { border-left-color: #f87171; background: rgba(239,68,68,.06); }
+#btsec6 .bt6-tl-row.anom.active { background: rgba(239,68,68,.14); border-color: #f87171; }
+#btsec6 .bt6-tl-ts { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #93c5fd; }
+#btsec6 .bt6-tl-src { font-family: 'IBM Plex Mono', monospace; font-size: 9.8px; color: #fde68a; }
+#btsec6 .bt6-tl-msg { font-size: 12px; color: var(--text); line-height: 1.35; }
+#btsec6 .bt6-tl-replay {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+/* 6.5 UU PDP 72h Checklist Simulator */
+#btsec6 .bt6-chk-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+#btsec6 .bt6-chk-item {
+  display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px;
+  border-radius: 8px; background: var(--bg); border: 1px solid var(--border2); cursor: pointer;
+  font-size: 12.2px; color: var(--text2); line-height: 1.5; user-select: none;
+}
+#btsec6 .bt6-chk-item.done { border-color: rgba(74,222,128,.45); background: rgba(74,222,128,.07); color: var(--text); }
+#btsec6 .bt6-chk-item input { accent-color: #4ade80; width: 15px; height: 15px; margin-top: 2px; flex-shrink: 0; cursor: pointer; }
+#btsec6 .bt6-chk-sla { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: #fbbf24; margin-left: auto; white-space: nowrap; }
+#btsec6 .bt6-kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+#btsec6 .bt6-kpi-box {
+  background: var(--bg); border: 1px solid var(--border2); border-radius: 9px; padding: 10px 12px; text-align: center;
+}
+#btsec6 .bt6-kpi-val { font-family: 'IBM Plex Mono', monospace; font-size: 18px; font-weight: 700; color: var(--text); }
+#btsec6 .bt6-kpi-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 9.3px; color: var(--text3); margin-top: 4px; text-transform: uppercase; }
+
+#btsec6 .bt6-lab-box {
+  margin: 18px 0; padding: 16px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, rgba(56,189,248,.09), rgba(74,222,128,.06));
+  border: 1px solid rgba(56,189,248,.32);
+}
+#btsec6 .bt6-lab-box h4 {
+  font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #7dd3fc; text-transform: uppercase;
+  letter-spacing: .06em; margin: 0 0 8px;
+}
+#btsec6 .bt6-lab-box ol { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--text2); line-height: 1.68; }
+
+@media (max-width: 900px) {
+  #btsec6 .bt6-vol-bar { grid-template-columns: repeat(4, 1fr); }
+  #btsec6 .bt6-proc-layout { grid-template-columns: 1fr; }
+  #btsec6 .bt6-phase-cols { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  #btsec6 .bt6-stepper { grid-template-columns: repeat(3, 1fr); }
+  #btsec6 .bt6-grid-3, #btsec6 .bt6-grid-2 { grid-template-columns: 1fr; }
+  #btsec6 .bt6-kpi-row { grid-template-columns: repeat(2, 1fr); }
+  #btsec6 .bt6-tl-row { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (max-width: 500px) {
+  #btsec6 .bt6-stepper, #btsec6 .bt6-vol-bar { grid-template-columns: repeat(2, 1fr); }
+  #btsec6 .bt6-proc-kv { grid-template-columns: 1fr; }
+}
+</style>
+
+<div class="fase-intro" id="btfi6">
+  <div class="sh">
+    <div class="sbadge">06</div>
+    <div>
+      <div class="stitle">Fase 6 — Incident Response &amp; Digital Forensics (DFIR)</div>
+      <div class="sdesc">Ketika alert berubah menjadi insiden nyata, kepanikan adalah musuh terbesar defender: langsung memformat server justru menghancurkan bukti forensik dan membuka pintu kembalinya penyerang. Fase penutup <strong>Blue Team (<code>CS 01</code>)</strong> ini membekali Anda dengan siklus <strong>PICERL &amp; NIST SP 800-61r3</strong>, urutan volatilitas <strong>RFC 3227</strong>, 4 playbook inti (<em>Ransomware, BEC, Web Shell, Cloud Key</em>), forensik RAM dengan <strong>Volatility 3 <code>2.28.2</code></strong>, super-timeline <strong>KAPE / Plaso</strong>, hingga <em>Chain of Custody</em>, notifikasi <strong>UU PDP <code>3×24 jam</code></strong>, dan <em>Blameless Post-Incident Review</em>.</div>
+      <div class="smeta"><span class="mc">5 topik</span><span class="mc">IR &amp; DFIR</span><span class="mc">NIST 800-61r3 · RFC 3227 · Volatility 3 · KAPE/Plaso · UU PDP</span></div>
+    </div>
+  </div>
+  <div class="snav">
+    <a class="snavi" href="#bt6a">6.1 PICERL &amp; NIST 800-61r3</a>
+    <a class="snavi" href="#bt6b">6.2 Containment Playbooks</a>
+    <a class="snavi" href="#bt6c">6.3 Memory Forensics (Vol 3)</a>
+    <a class="snavi" href="#bt6d">6.4 Disk &amp; Super-Timeline</a>
+    <a class="snavi" href="#bt6e">6.5 Custody, UU PDP &amp; PIR</a>
+  </div>
+  <div class="topic-nav">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">5 topik · Fase 6 dari 6</div>
+      <div class="topic-nav-title">Mulai dari: 6.1 Incident Response Lifecycle (PICERL &amp; NIST SP 800-61r3)</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="goToPage('btfi5')">← Fase 5</button>
+      <button class="tnbtn primary" onclick="goTo(25)">Mulai Fase 6 →</button>
+    </div>
+  </div>
+</div><!-- /btfi6 -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     6.1 INCIDENT RESPONSE LIFECYCLE: PICERL & NIST SP 800-61r3
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt6a">
+  <div class="subtit"><span class="ac">6.1</span> Incident Response Lifecycle: PICERL &amp; NIST SP 800-61r3 <span class="subid">// csf 2.0 integration · rfc 3227 order of volatility</span></div>
+
+  <div class="prose">
+    <p>Selama lebih dari satu dekade, respons insiden merujuk pada <strong>NIST SP 800-61r2</strong> (4 fase berurutan) dan kerangka operasional SANS <strong>PICERL</strong> (6 fase: <em>Preparation, Identification, Containment, Eradication, Recovery, Lessons Learned</em>). Pada <strong>NIST SP 800-61r3 (Revisi 3)</strong>, NIST memperbarui panduan tersebut agar menyatu penuh dengan <strong>6 fungsi NIST CSF 2.0</strong> (<em>Govern, Identify, Protect, Detect, Respond, Recover</em>): respons insiden tidak lagi diperlakukan sebagai proses linear terpisah yang hanya dijalankan saat krisis, melainkan kapabilitas <em>berkelanjutan</em> yang melibatkan tata kelola direksi, manajemen rantai pasok (vendor/cloud), dan umpan balik perbaikan terus-menerus.</p>
+    <p>Aturan operasional terpenting saat menghadapi insiden aktif adalah memadukan <strong>kecepatan</strong> dengan <strong>pelestarian bukti</strong>. Anda tidak selalu menunggu seluruh investigasi selesai untuk membendung penyebaran ransomware (<em>paralelisasi</em>), namun sebelum melakukan reboot atau menghapus file jahat, Anda wajib memahami <strong>Order of Volatility (RFC 3227)</strong> — mengumpulkan bukti dari yang paling cepat hilang menuju yang paling persisten sambil mencatat hash <code>SHA-256</code>.</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Fase PICERL</th>
+        <th>NIST SP 800-61r2</th>
+        <th>NIST SP 800-61r3 (CSF 2.0)</th>
+        <th>Peran Utama War-Room</th>
+        <th>Target SLA</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>1. Preparation</strong></td>
+        <td>Preparation</td>
+        <td><code>GOVERN</code> · <code>IDENTIFY</code> · <code>PROTECT</code></td>
+        <td>CISO, IR Lead, Infra, Legal/DPO</td>
+        <td>Berkelanjutan / Tabletop 2×/thn</td>
+      </tr>
+      <tr>
+        <td><strong>2. Identification</strong></td>
+        <td>Detection &amp; Analysis</td>
+        <td><code>DETECT</code> · <code>RESPOND (RS.AN)</code></td>
+        <td>SOC L1–L3, Threat Hunter, DFIR</td>
+        <td>MTTD &lt; 15 menit (P0)</td>
+      </tr>
+      <tr>
+        <td><strong>3. Containment</strong></td>
+        <td>Containment, Erad. &amp; Rec.</td>
+        <td><code>RESPOND (RS.MI)</code></td>
+        <td>IC, EDR/Network Ops, IAM</td>
+        <td>MTTR Isolasi &lt; 60 menit</td>
+      </tr>
+      <tr>
+        <td><strong>4. Eradication</strong></td>
+        <td>Containment, Erad. &amp; Rec.</td>
+        <td><code>RESPOND (RS.MI)</code> · <code>PROTECT</code></td>
+        <td>DFIR, SysAdmin, AppSec, IAM</td>
+        <td>Sebelum layanan online</td>
+      </tr>
+      <tr>
+        <td><strong>5. Recovery</strong></td>
+        <td>Containment, Erad. &amp; Rec.</td>
+        <td><code>RECOVER (RC.RP)</code></td>
+        <td>Infra, DBA, App Owner, SOC</td>
+        <td>Sesuai RTO/RPO + pantau 30h</td>
+      </tr>
+      <tr>
+        <td><strong>6. Lessons Learned</strong></td>
+        <td>Post-Incident Activity</td>
+        <td><code>GOVERN (GV.OV)</code> · <code>RS.IM</code></td>
+        <td>IC, Semua Tim, Manajemen, DPO</td>
+        <td>PIR ≤ 5 hari kerja</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Upgraded Interactive PICERL Stepper + RFC 3227 Order of Volatility -->
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive PICERL × NIST SP 800-61r3 Stepper &amp; RFC 3227 Order of Volatility</div>
+    <div class="viz-body">
+      <div class="bt6-stepper" id="bt6_picerl_stepper"></div>
+      <div class="bt6-panel">
+        <div class="bt6-panel-hdr">
+          <span class="bt6-panel-title" id="bt6_ph_title">—</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="cs-badge-purple" id="bt6_ph_csf">—</span>
+            <span class="cs-badge-blue" id="bt6_ph_sla">—</span>
+          </div>
+        </div>
+        <div class="cs-split-2">
+          <div>
+            <span class="bt6-mini-lbl">Tindakan Kunci Fase Ini</span>
+            <ul class="bt6-detail-list" id="bt6_ph_actions"></ul>
+          </div>
+          <div>
+            <span class="bt6-mini-lbl">Bukti / Artefak &amp; Tools Wajib</span>
+            <ul class="bt6-detail-list" id="bt6_ph_evidence"></ul>
+          </div>
+        </div>
+        <div class="bt6-gate-box" id="bt6_ph_gate"></div>
+        <div class="bt6-pdp-bar" id="bt6_ph_pdp"></div>
+      </div>
+
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="bt6-mini-lbl" style="margin:0;">RFC 3227 Order of Volatility — Kumpulkan Bukti Paling Cepat Hilang → Paling Persisten (7 Lapis)</span>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#fbbf24;">Wajib catat SHA-256 + Timestamp UTC!</span>
+        </div>
+        <div class="bt6-vol-bar" id="bt6_vol_bar"></div>
+        <div class="bt6-panel" style="margin-top:10px;padding:12px 14px;">
+          <div id="bt6_vol_detail" style="font-size:12.4px;color:var(--text2);line-height:1.6;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Struktur Komando Insiden (ICS) &amp; Matriks Keparahan (P0–P3)</h4>
+    <p>Insiden besar gagal bukan karena analis kurang pintar, melainkan karena <strong>tumpang-tindih perintah</strong> dan kebocoran komunikasi. Terapkan peran <em>Incident Command System</em> (ICS) sederhana: <strong>Incident Commander (IC)</strong> mengoordinasikan keputusan (bukan mengetik perintah di terminal!), <strong>Ops/Technical Lead</strong> menjalankan containment, <strong>DFIR Lead</strong> mengamankan bukti &amp; akar masalah, <strong>Scribe</strong> mencatat timeline UTC secara real-time, serta <strong>Legal/DPO &amp; Comms</strong> mengelola regulasi dan pesan eksternal. Jika Active Directory atau email/Slack kantor diduga telah dibaca musuh, <strong>pindah segera ke kanal komunikasi <em>out-of-band</em></strong> (mis. grup Signal/bridge telepon khusus pra-terdaftar).</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Tingkat</th>
+        <th>Kriteria Dampak Bisnis &amp; Teknis</th>
+        <th>Contoh Insiden</th>
+        <th>Respons &amp; Eskalasi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="cs-badge-red">P0 · Critical</span></td>
+        <td>Lumpuhnya layanan inti, eksfiltrasi PII massal, kompromi AD/DC</td>
+        <td>Ransomware aktif, Golden Ticket, kebocoran DB pelanggan</td>
+        <td>War-room &lt;15m, IC + CISO + DPO + Direksi (UU PDP clock ON)</td>
+      </tr>
+      <tr>
+        <td><span class="cs-badge-amber">P1 · High</span></td>
+        <td>Kompromi host/akun berhak tinggi, web shell di DMZ, cloud key bocor</td>
+        <td>Lateral hit VLAN 99, takeover akun CFO/BEC, AWS key leak</td>
+        <td>Triage &lt;30m, isolasi EDR/revoke token, eskalasi IR Lead</td>
+      </tr>
+      <tr>
+        <td><span class="cs-badge-blue">P2 · Medium</span></td>
+        <td>Insiden terisolasi pada 1 endpoint non-kritis tanpa indikasi lateral</td>
+        <td>Phishing terblokir EDR, malware diunduh tapi gagal eksekusi</td>
+        <td>Triage &lt;2–4 jam, rebuild/cleanup, tuning deteksi</td>
+      </tr>
+      <tr>
+        <td><span class="cs-badge-green">P3 · Low</span></td>
+        <td>Scanning eksternal massal atau pelanggaran kebijakan minor</td>
+        <td>Brute-force Cowrie eksternal, port scan diblokir WAF/FW</td>
+        <td>Tiket rutin / TTL auto-block, review tren mingguan</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="bt6-grid-2">
+    <div class="bt6-card">
+      <h5>Metrik Kinerja Respons Insiden (SLA)</h5>
+      <ul>
+        <li><strong>MTTD (Mean Time to Detect):</strong> Waktu dari <em>initial access</em> hingga alert valid menyala (target P0 &lt; 15 menit).</li>
+        <li><strong>MTTA (Mean Time to Acknowledge):</strong> Waktu dari alert muncul hingga analis mengklaim tiket (&lt; 10 menit).</li>
+        <li><strong>MTTC (Mean Time to Contain):</strong> Waktu hingga penyebaran lateral &amp; eksfiltrasi dihentikan (&lt; 60 menit).</li>
+        <li><strong>MTTR (Mean Time to Recover):</strong> Waktu hingga layanan berjalan stabil di lingkungan bersih terverifikasi.</li>
+      </ul>
+    </div>
+    <div class="bt6-card">
+      <h5>Checklist Komunikasi Out-of-Band (Saat AD/Email Bocor)</h5>
+      <ul>
+        <li>Grup terenkripsi (mis. Signal / bridge telepon) dengan nomor darurat yang disimpan <em>offline</em> di luar AD/M365.</li>
+        <li>Aturan <em>need-to-know</em>: jangan menulis detail celah aktif atau rencana reset sandi di channel publik kantor.</li>
+        <li>Satu juru bicara tunggal (PR/Legal/IC) untuk pesan pelanggan, mitra, media, maupun regulator.</li>
+        <li>Scribe mencatat setiap keputusan dengan format <code>YYYY-MM-DDTHH:MM:SSZ</code> (UTC).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <div class="cico">🚨</div>
+    <div class="ctxt">
+      <strong>Kesalahan Klasik Menit Pertama: Mematikan Listrik Server Terinfeksi</strong>
+      Saat layar komputer menampilkan nota tebusan ransomware, refleks alami adalah menekan tombol <em>power</em>. Padahal jika host masih menyala, Anda dapat <strong>mencabut kabel LAN / mematikan Wi-Fi (atau isolasi EDR)</strong> agar enkripsi tak menyebar, sementara <strong>RAM tetap hidup</strong> untuk diakuisisi — tempat kunci enkripsi, beacon memori, dan kredensial penyerang berada!
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan — 6.1 PICERL &amp; NIST SP 800-61r3</h3>
+    <ul>
+      <li><strong>NIST SP 800-61r3</strong> menyatukan siklus IR dengan <strong>NIST CSF 2.0</strong> (<em>Govern, Identify, Protect, Detect, Respond, Recover</em>) sebagai siklus berkelanjutan.</li>
+      <li>Selalu terapkan <strong>RFC 3227 Order of Volatility</strong> (CPU/RAM → Koneksi/ARP → Swap/Tmp → Disk → Log Remote → Topologi → Backup) dan catat <code>SHA-256</code>.</li>
+      <li>Pisahkan peran <strong>IC</strong> (pengambil keputusan) dari eksekutor teknis dan siapkan jalur komunikasi <em>out-of-band</em>.</li>
+      <li><strong>Latihan Mandiri:</strong> Klik setiap fase di stepper PICERL dan identifikasi <em>Exit Criteria</em> mana yang paling sering dilanggar organisasi sehingga penyerang bisa kembali masuk pasca-recovery.</li>
+    </ul>
+  </div>
+</div><!-- /bt6a -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     6.2 CONTAINMENT, ERADICATION & RECOVERY PLAYBOOKS
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt6b">
+  <div class="subtit"><span class="ac">6.2</span> Containment, Eradication &amp; Recovery Playbooks <span class="subid">// ransomware · bec · web shell · cloud iam key</span></div>
+
+  <div class="prose">
+    <p>Dalam tekanan krisis pukul 03:00 pagi, manusia kehilangan kemampuan improvisasi strategis. <strong>Playbook Respons Insiden</strong> yang ringkas, teruji, dan spesifik-skenario menghilangkan keraguan pada detik kritis: apakah kita mengisolasi host atau mematikan akun? Apa bukti yang wajib disalin sebelum menutup celah? Kapan sistem boleh dianggap aman untuk dinaikkan kembali?</p>
+    <p>Bedakan selalu dua lapis containment: <strong>Short-Term Containment</strong> (tindakan cepat berbatas waktu untuk menghentikan pendarahan, seperti isolasi EDR, revoke sesi OAuth, atau blokir IP C2) dan <strong>Long-Term Containment</strong> (mempertahankan operasi layanan secara aman sambil investigasi berjalan, misalnya memindahkan aplikasi ke node bersih dengan aturan WAF ketat). Prinsip emas eradikasi: <strong>untuk host yang pernah dikuasai hingga level <code>root</code> / <code>SYSTEM</code>, selalu <em>rebuild</em> dari <em>golden image</em> bersih — bukan sekadar “bersih-bersih antivirus”</strong>.</p>
+  </div>
+
+  <!-- Interactive 4 Enterprise Playbooks Selector -->
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive Incident Response Playbook Browser (4 Skenario P0/P1 Utama)</div>
+    <div class="viz-body">
+      <div class="cs-ctrl-row" id="bt6_pb_btns">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;margin-right:4px;">PLAYBOOK:</span>
+        <button type="button" class="cs-pill-btn active" data-pb="ransom">1. Ransomware &amp; AD</button>
+        <button type="button" class="cs-pill-btn" data-pb="bec">2. Business Email (BEC)</button>
+        <button type="button" class="cs-pill-btn" data-pb="webshell">3. Web Shell (DMZ)</button>
+        <button type="button" class="cs-pill-btn" data-pb="cloud">4. Cloud IAM Key Leak</button>
+      </div>
+      <div class="bt6-panel">
+        <div class="bt6-panel-hdr">
+          <span class="bt6-panel-title" id="bt6_pb_title">—</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="cs-badge-red" id="bt6_pb_sev">—</span>
+            <span class="cs-badge-purple" id="bt6_pb_mitre">—</span>
+          </div>
+        </div>
+        <div class="bt6-phase-cols">
+          <div class="bt6-phase-col">
+            <h6 style="color:#f87171;">1. Containment (Hentikan Sebaran)</h6>
+            <ul class="bt6-detail-list" id="bt6_pb_contain"></ul>
+          </div>
+          <div class="bt6-phase-col">
+            <h6 style="color:#fbbf24;">2. Eradication (Cabut Akar &amp; Akses)</h6>
+            <ul class="bt6-detail-list" id="bt6_pb_erad"></ul>
+          </div>
+          <div class="bt6-phase-col">
+            <h6 style="color:#4ade80;">3. Recovery (Rebuild &amp; Pantau)</h6>
+            <ul class="bt6-detail-list" id="bt6_pb_rec"></ul>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <span class="bt6-mini-lbl">Potongan Perintah Triase / Containment Referensi (Gunakan Sesuai Otorisasi IR!)</span>
+          <pre class="bt6-code-box" id="bt6_pb_cmd"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Checklist Khusus: Double Reset <code>krbtgt</code> &amp; Ancaman Double Extortion</h4>
+    <p>Ransomware modern tidak hanya mengenkripsi data — lebih dari 70% kampanye menjalankan <strong>double extortion</strong> (mencuri data PII terlebih dahulu sebelum mengenkripsi disk untuk menekan korban membayar agar data tidak dipublikasikan). Artinya, meskipun backup <code>3-2-1-1-0</code> Anda sempurna, tim IR dan Legal/DPO <strong>tetap wajib mengecek log eksfiltrasi keluar</strong> (Zeek <code>conn.log</code>, proxy, Rclone/Mega/S3) untuk menilai kewajiban notifikasi <strong>UU PDP 3×24 jam</strong>!</p>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">bash / json</span>
+      <span class="cf">containment-snippets-ir.sh</span>
+    </div>
+    <div class="cbb"><pre><span class="cm"># 1. AWS Cloud Key Compromise — Revoke semua sesi STS lama menggunakan DateLessThan</span>
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Deny",
+      "Action": "*",
+      "Resource": "*",
+      "Condition": { "DateLessThan": { "aws:TokenIssueTime": "2026-12-18T03:00:00Z" } }
+    }
+  ]
+}
+<span class="cm"># Catatan: JANGAN langsung hapus IAM User sebelum audit CloudTrail selesai (nonaktifkan key dulu!).</span>
+
+<span class="cm"># 2. Linux Web Shell Triage (read-only! Setelah snapshot VM dibuat)</span>
+find /var/www -type f \( -name "*.php" -o -name "*.jsp" \) -mtime -7 -ls
+ls -la /var/spool/cron/crontabs/ /etc/cron.d/ ; cat ~/.ssh/authorized_keys
+grep -rnE "eval\(|base64_decode|shell_exec|passthru" /var/www/uploads/
+
+<span class="cm"># 3. Active Directory Golden Ticket Mitigation — Double Reset krbtgt</span>
+<span class="cm"># Reset #1 → tunggu &gt;= 10 jam (maks usia tiket Kerberos default) &amp; cek replikasi DC → Reset #2!</span>
+<span class="cm"># Mengapa 2x? AD menyimpan password krbtgt saat ini &amp; 1 versi sebelumnya untuk transisi replikasi.</span></pre></div>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Keputusan Eradikasi</th>
+        <th>Kapan Boleh “Clean” di Tempat?</th>
+        <th>Kapan WAJIB Rebuild Golden Image?</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Endpoint Workstation</td>
+        <td>Malware diblokir sebelum eksekusi / hanya file unduhan pasif</td>
+        <td>Ada akses admin lokal, injeksi memori, persistence tak dikenal, atau ransomware</td>
+      </tr>
+      <tr>
+        <td>Server Web / API / Container</td>
+        <td>Hanya bug konfigurasi tanpa indikasi RCE / file baru</td>
+        <td>Web shell aktif, kompromi container/host, atau akses <code>root</code>/<code>www-data</code> berlanjut</td>
+      </tr>
+      <tr>
+        <td>Active Directory / Identity</td>
+        <td>Tidak ada bukti DCSync/Golden Ticket (1 user non-admin)</td>
+        <td>Kompromi Domain Admin: pertimbangkan <em>AD forest recovery</em> atau 2× <code>krbtgt</code> reset + audit GPO/ACL</td>
+      </tr>
+      <tr>
+        <td>Cloud IAM / Secrets</td>
+        <td>Token berumur pendek kedaluwarsa &amp; tak ada CloudTrail anomali</td>
+        <td>Access key jangka panjang bocor: rotasi seluruh secret di KMS/Vault &amp; migrasi ke OIDC/IAM Role</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="prose">
+    <h4>Checklist Audit Cepat Khusus Ransomware &amp; BEC (Sebelum Eskalasi Penutupan)</h4>
+    <p>Gunakan matriks silang singkat berikut pada rapat penutupan fase <em>Containment → Eradication</em> untuk memastikan tidak ada jalur masuk ulang yang terlewat:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Skenario</th>
+        <th>Pertanyaan Verifikasi Wajib</th>
+        <th>Bukti Penutupan (Sign-off)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Ransomware</strong></td>
+        <td>Apakah backup WORM/offline dipastikan bersih? Adakah bukti eksfiltrasi (<code>rclone</code>/Mega/S3)?</td>
+        <td>Hasil scan YARA backup + review Zeek <code>conn.log</code> 14 hari + 2× reset <code>krbtgt</code></td>
+      </tr>
+      <tr>
+        <td><strong>BEC (Email)</strong></td>
+        <td>Apakah <em>Inbox Rules</em>, <em>Transport Rules</em>, &amp; aplikasi OAuth pihak ketiga sudah dicabut?</td>
+        <td>Screenshot ekspor rule kosong + log <code>Revoke-MgUserSignInSession</code> + konfirmasi bank</td>
+      </tr>
+      <tr>
+        <td><strong>Web Shell</strong></td>
+        <td>Apakah kerentanan awal (SQLi/upload/CVE) sudah ditambal di repositori kode &amp; diuji ulang?</td>
+        <td>Commit patch + hasil retest DAST/Pentest + deploy container dari CI/CD bersih</td>
+      </tr>
+      <tr>
+        <td><strong>Cloud Key</strong></td>
+        <td>Apakah seluruh region cloud dicek untuk VM/user/snapshot liar &amp; biaya anomali?</td>
+        <td>Audit CloudTrail global + status key <code>Inactive</code> + aktifkan OIDC/IMDSv2</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">✕ Urutan Pemulihan Berbahaya</div>
+      <div class="cmpb"><pre>1. Restore backup langsung ke server lama yang belum ditambal
+2. Ganti password admin lokal saja (lupa API key &amp; JWT secret)
+3. Reset krbtgt cuma 1× (tiket lama N-1 masih berlaku!)
+4. Nyalakan layanan publik tanpa monitoring ekstra
+
+Akibat: Penyerang kembali masuk dalam hitungan jam
+memakai pintu belakang atau kredensial yang sama.</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">✓ Urutan Pemulihan Aman (4 Langkah)</div>
+      <div class="cmpb"><pre>1. Tambal celah root-cause (CVE, SQLi, RDP, MFA) lebih dulu
+2. Rotasi SEMUA secret (password, JWT, TLS, API, krbtgt 2× ≥10j)
+3. Rebuild host dari golden image + restore backup WORM teruji
+4. Pantau ketat 14–30 hari memakai IoC insiden &amp; Canarytokens!</pre></div>
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan — 6.2 Containment, Eradication &amp; Recovery Playbooks</h3>
+    <ul>
+      <li>Gunakan <strong>Short-Term Containment</strong> cepat untuk menahan kerusakan, lalu selesaikan <strong>Root-Cause Patch</strong> sebelum memulihkan backup.</li>
+      <li>Pada <strong>Ransomware</strong>, periksa selalu potensi <em>double extortion</em>; pada <strong>AD besar</strong>, lakukan reset <code>krbtgt</code> <strong>2× dengan jeda ≥10 jam</strong>.</li>
+      <li>Pada <strong>BEC</strong>, cabut sesi OAuth/refresh token dan bersihkan <em>Inbox Rules</em> jahat; pada <strong>Cloud Key</strong>, nonaktifkan key dan gunakan policy <code>DateLessThan</code>.</li>
+      <li><strong>Latihan Mandiri:</strong> Pilih skenario <strong>BEC (Business Email Compromise)</strong> di atas — susun urutan 5 menit pertama jika departemen keuangan sudah terlanjur hampir mentransfer invoice palsu.</li>
+    </ul>
+  </div>
+</div><!-- /bt6b -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     6.3 MEMORY FORENSICS WITH VOLATILITY 3 (2.28.2)
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt6c">
+  <div class="subtit"><span class="ac">6.3</span> Memory Forensics with Volatility 3 <code>2.28.2</code> <span class="subid">// ram dump · pstree · psscan · malfind · netscan</span></div>
+
+  <div class="prose">
+    <p>Banyak penyerang modern menghindari penulisan file biner ke hard disk (<strong>fileless malware</strong>): mereka menyuntikkan shellcode atau <em>reflective DLL</em> langsung ke dalam memori proses sah seperti <code>spoolsv.exe</code>, <code>svchost.exe</code>, atau <code>explorer.exe</code>. Antivirus disk konvensional sering buta terhadap teknik ini — namun <strong>RAM tidak bisa berbohong</strong>. Setiap proses tersembunyi, koneksi C2 aktif, perintah PowerShell yang sudah didekripsi, hingga artefak kredensial akan tertinggal di salinan memori (<em>memory dump</em>).</p>
+    <p><strong>Volatility 3 (<code>2.28.2</code>)</strong> adalah standar industri sumber terbuka untuk forensik memori lintas OS. Berbeda dengan Volatility 2 yang mengharuskan analis menebak flag <code>--profile</code> secara manual, Volatility 3 menggunakan <strong>Intermediate Symbol Files (ISF)</strong> yang secara otomatis mencocokkan struktur kernel dari debug symbol Windows/Linux/macOS. Plugin dinamai rapi menurut OS: <code>windows.pstree</code>, <code>windows.malfind</code>, <code>linux.sockstat</code>, hingga integrasi YARA via <code>windows.vadyarascan</code>.</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Tahap / Plugin Volatility 3</th>
+        <th>Apa yang Diungkap</th>
+        <th>Sinyal Anomali Kunci</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>windows.info</code></td>
+        <td>Metadata OS, versi kernel, jumlah CPU, SystemTime (UTC)</td>
+        <td>Cocokkan waktu akuisisi dengan log SIEM/EDR</td>
+      </tr>
+      <tr>
+        <td><code>windows.pslist</code> vs <code>windows.psscan</code></td>
+        <td>Daftar proses aktif (linked list) vs pemindaian pool memori mentah</td>
+        <td>Ada di <code>psscan</code> tapi hilang di <code>pslist</code> = <strong>DKOM / rootkit hiding!</strong></td>
+      </tr>
+      <tr>
+        <td><code>windows.pstree</code></td>
+        <td>Hierarki induk–anak (<em>Parent → Child</em>) seluruh proses</td>
+        <td><code>WINWORD.EXE → cmd → powershell</code> atau <code>explorer → svchost</code></td>
+      </tr>
+      <tr>
+        <td><code>windows.cmdline</code></td>
+        <td>Argumen lengkap saat proses pertama kali diluncurkan</td>
+        <td><code>-enc</code>, <code>-w hidden</code>, <code>comsvcs.dll MiniDump</code>, <code>certutil</code></td>
+      </tr>
+      <tr>
+        <td><code>windows.netscan</code></td>
+        <td>Socket TCP/UDP aktif &amp; baru ditutup beserta PID pemilik</td>
+        <td><code>spoolsv.exe</code> atau <code>powershell.exe</code> membuka koneksi ke IP asing :443</td>
+      </tr>
+      <tr>
+        <td><code>windows.malfind</code></td>
+        <td>Area memori (VAD) dengan izin eksekusi mencurigakan</td>
+        <td><code>PAGE_EXECUTE_READWRITE</code> (RWX) + byte awal <code>4D 5A (MZ)</code></td>
+      </tr>
+      <tr>
+        <td><code>windows.dumpfiles</code> / <code>vadyarascan</code></td>
+        <td>Ekstrak file/DLL dari memori &amp; pindai signature YARA</td>
+        <td>Menangkap Cobalt Strike / Sliver / payload unpacked</td>
+      </tr>
+      <tr>
+        <td><code>linux.pslist</code> / <code>linux.bash</code> / <code>sockstat</code></td>
+        <td>Ekuivalen Linux: proses, riwayat perintah bash, &amp; socket aktif</td>
+        <td>Reverse shell <code>/dev/tcp</code>, binary di <code>/tmp</code>/<code>(deleted)</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- NEW Interactive Memory Process Tree Anomaly Inspector -->
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive Volatility 3 (2.28.2) Memory Process Tree Anomaly Inspector</div>
+    <div class="viz-body">
+      <p style="font-size:12.2px;color:#94a3b8;margin:0 0 10px;">Studi kasus dump RAM <code>SRV-FIN-04.raw</code> (Windows Server 2022, <code>2026-12-18T02:45:00Z</code>). Filter lalu klik setiap node proses untuk membandingkan output <code>pslist</code>, <code>psscan</code>, <code>cmdline</code>, <code>netscan</code>, dan <code>malfind</code>:</p>
+      <div class="cs-ctrl-row" id="bt6_proc_filters">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;margin-right:4px;">FILTER:</span>
+        <button type="button" class="cs-pill-btn active" data-flt="all">Semua Proses (12)</button>
+        <button type="button" class="cs-pill-btn" data-flt="anom">Hanya Anomali (6)</button>
+        <button type="button" class="cs-pill-btn" data-flt="malfind">Malfind / RWX</button>
+        <button type="button" class="cs-pill-btn" data-flt="net">Network C2</button>
+      </div>
+      <div class="bt6-proc-layout">
+        <div class="bt6-proc-tree" id="bt6_proc_tree" role="listbox" aria-label="Pohon Proses Memori Windows"></div>
+        <div class="bt6-panel" style="margin-top:0;">
+          <div class="bt6-panel-hdr">
+            <span class="bt6-panel-title" id="bt6_p_title">—</span>
+            <span class="cs-badge-green" id="bt6_p_sev">—</span>
+          </div>
+          <div class="bt6-proc-kv">
+            <div class="bt6-kv-box"><div class="bt6-kv-k">PID / PPID</div><div class="bt6-kv-v" id="bt6_p_pid">—</div></div>
+            <div class="bt6-kv-box"><div class="bt6-kv-k">pslist / psscan</div><div class="bt6-kv-v" id="bt6_p_vis">—</div></div>
+            <div class="bt6-kv-box"><div class="bt6-kv-k">User / Session</div><div class="bt6-kv-v" id="bt6_p_usr">—</div></div>
+            <div class="bt6-kv-box"><div class="bt6-kv-k">MITRE ATT&amp;CK</div><div class="bt6-kv-v" id="bt6_p_mitre">—</div></div>
+          </div>
+          <span class="bt6-mini-lbl">Path &amp; Command Line (windows.cmdline)</span>
+          <pre class="bt6-code-box" id="bt6_p_cmd" style="margin-bottom:10px;"></pre>
+          <span class="bt6-mini-lbl">Koneksi &amp; Bukti Injeksi (netscan / malfind)</span>
+          <pre class="bt6-code-box" id="bt6_p_ev" style="margin-bottom:10px;"></pre>
+          <div id="bt6_p_note" style="font-size:12.2px;color:var(--text2);line-height:1.58;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Workflow CLI Forensik RAM &amp; Akuisisi Aman</h4>
+    <p>Untuk mengakuisisi RAM pada insiden nyata, gunakan <strong>WinPmem / DumpIt / Belkasoft RAM Capturer</strong> pada Windows, atau <strong>AVML (Microsoft) / LiME</strong> pada Linux. Pada lingkungan virtualisasi (VMware/Proxmox/ESXi), Anda bahkan dapat mengambil snapshot memori hypervisor (<code>.vmem</code>) tanpa menyentuh OS tamu sehingga penyerang tidak menyadari bahwa memorinya baru saja dibekukan!</p>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">bash</span>
+      <span class="cf">volatility3-triage-workflow.sh</span>
+    </div>
+    <div class="cbb"><pre><span class="cm"># 1. Kunci integritas bukti (Chain of Custody) SEBELUM menjalankan tool apa pun</span>
+sha256sum SRV-FIN-04.raw &gt; SRV-FIN-04.raw.sha256
+chmod 444 SRV-FIN-04.raw   <span class="cm"># perlakukan sebagai master read-only!</span>
+
+<span class="cm"># 2. Triase metadata, pohon proses, dan deteksi proses tersembunyi (DKOM)</span>
+vol -f SRV-FIN-04.raw windows.info
+vol -f SRV-FIN-04.raw windows.pstree &gt; pstree.txt
+vol -f SRV-FIN-04.raw windows.pslist &gt; pslist.txt
+vol -f SRV-FIN-04.raw windows.psscan &gt; psscan.txt
+
+<span class="cm"># 3. Periksa argumen, koneksi C2, dan wilayah memori RWX yang terinjeksi</span>
+vol -f SRV-FIN-04.raw windows.cmdline | grep -iE "powershell|certutil|comsvcs|svch0st"
+vol -f SRV-FIN-04.raw windows.netscan | grep -vE "127\.0\.0\.1|0\.0\.0\.0"
+mkdir -p ./mem_dumps
+vol -f SRV-FIN-04.raw -o ./mem_dumps windows.malfind --pid 1884 --dump
+
+<span class="cm"># 4. Pindai YARA pada memori &amp; analisis statis dump di sandbox offline (Ghidra/CyberChef)</span>
+vol -f SRV-FIN-04.raw windows.vadyarascan --yara-file beacon_rules.yar
+sha256sum ./mem_dumps/*</pre></div>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Proses Sistem Windows</th>
+        <th>Induk Sah (Normal)</th>
+        <th>Path Sah &amp; Aturan Jumlah</th>
+        <th>Red Flag (Indikasi Kompromi)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>lsass.exe</code></td>
+        <td><code>wininit.exe</code></td>
+        <td><code>System32\lsass.exe</code> (Hanya <strong>1</strong> instance!)</td>
+        <td>2 instance, typo (<code>lsasss.exe</code>), atau jadi target <code>MiniDump</code></td>
+      </tr>
+      <tr>
+        <td><code>svchost.exe</code></td>
+        <td><code>services.exe</code></td>
+        <td><code>System32\svchost.exe -k &lt;group&gt;</code></td>
+        <td>Berjalan dari <code>C:\Users\Public</code>, tanpa <code>-k</code>, atau induk <code>explorer.exe</code></td>
+      </tr>
+      <tr>
+        <td><code>spoolsv.exe</code></td>
+        <td><code>services.exe</code></td>
+        <td><code>System32\spoolsv.exe</code></td>
+        <td>Membuka koneksi HTTPS keluar ke IP publik atau RWX MZ di <code>malfind</code></td>
+      </tr>
+      <tr>
+        <td><code>powershell.exe</code> / <code>cmd.exe</code></td>
+        <td><code>explorer.exe</code> / SCCM</td>
+        <td>Skrip admin resmi berizin</td>
+        <td>Induk dari <code>WINWORD.EXE</code>, <code>EXCEL.EXE</code>, <code>w3wp.exe</code>, atau <code>sqlservr.exe</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="prose">
+    <h4>Perbandingan Alat Akuisisi RAM Lintas Platform (Pra-Volatility 3)</h4>
+    <p>Sebelum menjalankan Volatility 3, pilih alat akuisisi memori yang sesuai dengan sistem operasi dan meminimalkan jejak modifikasi (<em>footprint</em>) pada RAM target:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Tool Akuisisi</th>
+        <th>OS Target</th>
+        <th>Format Output</th>
+        <th>Catatan Operasional &amp; Keamanan</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Hypervisor Snapshot</strong></td>
+        <td>VMware / Proxmox / ESXi</td>
+        <td><code>.vmem</code> / <code>.raw</code></td>
+        <td><strong>Terbaik!</strong> Zero footprint di OS tamu — penyerang tak sadar RAM dibekukan</td>
+      </tr>
+      <tr>
+        <td><strong>WinPmem / DumpIt</strong></td>
+        <td>Windows 10/11 / Server</td>
+        <td><code>.raw</code> / <code>.aff4</code></td>
+        <td>Simpan hasil ke disk/share eksternal (jangan ke drive <code>C:</code> host korban!)</td>
+      </tr>
+      <tr>
+        <td><strong>AVML</strong> (Microsoft)</td>
+        <td>Linux (x86_64/ARM64)</td>
+        <td><code>.lime</code> / raw</td>
+        <td>Biner tunggal ringan tanpa perlu kompilasi modul kernel di host produksi</td>
+      </tr>
+      <tr>
+        <td><strong>LiME</strong></td>
+        <td>Linux / Android</td>
+        <td><code>.lime</code></td>
+        <td>Loadable kernel module klasik (siapkan pre-compiled untuk kernel distro target)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan — 6.3 Memory Forensics (Volatility 3 <code>2.28.2</code>)</h3>
+    <ul>
+      <li>Selalu hitung <code>SHA-256</code> dan set <code>chmod 444</code> pada dump RAM sebelum memulai analisis.</li>
+      <li>Bandingkan <code>windows.pslist</code> vs <code>windows.psscan</code> untuk menemukan proses tersembunyi (DKOM), dan gunakan <code>windows.malfind</code> untuk mendeteksi shellcode RWX/MZ di memori.</li>
+      <li><strong>Latihan Mandiri:</strong> Filter inspector di atas ke mode <strong>Hanya Anomali</strong>. Jelaskan mengapa <code>spoolsv.exe [1884]</code> dan <code>updsvc.exe [5012]</code> mencurigakan meski nama file terdengar seperti layanan Windows resmi.</li>
+    </ul>
+  </div>
+</div><!-- /bt6c -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     6.4 DISK, REGISTRY & SUPER-TIMELINE FORENSICS (KAPE, PLASO/MFT/USN/EVTX)
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt6d">
+  <div class="subtit"><span class="ac">6.4</span> Disk, Registry &amp; Super-Timeline Forensics <span class="subid">// kape · plaso · $mft · $usnjrnl · evtx</span></div>
+
+  <div class="prose">
+    <p>Jika RAM menangkap <em>“apa yang sedang terjadi saat ini”</em>, maka forensik disk, registry, dan file log merekonstruksi <strong>“seluruh kisah kejahatan sejak detik pertama penyerang masuk hingga ia keluar”</strong>. Kesulitan terbesar dalam investigasi modern adalah fragmentasi bukti: Windows mencatat logon di <code>EVTX</code>, jejak eksekusi program di <code>Prefetch</code> dan <code>Registry</code>, keberadaan file di <code>$MFT</code>, riwayat modifikasi/penghapusan di <code>$UsnJrnl:$J</code>, serta transfer data di log jaringan <code>Zeek</code>. Dengan menyatukan seluruh artefak dalam zona waktu <strong>UTC</strong> menjadi satu <strong>Super-Timeline</strong>, benang merah serangan terlihat jernih.</p>
+    <p>Salah satu trik anti-forensik klasik yang harus selalu Anda curigai adalah <strong>timestomping</strong> (mengubah stempel waktu <em>Created/Modified</em> agar file malware tampak seperti file Windows lama tahun 2023). Di sistem berkas NTFS, penyerang biasanya hanya memalsukan atribut <code>$STANDARD_INFORMATION ($SI)</code> karena dapat diubah dari user-space — namun mereka jauh lebih sulit memalsukan atribut <code>$FILE_NAME ($FN)</code> dan jurnal berurutan <code>$UsnJrnl:$J</code> yang dikelola langsung oleh kernel NTFS!</p>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Pipeline Super-Timeline DFIR: Dari Akuisisi Triage KAPE hingga Rekonstruksi Plaso</div>
+    <div class="viz-body">
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg viewBox="0 0 920 174" role="img" aria-label="Diagram Pipeline Forensik Disk KAPE EZ Tools Plaso Super Timeline">
+          <defs>
+            <marker id="bt6_df_arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M1 1 L9 5 L1 9 z" fill="#38bdf8"></path>
+            </marker>
+          </defs>
+          <rect x="14" y="22" width="160" height="94" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1.4"></rect>
+          <text x="94" y="44" text-anchor="middle" fill="#93c5fd" font-family="IBM Plex Mono,monospace" font-size="9.6" font-weight="600">1. AKUISISI AMAN</text>
+          <text x="94" y="64" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10">Write-Blocker / E01</text>
+          <text x="94" y="80" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.2">KAPE Target Collect</text>
+          <text x="94" y="102" text-anchor="middle" fill="#4ade80" font-family="IBM Plex Mono,monospace" font-size="8.2">SHA-256 Master Copy</text>
+
+          <line x1="174" y1="69" x2="196" y2="69" stroke="#38bdf8" stroke-width="1.9" marker-end="url(#bt6_df_arr)"></line>
+
+          <rect x="198" y="22" width="174" height="94" rx="8" fill="#0f172a" stroke="#0284c7" stroke-width="1.4"></rect>
+          <text x="285" y="44" text-anchor="middle" fill="#7dd3fc" font-family="IBM Plex Mono,monospace" font-size="9.6" font-weight="600">2. ARTEFAK INTI</text>
+          <text x="285" y="63" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="9.6">$MFT · $UsnJrnl:$J · EVTX</text>
+          <text x="285" y="79" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.2">Prefetch · Amcache · Hives</text>
+          <text x="285" y="102" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="8.2">Zeek · CloudTrail · Sysmon</text>
+
+          <line x1="372" y1="69" x2="394" y2="69" stroke="#38bdf8" stroke-width="1.9" marker-end="url(#bt6_df_arr)"></line>
+
+          <rect x="396" y="22" width="166" height="94" rx="8" fill="#171923" stroke="#f59e0b" stroke-width="1.6"></rect>
+          <text x="479" y="44" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="9.6" font-weight="600">3. PARSING &amp; PLASO</text>
+          <text x="479" y="64" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10">EZ Tools / MFTECmd</text>
+          <text x="479" y="80" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="9.4">log2timeline.py → .plaso</text>
+          <text x="479" y="102" text-anchor="middle" fill="#fbbf24" font-family="IBM Plex Mono,monospace" font-size="8.2">Normalisasi UTC (NTP)</text>
+
+          <line x1="562" y1="69" x2="584" y2="69" stroke="#38bdf8" stroke-width="1.9" marker-end="url(#bt6_df_arr)"></line>
+
+          <rect x="586" y="22" width="156" height="94" rx="8" fill="#181226" stroke="#8b5cf6" stroke-width="1.4"></rect>
+          <text x="664" y="44" text-anchor="middle" fill="#c4b5fd" font-family="IBM Plex Mono,monospace" font-size="9.6" font-weight="600">4. SLICE &amp; FILTER</text>
+          <text x="664" y="64" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10">psort.py → l2tcsv</text>
+          <text x="664" y="80" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.2">Time Window ±48 Jam</text>
+          <text x="664" y="102" text-anchor="middle" fill="#c4b5fd" font-family="IBM Plex Mono,monospace" font-size="8.2">Cek $SI vs $FN Delta</text>
+
+          <line x1="742" y1="69" x2="764" y2="69" stroke="#38bdf8" stroke-width="1.9" marker-end="url(#bt6_df_arr)"></line>
+
+          <rect x="766" y="22" width="140" height="94" rx="8" fill="#0d1f16" stroke="#22c55e" stroke-width="1.5"></rect>
+          <text x="836" y="44" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="9.6" font-weight="600">5. INVESTIGASI</text>
+          <text x="836" y="64" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10">Timeline Explorer</text>
+          <text x="836" y="80" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.2">Autopsy 4.x · Timesketch</text>
+          <text x="836" y="102" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="8.2">Patient Zero → Exfil</text>
+
+          <rect x="200" y="136" width="520" height="24" rx="12" fill="#090b10" stroke="#334155" stroke-width="1"></rect>
+          <text x="460" y="152" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.7">Aturan Emas: Jangan pernah analisis langsung di disk bukti asli — selalu bekerja pada salinan ber-hash!</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEW Interactive DFIR Attack Timeline Reconstructor -->
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive DFIR Super-Timeline Reconstructor (Studi Kasus SRV-FIN-04)</div>
+    <div class="viz-body">
+      <p style="font-size:12.2px;color:#94a3b8;margin:0 0 10px;">Susun ulang rangkaian serangan 18 Desember 2026 (seluruh waktu dalam <strong>UTC</strong>). Perhatikan adanya manipulasi <strong>timestomping</strong> pada artefak <code>$MFT</code>! Filter berdasarkan sumber, lalu gunakan mode <em>Replay</em> langkah demi langkah:</p>
+      <div class="cs-ctrl-row" id="bt6_tl_filters">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;margin-right:4px;">SUMBER:</span>
+        <button type="button" class="cs-pill-btn active" data-src="all">Semua (12)</button>
+        <button type="button" class="cs-pill-btn" data-src="EVTX/Sysmon">EVTX / Sysmon</button>
+        <button type="button" class="cs-pill-btn" data-src="$MFT/$UsnJrnl">$MFT / $UsnJrnl</button>
+        <button type="button" class="cs-pill-btn" data-src="Prefetch/Reg">Prefetch / Reg</button>
+        <button type="button" class="cs-pill-btn" data-src="Zeek/Net">Zeek / Net</button>
+        <button type="button" class="cs-pill-btn" data-src="anom">⚠ Anomali &amp; Timestomp</button>
+      </div>
+      <div class="bt6-tl-replay">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="cs-pill-btn" id="bt6_tl_prev">← Sebelumnya</button>
+          <button type="button" class="cs-pill-btn" id="bt6_tl_next">Berikutnya →</button>
+          <button type="button" class="cs-pill-btn" id="bt6_tl_sort">Urutkan: Kronologis ↑</button>
+        </div>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#38bdf8;" id="bt6_tl_step_lbl">Event 1 / 12</span>
+      </div>
+      <div class="bt6-tl-list" id="bt6_tl_list"></div>
+      <div class="bt6-panel">
+        <div class="bt6-panel-hdr">
+          <span class="bt6-panel-title" id="bt6_tld_title">—</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="cs-badge-amber" id="bt6_tld_src">—</span>
+            <span class="cs-badge-purple" id="bt6_tld_mitre">—</span>
+          </div>
+        </div>
+        <div class="cs-split-2">
+          <div>
+            <span class="bt6-mini-lbl">Detail Artefak Normalisasi (Plaso / Timeline)</span>
+            <pre class="bt6-code-box" id="bt6_tld_raw"></pre>
+          </div>
+          <div>
+            <span class="bt6-mini-lbl">Analisis Forensik &amp; Makna Investigasi</span>
+            <p id="bt6_tld_note" style="font-size:12.4px;color:var(--text2);line-height:1.62;margin:0;"></p>
+            <div id="bt6_tld_macb" style="margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#fde68a;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Artefak Windows / Registry</th>
+        <th>Lokasi Kunci</th>
+        <th>Bukti yang Didapat</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>$MFT</code> (MACB)</td>
+        <td><code>C:\$MFT</code> (parse via <code>MFTECmd</code>)</td>
+        <td><code>$SI</code> vs <code>$FN</code> timestamps untuk mendeteksi <strong>timestomping</strong> &amp; file terhapus</td>
+      </tr>
+      <tr>
+        <td><code>$UsnJrnl:$J</code></td>
+        <td><code>C:\$Extend\$UsnJrnl:$J</code></td>
+        <td>Jurnal berurutan pembuatan, rename, modifikasi, &amp; penghapusan file</td>
+      </tr>
+      <tr>
+        <td><code>Prefetch (.pf)</code></td>
+        <td><code>C:\Windows\Prefetch\</code></td>
+        <td>Jumlah eksekusi, 8 timestamp run terakhir, &amp; DLL/file yang diakses program</td>
+      </tr>
+      <tr>
+        <td><code>SOFTWARE / NTUSER</code> Hives</td>
+        <td><code>Run</code>, <code>RunOnce</code>, <code>UserAssist</code></td>
+        <td>Persistensi autostart, program GUI yang dibuka user (ROT13 di UserAssist)</td>
+      </tr>
+      <tr>
+        <td><code>SYSTEM</code> Hive</td>
+        <td><code>Services</code>, <code>BAM/DAM</code>, <code>USBSTOR</code></td>
+        <td>Service jahat baru (Event <code>7045</code>), waktu run terakhir, &amp; USB eksternal</td>
+      </tr>
+      <tr>
+        <td><code>EVTX</code> Channels</td>
+        <td><code>Security</code>, <code>Sysmon</code>, <code>PowerShell</code></td>
+        <td>Event <code>4624/4625/4698/4769/1102</code>, ScriptBlock <code>4104</code>, Sysmon ID <code>1/3/11/22</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">powershell / bash</span>
+      <span class="cf">kape-plaso-supertimeline.sh</span>
+    </div>
+    <div class="cbb"><pre><span class="cm"># 1. Kumpulkan artefak triage cepat menggunakan KAPE (bukan full clone 2 TB di menit awal!)</span>
+kape.exe --tsource C: --tdest E:\Case04\triage --target !SANS_Triage --vhdx SRV-FIN-04
+<span class="cm"># Parse hasil dengan EZ Tools (MFTECmd, EvtxECmd, PECmd, RECmd)</span>
+MFTECmd.exe -f "E:\Case04\triage\C\$MFT" --csv E:\Case04\csv --csvf mft.csv
+
+<span class="cm"># 2. Buat Super-Timeline terpadu memakai Plaso (log2timeline + psort)</span>
+log2timeline.py --storage-file case04.plaso E:\Case04\SRV-FIN-04.E01
+psort.py -o l2tcsv -w case04_timeline.csv case04.plaso \
+  "date &gt; '2026-12-17 00:00:00' AND date &lt; '2026-12-20 00:00:00'"
+
+<span class="cm"># 3. Triase cepat host Linux (periksa file baru, systemd/cron, &amp; journal UTC)</span>
+TZ=UTC find /etc /var/www /tmp -xdev -mtime -3 -printf "%TY-%Tm-%TdT%TH:%TM:%TSZ %u %p\n" | sort
+journalctl --utc --since "2026-12-17 00:00:00" -u ssh -u cron --no-pager</pre></div>
+  </div>
+
+  <div class="prose">
+    <h4>Padanan Artefak Timeline Linux (ext4 / systemd / Auditd)</h4>
+    <p>Pada server web/API atau container Linux, satukan bukti berikut ke dalam Plaso atau <em>Timeline Explorer</em> memakai timestamp UTC yang sama:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Artefak Linux</th>
+        <th>Lokasi Kunci</th>
+        <th>Bukti Investigasi Utama</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>ext4 Inode Timestamps</code></td>
+        <td>Metadata filesystem (<code>stat</code> / <code>istat</code>)</td>
+        <td><code>mtime</code>, <code>atime</code>, <code>ctime</code> (sulit dipalsukan user-space), &amp; <code>crtime</code></td>
+      </tr>
+      <tr>
+        <td><code>auth.log / secure / journald</code></td>
+        <td><code>/var/log/auth.log</code>, <code>journalctl --utc</code></td>
+        <td>Brute-force SSH, eskalasi <code>sudo</code>, login key baru, &amp; manipulasi user</td>
+      </tr>
+      <tr>
+        <td><code>auditd (ausearch)</code></td>
+        <td><code>/var/log/audit/audit.log</code></td>
+        <td>Syscall <code>execve</code>, perubahan file sensitif (<code>/etc/passwd</code>, <code>sudoers</code>)</td>
+      </tr>
+      <tr>
+        <td><code>Persistensi &amp; Shell</code></td>
+        <td><code>/etc/cron*</code>, <code>systemd</code>, <code>~/.ssh/</code>, <code>.bash_history</code></td>
+        <td>Backdoor timer, SSH authorized_keys liar, &amp; urutan perintah penyerang</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">✕ Kesalahan Forensik Timeline</div>
+      <div class="cmpb"><pre>• Mencampur log server WIB (+7), WITA (+8), &amp; cloud UTC
+• Memercayai stempel Created dari Explorer ($SI saja!)
+  → Terkecoh timestomping malware ke tahun 2023!
+• Menganalisis langsung di disk asli tanpa hash SHA-256</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">✓ Praktik Super-Timeline Akurat</div>
+      <div class="cmpb"><pre>• Normalkan seluruh jam ke UTC &amp; catat drift NTP tiap host
+• Selalu silang-cek $SI vs $FN di $MFT + $UsnJrnl:$J + EVTX
+• Gunakan KAPE !SANS_Triage + Plaso/Timesketch pada salinan
+  read-only ber-hash SHA-256 terverifikasi!</pre></div>
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan — 6.4 Disk, Registry &amp; Super-Timeline Forensics</h3>
+    <ul>
+      <li>Satukan artefak <code>EVTX</code>, <code>$MFT</code>, <code>$UsnJrnl:$J</code>, <code>Prefetch</code>, <code>Registry</code>, dan <code>Zeek</code> dalam zona waktu <strong>UTC</strong> memakai <strong>KAPE / EZ Tools / Plaso</strong>.</li>
+      <li>Deteksi <strong>timestomping</strong> dengan membandingkan timestamp <code>$STANDARD_INFORMATION ($SI)</code> terhadap <code>$FILE_NAME ($FN)</code> dan jurnal <code>$UsnJrnl</code>.</li>
+      <li><strong>Latihan Mandiri:</strong> Pada reconstructor timeline di atas, klik filter <strong>Anomali &amp; Timestomp</strong> — catat timestamp mana yang dipalsukan dan berapa selisih waktu aslinya.</li>
+    </ul>
+  </div>
+</div><!-- /bt6d -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     6.5 EVIDENCE HANDLING, CHAIN OF CUSTODY, UU PDP 3x24 JAM & BLAMELESS PIR
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt6e">
+  <div class="subtit"><span class="ac">6.5</span> Evidence Handling, Chain of Custody, UU PDP &amp; Blameless PIR <span class="subid">// iso/iec 27037 · uu 27/2022 pasal 46 · 3×24 jam</span></div>
+
+  <div class="prose">
+    <p>Investigasi teknis terbaik pun bisa gugur di ruang sidang, audit <strong>ISO/IEC 27001</strong>, maupun pemeriksaan regulator jika bukti digital tidak ditangani secara sah. Mengacu pada standar <strong>ISO/IEC 27037</strong> (identifikasi, pengumpulan, akuisisi, dan preservasi bukti digital), setiap barang bukti harus memenuhi <strong>keaslian</strong>, <strong>integritas</strong> (hash <code>SHA-256</code> cocok sejak akuisisi hingga analisis), serta <strong>Chain of Custody (CoC)</strong> yang terdokumentasi tanpa celah waktu — selalu bedakan <em>Master Copy</em> (tersegel di vault read-only) dari <em>Working Copy</em> (dipakai untuk analisis Volatility/Plaso/Autopsy).</p>
+    <p>Di Indonesia, begitu insiden terkonfirmasi mengakibatkan <strong>kegagalan perlindungan Data Pribadi (PII)</strong> (mis. NIK, nama+email+sandi, data kesehatan, atau finansial pelanggan/karyawan), <strong>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP) Pasal 46</strong> mewajibkan Pengendali Data Pribadi menyampaikan <strong>pemberitahuan tertulis paling lambat <code>3×24 jam</code> (72 jam)</strong> kepada Subjek Data Pribadi dan Lembaga Pengawas. Keterlambatan atau penyembunyian insiden berisiko memicu sanksi administratif berat (termasuk denda hingga persentase pendapatan tahunan) serta hilangnya kepercayaan publik.</p>
+  </div>
+
+  <!-- 72-Hour UU PDP Regulatory Countdown SVG -->
+  <div class="viz-wrap">
+    <div class="viz-title">Garis Waktu Kepatuhan UU PDP Pasal 46 — Target Pemberitahuan ≤ 3×24 Jam (72 Jam)</div>
+    <div class="viz-body">
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg viewBox="0 0 920 176" role="img" aria-label="Diagram Hitung Mundur Kepatuhan Notifikasi UU PDP 3 kali 24 Jam">
+          <defs>
+            <marker id="bt6_pdp_arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M1 1 L9 5 L1 9 z" fill="#fbbf24"></path>
+            </marker>
+          </defs>
+          <!-- Timeline rail -->
+          <line x1="40" y1="88" x2="880" y2="88" stroke="#334155" stroke-width="4"></line>
+          <line x1="40" y1="88" x2="660" y2="88" stroke="#f59e0b" stroke-width="4"></line>
+          <line x1="660" y1="88" x2="870" y2="88" stroke="#ef4444" stroke-width="4" marker-end="url(#bt6_pdp_arr)"></line>
+
+          <!-- Milestones -->
+          <circle cx="80" cy="88" r="9" fill="#38bdf8"></circle>
+          <rect x="20" y="18" width="128" height="54" rx="7" fill="#0f172a" stroke="#38bdf8" stroke-width="1.3"></rect>
+          <text x="84" y="38" text-anchor="middle" fill="#7dd3fc" font-family="IBM Plex Mono,monospace" font-size="9.5" font-weight="700">JAM 0</text>
+          <text x="84" y="54" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="9.2">Konfirmasi Bocor PII</text>
+          <text x="84" y="114" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.4">Mulai Hitung 72j</text>
+
+          <circle cx="268" cy="88" r="9" fill="#fbbf24"></circle>
+          <rect x="192" y="18" width="152" height="54" rx="7" fill="#1c1810" stroke="#f59e0b" stroke-width="1.3"></rect>
+          <text x="268" y="38" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="9.5" font-weight="700">JAM 0–4</text>
+          <text x="268" y="54" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="9.2">IR + Legal/DPO + Direksi</text>
+          <text x="268" y="114" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.4">Out-of-Band Bridge</text>
+
+          <circle cx="468" cy="88" r="9" fill="#fbbf24"></circle>
+          <rect x="382" y="18" width="172" height="54" rx="7" fill="#1c1810" stroke="#f59e0b" stroke-width="1.3"></rect>
+          <text x="468" y="38" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="9.5" font-weight="700">JAM 4–24</text>
+          <text x="468" y="54" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="9.2">Contain &amp; Taksir Subjek</text>
+          <text x="468" y="114" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.4">Kunci CoC + SHA-256</text>
+
+          <circle cx="660" cy="88" r="9" fill="#f97316"></circle>
+          <rect x="576" y="18" width="168" height="54" rx="7" fill="#231610" stroke="#f97316" stroke-width="1.3"></rect>
+          <text x="660" y="38" text-anchor="middle" fill="#fdba74" font-family="IBM Plex Mono,monospace" font-size="9.5" font-weight="700">JAM 24–48</text>
+          <text x="660" y="54" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="9.2">Draf Surat &amp; Review PR</text>
+          <text x="660" y="114" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.4">3 Unsur Pasal 46(2)</text>
+
+          <circle cx="842" cy="88" r="10" fill="#ef4444"></circle>
+          <rect x="760" y="18" width="146" height="54" rx="7" fill="#2a1114" stroke="#ef4444" stroke-width="1.6"></rect>
+          <text x="833" y="38" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Mono,monospace" font-size="9.5" font-weight="700">≤ JAM 72 (3×24J)</text>
+          <text x="833" y="54" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="9.2">Kirim Notifikasi Resmi</text>
+          <text x="833" y="114" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Mono,monospace" font-size="8.4">Subjek + Lembaga</text>
+
+          <rect x="172" y="136" width="576" height="26" rx="13" fill="#090b10" stroke="#f59e0b" stroke-width="1"></rect>
+          <text x="460" y="153" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="8.7">Wajib Muat (1) Data Apa yang Terungkap · (2) Kapan &amp; Bagaimana · (3) Upaya Penanganan &amp; Pemulihan</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive UU PDP 3x24 Jam Compliance Simulator -->
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive UU PDP 3×24 Jam Compliance &amp; Readiness Checklist Simulator</div>
+    <div class="viz-body">
+      <div class="cs-ctrl-row" id="bt6_pdp_btns">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;margin-right:4px;">SKENARIO INSIDEN:</span>
+        <button type="button" class="cs-pill-btn active" data-sc="pii">DB Pelanggan Bocor (PII)</button>
+        <button type="button" class="cs-pill-btn" data-sc="double">Ransomware + Double Extortion</button>
+        <button type="button" class="cs-pill-btn" data-sc="internal">Salah Konfig Internal (No Leak)</button>
+        <button type="button" class="cs-pill-btn" data-sc="nonpii">Server Publik Statis (Non-PII)</button>
+      </div>
+      <div id="bt6_pdp_trigger" style="padding:10px 13px;border-radius:8px;background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.38);font-size:12.3px;color:#fecaca;line-height:1.55;margin-bottom:10px;"></div>
+      <div class="bt6-chk-list" id="bt6_pdp_chk"></div>
+      <div class="bt6-kpi-row">
+        <div class="bt6-kpi-box"><div class="bt6-kpi-val" id="bt6_pdp_score" style="color:#4ade80;">0%</div><div class="bt6-kpi-lbl">Kesiapan Kepatuhan</div></div>
+        <div class="bt6-kpi-box"><div class="bt6-kpi-val" id="bt6_pdp_done">0 / 6</div><div class="bt6-kpi-lbl">Checklist Selesai</div></div>
+        <div class="bt6-kpi-box"><div class="bt6-kpi-val" id="bt6_pdp_sla" style="color:#fbbf24;">72 jam</div><div class="bt6-kpi-lbl">Batas Hukum UU PDP</div></div>
+        <div class="bt6-kpi-box"><div class="bt6-kpi-val" id="bt6_pdp_stat">—</div><div class="bt6-kpi-lbl">Status Wajib Lapor</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Template Formulir Chain of Custody (ISO/IEC 27037)</h4>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Evidence ID</th>
+        <th>Deskripsi &amp; Sumber</th>
+        <th>Hash Integritas (SHA-256)</th>
+        <th>Waktu UTC &amp; Pengambil</th>
+        <th>Perpindahan / Lokasi Vault</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>EV-2026-004A</code></td>
+        <td>RAM dump <code>SRV-FIN-04.raw</code> (32 GB, WinPmem)</td>
+        <td><code>9a4f…c82e</code> (terverifikasi ulang)</td>
+        <td><code>2026-12-18T02:45Z</code> · DFIR-A</td>
+        <td>Master di Vault RO → Salinan Kerja ke LAB-02</td>
+      </tr>
+      <tr>
+        <td><code>EV-2026-004B</code></td>
+        <td>KAPE <code>!SANS_Triage.vhdx</code> (<code>$MFT</code>, <code>EVTX</code>)</td>
+        <td><code>3b71…1f09</code> (cocok 100%)</td>
+        <td><code>2026-12-18T03:18Z</code> · DFIR-A</td>
+        <td>Arsip terenkripsi + kunci di HSM/KMS</td>
+      </tr>
+      <tr>
+        <td><code>EV-2026-004C</code></td>
+        <td>Ekspor Zeek <code>conn.log</code> &amp; <code>dns.log</code> (±48j)</td>
+        <td><code>7d20…8e41</code> (cocok 100%)</td>
+        <td><code>2026-12-18T03:35Z</code> · SOC-B</td>
+        <td>Diserahkan ke IC &amp; arsip audit DPO</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="prose">
+    <h4>Blameless Post-Incident Review (PIR) &amp; Analisis 5-Whys</h4>
+    <p>Budaya <strong><em>blameless post-mortem</em></strong> bukan berarti membiarkan kelalaian tanpa tanggung jawab — melainkan memperlakukan <em>kesalahan manusia</em> sebagai <strong>gejala</strong> dari sistem yang rapuh, bukan akar masalah. Jika karyawan yang mengklik lampiran phishing langsung dihukum, maka pada insiden berikutnya staf lain akan <strong>menyembunyikan kesalahan mereka selama berhari-hari</strong> hingga ransomware terlanjur menyebar. Fokuslah pada pertanyaan: <em>“Kontrol teknis dan proses apa yang gagal melindungi manusia saat ia melakukan kesalahan yang wajar?”</em></p>
+  </div>
+
+  <div class="bt6-grid-2">
+    <div class="bt6-card">
+      <h5>Format Wajib Dokumen PIR (≤ 5 Hari Kerja)</h5>
+      <ul>
+        <li><strong>Ringkasan &amp; Metadata:</strong> Severity, IC, durasi downtime, jumlah subjek terdampak.</li>
+        <li><strong>Timeline UTC:</strong> Initial access, MTTD, waktu isolasi, MTTR, hingga pulih penuh.</li>
+        <li><strong>Root Cause &amp; 5-Whys:</strong> Akar teknis &amp; sistemik (bukan nama orang untuk disalahkan).</li>
+        <li><strong>Went Well / Gap / Lucky:</strong> Apa yang menyelamatkan kita (mis. backup WORM) &amp; apa yang nyaris gagal.</li>
+        <li><strong>Action Items (SMART):</strong> Perubahan konkret (Sigma, FIDO2, Canary) + <em>Owner</em> + <em>Deadline</em>.</li>
+      </ul>
+    </div>
+    <div class="bt6-card">
+      <h5>Contoh 5-Whys (Dari Klik Phishing → Perbaikan Sistem)</h5>
+      <ul>
+        <li><strong>Why 1:</strong> Server finance terinfeksi karena staf membuka makro dokumen invoice.</li>
+        <li><strong>Why 2:</strong> Lampiran masuk inbox tanpa diblokir karena kebijakan DMARC masih <code>p=none</code>.</li>
+        <li><strong>Why 3:</strong> Makro bisa menjalankan PowerShell karena GPO Office makro belum dikunci.</li>
+        <li><strong>Why 4:</strong> Penyerang bisa lateral ke <code>SRV-FIN-04</code> karena VLAN kantor datar &amp; akun staf punya hak admin lokal.</li>
+        <li><strong>Why 5 (Fix!):</strong> Terapkan DMARC <code>reject</code>, blokir makro tak bertanda tangan, cabut local admin, + rule Sigma &amp; OpenCanary VLAN 99!</li>
+      </ul>
+    </div>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Kontrol ISO/IEC 27001:2022</th>
+        <th>Makna dalam Operasi IR &amp; DFIR</th>
+        <th>Bukti Audit yang Disimpan</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>A.5.24 – A.5.26</code></td>
+        <td>Perencanaan, penilaian, dan respons insiden keamanan informasi</td>
+        <td>Playbook PICERL, tiket insiden, notulensi war-room</td>
+      </tr>
+      <tr>
+        <td><code>A.5.27</code></td>
+        <td>Pembelajaran dari insiden keamanan informasi</td>
+        <td>Laporan Blameless PIR + status penutupan action items</td>
+      </tr>
+      <tr>
+        <td><code>A.5.28</code></td>
+        <td>Pengumpulan bukti (<em>Collection of Evidence</em>)</td>
+        <td>Formulir Chain of Custody, log hash <code>SHA-256</code>, arsip vault</td>
+      </tr>
+      <tr>
+        <td><code>A.8.15 – A.8.16</code></td>
+        <td>Logging &amp; aktivitas pemantauan berkelanjutan</td>
+        <td>Log Wazuh 5.0.0 immutable, rule Sigma, alert VLAN 99</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout info">
+    <div class="cico">⚖️</div>
+    <div class="ctxt">
+      <strong>Perhatian Praktis:</strong> Materi UU PDP di atas bersifat edukatif dan ringkasan teknis-operasional. Untuk keputusan hukum final (termasuk penilaian pengecualian dan format pengajuan resmi ke Lembaga Pengawas), selalu libatkan <strong>Data Protection Officer (DPO)</strong> atau penasihat hukum perusahaan.
+    </div>
+  </div>
+
+  <div class="bt6-lab-box">
+    <h4>Peta Jalan 90 Hari Penutup — Menjadi Praktisi Blue Team / SOC / DFIR</h4>
+    <ol>
+      <li><strong>Hari 1–30 (Fondasi &amp; Hardening):</strong> Kuasai Zero Trust, segmentasi VLAN, WAF CRS, CIS Linux/Windows, serta bangun lab Wazuh 5.0.0 + Sysmon lokal.</li>
+      <li><strong>Hari 31–60 (Detection &amp; Deception):</strong> Tulis 5 rule Sigma &amp; 3 rule YARA, jalankan simulasi Purple Team (Atomic Red Team di VM lab), serta pasang <code>OpenCanary 0.9.10</code> + <code>Cowrie 3.1.11</code> di jaringan VLAN 99 terisolasi.</li>
+      <li><strong>Hari 61–90 (Hunting &amp; DFIR):</strong> Latih triase RAM memakai dataset publik dengan <strong>Volatility 3 (<code>2.28.2</code>)</strong>, bangun satu <strong>Super-Timeline Plaso/KAPE</strong>, lalu tulis 1 laporan lengkap <em>Blameless PIR + simulasi draf UU PDP 3×24 jam</em> untuk portofolio GitHub Anda!</li>
+    </ol>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan — 6.5 Evidence Handling, UU PDP &amp; Blameless PIR</h3>
+    <ul>
+      <li>Jaga keabsahan hukum bukti mengikuti <strong>ISO/IEC 27037</strong>: hash <code>SHA-256</code> ganda, salinan master tersegel read-only, dan formulir <strong>Chain of Custody</strong> tanpa celah.</li>
+      <li>Pahami kewajiban <strong>UU PDP Pasal 46</strong>: notifikasi tertulis <strong>≤ 3×24 jam (72 jam)</strong> ke Subjek Data Pribadi &amp; Lembaga Pengawas memuat (1) data bocor, (2) kronologi, dan (3) langkah penanganan.</li>
+      <li>Tutup setiap insiden dengan <strong>Blameless Post-Incident Review (PIR)</strong> dan <em>5-Whys</em> dalam ≤5 hari kerja agar kelemahan sistemik benar-benar tertutup.</li>
+      <li><em>“Keamanan bukan tujuan akhir — melainkan kebiasaan verifikasi yang konsisten.”</em> Selalu praktik secara etis, berizin tertulis (RoE/NDA), dan lindungi data orang lain seolah itu data Anda sendiri.</li>
+    </ul>
+  </div>
+</div><!-- /bt6e -->
+
+<script>
+(function () {
+  'use strict';
+
+  function bt6Clear(el) {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  }
+
+  function bt6FillList(ul, items) {
+    bt6Clear(ul);
+    for (var i = 0; i < items.length; i++) {
+      var li = document.createElement('li');
+      li.textContent = items[i];
+      ul.appendChild(li);
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* 6.1 — PICERL × NIST SP 800-61r3 Stepper + RFC 3227 Volatility      */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initPicerl() {
+    var PHASES = [
+      {
+        num: '01', short: 'Preparation', full: 'Fase 1 — Preparation (Kesiapan Berkelanjutan)',
+        csf: 'CSF 2.0: GV · ID · PR', sla: 'Standby 24/7',
+        actions: [
+          'Susun daftar kontak darurat out-of-band: IC, SOC, DFIR, Legal/DPO, PR, ISP/Cloud Support.',
+          'Verifikasi backup 3-2-1-1-0 (WORM/offline) melalui uji restore nyata setiap kuartal.',
+          'Laksanakan tabletop exercise (ransomware, BEC, cloud key leak) minimal 2× setahun.'
+        ],
+        evidence: [
+          'Telemetri aktif terpusat: Wazuh 5.0.0, Sysmon, Suricata 8.0.9, Zeek 9.0.x, CloudTrail.',
+          'Jump bag DFIR: USB bersih, WinPmem/AVML, KAPE, Volatility 3 (2.28.2), formulir CoC.',
+          'Template draf notifikasi insiden UU PDP & aturan komunikasi krisis.'
+        ],
+        gate: 'Exit Criteria: Runbook disetujui CISO & DPO, kontak teruji, serta backup immutable terbukti dapat dipulihkan sesuai RTO/RPO.',
+        pdp: 'UU PDP Checkpoint (Pra-Insiden): Tetapkan Data Protection Officer (DPO) resmi dan alur persetujuan direksi agar SLA 3×24 jam tidak habis untuk birokrasi saat krisis.'
+      },
+      {
+        num: '02', short: 'Identification', full: 'Fase 2 — Identification (Deteksi, Triase & Lingkup)',
+        csf: 'CSF 2.0: DE · RS.AN', sla: 'MTTD < 15 menit',
+        actions: [
+          'Validasi alert TP/FP dari SIEM, EDR, atau OpenCanary/Canarytokens tanpa mengabari penyerang.',
+          'Tetapkan severity (P0–P3), patient-zero, akun terdampak, dan timestamp awal akses (UTC).',
+          'Buka jembatan komunikasi out-of-band jika email/AD/Slack dicurigai ikut disusupi.'
+        ],
+        evidence: [
+          'Akuisisi RAM dump SEBELUM reboot memakai WinPmem/AVML + hash SHA-256.',
+          'Snapshot VM, log autentikasi AD/M365/CloudTrail, dan ekspor Zeek conn/dns.log.',
+          'Daftar IoC sementara: IP C2, domain asing, hash file, dan akun mencurigakan.'
+        ],
+        gate: 'Exit Criteria: Ruang lingkup awal terkonfirmasi, jam awal (T0) dicatat dalam UTC, dan tim ICS war-room resmi aktif.',
+        pdp: 'UU PDP Checkpoint (Jam 0–4): Begitu terindikasi kuat menyentuh Data Pribadi (PII), hitung mundur 3×24 jam mulai berjalan! Libatkan Legal/DPO & Manajemen sekarang.'
+      },
+      {
+        num: '03', short: 'Containment', full: 'Fase 3 — Containment (Short-Term & Long-Term)',
+        csf: 'CSF 2.0: RS.MI', sla: 'MTTR < 60 menit',
+        actions: [
+          'Short-term: Isolasi endpoint via EDR atau cabut kabel LAN/Wi-Fi (jangan matikan daya RAM!).',
+          'Cabut sesi OAuth/refresh token, nonaktifkan access key bocor, blokir IP/domain C2 di perimeter.',
+          'Long-term: Pindahkan layanan sehat ke segmen bersih dengan MFA ketat dan ACL dipersempit.'
+        ],
+        evidence: [
+          'Timestamp tepat isolasi setiap host/akun beserta nama eksekutor (Scribe log).',
+          'Bukti rule firewall/WAF/policy DenyAll & verifikasi tidak ada trafik eksfiltrasi lanjutan.',
+          'Inventarisasi awal kategori PII dan estimasi jumlah subjek data terdampak.'
+        ],
+        gate: 'Exit Criteria: Penyebaran lateral dan eksfiltrasi terbukti berhenti total di log jaringan/EDR serta bukti forensik utama sudah terkunci.',
+        pdp: 'UU PDP Checkpoint (Jam 4–24): Hentikan kebocoran aktif, segel Master Copy + Chain of Custody, dan siapkan taksiran objektif jenis data serta jumlah korban.'
+      },
+      {
+        num: '04', short: 'Eradication', full: 'Fase 4 — Eradication (Cabut Akar & Persistensi)',
+        csf: 'CSF 2.0: RS.MI · PR', sla: 'Sebelum Online',
+        actions: [
+          'Tambal akar celah masuk (CVE CISA KEV, SQLi, upload, RDP publik, konfigurasi IAM).',
+          'Hapus web shell, scheduled task/cron, service backdoor, dan akun ilegal hasil audit.',
+          'Rotasi SEMUA secret/key/TLS terpapar; insiden AD besar wajib reset krbtgt 2× (jeda ≥10 jam!).'
+        ],
+        evidence: [
+          'Hasil scan ulang YARA/Velociraptor di seluruh subnet yang bersinggungan.',
+          'Bukti diff patch keamanan dan konfirmasi pencabutan seluruh kredensial lama.',
+          'Laporan analisis statis aman (CyberChef offline / Ghidra 12.2 — nol eksekusi host!).'
+        ],
+        gate: 'Exit Criteria: Root cause tertutup, tidak ditemukan persistensi tersisa di sweep fleet, dan seluruh secret terdampak telah dirotasi.',
+        pdp: 'UU PDP Checkpoint (≤ 72 Jam / 3×24 Jam): Kirim notifikasi tertulis resmi ke Subjek Data Pribadi & Lembaga Pengawas memuat 3 unsur Pasal 46 ayat (2).'
+      },
+      {
+        num: '05', short: 'Recovery', full: 'Fase 5 — Recovery (Rebuild Bersih & Pantau 30 Hari)',
+        csf: 'CSF 2.0: RC.RP', sla: 'Pantau 14–30 Hari',
+        actions: [
+          'Rebuild host terkompromi root/SYSTEM dari golden image bersih (hindari sekadar "clean").',
+          'Restore data dari backup 3-2-1-1-0 WORM yang sudah diverifikasi bebas malware/persistensi.',
+          'Kembalikan trafik bertahap (canary rollout) diikuti hypercare monitoring IoC selama 14–30 hari.'
+        ],
+        evidence: [
+          'Hasil smoke test fungsional, validasi integritas DB, dan verifikasi akses least-privilege.',
+          'Dashboard SOC khusus IoC insiden & Canarytokens baru di titik rawan.',
+          'Berita acara persetujuan go-live kembali dari IC dan pemilik layanan bisnis.'
+        ],
+        gate: 'Exit Criteria: Layanan stabil normal, nol indikasi kebangkitan kembali penyerang selama masa hypercare, dan kontrol baru aktif.',
+        pdp: 'UU PDP Checkpoint: Sediakan kanal bantuan (helpdesk/FAQ) bagi subjek data terdampak, panduan reset sandi, dan peringatan terhadap penipuan/phishing lanjutan.'
+      },
+      {
+        num: '06', short: 'Lessons Learned', full: 'Fase 6 — Lessons Learned (Blameless PIR)',
+        csf: 'CSF 2.0: GV.OV · RS.IM', sla: '≤ 5 Hari Kerja',
+        actions: [
+          'Pimpin evaluasi blameless: cari celah sistem & proses, bukan kambing hitam individu.',
+          'Susun timeline UTC final, metrik MTTD/MTTR, analisis 5-Whys, serta evaluasi went-well/gap.',
+          'Ubah temuan menjadi rule Sigma/YARA baru, perbaikan SOP, dan jadwal retest keamanan.'
+        ],
+        evidence: [
+          'Dokumen PIR ditandatangani pemilik sistem & CISO lengkap dengan SMART action items.',
+          'Arsip hukum: CoC final, hash log, bukti notifikasi UU PDP, dan bukti rotasi secret.',
+          'Pembaruan playbook IR serta materi skenario tabletop berikutnya.'
+        ],
+        gate: 'Exit Criteria: Seluruh action item memiliki Owner & tenggat tegas di tracker resmi, serta arsip kepatuhan ISO 27001 lengkap.',
+        pdp: 'Arsip Kepatuhan ISO 27001 & UU PDP: Simpan seluruh bukti penanganan, timeline, dan surat notifikasi sebagai bukti itikad baik saat audit regulator.'
+      }
+    ];
+
+    var VOL = [
+      { rank: '#1', name: 'CPU Reg / Cache', life: 'ns – detik', bg: 'rgba(239,68,68,.16)', bd: '#ef4444', col: '#fca5a5', d: 'Status register prosesor & cache L1–L3 paling cepat lenyap. Pada praktik IR server standar hanya tersentuh pada debugging kernel/crash khusus sebelum lanjut ke RAM.' },
+      { rank: '#2', name: 'RAM / Tabel Proses', life: 'Menit (reboot!)', bg: 'rgba(249,115,22,.16)', bd: '#f97316', col: '#fdba74', d: 'Prioritas utama! Menyimpan proses tersembunyi, injected shellcode, socket aktif, kunci enkripsi, dan kredensial cleartext. Akuisisi via WinPmem / AVML / LiME → bedah di Volatility 3 (2.28.2).' },
+      { rank: '#3', name: 'TmpFS / Swap', life: 'Menit – jam', bg: 'rgba(245,158,11,.15)', bd: '#f59e0b', col: '#fde68a', d: 'File sementara (/tmp, /dev/shm) dan pagefile/swapfile berisi fragmen memori atau payload fileless staging yang mungkin hilang saat shutdown atau pembersihan otomatis.' },
+      { rank: '#4', name: 'Disk & File Log', life: 'Hari – bulan', bg: 'rgba(56,189,248,.14)', bd: '#38bdf8', col: '#7dd3fc', d: '$MFT, $UsnJrnl, EVTX, Prefetch, Registry hives, cron, & web upload. Ambil via KAPE !SANS_Triage atau imaging E01/raw write-blocked + verifikasi SHA-256.' },
+      { rank: '#5', name: 'Log Remote / SIEM', life: 'Bulan – tahun', bg: 'rgba(99,102,241,.15)', bd: '#6366f1', col: '#a5b4fc', d: 'Wazuh 5.0.0, CloudTrail, Zeek, firewall & proxy di luar host korban — kebal terhadap penghapusan log lokal (Event 1102)!' },
+      { rank: '#6', name: 'Topologi / Fisik', life: 'Statis', bg: 'rgba(167,139,250,.14)', bd: '#a78bfa', col: '#c4b5fd', d: 'Konfigurasi jaringan, tabel VLAN/ACL, nomor seri perangkat, foto posisi kabel (saat penyitaan fisik), serta status perangkat periferal.' },
+      { rank: '#7', name: 'Backup / WORM', life: 'Bulan – tahun', bg: 'rgba(74,222,128,.13)', bd: '#22c55e', col: '#86efac', d: 'Media arsip offline/immutable (3-2-1-1-0) yang dipakai untuk pembandingan integritas (diff) serta pemulihan bersih pasca-eradikasi.' }
+    ];
+
+    var stepper = document.getElementById('bt6_picerl_stepper');
+    var volBar = document.getElementById('bt6_vol_bar');
+    if (!stepper || !volBar) return;
+
+    function selectPhase(idx) {
+      var p = PHASES[idx];
+      document.getElementById('bt6_ph_title').textContent = p.full;
+      document.getElementById('bt6_ph_csf').textContent = p.csf;
+      document.getElementById('bt6_ph_sla').textContent = p.sla;
+      bt6FillList(document.getElementById('bt6_ph_actions'), p.actions);
+      bt6FillList(document.getElementById('bt6_ph_evidence'), p.evidence);
+      document.getElementById('bt6_ph_gate').textContent = p.gate;
+      document.getElementById('bt6_ph_pdp').textContent = p.pdp;
+      var btns = stepper.querySelectorAll('.bt6-step-btn');
+      for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', i === idx);
+    }
+
+    for (var i = 0; i < PHASES.length; i++) {
+      (function (idx) {
+        var p = PHASES[idx];
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'bt6-step-btn';
+        var n = document.createElement('div'); n.className = 'bt6-step-num'; n.textContent = p.num;
+        var nm = document.createElement('div'); nm.className = 'bt6-step-name'; nm.textContent = p.short;
+        var sl = document.createElement('div'); sl.className = 'bt6-step-sla'; sl.textContent = p.sla;
+        b.appendChild(n); b.appendChild(nm); b.appendChild(sl);
+        b.addEventListener('click', function () { selectPhase(idx); });
+        stepper.appendChild(b);
+      })(i);
+    }
+
+    function selectVol(idx) {
+      var v = VOL[idx];
+      document.getElementById('bt6_vol_detail').textContent = 'RFC 3227 Lapis ' + v.rank + ' — ' + v.name + ' (' + v.life + '): ' + v.d;
+      var ts = volBar.querySelectorAll('.bt6-vol-tier');
+      for (var i = 0; i < ts.length; i++) ts[i].classList.toggle('active', i === idx);
+    }
+
+    for (var j = 0; j < VOL.length; j++) {
+      (function (idx) {
+        var v = VOL[idx];
+        var t = document.createElement('button');
+        t.type = 'button';
+        t.className = 'bt6-vol-tier';
+        t.style.background = v.bg;
+        t.style.borderColor = v.bd;
+        var r = document.createElement('div'); r.className = 'bt6-vol-rank'; r.style.color = v.col; r.textContent = v.rank;
+        var nm = document.createElement('div'); nm.className = 'bt6-vol-name'; nm.textContent = v.name;
+        var lf = document.createElement('div'); lf.className = 'bt6-vol-life'; lf.textContent = v.life;
+        t.appendChild(r); t.appendChild(nm); t.appendChild(lf);
+        t.addEventListener('click', function () { selectVol(idx); });
+        volBar.appendChild(t);
+      })(j);
+    }
+
+    selectPhase(1);
+    selectVol(1);
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* 6.2 — 4 Enterprise Containment & Recovery Playbooks                */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initPlaybooks() {
+    var PB = {
+      ransom: {
+        title: 'Playbook 1 — Ransomware Aktif & Kompromi Active Directory',
+        sev: 'P0 CRITICAL', mitre: 'T1486 · T1490 · T1558',
+        contain: [
+          'Isolasi host terinfeksi via EDR atau cabut LAN/Wi-Fi — JANGAN matikan daya agar RAM aman!',
+          'Putuskan jalur penyebaran lateral: blokir SMB/RDP antar-VLAN, matikan GPO/RMM mencurigakan.',
+          'Lindungi AD Domain Controller & server backup WORM terlebih dahulu (prioritas #1).'
+        ],
+        erad: [
+          'Temukan patient-zero, akun pembuka akses awal, & periksa bukti eksfiltrasi (double extortion!).',
+          'Hapus persistence (task/service/RMM ilegal) & tambal CVE masuk awal sebelum restore.',
+          'Reset sandi seluruh akun admin/service & lakukan DOUBLE RESET krbtgt (2× jeda ≥10 jam).'
+        ],
+        rec: [
+          'Rebuild Domain Controller/server terdampak dari golden image bersih & restore dari backup immutable.',
+          'Buka koneksi layanan secara bertahap: Identitas/AD → DB Inti → Aplikasi → Endpoint.',
+          'Aktifkan pemantauan ketat 30 hari memakai IoC serangan & pasang OpenCanary VLAN 99.'
+        ],
+        cmd: '# 1. Cek bukti hapus shadow copy / eksfiltrasi di log terpusat (bukan host mati!)\n#    Sysmon ID 1: vssadmin delete shadows / wmic shadowcopy delete / rclone.exe\n# 2. Akuisisi RAM host hidup yang masih terisolasi EDR sebelum rebuild\nwinpmem_mini_x64.exe E:\\evidence\\SRV-FIN-04.raw\nsha256sum E:\\evidence\\SRV-FIN-04.raw > E:\\evidence\\coc_hash.txt\n# 3. Setelah yakin bebas persistence, jalankan krbtgt reset #1 → tunggu >=10j → reset #2'
+      },
+      bec: {
+        title: 'Playbook 2 — Business Email Compromise (BEC) & Takeover M365/Workspace',
+        sev: 'P1 HIGH (POTENSI P0)', mitre: 'T1566 · T1114.003 · T1528',
+        contain: [
+          'Revoke seluruh refresh token, sesi browser, & OAuth app consent mencurigakan pada akun korban.',
+          'Reset kata sandi dari perangkat bersih & paksa pendaftaran ulang MFA tahan-phishing (FIDO2).',
+          'Jika menyangkut transfer uang: segera hubungi bank untuk payment recall & kontak mitra via telepon!'
+        ],
+        erad: [
+          'Audit & hapus Inbox Rules jahat (auto-forward, delete, mark-as-read untuk kata "invoice"/"bank").',
+          'Periksa Transport Rules, Delegate Mailbox Permissions, dan akun tamu baru di IdP.',
+          'Ekspor AuditLog (MailItemsAccessed) untuk memastikan kotak surat sensitif mana saja yang dibaca.'
+        ],
+        rec: [
+          'Kirim peringatan out-of-band ke finance/supplier agar mengabaikan instruksi ubah rekening palsu.',
+          'Aktifkan Conditional Access (blokir legacy auth & impossible travel) + DMARC p=reject.',
+          'Pantau login & pembuatan Inbox Rule baru pada seluruh akun eksekutif selama 30 hari.'
+        ],
+        cmd: '# Konsep audit cepat Microsoft Graph / Exchange Online PowerShell (read-only)\nGet-InboxRule -Mailbox "finance@example.com" | Select Name,ForwardTo,DeleteMessage,MarkAsRead\nGet-TransportRule | Select Name,State,RedirectMessageTo,BlindCopyTo\n# Cabut seluruh sesi aktif pengguna (Entra ID / Graph):\nRevoke-MgUserSignInSession -UserId "finance@example.com"'
+      },
+      webshell: {
+        title: 'Playbook 3 — Web Shell & Kompromi Server Aplikasi DMZ',
+        sev: 'P1 HIGH', mitre: 'T1505.003 · T1190',
+        contain: [
+          'Ambil snapshot VM disk & memori terlebih dahulu sebelum menyentuh/menghapus file!',
+          'Alihkan domain ke halaman maintenance WAF atau karantina subnet DMZ (egress block).',
+          'Blokir IP penyerang di WAF dengan TTL & periksa apakah kredensial DB (.env) sempat terbaca.'
+        ],
+        erad: [
+          'Cari semua web shell (YARA), file baru (-mtime), cron/systemd jahat, & kunci SSH tak dikenal.',
+          'Identifikasi titik masuk: unrestricted upload, SQLi, deserialization, atau CVE framework.',
+          'Tambal kode/CVE di repositori Git & matikan izin eksekusi PHP/skrip di folder /uploads.'
+        ],
+        rec: [
+          'Deploy ulang container/VM baru dari artefak CI/CD bersih — jangan pakai host lama yang ter-root.',
+          'Rotasi password DB, secret JWT, API key payment, & sertifikat yang tersimpan pada host lama.',
+          'Tambahkan rule WAF scoped & rule FIM/YARA di Wazuh 5.0.0 untuk folder webroot.'
+        ],
+        cmd: '# Setelah snapshot bukti selesai — triase cepat artefak web shell Linux\nfind /var/www -type f -name "*.php" -mtime -7 -ls\ncrontab -l -u www-data ; ls -la /etc/cron.d/ /etc/systemd/system/\ngrep -iE "POST.*/uploads/|avatar\\.php|shell\\.php" /var/log/nginx/access.log | head -n 30'
+      },
+      cloud: {
+        title: 'Playbook 4 — Kebocoran Cloud IAM Access Key (AKIA...)',
+        sev: 'P1 HIGH (POTENSI P0)', mitre: 'T1552.001 · T1078.004',
+        contain: [
+          'NONAKTIFKAN (deactivate) key bocor segera — jangan langsung hapus user agar jejak forensik utuh.',
+          'Pasang explicit DenyAll inline policy dengan syarat DateLessThan aws:TokenIssueTime.',
+          'Blokir sementara akses lintas-region tak lazim atau lonjakan Instance EC2/GPU (cryptomining).'
+        ],
+        erad: [
+          'Bedah CloudTrail/GuardDuty: CreateUser, CreateAccessKey, AttachRolePolicy, AssumeRole, S3 GetObject.',
+          'Hapus resource liar penyerang (backdoor IAM role, VM mining, snapshot share publik, Lambda asing).',
+          'Bersihkan secret dari riwayat Git (rotasi dulu baru rewrite history!) & aktifkan secret scanning CI/CD.'
+        ],
+        rec: [
+          'Ganti long-lived IAM key dengan kredensial sementara (IAM Role / OIDC GitHub Actions / IMDSv2).',
+          'Cek tagihan cloud & ajukan peninjauan billing bila terdeteksi penyalahgunaan komputasi.',
+          'Pasang AWS Canarytoken baru (AKIAEXAMPLE000DECOY1) & alert GuardDuty ke Wazuh 5.0.0.'
+        ],
+        cmd: '# 1. Nonaktifkan access key yang bocor (AWS CLI berizin)\naws iam update-access-key --user-name deploy-ci --access-key-id AKIAEXAMPLEKEY --status Inactive\n# 2. Cari aksi berbahaya di CloudTrail (24 jam terakhir)\naws cloudtrail lookup-events --lookup-attributes AttributeKey=AccessKeyId,AttributeValue=AKIAEXAMPLEKEY \\\n  --query "Events[].[EventTime,EventName,SourceIPAddress]" --output table'
+      }
+    };
+
+    var btns = document.querySelectorAll('#bt6_pb_btns .cs-pill-btn');
+    if (!btns.length) return;
+
+    function render(key) {
+      var d = PB[key];
+      if (!d) return;
+      document.getElementById('bt6_pb_title').textContent = d.title;
+      document.getElementById('bt6_pb_sev').textContent = d.sev;
+      document.getElementById('bt6_pb_mitre').textContent = d.mitre;
+      bt6FillList(document.getElementById('bt6_pb_contain'), d.contain);
+      bt6FillList(document.getElementById('bt6_pb_erad'), d.erad);
+      bt6FillList(document.getElementById('bt6_pb_rec'), d.rec);
+      document.getElementById('bt6_pb_cmd').textContent = d.cmd;
+      for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-pb') === key);
+    }
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener('click', function () { render(this.getAttribute('data-pb')); });
+    }
+    render('ransom');
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* 6.3 — Volatility 3 (2.28.2) Memory Process Tree Anomaly Inspector  */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initProcInspector() {
+    var PROCS = [
+      { id: 'sys', depth: 0, name: 'System', pid: 4, ppid: 0, sev: 'ok', vis: 'pslist ✓ / psscan ✓', usr: 'NT AUTHORITY\\SYSTEM · S0', mitre: 'Baseline', flags: [], cmd: 'Kernel System Process (normal root of Windows process tree)', ev: 'netscan: (normal kernel SMB listener :445)\nmalfind: Tidak ada wilayah RWX anomali.', note: 'Proses inti kernel Windows (PID selalu 4). Wajar jika menjadi induk smss.exe.' },
+      { id: 'smss', depth: 1, name: 'smss.exe', pid: 412, ppid: 4, sev: 'ok', vis: 'pslist ✓ / psscan ✓', usr: 'NT AUTHORITY\\SYSTEM · S0', mitre: 'Baseline', flags: [], cmd: '\\SystemRoot\\System32\\smss.exe', ev: 'netscan: Tidak ada koneksi.\nmalfind: Bersih.', note: 'Session Manager Subsystem sah dengan induk System [4].' },
+      { id: 'wininit', depth: 2, name: 'wininit.exe', pid: 664, ppid: 412, sev: 'ok', vis: 'pslist ✓ / psscan ✓', usr: 'NT AUTHORITY\\SYSTEM · S0', mitre: 'Baseline', flags: [], cmd: 'wininit.exe', ev: 'netscan: Tidak ada koneksi.\nmalfind: Bersih.', note: 'Meluncurkan services.exe dan lsass.exe saat boot.' },
+      { id: 'services', depth: 3, name: 'services.exe', pid: 720, ppid: 664, sev: 'ok', vis: 'pslist ✓ / psscan ✓', usr: 'NT AUTHORITY\\SYSTEM · S0', mitre: 'Baseline', flags: [], cmd: 'C:\\Windows\\system32\\services.exe', ev: 'netscan: Tidak ada koneksi.\nmalfind: Bersih.', note: 'Service Control Manager sah (hanya 1 instance).' },
+      { id: 'lsass', depth: 3, name: 'lsass.exe', pid: 748, ppid: 664, sev: 'ok', vis: 'pslist ✓ / psscan ✓', usr: 'NT AUTHORITY\\SYSTEM · S0', mitre: 'Target T1003.001', flags: [], cmd: 'C:\\Windows\\system32\\lsass.exe', ev: 'netscan: RPC normal internal.\nPERHATIAN: Handle dibuka oleh rundll32.exe [5120]!', note: 'Proses lsass.exe sendiri sah (1 instance dari wininit.exe), namun memori proses ini menjadi target dump oleh rundll32.exe [5120] di bawah!' },
+      { id: 'spoolsv', depth: 4, name: 'spoolsv.exe', pid: 1884, ppid: 720, sev: 'crit', vis: 'pslist ✓ / psscan ✓', usr: 'NT AUTHORITY\\SYSTEM · S0', mitre: 'T1055 · Process Injection', flags: ['anom', 'malfind', 'net'], cmd: 'C:\\Windows\\System32\\spoolsv.exe', ev: 'malfind: VAD 0x000001A4B0000000 [PAGE_EXECUTE_READWRITE]\n  4D 5A 90 00 03 00 00 00  MZ...... (Reflective DLL!)\nnetscan: ESTABLISHED 10.10.20.44:51422 -> 203.0.113.88:443', note: 'KRITIS! Induk dan path terlihat normal, namun malfind mengungkap PE header MZ berizin RWX (injeksi Cobalt Strike / Sliver beacon) yang membuka koneksi C2 HTTPS ke 203.0.113.88:443! Jalankan: vol -f SRV-FIN-04.raw windows.malfind --pid 1884 --dump' },
+      { id: 'explorer', depth: 1, name: 'explorer.exe', pid: 2140, ppid: 2012, sev: 'ok', vis: 'pslist ✓ / psscan ✓', usr: 'EXAMPLE\\ani.w · S1', mitre: 'Baseline', flags: [], cmd: 'C:\\Windows\\Explorer.EXE', ev: 'netscan: Tidak ada koneksi C2.\nmalfind: Bersih.', note: 'Shell desktop pengguna sah pada sesi interaktif 1.' },
+      { id: 'winword', depth: 2, name: 'WINWORD.EXE', pid: 3104, ppid: 2140, sev: 'susp', vis: 'pslist ✓ / psscan ✓', usr: 'EXAMPLE\\ani.w · S1', mitre: 'T1566.001 · Spearphish', flags: ['anom'], cmd: '"C:\\Program Files\\Microsoft Office\\WINWORD.EXE" /n "C:\\Users\\ani.w\\Downloads\\Invoice_Q4.docm"', ev: 'netscan: Tidak ada.\nInduk sah, tetapi MELAHIRKAN cmd.exe [4412]!', note: 'MENCURIGAKAN: Dokumen ber-makro (.docm) dari folder Downloads memicu rantai eksekusi cmd.exe → powershell.exe (patient-zero infeksi).' },
+      { id: 'ps', depth: 3, name: 'powershell.exe', pid: 4528, ppid: 4412, sev: 'crit', vis: 'pslist ✓ / psscan ✓', usr: 'EXAMPLE\\ani.w · S1', mitre: 'T1059.001 · PowerShell', flags: ['anom', 'malfind', 'net'], cmd: 'powershell.exe -NoP -W Hidden -Enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIAAuAC4ALg==', ev: 'malfind: PAGE_EXECUTE_READWRITE (unmanaged loader buffer)\nnetscan: SYN_SENT / CLOSED -> 198.51.100.74:8443', note: 'KRITIS! PowerShell tersembunyi berargumen Base64 (-Enc) dari induk cmd.exe/WINWORD.EXE. Dekode Base64 secara OFFLINE di CyberChef (UTF-16LE!) untuk mengekstrak URL stager.' },
+      { id: 'svch0st', depth: 2, name: 'svch0st.exe', pid: 4890, ppid: 2140, sev: 'crit', vis: 'pslist ✓ / psscan ✓', usr: 'EXAMPLE\\ani.w · S1', mitre: 'T1036.005 · Masquerading', flags: ['anom', 'net'], cmd: 'C:\\Users\\Public\\svch0st.exe --beacon-interval 60', ev: 'netscan: ESTABLISHED 10.10.20.44:51810 -> 203.0.113.88:443\nmalfind: Signed = FALSE (tidak ada tanda tangan Microsoft!)', note: 'KRITIS! Tiga red flag sekaligus: (1) ejaan angka nol "svch0st", (2) path salah di C:\\Users\\Public, dan (3) induk tidak wajar explorer.exe (seharusnya services.exe -k).' },
+      { id: 'updsvc', depth: 0, name: 'updsvc.exe [HIDDEN]', pid: 5012, ppid: 1884, sev: 'crit', vis: 'pslist ✕ HIDDEN / psscan ✓ FOUND', usr: 'NT AUTHORITY\\SYSTEM · S0', mitre: 'T1014 · Rootkit (DKOM)', flags: ['anom', 'malfind'], cmd: 'C:\\ProgramData\\updsvc.exe -silent', ev: 'DKOM ALERT: Tidak muncul pada linked list ActiveProcessLinks (pslist)!\nDitemukan lewat pemindaian pool memori mentah (windows.psscan).\nmalfind: RWX region 0x00000000024F0000', note: 'KRITIS! Bukti kuat rootkit/DKOM (Direct Kernel Object Manipulation): proses dilepas dari daftar pslist agar tak terlihat di Task Manager, namun tertangkap jelas oleh windows.psscan!' },
+      { id: 'rundll', depth: 3, name: 'rundll32.exe', pid: 5120, ppid: 4528, sev: 'crit', vis: 'pslist ✓ / psscan ✓', usr: 'EXAMPLE\\ani.w · S1', mitre: 'T1003.001 · LSASS Dump', flags: ['anom'], cmd: 'rundll32.exe C:\\Windows\\System32\\comsvcs.dll, MiniDump 748 C:\\Users\\Public\\dbg.dmp full', ev: 'Target PID 748 adalah lsass.exe!\nArtefak dump ditemukan di filescan: \\Users\\Public\\dbg.dmp', note: 'KRITIS! Teknik LOLBin klasik mencuri kredensial dari RAM menggunakan comsvcs.dll MiniDump. Segera asumsikan seluruh hash/tiket Kerberos pada host telah bocor dan rotasi kredensial!' }
+    ];
+
+    var tree = document.getElementById('bt6_proc_tree');
+    if (!tree) return;
+    var currentFlt = 'all';
+    var selectedId = 'spoolsv';
+
+    function renderDetail(p) {
+      document.getElementById('bt6_p_title').textContent = p.name + ' (PID ' + p.pid + ')';
+      var sevEl = document.getElementById('bt6_p_sev');
+      sevEl.className = p.sev === 'crit' ? 'cs-badge-red' : (p.sev === 'susp' ? 'cs-badge-amber' : 'cs-badge-green');
+      sevEl.textContent = p.sev === 'crit' ? 'CRITICAL ANOMALY' : (p.sev === 'susp' ? 'SUSPICIOUS' : 'BENIGN BASELINE');
+      document.getElementById('bt6_p_pid').textContent = p.pid + ' / PPID ' + p.ppid;
+      document.getElementById('bt6_p_vis').textContent = p.vis;
+      document.getElementById('bt6_p_usr').textContent = p.usr;
+      document.getElementById('bt6_p_mitre').textContent = p.mitre;
+      document.getElementById('bt6_p_cmd').textContent = p.cmd;
+      document.getElementById('bt6_p_ev').textContent = p.ev;
+      document.getElementById('bt6_p_note').textContent = p.note;
+    }
+
+    function applyFilter() {
+      var rows = tree.querySelectorAll('.bt6-proc-row');
+      for (var i = 0; i < rows.length; i++) {
+        var idx = parseInt(rows[i].getAttribute('data-idx'), 10);
+        var p = PROCS[idx];
+        var show = currentFlt === 'all' || p.flags.indexOf(currentFlt) !== -1;
+        rows[i].classList.toggle('hidden-row', !show);
+        rows[i].classList.toggle('active', p.id === selectedId);
+      }
+    }
+
+    for (var i = 0; i < PROCS.length; i++) {
+      (function (idx) {
+        var p = PROCS[idx];
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bt6-proc-row sev-' + p.sev;
+        btn.setAttribute('data-idx', String(idx));
+        btn.style.paddingLeft = (9 + p.depth * 14) + 'px';
+
+        var nm = document.createElement('span');
+        nm.className = 'bt6-proc-name';
+        nm.textContent = (p.depth > 0 ? '└─ ' : '') + p.name + ' [' + p.pid + ']';
+
+        var tag = document.createElement('span');
+        tag.className = p.sev === 'crit' ? 'cs-badge-red' : (p.sev === 'susp' ? 'cs-badge-amber' : 'cs-badge-green');
+        tag.textContent = p.sev === 'crit' ? 'CRIT' : (p.sev === 'susp' ? 'SUSP' : 'OK');
+
+        btn.appendChild(nm);
+        btn.appendChild(tag);
+        btn.addEventListener('click', function () {
+          selectedId = p.id;
+          renderDetail(p);
+          applyFilter();
+        });
+        tree.appendChild(btn);
+      })(i);
+    }
+
+    var fltBtns = document.querySelectorAll('#bt6_proc_filters .cs-pill-btn');
+    for (var f = 0; f < fltBtns.length; f++) {
+      fltBtns[f].addEventListener('click', function () {
+        currentFlt = this.getAttribute('data-flt');
+        for (var j = 0; j < fltBtns.length; j++) fltBtns[j].classList.toggle('active', fltBtns[j] === this);
+        applyFilter();
+      });
+    }
+
+    renderDetail(PROCS[5]);
+    applyFilter();
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* 6.4 — Interactive DFIR Super-Timeline Reconstructor                */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initTimeline() {
+    var EVENTS = [
+      { ts: '2026-12-18T02:11:04Z', src: 'EVTX/Sysmon', mitre: 'T1566.001', anom: false, title: 'WINWORD.EXE membuka Invoice_Q4.docm dari Downloads', raw: 'Host: WKSTN-FIN-09 | Source: Sysmon ID 1\nImage: C:\\Program Files\\Microsoft Office\\WINWORD.EXE\nUser: EXAMPLE\\ani.w', macb: 'Artifact: Process Creation (UTC)', note: 'Titik masuk awal (Initial Access) — user membuka lampiran dokumen phishing.' },
+      { ts: '2026-12-18T02:11:19Z', src: 'EVTX/Sysmon', mitre: 'T1059.001', anom: true, title: 'WINWORD.EXE → cmd.exe → powershell.exe (-Enc)', raw: 'Parent: WINWORD.EXE [3104]\nChild: powershell.exe -NoP -W Hidden -Enc SQBFAFgA...\nSource: PowerShell Event 4104 + Sysmon ID 1', macb: 'ANOMALI: Office spawning LOLBin!', note: 'Sinyal kuat eksekusi kode berbahaya melalui makro Office; payload Base64 mengunduh stager.' },
+      { ts: '2026-12-18T02:11:28Z', src: 'Zeek/Net', mitre: 'T1105', anom: true, title: 'HTTP GET /upd.bin dari 198.51.100.74 (482 KB)', raw: 'Zeek conn.log / http.log\nid.orig_h: 10.10.20.44 | id.resp_h: 198.51.100.74:8443\norig_bytes: 612 | resp_bytes: 493568', macb: 'Network Transfer (UTC)', note: 'Unduhan stager/beacon malware langsung pasca-eksekusi PowerShell (jeda hanya 9 detik!).' },
+      { ts: '2026-12-18T02:14:42Z', src: '$MFT/$UsnJrnl', mitre: 'T1070.006', anom: true, title: 'TIMESTOMP TERDETEKSI pada C:\\Users\\Public\\svch0st.exe', raw: 'MFTECmd ($MFT Entry #84192):\n  $STANDARD_INFORMATION Created: 2023-01-10T08:00:00Z  <-- PALSU!\n  $FILE_NAME Created:            2026-12-18T02:14:42Z  <-- ASLI!\n$UsnJrnl Reason: FILE_CREATE | DATA_EXTEND', macb: 'MACB DELTA: Selisih >3,9 tahun ($SI vs $FN)!', note: 'Bukti anti-forensik! Penyerang memalsukan $SI agar tampak seperti file sistem lama, tetapi $FN dan jurnal kernel $UsnJrnl membongkar waktu pembuatan asli 2026-12-18T02:14:42Z.' },
+      { ts: '2026-12-18T02:15:10Z', src: 'Prefetch/Reg', mitre: 'T1547.001', anom: true, title: 'Persistensi Registry Run key mengarah ke svch0st.exe', raw: 'Hive: NTUSER.DAT (EXAMPLE\\ani.w)\nKey: HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\nValue: "WinAudioSync" = "C:\\Users\\Public\\svch0st.exe"', macb: 'LastWriteTime: 2026-12-18T02:15:10Z', note: 'Penyerang memastikan malware otomatis hidup kembali saat user login.' },
+      { ts: '2026-12-18T02:16:05Z', src: 'Prefetch/Reg', mitre: 'T1036.005', anom: false, title: 'Prefetch SVCH0ST.EXE-A94F102C.pf mencatat RunCount=1', raw: 'PECmd Output: C:\\Windows\\Prefetch\\SVCH0ST.EXE-A94F102C.pf\nRunCount: 1 | LastRun: 2026-12-18T02:16:05Z', macb: 'Execution Proof (Prefetch)', note: 'Menguatkan bukti eksekusi nyata pada detik tersebut beserta daftar DLL yang dimuat.' },
+      { ts: '2026-12-18T02:22:31Z', src: 'EVTX/Sysmon', mitre: 'T1003.001', anom: true, title: 'rundll32.exe comsvcs.dll MiniDump pada PID lsass.exe', raw: 'CommandLine: rundll32.exe comsvcs.dll, MiniDump 748 C:\\Users\\Public\\dbg.dmp full\nSource: Sysmon ID 10 (GrantedAccess 0x1FFFFF) + ID 1', macb: 'Credential Access Alert', note: 'Penyerang memanen hash NTLM & tiket Kerberos dari memori untuk bergerak lateral.' },
+      { ts: '2026-12-18T02:29:14Z', src: 'EVTX/Sysmon', mitre: 'T1021.002', anom: false, title: 'Logon Type 3 (SMB) sukses ke SRV-FIN-04 (10.10.10.22)', raw: 'Event ID 4624 | LogonType: 3 | IpAddress: 10.10.20.44\nTargetUserName: svc_fin_legacy (Privileged!)', macb: 'Lateral Movement Pivot', note: 'Berbekal kredensial hasil dump LSASS, penyerang berpindah dari WKSTN-FIN-09 ke server finance.' },
+      { ts: '2026-12-18T02:34:02Z', src: 'EVTX/Sysmon', mitre: 'T1070.001', anom: true, title: 'Event ID 1102 — Security Audit Log DIBERSIHKAN!', raw: 'Channel: Security | Event ID: 1102\nSubjectUserName: svc_fin_legacy | Host: SRV-FIN-04', macb: 'Anti-Forensics P0!', note: 'Upaya menghapus jejak lokal — untungnya log sudah terforward real-time ke Wazuh 5.0.0!' },
+      { ts: '2026-12-18T02:37:50Z', src: '$MFT/$UsnJrnl', mitre: 'T1560.001', anom: false, title: 'File staging backup_db_q4.7z (1.8 GB) dibuat di C:\\Temp', raw: '$UsnJrnl: FILE_CREATE C:\\Temp\\backup_db_q4.7z\nSize: 1,932,735,283 bytes', macb: 'Data Staging Indicator', note: 'Indikasi kuat persiapan eksfiltrasi (double extortion) sebelum enkripsi.' },
+      { ts: '2026-12-18T02:39:11Z', src: 'Zeek/Net', mitre: 'T1048', anom: true, title: 'Outbound surge 1.82 GB ke 203.0.113.88:443 (TLS)', raw: 'Zeek conn.log | id.orig_h: 10.10.10.22 -> 203.0.113.88:443\norig_bytes: 1954211008 | duration: 142s', macb: 'Exfiltration Confirmed!', note: 'Bukti eksfiltrasi PII keluar perusahaan! Menjadi dasar aktivasi hitungan mundur UU PDP 3×24 jam.' },
+      { ts: '2026-12-18T02:42:00Z', src: 'EVTX/Sysmon', mitre: 'T1486', anom: false, title: 'Alert OpenCanary VLAN 99 & Isolasi EDR oleh SOC', raw: 'Host 10.10.20.44 menyentuh share umpan bak-db-legacy02 (:445)\nSOC Response: EDR Isolate + WinPmem RAM dump (02:45Z)', macb: 'Containment Executed', note: 'Deception tripwire memutus rantai serangan sebelum ransomware mengenkripsi server DB inti!' }
+    ];
+
+    var listEl = document.getElementById('bt6_tl_list');
+    if (!listEl) return;
+    var curSrc = 'all';
+    var asc = true;
+    var visible = [];
+    var selPos = 0;
+
+    function buildVisible() {
+      var arr = [];
+      for (var i = 0; i < EVENTS.length; i++) {
+        var e = EVENTS[i];
+        var ok = curSrc === 'all' || (curSrc === 'anom' ? e.anom : e.src === curSrc);
+        if (ok) arr.push(i);
+      }
+      if (!asc) arr.reverse();
+      visible = arr;
+      if (selPos >= visible.length) selPos = 0;
+    }
+
+    function showSelected() {
+      if (!visible.length) return;
+      var ev = EVENTS[visible[selPos]];
+      document.getElementById('bt6_tl_step_lbl').textContent = 'Event ' + (selPos + 1) + ' / ' + visible.length;
+      document.getElementById('bt6_tld_title').textContent = ev.ts + ' — ' + ev.title;
+      document.getElementById('bt6_tld_src').textContent = ev.src;
+      document.getElementById('bt6_tld_mitre').textContent = ev.mitre;
+      document.getElementById('bt6_tld_raw').textContent = ev.raw;
+      document.getElementById('bt6_tld_note').textContent = ev.note;
+      document.getElementById('bt6_tld_macb').textContent = 'MARKER: ' + ev.macb;
+      var rows = listEl.querySelectorAll('.bt6-tl-row');
+      for (var i = 0; i < rows.length; i++) rows[i].classList.toggle('active', i === selPos);
+      if (rows[selPos]) rows[selPos].scrollIntoView({ block: 'nearest' });
+    }
+
+    function renderList() {
+      buildVisible();
+      bt6Clear(listEl);
+      for (var p = 0; p < visible.length; p++) {
+        (function (pos, evIdx) {
+          var e = EVENTS[evIdx];
+          var row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'bt6-tl-row' + (e.anom ? ' anom' : '');
+          var ts = document.createElement('span'); ts.className = 'bt6-tl-ts'; ts.textContent = e.ts;
+          var src = document.createElement('span'); src.className = 'bt6-tl-src'; src.textContent = e.src;
+          var msg = document.createElement('span'); msg.className = 'bt6-tl-msg'; msg.textContent = e.title;
+          var bd = document.createElement('span');
+          bd.className = e.anom ? 'cs-badge-red' : 'cs-badge-blue';
+          bd.textContent = e.mitre;
+          row.appendChild(ts); row.appendChild(src); row.appendChild(msg); row.appendChild(bd);
+          row.addEventListener('click', function () { selPos = pos; showSelected(); });
+          listEl.appendChild(row);
+        })(p, visible[p]);
+      }
+      showSelected();
+    }
+
+    var flts = document.querySelectorAll('#bt6_tl_filters .cs-pill-btn');
+    for (var i = 0; i < flts.length; i++) {
+      flts[i].addEventListener('click', function () {
+        curSrc = this.getAttribute('data-src');
+        selPos = 0;
+        for (var j = 0; j < flts.length; j++) flts[j].classList.toggle('active', flts[j] === this);
+        renderList();
+      });
+    }
+    document.getElementById('bt6_tl_prev').addEventListener('click', function () {
+      if (visible.length) { selPos = (selPos - 1 + visible.length) % visible.length; showSelected(); }
+    });
+    document.getElementById('bt6_tl_next').addEventListener('click', function () {
+      if (visible.length) { selPos = (selPos + 1) % visible.length; showSelected(); }
+    });
+    var sortBtn = document.getElementById('bt6_tl_sort');
+    sortBtn.addEventListener('click', function () {
+      asc = !asc;
+      sortBtn.textContent = asc ? 'Urutkan: Kronologis ↑' : 'Urutkan: Terbaru ↓';
+      selPos = 0;
+      renderList();
+    });
+
+    renderList();
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* 6.5 — UU PDP 3×24 Jam Compliance Clock & Checklist Simulator       */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initPdpSim() {
+    var SCENARIOS = {
+      pii: {
+        required: true, statTxt: 'WAJIB ≤72J', statCol: '#f87171',
+        msg: 'STATUS: WAJIB NOTIFIKASI UU PDP (Pasal 46). Kegagalan perlindungan Data Pribadi pelanggan terkonfirmasi keluar. Kirim pemberitahuan tertulis ≤ 3×24 jam (72 jam) kepada Subjek Data Pribadi & Lembaga Pengawas.'
+      },
+      double: {
+        required: true, statTxt: 'WAJIB ≤72J', statCol: '#f87171',
+        msg: 'STATUS: WAJIB NOTIFIKASI UU PDP (Pasal 46). Meski data produksi bisa di-restore dari backup WORM, indikasi double extortion (eksfiltrasi 1.82 GB PII) tetap memicu kewajiban notifikasi 3×24 jam!'
+      },
+      internal: {
+        required: false, statTxt: 'ASSESS DPO', statCol: '#fbbf24',
+        msg: 'STATUS: EVALUASI BERSAMA DPO. Tidak ada bukti akses eksternal atau pengungkapan ke pihak tak berwenang — namun dokumentasikan bukti objektif log, lakukan mitigasi segera, dan minta sign-off tertulis Legal/DPO.'
+      },
+      nonpii: {
+        required: false, statTxt: 'NON-PII', statCol: '#4ade80',
+        msg: 'STATUS: DI LUAR CAKUPAN PASAL 46 (selama 100% terverifikasi tidak ada Data Pribadi). Tetap jalankan PICERL penuh, patch akar masalah, dan simpan laporan Blameless PIR untuk audit ISO 27001.'
+      }
+    };
+
+    var ITEMS = [
+      { id: 'c1', sla: '0–4 jam', txt: 'Aktifkan Tim IR + libatkan Legal/DPO & Manajemen pada jembatan komunikasi out-of-band.' },
+      { id: 'c2', sla: '4–24 jam', txt: 'Hentikan kebocoran aktif (containment), kunci Master Copy bukti & formulir Chain of Custody (SHA-256).' },
+      { id: 'c3', sla: '4–24 jam', txt: 'Taksir kategori Data Pribadi yang terdampak (NIK, email, finansial) & jumlah subjek data.' },
+      { id: 'c4', sla: '24–48 jam', txt: 'Susun draf surat resmi memuat 3 unsur Pasal 46(2): (1) data bocor, (2) kapan & bagaimana, (3) upaya penanganan.' },
+      { id: 'c5', sla: '≤72 jam', txt: 'Kirim pemberitahuan tertulis ke Subjek Data Pribadi & Lembaga Pengawas berwenang (simpan tanda terima!).' },
+      { id: 'c6', sla: '≤5 hari', txt: 'Selesaikan Blameless PIR, siapkan FAQ/bantuan korban, & arsipkan bukti audit ISO/IEC 27001:2022.' }
+    ];
+
+    var chkWrap = document.getElementById('bt6_pdp_chk');
+    var trigEl = document.getElementById('bt6_pdp_trigger');
+    if (!chkWrap || !trigEl) return;
+    var curSc = 'pii';
+    var state = { c1: false, c2: false, c3: false, c4: false, c5: false, c6: false };
+
+    function updateStats() {
+      var s = SCENARIOS[curSc];
+      trigEl.textContent = s.msg;
+      trigEl.style.borderColor = s.required ? 'rgba(239,68,68,.42)' : (curSc === 'internal' ? 'rgba(251,191,36,.42)' : 'rgba(74,222,128,.4)');
+      trigEl.style.background = s.required ? 'rgba(239,68,68,.09)' : (curSc === 'internal' ? 'rgba(251,191,36,.08)' : 'rgba(74,222,128,.08)');
+      trigEl.style.color = s.required ? '#fecaca' : (curSc === 'internal' ? '#fde68a' : '#bbf7d0');
+
+      var done = 0;
+      for (var k in state) if (Object.prototype.hasOwnProperty.call(state, k) && state[k]) done++;
+      var pct = Math.round((done / ITEMS.length) * 100);
+      document.getElementById('bt6_pdp_score').textContent = pct + '%';
+      document.getElementById('bt6_pdp_done').textContent = done + ' / ' + ITEMS.length;
+      document.getElementById('bt6_pdp_sla').textContent = s.required ? '≤ 72 jam' : 'N/A (Internal)';
+      var stEl = document.getElementById('bt6_pdp_stat');
+      stEl.textContent = s.statTxt;
+      stEl.style.color = s.statCol;
+    }
+
+    for (var i = 0; i < ITEMS.length; i++) {
+      (function (it) {
+        var lbl = document.createElement('label');
+        lbl.className = 'bt6-chk-item';
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.addEventListener('change', function () {
+          state[it.id] = cb.checked;
+          lbl.classList.toggle('done', cb.checked);
+          updateStats();
+        });
+        var sp = document.createElement('span');
+        sp.textContent = it.txt;
+        var sl = document.createElement('span');
+        sl.className = 'bt6-chk-sla';
+        sl.textContent = it.sla;
+        lbl.appendChild(cb);
+        lbl.appendChild(sp);
+        lbl.appendChild(sl);
+        chkWrap.appendChild(lbl);
+      })(ITEMS[i]);
+    }
+
+    var btns = document.querySelectorAll('#bt6_pdp_btns .cs-pill-btn');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].addEventListener('click', function () {
+        curSc = this.getAttribute('data-sc');
+        for (var k = 0; k < btns.length; k++) btns[k].classList.toggle('active', btns[k] === this);
+        updateStats();
+      });
+    }
+
+    updateStats();
+  })();
+})();
+</script>
+</section>

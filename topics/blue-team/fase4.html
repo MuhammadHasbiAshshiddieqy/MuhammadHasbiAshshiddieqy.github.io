@@ -1,0 +1,1704 @@
+<section class="cs" id="btsec4">
+<style>
+#btsec4 .sbadge { background: rgba(56,189,248,.12); color: #38bdf8; border: 1px solid rgba(56,189,248,.28); }
+#btsec4 .bt4-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+#btsec4 .bt4-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 16px 0; }
+#btsec4 .bt4-card {
+  background: var(--bg2); border: 1px solid var(--border2); border-radius: 10px; padding: 14px 15px;
+}
+#btsec4 .bt4-card h5 {
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #38bdf8;
+  text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px;
+}
+#btsec4 .bt4-card p { font-size: 12.5px; color: var(--text2); line-height: 1.6; margin: 0; }
+#btsec4 .bt4-mini-lbl {
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #94a3b8;
+  text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; display: block;
+}
+#btsec4 .bt4-panel {
+  background: var(--bg); border: 1px solid var(--border2); border-radius: 10px; padding: 15px; margin-top: 12px;
+}
+#btsec4 .bt4-panel-hdr {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+#btsec4 .bt4-panel-title { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; font-weight: 600; color: var(--text); }
+#btsec4 .bt4-code-box {
+  background: #09090b; border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 11.2px; line-height: 1.6; color: #cbd5e1;
+  white-space: pre-wrap; overflow-x: auto; margin: 0;
+}
+
+/* 4.2 ATT&CK Heatmap Matrix */
+#btsec4 .bt4-hm-stats {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px;
+}
+#btsec4 .bt4-stat-box {
+  background: var(--bg); border: 1px solid var(--border2); border-radius: 9px; padding: 10px 12px; text-align: center;
+}
+#btsec4 .bt4-stat-val {
+  font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 700; line-height: 1.1; color: var(--text);
+}
+#btsec4 .bt4-stat-lbl {
+  font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: var(--text3); margin-top: 4px; text-transform: uppercase;
+}
+#btsec4 .bt4-hm-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
+#btsec4 .bt4-hm-grid {
+  display: grid; grid-template-columns: repeat(10, minmax(112px, 1fr)); gap: 6px; min-width: 1160px;
+}
+#btsec4 .bt4-hm-col { display: flex; flex-direction: column; gap: 6px; }
+#btsec4 .bt4-hm-head {
+  background: #0f172a; border: 1px solid #334155; border-radius: 7px; padding: 7px 6px; text-align: center;
+}
+#btsec4 .bt4-hm-tname { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 600; color: #bae6fd; line-height: 1.25; }
+#btsec4 .bt4-hm-tid { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: #64748b; margin-top: 2px; }
+#btsec4 .bt4-hm-tbar { height: 4px; background: #1e293b; border-radius: 4px; margin-top: 5px; overflow: hidden; }
+#btsec4 .bt4-hm-tbar-fill { height: 100%; background: #38bdf8; transition: width .2s ease; }
+#btsec4 .bt4-hm-cell {
+  border-radius: 7px; padding: 8px 7px; text-align: left; cursor: pointer; font-family: inherit;
+  border: 1px solid var(--border2); background: var(--bg); color: var(--text2);
+  transition: transform .12s ease, border-color .15s ease, background .15s ease;
+  display: flex; flex-direction: column; gap: 3px; min-height: 70px;
+}
+#btsec4 .bt4-hm-cell:hover { transform: translateY(-1px); border-color: #38bdf8; }
+#btsec4 .bt4-hm-cell.selected { box-shadow: 0 0 0 2px #38bdf8 inset; }
+#btsec4 .bt4-hm-cell.lv0 { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.38); }
+#btsec4 .bt4-hm-cell.lv1 { background: rgba(245,158,11,.13); border-color: rgba(245,158,11,.4); }
+#btsec4 .bt4-hm-cell.lv2 { background: rgba(56,189,248,.14); border-color: rgba(56,189,248,.45); }
+#btsec4 .bt4-hm-cell.lv3 { background: rgba(74,222,128,.15); border-color: rgba(74,222,128,.45); }
+#btsec4 .bt4-hm-cid { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: #94a3b8; font-weight: 600; }
+#btsec4 .bt4-hm-cname { font-size: 10.5px; color: var(--text); font-weight: 500; line-height: 1.28; }
+#btsec4 .bt4-hm-clv { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 700; margin-top: auto; }
+#btsec4 .bt4-hm-cell.lv0 .bt4-hm-clv { color: #fca5a5; }
+#btsec4 .bt4-hm-cell.lv1 .bt4-hm-clv { color: #fde68a; }
+#btsec4 .bt4-hm-cell.lv2 .bt4-hm-clv { color: #7dd3fc; }
+#btsec4 .bt4-hm-cell.lv3 .bt4-hm-clv { color: #86efac; }
+#btsec4 .bt4-legend { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text2); }
+#btsec4 .bt4-leg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+#btsec4 .bt4-blind-list { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 6px; }
+#btsec4 .bt4-blind-list li {
+  background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid #f87171;
+  border-radius: 6px; padding: 8px 11px; font-size: 12px; color: var(--text2); line-height: 1.5;
+}
+
+/* 4.3 Entropy Analyzer */
+#btsec4 .bt4-canvas-frame {
+  background: #09090d; border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+  display: flex; justify-content: center; align-items: center;
+}
+#btsec4 .bt4-canvas-frame canvas { display: block; width: 100%; height: auto; }
+#btsec4 .bt4-kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+#btsec4 .bt4-flag-list { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 5px; }
+#btsec4 .bt4-flag-list li { font-size: 12px; color: var(--text2); padding-left: 14px; position: relative; line-height: 1.5; }
+#btsec4 .bt4-flag-list li::before { content: '›'; position: absolute; left: 0; color: #38bdf8; font-weight: 700; }
+#btsec4 .bt4-calc-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+#btsec4 .bt4-calc-row .cs-input { flex: 1 1 260px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+#btsec4 .bt4-tlp {
+  display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700;
+  padding: 2px 8px; border-radius: 4px; letter-spacing: .04em;
+}
+#btsec4 .bt4-tlp.clear { background: #1e293b; color: #f8fafc; border: 1px solid #94a3b8; }
+#btsec4 .bt4-tlp.green { background: rgba(34,197,94,.16); color: #4ade80; border: 1px solid rgba(34,197,94,.4); }
+#btsec4 .bt4-tlp.amber { background: rgba(245,158,11,.16); color: #fbbf24; border: 1px solid rgba(245,158,11,.45); }
+#btsec4 .bt4-tlp.red { background: rgba(239,68,68,.18); color: #f87171; border: 1px solid rgba(239,68,68,.5); }
+
+@media (max-width: 820px) {
+  #btsec4 .bt4-grid-3 { grid-template-columns: 1fr; }
+  #btsec4 .bt4-hm-stats { grid-template-columns: repeat(3, 1fr); }
+  #btsec4 .bt4-kpi-row { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  #btsec4 .bt4-grid-2 { grid-template-columns: 1fr; }
+  #btsec4 .bt4-hm-stats, #btsec4 .bt4-kpi-row { grid-template-columns: 1fr 1fr; }
+}
+</style>
+
+<div class="fase-intro" id="btfi4">
+  <div class="sh">
+    <div class="sbadge">04</div>
+    <div>
+      <div class="stitle">Fase 4 — Proactive Threat Hunting, Malware Triage &amp; CTI</div>
+      <div class="sdesc">Alert SIEM saja tidak cukup: penyerang berpengalaman hidup diam-diam memakai <em>LOLBins</em> dan kredensial curian (<em>living-off-the-land</em>). Fase ini melatih disiplin <strong>berburu ancaman proaktif</strong> (TaHiTI &amp; PEAK), memetakan titik buta lewat <strong>MITRE ATT&amp;CK Heatmap</strong>, membedah malware secara aman (<strong>Static Entropy Triage</strong> &amp; <strong>Dynamic Sandboxing</strong>), hingga mengubah intelijen mentah menjadi aksi melalui <strong>Diamond Model, TLP 2.0 &amp; STIX/TAXII 2.1</strong>.</div>
+      <div class="smeta"><span class="mc">5 topik</span><span class="mc">Hunting &amp; Malware</span><span class="mc">PEAK · TaHiTI · ATT&amp;CK · FLARE-VM/REMnux · STIX 2.1</span></div>
+    </div>
+  </div>
+  <div class="snav">
+    <a class="snavi" href="#bt4a">4.1 Threat Hunting (PEAK/TaHiTI)</a>
+    <a class="snavi" href="#bt4b">4.2 ATT&amp;CK Coverage Heatmap</a>
+    <a class="snavi" href="#bt4c">4.3 Static Malware &amp; Entropy</a>
+    <a class="snavi" href="#bt4d">4.4 Dynamic Sandboxing</a>
+    <a class="snavi" href="#bt4e">4.5 CTI, Diamond &amp; STIX/TAXII</a>
+  </div>
+  <div class="topic-nav">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">5 topik · Fase 4 dari 6</div>
+      <div class="topic-nav-title">Mulai dari: 4.1 Proactive Threat Hunting (TaHiTI &amp; PEAK)</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="goToPage('btfi3')">← Fase 3</button>
+      <button class="tnbtn primary" onclick="goTo(15)">Mulai Fase 4 →</button>
+    </div>
+  </div>
+</div><!-- /btfi4 -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     4.1 PROACTIVE THREAT HUNTING
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt4a">
+  <div class="subtit"><span class="ac">4.1</span> Proactive Threat Hunting (TaHiTI &amp; PEAK) <span class="subid">// assume breach · stacking · lolbins · beaconing</span></div>
+
+  <div class="prose">
+    <p><em>Detection Engineering</em> membuat aturan untuk ancaman yang <strong>sudah diketahui</strong>; <strong>Threat Hunting</strong> adalah proses iteratif yang dipimpin manusia untuk mencari jejak penyerang yang <strong>lolos dari alert otomatis</strong> — berasumsi bahwa kompromi sudah terjadi (<em>assume breach</em>). Alih-alih menunggu alarm berbunyi, pemburu ancaman memeriksa hipotesis spesifik terhadap telemetri EDR, Sysmon, EVTX, DNS, dan Zeek untuk memangkas <em>dwell time</em> dari hitungan minggu atau bulan menjadi hitungan jam.</p>
+    <p>Dua kerangka industri menjadi tulang punggung operasional SOC matang: <strong>TaHiTI</strong> (<em>Targeted Hunting integrating Threat Intelligence</em>, dikembangkan Betaalvereniging Nederland &amp; sektor finansial Eropa) dan <strong>PEAK</strong> (<em>Prepare, Execute, Act with Knowledge</em>, dikembangkan David Bianco di Splunk). Keduanya memastikan setiap sesi hunting memiliki ruang lingkup terukur, output yang dapat ditindaklanjuti, serta umpan balik langsung ke repositori aturan <strong>Sigma</strong>.</p>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Siklus Tertutup Threat Hunting: Integrasi TaHiTI × PEAK</div>
+    <div class="viz-body">
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg viewBox="0 0 920 196" role="img" aria-label="Diagram siklus tertutup Threat Hunting TaHiTI dan PEAK">
+          <defs>
+            <marker id="bt4_arr_c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M1 1 L9 5 L1 9 z" fill="#38bdf8"></path>
+            </marker>
+            <marker id="bt4_arr_g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M1 1 L9 5 L1 9 z" fill="#4ade80"></path>
+            </marker>
+          </defs>
+          <!-- Phase Bands -->
+          <rect x="14" y="10" width="286" height="122" rx="10" fill="rgba(56,189,248,.05)" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="5 3"></rect>
+          <text x="157" y="28" text-anchor="middle" fill="#7dd3fc" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">PREPARE (PEAK) / INITIATE (TaHiTI)</text>
+
+          <rect x="316" y="10" width="288" height="122" rx="10" fill="rgba(251,191,36,.05)" stroke="#d97706" stroke-width="1.2" stroke-dasharray="5 3"></rect>
+          <text x="460" y="28" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">EXECUTE (PEAK) / HUNT (TaHiTI)</text>
+
+          <rect x="620" y="10" width="286" height="122" rx="10" fill="rgba(74,222,128,.05)" stroke="#16a34a" stroke-width="1.2" stroke-dasharray="5 3"></rect>
+          <text x="763" y="28" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">ACT (PEAK) / FINALIZE (TaHiTI)</text>
+
+          <!-- Boxes -->
+          <rect x="28" y="42" width="120" height="74" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4"></rect>
+          <text x="88" y="64" text-anchor="middle" fill="#bae6fd" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">1. TRIGGER</text>
+          <text x="88" y="81" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">CTI / Advisory CVE</text>
+          <text x="88" y="96" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.5">Gap ATT&amp;CK / Anomali</text>
+
+          <line x1="148" y1="79" x2="164" y2="79" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#bt4_arr_c)"></line>
+
+          <rect x="166" y="42" width="120" height="74" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4"></rect>
+          <text x="226" y="64" text-anchor="middle" fill="#bae6fd" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">2. HIPOTESIS</text>
+          <text x="226" y="81" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">Pernyataan Teruji</text>
+          <text x="226" y="96" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.5">Scope · Timebox · Log</text>
+
+          <line x1="286" y1="79" x2="328" y2="79" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#bt4_arr_c)"></line>
+
+          <rect x="330" y="42" width="122" height="74" rx="8" fill="#17150e" stroke="#f59e0b" stroke-width="1.4"></rect>
+          <text x="391" y="64" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">3. QUERY &amp; DIVE</text>
+          <text x="391" y="81" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">SPL / KQL / EQL</text>
+          <text x="391" y="96" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.5">Join Sysmon + Zeek</text>
+
+          <line x1="452" y1="79" x2="468" y2="79" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#bt4_arr_c)"></line>
+
+          <rect x="470" y="42" width="120" height="74" rx="8" fill="#17150e" stroke="#f59e0b" stroke-width="1.4"></rect>
+          <text x="530" y="64" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">4. ANALISIS</text>
+          <text x="530" y="81" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">Stacking &amp; Outlier</text>
+          <text x="530" y="96" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.5">Filter Known-Good</text>
+
+          <line x1="590" y1="79" x2="632" y2="79" stroke="#4ade80" stroke-width="1.8" marker-end="url(#bt4_arr_g)"></line>
+
+          <rect x="634" y="42" width="120" height="74" rx="8" fill="#0d1f16" stroke="#22c55e" stroke-width="1.4"></rect>
+          <text x="694" y="64" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">5. KEPUTUSAN</text>
+          <text x="694" y="81" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">Eskalasi IR atau</text>
+          <text x="694" y="96" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.5">Tutup Gap Telemetri</text>
+
+          <line x1="754" y1="79" x2="770" y2="79" stroke="#4ade80" stroke-width="1.8" marker-end="url(#bt4_arr_g)"></line>
+
+          <rect x="772" y="42" width="120" height="74" rx="8" fill="#0d1f16" stroke="#22c55e" stroke-width="1.4"></rect>
+          <text x="832" y="64" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600">6. OTOMASI</text>
+          <text x="832" y="81" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">Rule Sigma / YARA</text>
+          <text x="832" y="96" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Sans,sans-serif" font-size="9.5">Arsip Hunt Notebook</text>
+
+          <!-- Feedback Arrow -->
+          <path d="M 832 116 L 832 162 L 88 162 L 88 120" fill="none" stroke="#4ade80" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#bt4_arr_g)"></path>
+          <rect x="305" y="150" width="310" height="24" rx="12" fill="#09090b" stroke="#22c55e" stroke-width="1"></rect>
+          <text x="460" y="166" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="9.5">Output Hunt → Backlog Deteksi · Hardening · Hipotesis Baru</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="bt4-grid-3">
+    <div class="bt4-card">
+      <h5>1. Hypothesis-Driven Hunt</h5>
+      <p>Dimulai dari pernyataan teruji berbasis TTP/CTI (contoh: <em>"Adversary memakai <code>rundll32.exe</code> memanggil fungsi ekspor non-standar dari folder Temp"</em>). Paling efektif untuk APT dan CVE aktif.</p>
+    </div>
+    <div class="bt4-card">
+      <h5>2. Baseline / EDA Hunt</h5>
+      <p>Mengukur perilaku normal armada (daftar proses, ekstensi browser, koneksi keluar per subnet) lalu mencari penyimpangan. Berguna saat memasuki lingkungan baru tanpa intelijen spesifik.</p>
+    </div>
+    <div class="bt4-card">
+      <h5>3. Model-Assisted (M-ATH)</h5>
+      <p>Memanfaatkan ML/UEBA/clustering (contoh: entropi domain DNS tinggi atau anomali jam login) sebagai penyaring awal, tetapi <strong>validasi konteks akhir tetap wajib oleh analis</strong>.</p>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Teknik Analitik Inti Saat Berburu Tanpa IOC</h4>
+    <p>Hash dan IP mudah diganti penyerang dalam hitungan menit. Oleh sebab itu, pemburu berfokus pada pola distribusi statistik di seluruh endpoint dan jaringan:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Teknik Analitik</th>
+        <th>Cara Kerja Praktis</th>
+        <th>Contoh Kasus Nyata di SOC</th>
+        <th>Jebakan / Bias</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Frequency Analysis</strong></td>
+        <td>Urutkan kemunculan atribut dari <em>paling jarang</em> (least frequent) ke paling umum.</td>
+        <td>User-Agent HTTP yang hanya muncul 1–2× pada 500 laptop (indikasi C2/custom loader).</td>
+        <td>Update software legit baru juga langka — cek tanda tangan &amp; path.</td>
+      </tr>
+      <tr>
+        <td><strong>Stacking / Grouping</strong></td>
+        <td>Agregasi kombinasi 2–3 kolom unik (<code>parent + child + user</code>) untuk memangkas jutaan baris.</td>
+        <td>Stacking <code>ParentImage | Image</code> di Sysmon ID 1 untuk melihat anomali eksekusi dalam hitungan detik.</td>
+        <td>Argumen acak (UUID/temp) memecah grup; normalisasi dulu dengan regex.</td>
+      </tr>
+      <tr>
+        <td><strong>Baseline Comparison</strong></td>
+        <td>Bandingkan snapshot minggu ini terhadap baseline 30 hari lalu atau golden image server.</td>
+        <td>Munculnya 1 layanan Windows baru (<code>7045</code>) atau binary baru di <code>/usr/local/bin</code>.</td>
+        <td>Baseline kotor (sudah terinfeksi) menyamarkan malware sebagai "normal".</td>
+      </tr>
+      <tr>
+        <td><strong>Beaconing / Jitter</strong></td>
+        <td>Hitung selisih waktu (<code>Δt</code>) antar-koneksi keluar ke tujuan yang sama + koefisien variasi (<code>σ/μ</code>).</td>
+        <td>Malware Cobalt Strike / Sliver memanggil C2 setiap ~60s ± 10% jitter ke 1 IP baru.</td>
+        <td>Telemetry browser, SaaS polling, &amp; NTP juga periodik; kecualikan domain terverifikasi.</td>
+      </tr>
+      <tr>
+        <td><strong>Long-Tail Entropy</strong></td>
+        <td>Ukur panjang string &amp; entropi Shannon label subdomain DNS atau command line.</td>
+        <td>DNS tunneling (<code>a8f3e9d2c1b0.exfil.example</code>) atau PowerShell terenkripsi Base64 panjang.</td>
+        <td>CDN modern &amp; DKIM/TXT record memakai string acak; filter domain terpercaya.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">✕ Hipotesis Hunting Buruk (Kabur &amp; Tanpa Akhir)</div>
+      <div class="cmpb"><pre>"Ayo cari apakah ada malware atau hacker di jaringan
+server produksi kita minggu ini."
+
+Masalah:
+- Tidak menyebut taktik/teknik MITRE maupun sumber log.
+- Tidak ada batas waktu (timebox) atau kriteria sukses.
+- Jika tidak ketemu, analis tak tahu apakah aman atau
+  lognya memang tidak pernah dikumpulkan.</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">✓ Hipotesis Hunting Baik (Terukur &amp; PEAK-Ready)</div>
+      <div class="cmpb"><pre>ID: HUNT-2026-014 | Teknik: T1218.011 / T1059.001
+"Dalam 14 hari terakhir, adakah proses LOLBins
+(rundll32/mshta/certutil) yang dipicu aplikasi Office
+atau browser lalu melakukan koneksi keluar ke IP publik?"
+Data: Sysmon EID 1, 3, 22 + Zeek conn.log (retensi 30h)
+Exit: Validasi tiap outlier → ubah jadi rule Sigma atau
+      catat gap log ke tim Engineering. Timebox: 4 jam.</pre></div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>4 Hunt Notebook Praktis (Siap Pakai di Splunk / Elastic / Zeek)</h4>
+    <p>Berikut empat kueri berburu standar yang dapat langsung diadaptasi ke skema ECS/CIM lingkungan Anda:</p>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">kql / spl / jq</span>
+      <span class="cf">hunt-notebooks-lolbins-beaconing-persistence.txt</span>
+    </div>
+    <div class="cbb"><pre><span class="cm"># [1] LOLBins &amp; Suspicious Child Processes (KQL — Elastic / Wazuh ECS)</span>
+event.category: "process" and process.parent.name: ("WINWORD.EXE" or "EXCEL.EXE" or "OUTLOOK.EXE" or "w3wp.exe" or "nginx")
+  and process.name: ("cmd.exe" or "powershell.exe" or "pwsh.exe" or "certutil.exe" or "rundll32.exe" or "mshta.exe" or "bitsadmin.exe" or "sh" or "bash")
+| stats count=count(), hosts=values(host.name) by process.parent.name, process.name, process.command_line
+| sort count asc
+
+<span class="cm"># [2] Rare Parent-Child Stacking — Cari Anomali Eksekusi (SPL — Splunk Sysmon EID 1)</span>
+index=sysmon EventCode=1 earliest=-7d
+| eval parent_child = lower(ParentImage) + " -&gt; " + lower(Image)
+| stats count dc(ComputerName) as uniq_hosts values(CommandLine) as samples by parent_child
+| where count &lt;= 5 AND uniq_hosts &lt;= 2
+| sort count asc
+
+<span class="cm"># [3] C2 Beaconing Interval Consistency (SPL — Zeek conn.log)</span>
+index=zeek sourcetype=zeek:conn id.resp_p IN (80,443,8080,8443)
+| sort 0 id.orig_h, id.resp_h, _time
+| streamstats current=f window=1 last(_time) as prev_time by id.orig_h, id.resp_h
+| eval delta = _time - prev_time
+| where delta &gt; 5 AND delta &lt; 3600
+| stats count avg(delta) as avg_dt stdev(delta) as sd_dt sum(orig_bytes) as tx_bytes by id.orig_h, id.resp_h
+| eval cv = round(sd_dt / avg_dt, 3)   <span class="cm"># cv &lt; 0.15 = sangat periodik (kandidat beacon!)</span>
+| where count &gt;= 25 AND cv &lt; 0.18
+| sort cv asc
+
+<span class="cm"># [4] Persistence Audit: Windows Scheduled Task + WMI Subscription + Linux Cron</span>
+<span class="cm"># Windows Event 4698 (Task Created) / 5861 (WMI Binding) / Sysmon 13 (Run Keys)</span>
+event.code: ("4698" or "7045" or "5861" or "13") and not user.name: ("SYSTEM" or "ansible_svc")
+  and (registry.path: (*\\CurrentVersion\\Run* or *\\Winlogon\\Shell*) or winlog.event_data.TaskName: (*\\Temp\\* or *\\Public\\*))</pre></div>
+  </div>
+
+  <div class="callout tip">
+    <div class="cico">💡</div>
+    <div class="ctxt">
+      <strong>Hasil Hunt Tidak Menemukan Penyerang? Itu Tetap Kemenangan!</strong>
+      Menurut filosofi <strong>PEAK</strong>, keberhasilan sesi hunt tidak diukur dari seberapa banyak hacker yang tertangkap, melainkan dari tiga hasil nyata: <strong>(a) True Positive / Insiden baru</strong>, <strong>(b) Aturan deteksi Sigma/YARA baru</strong> sehingga pencarian manual tidak perlu diulang lagi, atau <strong>(c) Temuan visibilitas/hardening</strong> (mis. PowerShell Script Block Logging Event <code>4104</code> ternyata mati di 30% laptop!). Dokumentasikan setiap sesi di <em>Hunt Log</em> agar tidak terjadi duplikasi kerja antar-analis.
+    </div>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Level Kematangan (HMM)</th>
+        <th>Ciri Praktik Threat Hunting</th>
+        <th>Sumber Data Utama</th>
+        <th>Target Frekuensi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="cs-badge-amber">HM1 Minimal</span></td>
+        <td>Hanya mengandalkan pencarian IOC (IP/hash) reaktif dari laporan berita.</td>
+        <td>Alert SIEM &amp; threat feed dasar</td>
+        <td>Ad-hoc</td>
+      </tr>
+      <tr>
+        <td><span class="cs-badge-blue">HM2 Procedural</span></td>
+        <td>Menjalankan kueri hunting berulang dari playbook publik / SIGMA komunitas.</td>
+        <td>EVTX + Sysmon + Proxy</td>
+        <td>Bulanan</td>
+      </tr>
+      <tr>
+        <td><span class="cs-badge-purple">HM3 Innovative</span></td>
+        <td>Membangun hipotesis orisinal, stacking statistik, &amp; analisis beaconing Zeek.</td>
+        <td>EDR + Zeek + CloudTrail + DNS</td>
+        <td>Mingguan (Sprint)</td>
+      </tr>
+      <tr>
+        <td><span class="cs-badge-green">HM4 Leading</span></td>
+        <td>Hunt terotomatisasi penuh jadi Detection-as-Code + validasi Purple Team terus-menerus.</td>
+        <td>Data Lake ECS/OCSF penuh</td>
+        <td>Berkelanjutan</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan — 4.1 Proactive Threat Hunting</h3>
+    <ul>
+      <li>Padukan kerangka <strong>TaHiTI</strong> dan <strong>PEAK</strong> (<em>Prepare → Execute → Act</em>) agar setiap sesi hunting terukur, bertimebox, dan berakhir menjadi aturan otomatis atau perbaikan telemetri.</li>
+      <li>Prioritaskan teknik berbasis perilaku (<strong>Stacking</strong>, <strong>Rare Parent-Child</strong>, <strong>Beaconing CV</strong>, <strong>Long-Tail Entropy</strong>) dibandingkan sekadar berburu hash/IP yang mudah usang.</li>
+      <li><strong>Latihan Mandiri:</strong> Susun satu <em>Hunt Card</em> untuk teknik <code>T1053.003</code> (Linux Cron Persistence): tuliskan hipotesis spesifik, sumber log wajib, kueri penyaring <em>known-good</em>, kriteria selesai, dan rencana aturan Sigma jika ditemukan anomali.</li>
+    </ul>
+  </div>
+</div><!-- /bt4a -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     4.2 MITRE ATT&CK HEATMAP & COVERAGE GAP ANALYSIS
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt4b">
+  <div class="subtit"><span class="ac">4.2</span> MITRE ATT&amp;CK Heatmap &amp; Coverage Gap Analysis <span class="subid">// navigator layers · d3fend · scoring rubric</span></div>
+
+  <div class="prose">
+    <p>Banyak tim keamanan terjebak ilusi berbahaya: <em>"Kami punya SIEM mahal, berarti kami aman."</em> Faktanya, lisensi tool tidak otomatis setara dengan visibilitas serangan. <strong>MITRE ATT&amp;CK®</strong> menyediakan bahasa bersama untuk memetakan perilaku penyerang nyata ke dalam struktur <strong>Taktik</strong> (tujuan, misalnya <em>Credential Access</em>), <strong>Teknik</strong> (cara umum, <code>T1558</code>), <strong>Sub-teknik</strong> (<code>T1558.003</code> Kerberoasting), dan <strong>Prosedur</strong> (perintah spesifik grup APT).</p>
+    <p>Dengan memberi skor kematangan jujur pada tiap sel — <strong>Level 0 (None / Blind Spot)</strong>, <strong>Level 1 (Logged Only / Forensik)</strong>, <strong>Level 2 (Alert Terotomasi)</strong>, dan <strong>Level 3 (Blocked + Alert)</strong> — pemimpin SOC dapat melihat dengan jernih di taktik mana investasi detection engineering berikutnya memberi dampak pengurangan risiko terbesar, lalu memetakannya ke kontrol defensif <strong>MITRE D3FEND</strong>.</p>
+  </div>
+
+  <!-- INTERACTIVE VIZ: MITRE ATT&CK Coverage Heatmap Matrix -->
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive MITRE ATT&amp;CK Coverage Heatmap Matrix (Klik Sel untuk Toggle Status)</div>
+    <div class="viz-body">
+      <div class="cs-ctrl-row" id="bt4_hm_presets">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;margin-right:4px;">PRESET POSTURE:</span>
+        <button type="button" class="cs-pill-btn" data-preset="startup">Startup Minimal</button>
+        <button type="button" class="cs-pill-btn active" data-preset="baseline">SOC Baseline</button>
+        <button type="button" class="cs-pill-btn" data-preset="mature">Enterprise Mature</button>
+        <button type="button" class="cs-pill-btn" data-preset="reset">Reset All (None)</button>
+      </div>
+
+      <div class="bt4-hm-stats">
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_hm_score" style="color:#38bdf8;">0%</div>
+          <div class="bt4-stat-lbl">Skor Coverage</div>
+        </div>
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_hm_c0" style="color:#f87171;">0</div>
+          <div class="bt4-stat-lbl">None (Blind)</div>
+        </div>
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_hm_c1" style="color:#fbbf24;">0</div>
+          <div class="bt4-stat-lbl">Logged Only</div>
+        </div>
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_hm_c2" style="color:#38bdf8;">0</div>
+          <div class="bt4-stat-lbl">Alert Aktif</div>
+        </div>
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_hm_c3" style="color:#4ade80;">0</div>
+          <div class="bt4-stat-lbl">Blocked</div>
+        </div>
+      </div>
+
+      <div class="bt4-legend">
+        <span><span class="bt4-leg-dot" style="background:rgba(239,68,68,.55);border:1px solid #f87171;"></span>0: None (Blind Spot · 0 pts)</span>
+        <span><span class="bt4-leg-dot" style="background:rgba(245,158,11,.55);border:1px solid #fbbf24;"></span>1: Logged Only (1 pt)</span>
+        <span><span class="bt4-leg-dot" style="background:rgba(56,189,248,.55);border:1px solid #38bdf8;"></span>2: Alert (2 pts)</span>
+        <span><span class="bt4-leg-dot" style="background:rgba(74,222,128,.55);border:1px solid #4ade80;"></span>3: Blocked + Alert (3 pts)</span>
+      </div>
+
+      <div class="bt4-hm-scroll">
+        <div class="bt4-hm-grid" id="bt4_hm_grid"></div>
+      </div>
+
+      <div class="cs-split-2" style="margin-top:14px;">
+        <div class="bt4-panel" style="margin-top:0;">
+          <div class="bt4-panel-hdr">
+            <span class="bt4-panel-title" id="bt4_hm_sel_title">Detail Teknik Terpilih</span>
+            <span class="cs-badge-blue" id="bt4_hm_sel_badge">—</span>
+          </div>
+          <p id="bt4_hm_sel_desc" style="font-size:12.5px;color:var(--text2);line-height:1.6;margin:0 0 8px;"></p>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;" id="bt4_hm_sel_meta"></div>
+        </div>
+        <div class="bt4-panel" style="margin-top:0;">
+          <div class="bt4-panel-hdr">
+            <span class="bt4-panel-title">Top 3 Blind-Spot Recommendations</span>
+            <span class="cs-badge-red" id="bt4_hm_gap_badge">PRIORITAS</span>
+          </div>
+          <ul class="bt4-blind-list" id="bt4_hm_blinds"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Format JSON Layer ATT&amp;CK Navigator (Untuk Review Kuartalan)</h4>
+    <p>Simpan pemetaan coverage sebagai berkas JSON terversi di repositori Git (<em>Detection-as-Code</em>) agar perubahan cakupan dapat diaudit dari kuartal ke kuartal:</p>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">json</span>
+      <span class="cf">attack-navigator-soc-q4-2026.json</span>
+    </div>
+    <div class="cbb"><pre>{
+  <span class="st">"name"</span>: <span class="st">"SOC Enterprise Coverage — Q4 2026 (Verified Atomic)"</span>,
+  <span class="st">"versions"</span>: { <span class="st">"attack"</span>: <span class="st">"16"</span>, <span class="st">"navigator"</span>: <span class="st">"5.1"</span>, <span class="st">"layer"</span>: <span class="st">"4.5"</span> },
+  <span class="st">"domain"</span>: <span class="st">"enterprise-attack"</span>,
+  <span class="st">"techniques"</span>: [
+    { <span class="st">"techniqueID"</span>: <span class="st">"T1558.003"</span>, <span class="st">"tactic"</span>: <span class="st">"credential-access"</span>, <span class="st">"score"</span>: 2, <span class="st">"color"</span>: <span class="st">"#38bdf8"</span>,
+      <span class="st">"comment"</span>: <span class="st">"Sigma Event 4769 RC4 aktif; tervalidasi Purple Team 2026-11-12"</span> },
+    { <span class="st">"techniqueID"</span>: <span class="st">"T1003.001"</span>, <span class="st">"tactic"</span>: <span class="st">"credential-access"</span>, <span class="st">"score"</span>: 3, <span class="st">"color"</span>: <span class="st">"#4ade80"</span>,
+      <span class="st">"comment"</span>: <span class="st">"PPL RunAsPPL + EDR block LSASS read (Sysmon EID 10)"</span> },
+    { <span class="st">"techniqueID"</span>: <span class="st">"T1055.012"</span>, <span class="st">"tactic"</span>: <span class="st">"defense-evasion"</span>, <span class="st">"score"</span>: 0, <span class="st">"color"</span>: <span class="st">"#ef4444"</span>,
+      <span class="st">"comment"</span>: <span class="st">"GAP: Process Hollowing belum ada rule Sysmon EID 8/25"</span> }
+  ],
+  <span class="st">"legendItems"</span>: [
+    { <span class="st">"label"</span>: <span class="st">"0=None"</span>, <span class="st">"color"</span>: <span class="st">"#ef4444"</span> },
+    { <span class="st">"label"</span>: <span class="st">"1=Logged"</span>, <span class="st">"color"</span>: <span class="st">"#fbbf24"</span> },
+    { <span class="st">"label"</span>: <span class="st">"2=Alert"</span>, <span class="st">"color"</span>: <span class="st">"#38bdf8"</span> },
+    { <span class="st">"label"</span>: <span class="st">"3=Blocked"</span>, <span class="st">"color"</span>: <span class="st">"#4ade80"</span> }
+  ]
+}</pre></div>
+  </div>
+
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">✕ Klaim Coverage Palsu (Vanity Heatmap)</div>
+      <div class="cmpb"><pre>Menandai seluruh 200+ teknik berwarna HIJAU hanya
+karena "agen EDR vendor mengklaim mendukungnya" atau
+rule Sigma disalin tanpa pernah diuji di host asli.
+
+Bahaya: Saat serangan nyata tiba (mis. Kerberoasting
+atau token theft), alert gagal menyala akibat field
+log belum ter-index atau audit policy mati.</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">✓ Coverage Berbasis Bukti (Evidence-Backed)</div>
+      <div class="cmpb"><pre>1. Setiap skor &gt;= 2 wajib mencantumkan ID Rule Sigma
+   atau Kebijakan EDR yang aktif di produksi.
+2. Diuji berkala memakai Atomic Red Team / Caldera
+   di lab staging (Purple Team Validation).
+3. Prioritaskan penutupan gap sesuai Threat Model
+   sektor (mis. Finansial → Ransomware, BEC, AD).</pre></div>
+    </div>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Taktik Prioritas Tinggi</th>
+        <th>Sumber Data Kunci (Detections)</th>
+        <th>Kontrol Pencegahan (MITRE D3FEND)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Credential Access (TA0006)</td>
+        <td>Windows <code>4768/4769/4662</code>, Sysmon <code>10</code> (LSASS)</td>
+        <td>Credential Hardening (RunAsPPL, FIDO2, LAPS)</td>
+      </tr>
+      <tr>
+        <td>Lateral Movement (TA0008)</td>
+        <td>Event <code>4624</code> Type 3/10, <code>5145</code>, Zeek <code>smb/rdp.log</code></td>
+        <td>Network Isolation, VLAN Micro-Segmentation, ZTNA</td>
+      </tr>
+      <tr>
+        <td>Defense Evasion (TA0005)</td>
+        <td>Event <code>1102</code> (Log cleared), Sysmon <code>7/8/25</code>, AMSI</td>
+        <td>Tamper Protection, Execution Prevention (WDAC/AppLocker)</td>
+      </tr>
+      <tr>
+        <td>Exfiltration (TA0010)</td>
+        <td>Zeek <code>conn.log</code> (<code>orig_bytes</code>), Proxy, CloudTrail S3</td>
+        <td>DLP, Egress Allow-List, Data Encryption</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan — 4.2 MITRE ATT&amp;CK Heatmap</h3>
+    <ul>
+      <li>Jangan mengejar 100% teknik hijau sekaligus — fokuskan skor <strong>2 (Alert)</strong> dan <strong>3 (Blocked)</strong> pada 25–40 teknik paling sering dipakai pelaku yang relevan dengan profil bisnis Anda.</li>
+      <li>Seluruh skor wajib berbasis bukti nyata (log terverifikasi + pengujian Atomic Red Team / Purple Team), bukan klaim brosur vendor.</li>
+      <li><strong>Latihan Mandiri:</strong> Pilih preset <em>Startup Minimal</em> di heatmap interaktif atas. Naikkan 5 sel paling kritis dari <code>None</code> ke <code>Alert</code> sehingga skor naik minimal +12%, dan catat sumber data yang harus diaktifkan untuk masing-masing teknik.</li>
+    </ul>
+  </div>
+</div><!-- /bt4b -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     4.3 STATIC MALWARE TRIAGE & SHANNON ENTROPY
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt4c">
+  <div class="subtit"><span class="ac">4.3</span> Static Malware Triage &amp; Shannon Entropy <span class="subid">// pe headers · iat · packers · fuzzy hash</span></div>
+
+  <div class="prose">
+    <p>Prinsip nomor satu triase malware adalah <strong>Static First, Zero Execution</strong>: gali informasi sebanyak mungkin tanpa pernah menjalankan berkas mencurigakan tersebut. Analisis statis cepat memungkinkan analis Tier 2/3 menentukan dalam 5–10 menit apakah file tersebut dokumen normal, installer sah, <em>packer/dropper</em>, atau varian ransomware yang harus segera di-eskalasi ke DFIR.</p>
+    <p>Salah satu indikator statis paling tajam adalah <strong>Shannon Entropy</strong> — ukuran keacakan byte dalam sebuah seksi biner PE/ELF pada rentang <code>0,0</code> (semua byte identik) hingga <code>8,0</code> bits/byte (distribusi byte benar-benar acak sempurna): <code>H(X) = −∑ p(x) · log₂(p(x))</code>. Kode mesin biasa memiliki entropi sekitar <code>5,8–6,7</code>; data terkompresi atau terenkripsi (seperti <em>UPX</em>, <em>Themida</em>, atau payload ransomware tertanam) melonjak melewati ambang <strong>&gt; 7,2 bits/byte</strong>.</p>
+  </div>
+
+  <!-- INTERACTIVE VIZ: PE Section & Shannon Entropy Canvas 2D Analyzer -->
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive PE Section &amp; Shannon Entropy Analyzer (Canvas 2D)</div>
+    <div class="viz-body">
+      <div class="cs-ctrl-row" id="bt4_ent_presets">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;margin-right:4px;">SAMPEL PE:</span>
+        <button type="button" class="cs-pill-btn active" data-sample="benign">Benign Notepad-like EXE</button>
+        <button type="button" class="cs-pill-btn" data-sample="upx">UPX Packed Dropper</button>
+        <button type="button" class="cs-pill-btn" data-sample="ransom">Ransomware-like Payload</button>
+        <button type="button" class="cs-pill-btn" data-sample="wrapper">Script Wrapper / Stub</button>
+      </div>
+
+      <div class="bt4-canvas-frame">
+        <canvas id="bt4_entropy_cv" width="760" height="310" aria-label="Grafik Entropi Shannon per seksi berkas PE"></canvas>
+      </div>
+
+      <div class="bt4-kpi-row">
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_ent_avg" style="color:#38bdf8;">—</div>
+          <div class="bt4-stat-lbl">Avg Entropy</div>
+        </div>
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_ent_max" style="color:#fbbf24;">—</div>
+          <div class="bt4-stat-lbl">Max Section</div>
+        </div>
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_ent_risk" style="color:#4ade80;">—</div>
+          <div class="bt4-stat-lbl">Risk Score</div>
+        </div>
+        <div class="bt4-stat-box">
+          <div class="bt4-stat-val" id="bt4_ent_sig" style="font-size:13px;padding-top:4px;color:#cbd5e1;">—</div>
+          <div class="bt4-stat-lbl">Signature</div>
+        </div>
+      </div>
+
+      <div class="cs-split-2" style="margin-top:12px;">
+        <div class="bt4-panel" style="margin-top:0;">
+          <div class="bt4-panel-hdr">
+            <span class="bt4-panel-title" id="bt4_ent_title">—</span>
+            <span class="cs-badge-green" id="bt4_ent_badge">—</span>
+          </div>
+          <span class="bt4-mini-lbl">Indikator &amp; Anomali Struktur PE</span>
+          <ul class="bt4-flag-list" id="bt4_ent_flags"></ul>
+        </div>
+        <div class="bt4-panel" style="margin-top:0;">
+          <span class="bt4-mini-lbl">IAT Imports &amp; Strings Ringkas</span>
+          <pre class="bt4-code-box" id="bt4_ent_iat"></pre>
+        </div>
+      </div>
+
+      <div class="bt4-panel" style="margin-top:12px;">
+        <span class="bt4-mini-lbl">Kalkulator Mini Shannon Entropy (Ketik / Tempel String untuk Uji Langsung)</span>
+        <div class="bt4-calc-row">
+          <input type="text" class="cs-input" id="bt4_ent_input" value="AAAAAAAAAABBBBBBBBBB" placeholder="Contoh: AAAAAAAA atau U2FsdGVkX19z7qK3pL9mN2xR8wQ=" aria-label="Masukkan teks untuk menghitung entropi Shannon">
+          <span class="cs-badge-blue" id="bt4_ent_calc_out">H = 1.00 bits/byte</span>
+          <span id="bt4_ent_calc_tag" class="cs-badge-green">UNIFORM / RENDAH</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Tiga Jenis Hashing &amp; Kapan Memakainya</h4>
+    <ul>
+      <li><strong>Cryptographic Hash (<code>SHA-256</code>):</strong> Identitas tepat satu berkas. Ubah 1 bit saja (mis. padding byte di akhir), nilai SHA-256 berubah total — baik untuk IOC pasti dan <em>Chain of Custody</em>, lemah melawan varian <em>polymorphic</em>.</li>
+      <li><strong>Fuzzy Hashing (<code>ssdeep</code> / <code>TLSH</code>):</strong> Mengukur kemiripan struktural antar-berkas (mis. 82% mirip!). Sangat berguna mengelompokkan keluarga malware yang sedikit dimodifikasi penyerang.</li>
+      <li><strong>Import Hash (<code>imphash</code>):</strong> Hash MD5 dari urutan library &amp; fungsi pada <em>Import Address Table (IAT)</em>. Dua dropper dari kode sumber/compiler yang sama sering berbagi <code>imphash</code> identik meski string &amp; payload terenkripsinya berubah!</li>
+    </ul>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Kategori Kemampuan</th>
+        <th>Contoh API Windows di IAT</th>
+        <th>Arti Praktis Saat Triage</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Process Injection</strong></td>
+        <td><code>VirtualAllocEx</code>, <code>WriteProcessMemory</code>, <code>CreateRemoteThread</code>, <code>NtUnmapViewOfSection</code></td>
+        <td>Pola klasik injeksi shellcode atau <em>process hollowing</em> ke proses sah (mis. <code>explorer.exe</code>).</td>
+      </tr>
+      <tr>
+        <td><strong>Unpacking / Loader</strong></td>
+        <td><code>LoadLibraryA</code>, <code>GetProcAddress</code>, <code>VirtualProtect</code></td>
+        <td>Jika IAT hanya berisi 3 API ini + entropi tinggi → biner hampir pasti <em>packed</em> / resolve API dinamis!</td>
+      </tr>
+      <tr>
+        <td><strong>Evasion / Anti-Debug</strong></td>
+        <td><code>IsDebuggerPresent</code>, <code>CheckRemoteDebuggerPresent</code>, <code>GetTickCount64</code></td>
+        <td>Mencoba mendeteksi apakah sedang diperiksa di debugger atau sandbox VM.</td>
+      </tr>
+      <tr>
+        <td><strong>Network / C2</strong></td>
+        <td><code>InternetOpenUrlW</code>, <code>WinHttpSendRequest</code>, <code>URLDownloadToFileW</code>, <code>WSAStartup</code></td>
+        <td>Kemampuan mengunduh stage-2 atau berkomunikasi ke server C2 eksternal.</td>
+      </tr>
+      <tr>
+        <td><strong>Crypto / Ransomware</strong></td>
+        <td><code>CryptAcquireContextW</code>, <code>CryptEncrypt</code>, <code>BCryptEncrypt</code>, <code>FindFirstFileW</code></td>
+        <td>Kombinasi enum file + enkripsi simetris/asimetris — segera periksa apakah juga memanggil <code>vssadmin</code>.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">bash / python</span>
+      <span class="cf">static-triage-pe.sh</span>
+    </div>
+    <div class="cbb"><pre><span class="cm"># 1. Identitas &amp; hash aman tanpa eksekusi (JANGAN unggah file rahasia ke VirusTotal!)</span>
+sha256sum sampel.bin &amp;&amp; file sampel.bin
+ssdeep sampel.bin
+floss -n 6 sampel.bin | head -n 60        <span class="cm"># ekstrak strings biasa + ter-obfuscate (stackstrings)</span>
+capa sampel.bin                           <span class="cm"># petakan kapabilitas biner otomatis ke MITRE ATT&amp;CK</span>
+
+<span class="cm"># 2. Python pefile: hitung entropi tiap seksi, cek RWX, V/R ratio, &amp; imphash</span>
+python3 - &lt;&lt;'EOF'
+import math, pefile
+from collections import Counter
+
+def entropy(data):
+    if not data: return 0.0
+    counts = Counter(data)
+    n = len(data)
+    return -sum((c/n) * math.log2(c/n) for c in counts.values())
+
+pe = pefile.PE("sampel.bin")
+print("imphash:", pe.get_imphash())
+for s in pe.sections:
+    name = s.Name.rstrip(b"\x00").decode(errors="replace")
+    ent  = entropy(s.get_data())
+    rwx  = bool(s.Characteristics &amp; 0x20000000) and bool(s.Characteristics &amp; 0x80000000)
+    ratio = (s.Misc_VirtualSize / s.SizeOfRawData) if s.SizeOfRawData else 999.0
+    print(f"{name:8s} ent={ent:4.2f} raw={s.SizeOfRawData:8d} virt={s.Misc_VirtualSize:8d} V/R={ratio:5.2f} RWX={rwx}")
+EOF</pre></div>
+  </div>
+
+  <div class="callout warn">
+    <div class="cico">⚠️</div>
+    <div class="ctxt">
+      <strong>Entropi Tinggi Tidak Selalu Berarti Malware!</strong>
+      Installer resmi (NSIS/Inno Setup), file media terkompresi (PNG/ZIP), dan aplikasi Go/Rust ber-resource besar sering memiliki entropi <code>7,2–7,8</code>. Selalu kombinasikan entropi dengan <strong>tanda tangan digital (Authenticode)</strong>, <strong>rasio VirtualSize vs RawSize</strong> (mis. <code>UPX0</code> raw <code>0</code> tapi virtual <code>500 KB</code>), <strong>flag RWX</strong>, dan <strong>minimnya IAT</strong> sebelum menyimpulkan berbahaya.
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan — 4.3 Static Malware Triage</h3>
+    <ul>
+      <li>Selalu mulai dari hash (<code>SHA-256</code>, <code>ssdeep</code>, <code>imphash</code>), tanda tangan digital, strings (<code>floss</code>), IAT, serta struktur seksi PE/ELF sebelum memikirkan eksekusi.</li>
+      <li>Ambang praktis <strong>Shannon Entropy &gt; 7,2 bits/byte</strong> yang dibarengi <em>RWX section</em>, <em>V/R mismatch</em>, dan IAT ramping merupakan indikator kuat <em>packer</em> atau payload terenkripsi.</li>
+      <li><strong>Latihan Mandiri:</strong> Bandingkan preset <em>UPX Packed Dropper</em> dan <em>Ransomware-like Payload</em> di analyzer Canvas atas. Mengapa seksi <code>UPX0</code> berentropi <code>0,00</code> tetap berbahaya? Lalu uji string Base64 acak vs string berulang di kalkulator mini.</li>
+    </ul>
+  </div>
+</div><!-- /bt4c -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     4.4 DYNAMIC MALWARE SANDBOXING & SAFE ISOLATION
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt4d">
+  <div class="subtit"><span class="ac">4.4</span> Dynamic Malware Sandboxing &amp; Safe Isolation <span class="subid">// flare-vm · remnux · procmon · inetsim · anti-vm</span></div>
+
+  <div class="prose">
+    <p>Ketika biner di-pack berlapis atau memuat skrip yang di-dekripsi langsung di memori, analisis statis menyentuh batasnya. <strong>Analisis dinamis</strong> mengamati perilaku aktual sampel ketika dijalankan di lingkungan terkurung (<em>sandbox</em>): file apa yang dijatuhkan, kunci registry mana yang ditulis untuk persistensi, proses mana yang disuntik, dan domain/IP C2 apa yang dicoba dihubungi.</p>
+    <p>Standar emas lab praktisi menggabungkan dua mesin virtual di satu jaringan <strong>Host-Only</strong> yang terisolasi total dari internet maupun LAN kantor: <strong>FLARE-VM</strong> (Windows 10/11 berisikan puluhan tool DFIR/RE) sebagai mesin korban, dan <strong>REMnux</strong> (Linux distribusi khusus malware analysis) sebagai gateway tiruan yang menjalankan <strong>INetSim</strong> untuk menangkap DNS/HTTP/SMTP palsu sehingga malware "merasa" terhubung ke internet tanpa pernah mengirim satu paket pun ke dunia nyata.</p>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Topologi Lab Dynamic Analysis Terisolasi (FLARE-VM × REMnux Host-Only)</div>
+    <div class="viz-body">
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg viewBox="0 0 900 264" role="img" aria-label="Diagram isolasi sandbox FLARE-VM dan REMnux Host-Only">
+          <defs>
+            <marker id="bt4d_arr_a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M1 1 L9 5 L1 9 z" fill="#fbbf24"></path>
+            </marker>
+            <marker id="bt4d_arr_r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M1 1 L9 5 L1 9 z" fill="#f87171"></path>
+            </marker>
+          </defs>
+          <!-- Outer Sandbox Boundary -->
+          <rect x="18" y="18" width="626" height="228" rx="12" fill="rgba(56,189,248,.04)" stroke="#0284c7" stroke-width="1.6" stroke-dasharray="6 4"></rect>
+          <text x="36" y="38" fill="#7dd3fc" font-family="IBM Plex Mono,monospace" font-size="10.5" font-weight="600">HOST-ONLY ISOLATED vSWITCH · 10.99.99.0/24 (NO NAT / NO BRIDGE)</text>
+
+          <!-- FLARE-VM -->
+          <rect x="38" y="60" width="248" height="148" rx="10" fill="#1b1416" stroke="#f59e0b" stroke-width="1.6"></rect>
+          <text x="162" y="84" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700">FLARE-VM (Windows Sandbox)</text>
+          <text x="162" y="102" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="9.5">IP: 10.99.99.10 · GW: 10.99.99.2</text>
+          <line x1="56" y1="112" x2="268" y2="112" stroke="#334155" stroke-width="1"></line>
+          <text x="162" y="132" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10.5">ProcMon · System Informer</text>
+          <text x="162" y="149" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">Regshot · x64dbg · FakeNet-NG</text>
+          <text x="162" y="168" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="9">Snapshot: CLEAN_BASELINE_v1</text>
+          <text x="162" y="187" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Mono,monospace" font-size="8.8">Clipboard / Shared Folder / USB: OFF</text>
+
+          <!-- Arrow between VMs -->
+          <line x1="286" y1="134" x2="366" y2="134" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#bt4d_arr_a)"></line>
+          <rect x="293" y="106" width="66" height="22" rx="4" fill="#09090b"></rect>
+          <text x="326" y="120" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="8.5">DNS/HTTP</text>
+          <text x="326" y="150" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.2">PCAP capture</text>
+
+          <!-- REMnux -->
+          <rect x="370" y="60" width="252" height="148" rx="10" fill="#0f1d22" stroke="#38bdf8" stroke-width="1.6"></rect>
+          <text x="496" y="84" text-anchor="middle" fill="#bae6fd" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700">REMnux (Fake Internet GW)</text>
+          <text x="496" y="102" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="9.5">IP: 10.99.99.2 · Sinkhole Active</text>
+          <line x1="388" y1="112" x2="604" y2="112" stroke="#334155" stroke-width="1"></line>
+          <text x="496" y="132" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10.5">INetSim (DNS/HTTP/HTTPS/SMTP)</text>
+          <text x="496" y="149" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="10">Wireshark / tcpdump · Burp/mitm</text>
+          <text x="496" y="168" text-anchor="middle" fill="#7dd3fc" font-family="IBM Plex Mono,monospace" font-size="9">Balas DNS → 10.99.99.2</text>
+          <text x="496" y="187" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="8.8">Ekstrak C2 URL &amp; HTTP Payload</text>
+
+          <!-- Blocked Boundary to Real Internet / Corp LAN -->
+          <line x1="644" y1="134" x2="700" y2="134" stroke="#f87171" stroke-width="2.4" stroke-dasharray="5 4" marker-end="url(#bt4d_arr_r)"></line>
+          <rect x="668" y="114" width="22" height="40" rx="4" fill="#ef4444"></rect>
+          <text x="679" y="139" text-anchor="middle" fill="#ffffff" font-family="IBM Plex Mono,monospace" font-size="14" font-weight="700">✕</text>
+
+          <rect x="708" y="64" width="174" height="140" rx="10" fill="#231215" stroke="#dc2626" stroke-width="1.5"></rect>
+          <text x="795" y="102" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Mono,monospace" font-size="10.5" font-weight="700">INTERNET &amp; LAN</text>
+          <text x="795" y="122" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10">Produksi Perusahaan</text>
+          <text x="795" y="140" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="9">AIR-GAPPED / BLOCKED</text>
+          <text x="795" y="168" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Sans,sans-serif" font-size="9.5">Cegah beacon nyata,</text>
+          <text x="795" y="182" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Sans,sans-serif" font-size="9.5">worm &amp; tip-off ke pelaku</text>
+
+          <!-- Bottom Reminder -->
+          <text x="331" y="232" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="9.2">SELALU REVERT KE CLEAN SNAPSHOT SETELAH TIAP EKSEKUSI · NONAKTIFKAN TIME SYNC HOST</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Tool Sandbox</th>
+        <th>Platform</th>
+        <th>Peran Saat Analisis Dinamis</th>
+        <th>Filter / Tips Utama</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>ProcMon</strong></td>
+        <td>Windows</td>
+        <td>Merekam seluruh event filesystem, registry, proses/thread, &amp; jaringan real-time.</td>
+        <td>Drop noise OS, filter <code>Process Name is sampel.exe</code> + <em>Include</em> <code>CreateFile</code>, <code>RegSetValue</code>, <code>Process Create</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>System Informer</strong></td>
+        <td>Windows</td>
+        <td>(eks Process Hacker) Inspeksi pohon proses, DLL termuat, thread RWX, &amp; string memori ter-dekripsi.</td>
+        <td>Buka tab <em>Memory</em> → filter region <code>RWX</code> (<code>Private</code>) → dump payload hasil unpacking langsung!</td>
+      </tr>
+      <tr>
+        <td><strong>FakeNet-NG</strong></td>
+        <td>Windows</td>
+        <td>Menyadap seluruh DNS/HTTP/HTTPS/FTP/SMTP di localhost tanpa butuh VM kedua.</td>
+        <td>Simpan output PCAP otomatis; cocok untuk triase cepat tunggal (masih lebih aman bersama REMnux).</td>
+      </tr>
+      <tr>
+        <td><strong>INetSim</strong></td>
+        <td>Linux (REMnux)</td>
+        <td>Meniru layanan internet lengkap + melayani file dummy (EXE/TXT/HTML) agar dropper lanjut berjalan.</td>
+        <td>Set <code>dns_default_ip 10.99.99.2</code> &amp; baca log <code>/var/log/inetsim/service.log</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Regshot</strong></td>
+        <td>Windows</td>
+        <td>Membandingkan snapshot registry &amp; direktori sebelum vs sesudah eksekusi (diff teks).</td>
+        <td>Ambil <em>1st shot</em> sebelum menjalankan sampel, tunggu 2–3 menit, ambil <em>2nd shot</em> lalu <em>Compare</em>.</td>
+      </tr>
+      <tr>
+        <td><strong>Wireshark / tcpdump</strong></td>
+        <td>Lintas OS</td>
+        <td>Merekam lalu lintas PCAP penuh, HTTP headers, User-Agent, JA3/JA4+ TLS, &amp; DNS query.</td>
+        <td>Gunakan filter <code>dns or http or tls.handshake.type == 1</code> untuk isolasi cepat beacon C2.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="prose">
+    <h4>Trik Anti-VM, Anti-Debug &amp; Anti-Analysis (Serta Cara Analis Menghadapinya)</h4>
+    <p>Malware modern rutin memeriksa apakah ia sedang berjalan di sandbox sebelum menampakkan muatan aslinya. Kenali teknik umum ini agar Anda tidak tertipu hasil <em>"benign / tidak melakukan apa-apa"</em>:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Kategori Evasion</th>
+        <th>Pemeriksaan yang Dilakukan Malware</th>
+        <th>Mitigasi / Hardening Sandbox</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Hardware &amp; Hypervisor</strong></td>
+        <td>Cek CPU &lt; 4 core, RAM &lt; 4 GB, disk &lt; 80 GB, bit <code>CPUID</code> hypervisor, MAC prefix <code>00:0C:29</code> / <code>08:00:27</code>.</td>
+        <td>Alokasikan ≥4 vCPU, 8 GB RAM, disk 100 GB, ubah MAC prefix acak wajar (OUI Dell/Lenovo).</td>
+      </tr>
+      <tr>
+        <td><strong>Tool &amp; Service Check</strong></td>
+        <td>Enum proses mencari <code>procmon.exe</code>, <code>wireshark.exe</code>, <code>x64dbg.exe</code>, <code>VBoxService.exe</code>, <code>vmtoolsd.exe</code>.</td>
+        <td>Ganti nama biner tool pantau, jalankan tangkapan jaringan dari VM REMnux (di luar guest!), minimalkan guest tools.</td>
+      </tr>
+      <tr>
+        <td><strong>Time Bombing / Sleep</strong></td>
+        <td>Memanggil <code>Sleep(600000)</code> (10 menit) atau cek selisih <code>GetTickCount64()</code> untuk melewati batas waktu sandbox otomatis.</td>
+        <td>Gunakan API hook/debugger untuk mempercepat sleep (atau biarkan sandbox CAPEv2 melacak percepatan waktu).</td>
+      </tr>
+      <tr>
+        <td><strong>Human Interaction</strong></td>
+        <td>Menunggu pergerakan mouse berkelanjutan, jumlah file di <code>Documents/Downloads</code>, atau daftar <em>Recent Files</em>.</td>
+        <td>Isi VM dengan file decoy realistis, riwayat browser tiruan, &amp; skrip simulasi kursor acak ringan.</td>
+      </tr>
+      <tr>
+        <td><strong>Network / Geo Check</strong></td>
+        <td>Mencoba ping domain valid (mis. <code>microsoft.com</code>) atau membatalkan eksekusi jika IP bukan negara target.</td>
+        <td>Aktifkan INetSim merespons DNS/HTTP <code>200 OK</code> realistis; sesuaikan header Accept-Language/GeoIP uji.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">ini / bash</span>
+      <span class="cf">remnux-inetsim-setup.sh</span>
+    </div>
+    <div class="cbb"><pre><span class="cm"># Di VM REMnux (10.99.99.2) — Pastikan adapter HANYA Host-Only!</span>
+ip addr show                                  <span class="cm"># verifikasi tidak ada interface NAT/Bridged aktif</span>
+
+<span class="cm"># Cuplikan /etc/inetsim/inetsim.conf</span>
+start_service dns
+start_service http
+start_service https
+start_service smtp
+service_bind_address   10.99.99.2
+dns_default_ip         10.99.99.2             <span class="cm"># arahkan semua domain C2 ke REMnux</span>
+
+<span class="cm"># Mulai rekam paket + aktifkan INetSim secara bersamaan</span>
+sudo tcpdump -i eth0 -w /cases/sample_01.pcap 'not port 22' &amp;
+sudo inetsim --log-dir /cases/inetsim_logs</pre></div>
+  </div>
+
+  <div class="callout warn">
+    <div class="cico">🚫</div>
+    <div class="ctxt">
+      <strong>OPSEC Sandbox Publik (VirusTotal / ANY.RUN / Hybrid Analysis)!</strong>
+      <strong>Jangan pernah</strong> mengunggah dokumen internal perusahaan, lampiran phishing berisi data pelanggan (PII), skrip berisi kredensial, atau biner proprietary ke sandbox publik — berkas tersebut dapat diunduh pelanggan berbayar di seluruh dunia dan juga <em>memberi tahu penyerang</em> bahwa kampanyenya sudah ketahuan! Gunakan <strong>hanya hash SHA-256</strong> saat memeriksa reputasi publik; untuk analisis file rahasia, wajib gunakan sandbox <strong>on-premises</strong> (FLARE-VM/REMnux atau <strong>CAPEv2</strong>).
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan — 4.4 Dynamic Malware Sandboxing</h3>
+    <ul>
+      <li>Terapkan isolasi ketat <strong>Host-Only</strong> (matikan shared folder, clipboard, drag-and-drop, USB, NAT) dengan <strong>FLARE-VM + REMnux/INetSim</strong> dan <em>revert clean snapshot</em> setiap selesai.</li>
+      <li>Waspadai teknik <strong>anti-VM / anti-debug / sleep</strong> — hasil sandbox yang "hening" bukan bukti file itu aman.</li>
+      <li><strong>Latihan Mandiri:</strong> Buat checklist tertulis pra-eksekusi 8 poin sebelum menjalankan sampel mencurigakan di lab lokal (mencakup verifikasi interface jaringan, snapshot, Regshot, ProcMon filter, dan tcpdump).</li>
+    </ul>
+  </div>
+</div><!-- /bt4d -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     4.5 CTI, DIAMOND MODEL, KILL CHAIN & STIX/TAXII
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="bt4e">
+  <div class="subtit"><span class="ac">4.5</span> CTI, Diamond Model, Kill Chain &amp; STIX/TAXII <span class="subid">// tlp 2.0 · misp · opencti · stix 2.1</span></div>
+
+  <div class="prose">
+    <p>Data mentah seperti daftar 10.000 alamat IP buruk bukanlah intelijen — itu hanya <em>feed</em>. <strong>Cyber Threat Intelligence (CTI)</strong> mengubah data mentah menjadi pengetahuan yang relevan, tepat waktu, dan dapat langsung dipakai mengambil keputusan pertahanan (memperketat firewall, menulis hunt notebook, atau menetapkan prioritas patching direksi).</p>
+    <p>Bagi organisasi, CTI dibagi menjadi tiga tingkatan audiens: <strong>Strategic</strong> (tren geopolitik, sektor bisnis, anggaran keamanan kuartalan untuk CISO/Direksi), <strong>Operational</strong> (kampanye aktif, infrastruktur musuh, TTP grup APT untuk SOC Lead &amp; Hunter), dan <strong>Tactical</strong> (IOC tervalidasi, hash, domain C2, rule Sigma/YARA real-time untuk SIEM/SOC Tier 1–2).</p>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-title">Diamond Model of Intrusion Analysis &amp; Pivot Keterkaitan Intelijen</div>
+    <div class="viz-body">
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg viewBox="0 0 860 278" role="img" aria-label="Diagram Diamond Model of Intrusion Analysis">
+          <defs>
+            <marker id="bt4e_arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M1 1 L9 5 L1 9 z" fill="#38bdf8"></path>
+            </marker>
+          </defs>
+          <!-- Diamond connecting lines -->
+          <polygon points="430,52 720,138 430,224 140,138" fill="rgba(56,189,248,.05)" stroke="#38bdf8" stroke-width="1.8"></polygon>
+          <!-- Cross axes -->
+          <line x1="430" y1="52" x2="430" y2="224" stroke="#475569" stroke-width="1.2" stroke-dasharray="4 4"></line>
+          <line x1="140" y1="138" x2="720" y2="138" stroke="#475569" stroke-width="1.2" stroke-dasharray="4 4"></line>
+
+          <!-- Center meta-features -->
+          <rect x="338" y="114" width="184" height="48" rx="8" fill="#09090b" stroke="#64748b" stroke-width="1.2"></rect>
+          <text x="430" y="133" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="9.5" font-weight="600">META-FEATURES</text>
+          <text x="430" y="149" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Sans,sans-serif" font-size="9.2">Timestamp · Kill Chain Phase · Result</text>
+
+          <!-- Adversary (Top) -->
+          <rect x="320" y="14" width="220" height="58" rx="9" fill="#271216" stroke="#f87171" stroke-width="1.6"></rect>
+          <text x="430" y="36" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700">ADVERSARY (PELAKU)</text>
+          <text x="430" y="54" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10">Ransomware Affiliate / UNC-Example</text>
+
+          <!-- Capability (Left) -->
+          <rect x="20" y="108" width="220" height="62" rx="9" fill="#1b1428" stroke="#a78bfa" stroke-width="1.6"></rect>
+          <text x="130" y="130" text-anchor="middle" fill="#ddd6fe" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700">CAPABILITY (SENJATA)</text>
+          <text x="130" y="147" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10">Malware / LOLBin / Exploit T1190</text>
+          <text x="130" y="161" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.6">→ Tulis rule Sigma / YARA</text>
+
+          <!-- Infrastructure (Right) -->
+          <rect x="620" y="108" width="220" height="62" rx="9" fill="#1d180e" stroke="#fbbf24" stroke-width="1.6"></rect>
+          <text x="730" y="130" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700">INFRASTRUCTURE (JALUR)</text>
+          <text x="730" y="147" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10">203.0.113.88 · cdn-update.example</text>
+          <text x="730" y="161" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.6">→ Blokir FW / DNS / STIX IOC</text>
+
+          <!-- Victim (Bottom) -->
+          <rect x="320" y="206" width="220" height="58" rx="9" fill="#0d1f16" stroke="#4ade80" stroke-width="1.6"></rect>
+          <text x="430" y="228" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700">VICTIM (TARGET)</text>
+          <text x="430" y="246" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Sans,sans-serif" font-size="10">Sektor Finansial · Finance Dept / DMZ</text>
+
+          <!-- Labels on edges -->
+          <text x="235" y="76" text-anchor="middle" fill="#7dd3fc" font-family="IBM Plex Mono,monospace" font-size="8.5">Socio-Political / Tech Pivot</text>
+          <text x="625" y="76" text-anchor="middle" fill="#7dd3fc" font-family="IBM Plex Mono,monospace" font-size="8.5">ASN / Cert / Passive DNS</text>
+          <text x="235" y="206" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.5">Targets CVE / Human</text>
+          <text x="625" y="206" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono,monospace" font-size="8.5">Telemetry &amp; Decoy Hit</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Traffic Light Protocol (TLP 2.0 — Standar FIRST)</h4>
+    <p>Sebelum membagikan intelijen atau artefak insiden ke pihak luar (CSIRT sektor, vendor, atau komunitas MISP), beri label <strong>TLP 2.0</strong> resmi agar penerima tahu persis batas distribusinya:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Label TLP 2.0</th>
+        <th>Siapa yang Boleh Menerima</th>
+        <th>Contoh Penggunaan Praktis</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="bt4-tlp clear">TLP:CLEAR</span></td>
+        <td>Publik tanpa batas (bebas dipublikasikan ulang).</td>
+        <td>Advisory CVE vendor &amp; blog analisis malware setelah insiden selesai.</td>
+      </tr>
+      <tr>
+        <td><span class="bt4-tlp green">TLP:GREEN</span></td>
+        <td>Komunitas/sektor terkait (<em>bukan</em> kanal publik bebas).</td>
+        <td>Pertukaran IOC antar-anggota ISAC/CSIRT industri keuangan.</td>
+      </tr>
+      <tr>
+        <td><span class="bt4-tlp amber">TLP:AMBER</span></td>
+        <td>Terbatas dalam organisasi sendiri &amp; klien yang perlu tahu (<em>need-to-know</em>).</td>
+        <td>Laporan CTI aktif lengkap dengan TTP dan IOC yang belum boleh keluar publik.</td>
+      </tr>
+      <tr>
+        <td><span class="bt4-tlp amber">TLP:AMBER+STRICT</span></td>
+        <td><strong>Hanya organisasi penerima itu sendiri</strong> (bahkan tidak boleh ke klien/anak usaha).</td>
+        <td>Bukti investigasi sensitif, detail kerentanan belum di-patch di produksi.</td>
+      </tr>
+      <tr>
+        <td><span class="bt4-tlp red">TLP:RED</span></td>
+        <td>Hanya peserta pertemuan / individu yang disebutkan secara eksplisit.</td>
+        <td>Detail atribusi sensitif, investigasi hukum aktif, atau data identitas korban.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="bt4-grid-2">
+    <div class="bt4-card">
+      <h5>Lockheed Martin Kill Chain × Defensive CoA</h5>
+      <p>Petakan 7 fase (<em>Recon → Weaponization → Delivery → Exploitation → Installation → C2 → Actions</em>) terhadap 6 tindakan defensif (<strong>Detect, Deny, Disrupt, Degrade, Deceive, Destroy</strong>). Mematahkan satu saja rantai lebih awal mencegah fase eksfiltrasi/enkripsi!</p>
+    </div>
+    <div class="bt4-card">
+      <h5>MISP, OpenCTI, STIX 2.1 &amp; TAXII 2.1</h5>
+      <p><strong>MISP</strong> unggul untuk berbagi event IOC cepat lintas CSIRT &amp; warninglists; <strong>OpenCTI</strong> memodelkan knowledge graph <strong>STIX 2.1</strong> penuh. <strong>STIX 2.1</strong> adalah format JSON standar (SDO + SRO), sedangkan <strong>TAXII 2.1</strong> adalah protokol HTTPS API pengangkutnya (<em>Collections / Poll</em>).</p>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">json</span>
+      <span class="cf">cti-bundle-stix-2.1.json</span>
+    </div>
+    <div class="cbb"><pre>{
+  <span class="st">"type"</span>: <span class="st">"bundle"</span>,
+  <span class="st">"id"</span>: <span class="st">"bundle--9a4e1c2b-7f10-4b33-9f2c-100000000001"</span>,
+  <span class="st">"objects"</span>: [
+    {
+      <span class="st">"type"</span>: <span class="st">"malware"</span>,
+      <span class="st">"spec_version"</span>: <span class="st">"2.1"</span>,
+      <span class="st">"id"</span>: <span class="st">"malware--4c9f8e7d-21b0-4a8e-8f1a-200000000002"</span>,
+      <span class="st">"created"</span>: <span class="st">"2026-12-20T04:10:00.000Z"</span>,
+      <span class="st">"modified"</span>: <span class="st">"2026-12-20T04:10:00.000Z"</span>,
+      <span class="st">"name"</span>: <span class="st">"ExampleLoader"</span>,
+      <span class="st">"is_family"</span>: true,
+      <span class="st">"malware_types"</span>: [<span class="st">"loader"</span>, <span class="st">"dropper"</span>],
+      <span class="st">"object_marking_refs"</span>: [<span class="st">"marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"</span>]  <span class="cm">// TLP:AMBER</span>
+    },
+    {
+      <span class="st">"type"</span>: <span class="st">"indicator"</span>,
+      <span class="st">"spec_version"</span>: <span class="st">"2.1"</span>,
+      <span class="st">"id"</span>: <span class="st">"indicator--7b1e2d3c-5a99-4d21-b03e-300000000003"</span>,
+      <span class="st">"created"</span>: <span class="st">"2026-12-20T04:12:00.000Z"</span>,
+      <span class="st">"modified"</span>: <span class="st">"2026-12-20T04:12:00.000Z"</span>,
+      <span class="st">"name"</span>: <span class="st">"C2 Beacon Endpoint (RFC 5737 Example)"</span>,
+      <span class="st">"pattern_type"</span>: <span class="st">"stix"</span>,
+      <span class="st">"pattern"</span>: <span class="st">"[ipv4-addr:value = '203.0.113.88' OR domain-name:value = 'cdn-update.example.com']"</span>,
+      <span class="st">"valid_from"</span>: <span class="st">"2026-12-20T04:00:00Z"</span>,
+      <span class="st">"confidence"</span>: 85,
+      <span class="st">"indicator_types"</span>: [<span class="st">"malicious-activity"</span>]
+    },
+    {
+      <span class="st">"type"</span>: <span class="st">"relationship"</span>,
+      <span class="st">"spec_version"</span>: <span class="st">"2.1"</span>,
+      <span class="st">"id"</span>: <span class="st">"relationship--c1d2e3f4-6789-4abc-9def-400000000004"</span>,
+      <span class="st">"created"</span>: <span class="st">"2026-12-20T04:12:05.000Z"</span>,
+      <span class="st">"modified"</span>: <span class="st">"2026-12-20T04:12:05.000Z"</span>,
+      <span class="st">"relationship_type"</span>: <span class="st">"indicates"</span>,
+      <span class="st">"source_ref"</span>: <span class="st">"indicator--7b1e2d3c-5a99-4d21-b03e-300000000003"</span>,
+      <span class="st">"target_ref"</span>: <span class="st">"malware--4c9f8e7d-21b0-4a8e-8f1a-200000000002"</span>
+    }
+  ]
+}</pre></div>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">bash</span>
+      <span class="cf">taxii-2.1-poll-example.sh</span>
+    </div>
+    <div class="cbb"><pre><span class="cm"># Tarik objek STIX 2.1 terbaru dari koleksi TAXII 2.1 (gunakan token dari vault!)</span>
+curl -sS -H <span class="st">"Accept: application/taxii+json;version=2.1"</span> \
+     -H <span class="st">"Authorization: Bearer ${TAXII_TOKEN}"</span> \
+     <span class="st">"https://cti.example.org/taxii2/soc-root/collections/c2-high-conf/objects/?added_after=2026-12-01T00:00:00Z&amp;limit=100"</span> \
+  | jq -r <span class="st">'.objects[] | select(.type=="indicator") | [.name, .pattern, .confidence] | @tsv'</span></pre></div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Capstone Lab Fase 4 — Hunting, Malware &amp; CTI</h3>
+    <ul>
+      <li>Hubungkan <strong>Strategic</strong>, <strong>Operational</strong>, dan <strong>Tactical CTI</strong> memakai <strong>Diamond Model</strong> serta disiplin label distribusi <strong>TLP 2.0</strong> (<em>CLEAR / GREEN / AMBER / AMBER+STRICT / RED</em>).</li>
+      <li>Pertukarkan IOC terstruktur via <strong>STIX 2.1 / TAXII 2.1</strong> di atas MISP atau OpenCTI — sertakan selalu <code>confidence</code> dan <code>valid_from</code>/kedaluwarsa agar feed tidak memicu blokir basi.</li>
+      <li><strong>Capstone Lab Fase 4:</strong> Ambil satu skenario serangan (mis. phishing macro → loader → beacon): (1) Tulis 1 hipotesis PEAK, (2) Perbarui skor ATT&amp;CK Heatmap terkait, (3) Analisis indikator statis PE/entropy, (4) Catat langkah isolasi FLARE-VM/REMnux, lalu (5) Keluarkan 1 STIX 2.1 bundle berlabel <code>TLP:AMBER</code>.</li>
+    </ul>
+  </div>
+</div><!-- /bt4e -->
+
+<script>
+(function () {
+  'use strict';
+
+  function bt4EnsureCanvasDPI(cv, W, H) {
+    if (typeof window.fixCanvasDPI === 'function') {
+      return window.fixCanvasDPI(cv, W, H);
+    }
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    cv.style.width = '100%';
+    cv.style.maxWidth = W + 'px';
+    cv.style.height = 'auto';
+    cv.style.aspectRatio = W + ' / ' + H;
+    cv._lw = W;
+    cv._lh = H;
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, W: W, H: H };
+  }
+
+  function bt4Clear(el) {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  }
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* 4.2 — Interactive MITRE ATT&CK Coverage Heatmap Matrix             */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function bt4InitHeatmap() {
+    var grid = document.getElementById('bt4_hm_grid');
+    if (!grid) return;
+
+    var LV_LABELS = ['NONE', 'LOGGED', 'ALERT', 'BLOCKED'];
+    var LV_BADGE = ['cs-badge-red', 'cs-badge-amber', 'cs-badge-blue', 'cs-badge-green'];
+
+    var TACTICS = [
+      { id: 'TA0001', name: 'Initial Access', items: [
+        { tid: 'T1566.001', name: 'Spearphishing Attachment', ds: 'Email Gateway, Sysmon 1/11, EDR', rec: 'Aktifkan attachment sandboxing, blokir makro Office, & rule Sigma winword→cmd/ps.' },
+        { tid: 'T1190', name: 'Exploit Public App', ds: 'WAF, Nginx Access Log, Suricata', rec: 'Patch CVE CISA KEV + mode block WAF OWASP CRS + sensor Suricata 8.0.9.' },
+        { tid: 'T1078', name: 'Valid Accounts', ds: 'EVTX 4624/4625, Entra/IdP, CloudTrail', rec: 'Terapkan MFA FIDO2 + deteksi impossible travel & brute-force spray.' },
+        { tid: 'T1133', name: 'External Remote Svc', ds: 'VPN/RDP Logs, Firewall, Zeek', rec: 'Tutup RDP/SSH publik; wajibkan ZTNA/WireGuard + MFA.' }
+      ]},
+      { id: 'TA0002', name: 'Execution', items: [
+        { tid: 'T1059.001', name: 'PowerShell', ds: 'EVTX 4104 (Script Block), Sysmon 1', rec: 'Aktifkan Script Block Logging + Constrained Language Mode + AMSI.' },
+        { tid: 'T1059.003', name: 'Cmd Shell', ds: 'Sysmon 1, EVTX 4688 (cmdline)', rec: 'Aktifkan Process Creation CommandLine auditing + hunt parent Office/Web.' },
+        { tid: 'T1059.004', name: 'Unix Shell', ds: 'auditd EXECVE, Wazuh, bash history', rec: 'Pantau spawn shell dari www-data/nginx/postgres & command reverse shell.' },
+        { tid: 'T1204.002', name: 'Malicious File', ds: 'EDR, Sysmon 1/15 (Zone.Identifier)', rec: 'Aktifkan Mark-of-the-Web + blokir eksekusi dari Downloads/Temp via WDAC.' }
+      ]},
+      { id: 'TA0003', name: 'Persistence', items: [
+        { tid: 'T1053.005', name: 'Scheduled Task', ds: 'EVTX 4698/4702, Sysmon 1', rec: 'Deteksi pembuatan schtasks di luar jam maintenance atau path Temp/Public.' },
+        { tid: 'T1547.001', name: 'Registry Run Keys', ds: 'Sysmon 12/13/14', rec: 'Rule Sigma memantau HKLM/HKCU Run/RunOnce mengarah ke binary tak bertanda tangan.' },
+        { tid: 'T1505.003', name: 'Web Shell', ds: 'Wazuh FIM, YARA 4.x, Web Logs', rec: 'Matikan eksekusi PHP/JSP di folder uploads + scan YARA otomatis.' },
+        { tid: 'T1136.001', name: 'Local Account', ds: 'EVTX 4720/4732, /var/log/auth.log', rec: 'Alert langsung setiap pembuatan user lokal atau penambahan ke grup Admin/sudo.' }
+      ]},
+      { id: 'TA0004', name: 'Priv Escalation', items: [
+        { tid: 'T1548.002', name: 'Bypass UAC', ds: 'Sysmon 1/13 (fodhelper/eventvwr)', rec: 'Wajibkan prompt kredensial admin + deteksi auto-elevate registry hijack.' },
+        { tid: 'T1548.003', name: 'Sudo & SUID Abuse', ds: 'auditd, auth.log, FIM', rec: 'Audit ketat sudoers (NOPASSWD) & hunt biner SUID tak dikenal (GTFOBins).' },
+        { tid: 'T1068', name: 'Exploit PrivEsc', ds: 'EDR Kernel Telemetry, Patch Inventory', rec: 'Patch kernel/OS tepat waktu & pantau proses child anomali SYSTEM/root.' },
+        { tid: 'T1055.012', name: 'Process Hollowing', ds: 'Sysmon 8/10/25, EDR ETW-TI', rec: 'Aktifkan deteksi Sysmon EID 25 (Process Tampering) & inspeksi RWX memori.' }
+      ]},
+      { id: 'TA0005', name: 'Defense Evasion', items: [
+        { tid: 'T1070.001', name: 'Clear Event Logs', ds: 'EVTX 1102/104, SIEM forwarder', rec: 'Forward log real-time ke SIEM terpisah + alert P0 pada Event ID 1102!' },
+        { tid: 'T1218.011', name: 'Rundll32 Proxy', ds: 'Sysmon 1/7', rec: 'Hunt argumen rundll32 mengandung javascript:, http, atau path User/Temp.' },
+        { tid: 'T1027', name: 'Obfuscated Files', ds: 'EVTX 4104, Entropy/YARA', rec: 'Deteksi Base64 panjang / Invoke-Expression & deobfuscate offline via CyberChef.' },
+        { tid: 'T1562.001', name: 'Disable Security', ds: 'EDR Tamper Protect, EVTX 7045/5001', rec: 'Kunci konfigurasi EDR dengan Tamper Protection + alert penghentian agen Wazuh.' }
+      ]},
+      { id: 'TA0006', name: 'Cred Access', items: [
+        { tid: 'T1003.001', name: 'LSASS Memory Dump', ds: 'Sysmon 10 (TargetImage lsass.exe)', rec: 'Aktifkan RunAsPPL + Credential Guard + EDR block baca memori LSASS.' },
+        { tid: 'T1558.003', name: 'Kerberoasting', ds: 'EVTX 4769 (EncType 0x17)', rec: 'Wajibkan AES-only + password akun layanan ≥25 karakter / gMSA + decoy SPN.' },
+        { tid: 'T1110.003', name: 'Password Spraying', ds: 'EVTX 4625/4771, IdP Sign-in Log', rec: 'Deteksi banyak akun gagal dari 1 IP dalam jendela singkat + smart lockout.' },
+        { tid: 'T1552.001', name: 'Creds in Files', ds: 'Git Secret Scan, Canarytokens', rec: 'Blokir push secret di CI/CD (Gitleaks) & sebar fake AWS key honeytoken.' }
+      ]},
+      { id: 'TA0007', name: 'Discovery', items: [
+        { tid: 'T1087.002', name: 'Domain Account Disc', ds: 'Sysmon 1, LDAP 1644, Zeek LDAP', rec: 'Deteksi query massal BloodHound/SharpHound atau net group domain admins.' },
+        { tid: 'T1046', name: 'Network Port Scan', ds: 'Zeek conn.log, Suricata, OpenCanary', rec: 'Hitung jumlah port/host unik per menit + umpan OpenCanary di VLAN 99.' },
+        { tid: 'T1082', name: 'System Info Disc', ds: 'Sysmon 1 (whoami/systeminfo/nltest)', rec: 'Korelasikan rangkaian perintah recon dalam 60 detik oleh akun non-IT.' },
+        { tid: 'T1135', name: 'Network Share Disc', ds: 'EVTX 5140/5145, SMB Honeypot', rec: 'Deteksi enumerasi IPC$/ADMIN$ lintas host + pasang decoy SMB share.' }
+      ]},
+      { id: 'TA0008', name: 'Lateral Move', items: [
+        { tid: 'T1021.002', name: 'SMB Admin Shares', ds: 'EVTX 5145/4624 Type 3, Zeek SMB', rec: 'Blokir SMB workstation-to-workstation (firewall host) & pantau akses C$/ADMIN$.' },
+        { tid: 'T1021.001', name: 'Remote Desktop', ds: 'EVTX 4624 Type 10, 1149, Zeek RDP', rec: 'Batasi RDP hanya lewat bastion/PAM + MFA & matikan NTLM.' },
+        { tid: 'T1550.002', name: 'Pass-the-Hash', ds: 'EVTX 4624 Type 9/3, 4776', rec: 'Tiering AD + Protected Users group + monitor logon NTLM tak wajar.' },
+        { tid: 'T1021.006', name: 'WinRM Remote', ds: 'EVTX 4624/91/168, Zeek HTTP 5985', rec: 'Matikan WinRM di endpoint user; izinkan hanya dari IP manajemen Ansible/SCCM.' }
+      ]},
+      { id: 'TA0011', name: 'Cmd & Control', items: [
+        { tid: 'T1071.001', name: 'Web Protocols C2', ds: 'Zeek http/ssl.log, JA4+, Proxy', rec: 'Pantau JA4+ langka, User-Agent tak umum, & koefisien variasi beaconing.' },
+        { tid: 'T1071.004', name: 'DNS Tunneling', ds: 'Zeek dns.log, Sysmon 22', rec: 'Alert subdomain panjang berentropi tinggi & lonjakan query TXT/NULL.' },
+        { tid: 'T1105', name: 'Ingress Tool Xfer', ds: 'Sysmon 1 (certutil/curl/wget), Proxy', rec: 'Blokir download biner langsung dari endpoint user via proxy/egress filter.' },
+        { tid: 'T1572', name: 'Protocol Tunneling', ds: 'Zeek conn.log, Firewall App-ID', rec: 'Cek SSH/WireGuard/Chisel/ngrok keluar tak berizin melalui egress allow-list.' }
+      ]},
+      { id: 'TA0010', name: 'Exfiltration', items: [
+        { tid: 'T1048', name: 'Alt Protocol Exfil', ds: 'Zeek conn.log (orig_bytes), FW', rec: 'Alert upload &gt;500 MB keluar ke ASN baru di luar jam kerja.' },
+        { tid: 'T1567.002', name: 'Exfil to Cloud Stg', ds: 'Proxy/CASB, DNS (rclone/mega/s3)', rec: 'Batasi akses cloud storage tak disetujui & deteksi biner rclone.exe.' },
+        { tid: 'T1041', name: 'Exfil Over C2', ds: 'Proxy byte ratio, NDR/Zeek', rec: 'Korelasi rasio tx/rx tinggi ke satu IP eksternal selama berhari-hari.' },
+        { tid: 'T1530', name: 'Cloud Storage Data', ds: 'CloudTrail S3 Data Events, GCP Audit', rec: 'Blokir bucket publik (Block Public Access) + deteksi bulk GetObject anonim.' }
+      ]}
+    ];
+
+    var PRESETS = {
+      startup: [
+        [1,2,1,0], [0,0,1,0], [0,0,1,1], [0,0,0,0], [0,0,0,0],
+        [0,0,1,0], [0,0,0,0], [0,1,0,0], [0,0,0,0], [0,0,0,0]
+      ],
+      baseline: [
+        [2,3,2,3], [2,1,1,2], [1,1,2,2], [0,1,1,0], [2,1,1,2],
+        [2,2,2,1], [1,2,0,1], [1,2,0,0], [1,0,2,1], [1,0,0,2]
+      ],
+      mature: [
+        [3,3,3,3], [3,2,2,3], [2,2,3,3], [2,2,3,2], [3,2,2,3],
+        [3,3,3,3], [2,3,1,3], [2,3,2,3], [2,2,3,2], [2,2,2,3]
+      ],
+      reset: [
+        [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0],
+        [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0]
+      ]
+    };
+
+    var levels = PRESETS.baseline.map(function (row) { return row.slice(); });
+    var selected = { t: 5, i: 1 };
+
+    function renderStats() {
+      var counts = [0, 0, 0, 0];
+      var totalPts = 0;
+      var totalCells = 0;
+      var gaps = [];
+
+      for (var t = 0; t < TACTICS.length; t++) {
+        var tacSum = 0;
+        for (var i = 0; i < TACTICS[t].items.length; i++) {
+          var lv = levels[t][i];
+          counts[lv]++;
+          totalPts += lv;
+          tacSum += lv;
+          totalCells++;
+          if (lv === 0) {
+            gaps.push({ t: t, i: i, tactic: TACTICS[t].name, item: TACTICS[t].items[i], priority: (t === 4 || t === 5 || t === 7 || t === 9) ? 3 : (t === 3 || t === 8 ? 2 : 1) });
+          }
+        }
+        var fill = grid.querySelector('[data-tbar="' + t + '"]');
+        if (fill) fill.style.width = Math.round((tacSum / (TACTICS[t].items.length * 3)) * 100) + '%';
+      }
+
+      var pct = Math.round((totalPts / (totalCells * 3)) * 100);
+      document.getElementById('bt4_hm_score').textContent = pct + '%';
+      document.getElementById('bt4_hm_c0').textContent = counts[0];
+      document.getElementById('bt4_hm_c1').textContent = counts[1];
+      document.getElementById('bt4_hm_c2').textContent = counts[2];
+      document.getElementById('bt4_hm_c3').textContent = counts[3];
+
+      var blindUl = document.getElementById('bt4_hm_blinds');
+      var gapBadge = document.getElementById('bt4_hm_gap_badge');
+      bt4Clear(blindUl);
+
+      gaps.sort(function (a, b) { return b.priority - a.priority; });
+      if (gaps.length === 0) {
+        gapBadge.className = 'cs-badge-green';
+        gapBadge.textContent = '0 BLIND SPOT';
+        var liOk = document.createElement('li');
+        liOk.style.borderLeftColor = '#4ade80';
+        liOk.textContent = 'Seluruh 40 teknik kunci sudah minimal Logged/Alert/Blocked. Lanjutkan validasi Atomic Red Team untuk memastikan rule tetap menyala!';
+        blindUl.appendChild(liOk);
+      } else {
+        gapBadge.className = 'cs-badge-red';
+        gapBadge.textContent = gaps.length + ' BLIND SPOT';
+        var maxShow = Math.min(3, gaps.length);
+        for (var g = 0; g < maxShow; g++) {
+          var gp = gaps[g];
+          var li = document.createElement('li');
+          var strong = document.createElement('strong');
+          strong.style.color = '#fca5a5';
+          strong.textContent = gp.item.tid + ' ' + gp.item.name + ' (' + gp.tactic + '): ';
+          li.appendChild(strong);
+          li.appendChild(document.createTextNode(gp.item.rec));
+          blindUl.appendChild(li);
+        }
+      }
+    }
+
+    function renderSelected() {
+      var tac = TACTICS[selected.t];
+      var it = tac.items[selected.i];
+      var lv = levels[selected.t][selected.i];
+      document.getElementById('bt4_hm_sel_title').textContent = it.tid + ' — ' + it.name;
+      var badge = document.getElementById('bt4_hm_sel_badge');
+      badge.className = LV_BADGE[lv];
+      badge.textContent = 'LV ' + lv + ' · ' + LV_LABELS[lv];
+      document.getElementById('bt4_hm_sel_desc').textContent = it.rec;
+      document.getElementById('bt4_hm_sel_meta').textContent = 'Taktik: ' + tac.id + ' ' + tac.name + '  |  Sumber Data Wajib: ' + it.ds;
+
+      var allCells = grid.querySelectorAll('.bt4-hm-cell');
+      for (var c = 0; c < allCells.length; c++) {
+        var el = allCells[c];
+        el.classList.toggle('selected', Number(el.getAttribute('data-t')) === selected.t && Number(el.getAttribute('data-i')) === selected.i);
+      }
+    }
+
+    function buildGrid() {
+      bt4Clear(grid);
+      for (var t = 0; t < TACTICS.length; t++) {
+        var col = document.createElement('div');
+        col.className = 'bt4-hm-col';
+
+        var hd = document.createElement('div');
+        hd.className = 'bt4-hm-head';
+        var tn = document.createElement('div'); tn.className = 'bt4-hm-tname'; tn.textContent = TACTICS[t].name;
+        var tid = document.createElement('div'); tid.className = 'bt4-hm-tid'; tid.textContent = TACTICS[t].id;
+        var tb = document.createElement('div'); tb.className = 'bt4-hm-tbar';
+        var tf = document.createElement('div'); tf.className = 'bt4-hm-tbar-fill'; tf.setAttribute('data-tbar', String(t));
+        tb.appendChild(tf);
+        hd.appendChild(tn); hd.appendChild(tid); hd.appendChild(tb);
+        col.appendChild(hd);
+
+        for (var i = 0; i < TACTICS[t].items.length; i++) {
+          (function (tt, ii) {
+            var it = TACTICS[tt].items[ii];
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('data-t', String(tt));
+            btn.setAttribute('data-i', String(ii));
+            var lv = levels[tt][ii];
+            btn.className = 'bt4-hm-cell lv' + lv;
+
+            var cid = document.createElement('span'); cid.className = 'bt4-hm-cid'; cid.textContent = it.tid;
+            var cname = document.createElement('span'); cname.className = 'bt4-hm-cname'; cname.textContent = it.name;
+            var clv = document.createElement('span'); clv.className = 'bt4-hm-clv'; clv.textContent = LV_LABELS[lv];
+            btn.appendChild(cid); btn.appendChild(cname); btn.appendChild(clv);
+
+            btn.addEventListener('click', function () {
+              selected.t = tt;
+              selected.i = ii;
+              levels[tt][ii] = (levels[tt][ii] + 1) % 4;
+              var nlv = levels[tt][ii];
+              btn.className = 'bt4-hm-cell lv' + nlv + ' selected';
+              clv.textContent = LV_LABELS[nlv];
+              renderStats();
+              renderSelected();
+            });
+            col.appendChild(btn);
+          })(t, i);
+        }
+        grid.appendChild(col);
+      }
+      renderStats();
+      renderSelected();
+    }
+
+    var pBtns = document.querySelectorAll('#bt4_hm_presets .cs-pill-btn');
+    for (var p = 0; p < pBtns.length; p++) {
+      pBtns[p].addEventListener('click', function () {
+        var key = this.getAttribute('data-preset');
+        levels = PRESETS[key].map(function (row) { return row.slice(); });
+        for (var j = 0; j < pBtns.length; j++) pBtns[j].classList.toggle('active', pBtns[j] === this);
+        buildGrid();
+      });
+    }
+
+    buildGrid();
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* 4.3 — Interactive PE Section & Shannon Entropy Canvas 2D Analyzer  */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function bt4InitEntropy() {
+    var cv = document.getElementById('bt4_entropy_cv');
+    if (!cv) return;
+
+    var SAMPLES = {
+      benign: {
+        title: 'notepad_example.exe (PE32+ Utility)',
+        verdict: 'LOW RISK / LIKELY BENIGN',
+        badge: 'cs-badge-green',
+        sig: 'Valid (Signed)',
+        risk: '12 / 100',
+        riskCol: '#4ade80',
+        sections: [
+          { name: '.text',  ent: 6.18, raw: 142, virt: 140, perm: 'R-X' },
+          { name: '.rdata', ent: 4.86, raw: 68,  virt: 67,  perm: 'R--' },
+          { name: '.data',  ent: 3.12, raw: 12,  virt: 18,  perm: 'RW-' },
+          { name: '.pdata', ent: 5.42, raw: 11,  virt: 11,  perm: 'R--' },
+          { name: '.rsrc',  ent: 5.29, raw: 95,  virt: 94,  perm: 'R--' },
+          { name: '.reloc', ent: 5.05, raw: 6,   virt: 5,   perm: 'R--' }
+        ],
+        flags: [
+          'Seluruh seksi memiliki entropi normal (< 6.5 bits/byte).',
+          'Tidak ada seksi RWX (Read+Write+Execute) maupun V/R ratio mencurigakan.',
+          'Tanda tangan Authenticode valid; IAT mengandung API GUI/File standar.'
+        ],
+        iat: 'KERNEL32.dll : CreateFileW, ReadFile, GetSystemTime\nUSER32.dll   : CreateWindowExW, MessageBoxW\nGDI32.dll    : CreateFontW, BitBlt\n\nStrings: "Untitled", "Save As...", "Microsoft Sans Serif"'
+      },
+      upx: {
+        title: 'invoice_viewer.exe (UPX Packed Dropper)',
+        verdict: 'SUSPICIOUS / PACKED',
+        badge: 'cs-badge-amber',
+        sig: 'Unsigned',
+        risk: '78 / 100',
+        riskCol: '#fbbf24',
+        sections: [
+          { name: 'UPX0',  ent: 0.00, raw: 0,   virt: 524, perm: 'RWX' },
+          { name: 'UPX1',  ent: 7.91, raw: 218, virt: 220, perm: 'RWX' },
+          { name: '.rsrc', ent: 4.21, raw: 16,  virt: 16,  perm: 'RW-' }
+        ],
+        flags: [
+          'Seksi UPX0: RawSize = 0 KB tetapi VirtualSize = 524 KB (tempat unpacking di RAM!).',
+          'Seksi UPX1: Entropi 7.91 bits/byte (> ambang 7.2) + izin RWX berbahaya.',
+          'IAT sangat ramping (hanya LoadLibraryA/GetProcAddress/VirtualProtect).'
+        ],
+        iat: 'KERNEL32.dll : LoadLibraryA, GetProcAddress,\n               VirtualProtect, VirtualAlloc, ExitProcess\n\nStrings: "UPX!", "UPX0", "UPX1"\nTindakan: Unpack di sandbox (upx -d) → analisis ulang!'
+      },
+      ransom: {
+        title: 'sync_update.exe (Ransomware-like Payload)',
+        verdict: 'CRITICAL / HIGH ENTROPY',
+        badge: 'cs-badge-red',
+        sig: 'Unsigned',
+        risk: '94 / 100',
+        riskCol: '#f87171',
+        sections: [
+          { name: '.text',  ent: 6.76, raw: 180, virt: 182, perm: 'R-X' },
+          { name: '.rdata', ent: 5.71, raw: 72,  virt: 71,  perm: 'R--' },
+          { name: '.data',  ent: 7.84, raw: 164, virt: 420, perm: 'RWX' },
+          { name: '.rsrc',  ent: 7.96, raw: 310, virt: 310, perm: 'R--' },
+          { name: '.reloc', ent: 5.18, raw: 8,   virt: 8,   perm: 'R--' }
+        ],
+        flags: [
+          'Dua seksi berentropi ekstrem (.data 7.84 & .rsrc 7.96 — blob terenkripsi/AES!).',
+          'Seksi .data memiliki izin RWX + V/R ratio 2.56× (indikasi stage-2 injection).',
+          'Ditemukan string destruktif shadow copy & API kriptografi massal.'
+        ],
+        iat: 'ADVAPI32.dll : CryptEncrypt, CryptGenRandom\nKERNEL32.dll : FindFirstFileW, VirtualAllocEx, WriteProcessMemory\n\nStrings: "vssadmin delete shadows /all /quiet",\n         "HOW_TO_RESTORE_FILES.txt", "ChaCha20"'
+      },
+      wrapper: {
+        title: 'patch_helper.exe (Script Wrapper / Stub)',
+        verdict: 'ELEVATED / TRIAGE LANJUT',
+        badge: 'cs-badge-amber',
+        sig: 'Self-Signed',
+        risk: '66 / 100',
+        riskCol: '#fbbf24',
+        sections: [
+          { name: '.text',  ent: 5.94, raw: 84,  virt: 84,  perm: 'R-X' },
+          { name: '.rdata', ent: 4.82, raw: 36,  virt: 36,  perm: 'R--' },
+          { name: '.data',  ent: 6.32, raw: 24,  virt: 28,  perm: 'RW-' },
+          { name: '.stub',  ent: 7.55, raw: 96,  virt: 190, perm: 'R-X' },
+          { name: '.rsrc',  ent: 5.60, raw: 20,  virt: 20,  perm: 'R--' }
+        ],
+        flags: [
+          'Nama seksi non-standar ".stub" berentropi 7.55 bits/byte (kompresi skrip tertanam).',
+          'Sertifikat Self-Signed (bukan CA terpercaya) — perlu verifikasi asal-usul.',
+          'Mengimpor API download jaringan untuk menarik stage berikutnya.'
+        ],
+        iat: 'WININET.dll  : InternetOpenUrlW, InternetReadFile\nSHELL32.dll  : ShellExecuteExW\nKERNEL32.dll : CreateProcessW, GetTempPathW\n\nStrings: "powershell.exe -NoP -W Hidden -EncodedCommand"'
+      }
+    };
+
+    var current = 'benign';
+
+    function drawChart(key) {
+      var s = SAMPLES[key];
+      var out = bt4EnsureCanvasDPI(cv, 760, 310);
+      var ctx = out.ctx, W = out.W, H = out.H;
+
+      ctx.fillStyle = '#09090d';
+      ctx.fillRect(0, 0, W, H);
+
+      var padL = 56, padR = 26, padT = 48, padB = 58;
+      var plotW = W - padL - padR;
+      var plotH = H - padT - padB;
+
+      // Header text
+      ctx.font = '600 11px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.textAlign = 'left';
+      ctx.fillText('ENTROPI SHANNON PER SEKSI PE (0.0 – 8.0 BITS/BYTE)', padL, 24);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(s.title, W - padR, 24);
+
+      // Horizontal grid & Y labels
+      for (var yv = 0; yv <= 8; yv += 2) {
+        var gy = padT + plotH - (yv / 8) * plotH;
+        ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+
+        ctx.font = '500 10px "IBM Plex Mono", monospace';
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'right';
+        ctx.fillText(yv.toFixed(1), padL - 10, gy + 3);
+      }
+
+      // Danger zone tint >= 7.2
+      var y72 = padT + plotH - (7.2 / 8) * plotH;
+      ctx.fillStyle = 'rgba(239,68,68,0.10)';
+      ctx.fillRect(padL, padT, plotW, y72 - padT);
+
+      // Warning threshold 6.5
+      var y65 = padT + plotH - (6.5 / 8) * plotH;
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(padL, y65); ctx.lineTo(W - padR, y65); ctx.stroke();
+
+      // Packed/Encrypted threshold 7.2
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(padL, y72); ctx.lineTo(W - padR, y72); ctx.stroke();
+      ctx.restore();
+
+      ctx.font = '600 9px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillText('AMBANG PACKED / ENCRYPTED (7.2)', W - padR - 4, y72 - 5);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText('KOMPRESI (6.5)', W - padR - 4, y65 - 5);
+
+      // Bars
+      var n = s.sections.length;
+      var slotW = plotW / n;
+      var barW = Math.min(72, slotW * 0.58);
+      var sumEnt = 0, maxEnt = 0;
+
+      for (var i = 0; i < n; i++) {
+        var sec = s.sections[i];
+        sumEnt += sec.ent;
+        if (sec.ent > maxEnt) maxEnt = sec.ent;
+
+        var bx = padL + i * slotW + (slotW - barW) / 2;
+        var bh = Math.max(sec.ent === 0 ? 4 : 6, (sec.ent / 8) * plotH);
+        var by = padT + plotH - bh;
+
+        var isRwx = sec.perm === 'RWX';
+        var fillCol = sec.ent >= 7.2 ? '#ef4444' : (sec.ent >= 6.5 ? '#f59e0b' : (sec.ent === 0 ? '#64748b' : '#38bdf8'));
+        var topCol  = sec.ent >= 7.2 ? '#fca5a5' : (sec.ent >= 6.5 ? '#fde68a' : (sec.ent === 0 ? '#cbd5e1' : '#bae6fd'));
+
+        ctx.fillStyle = fillCol;
+        ctx.fillRect(bx, by, barW, bh);
+
+        if (isRwx) {
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx, by, barW, bh);
+        }
+
+        // Value label above bar
+        ctx.textAlign = 'center';
+        ctx.font = '700 10.5px "IBM Plex Mono", monospace';
+        ctx.fillStyle = topCol;
+        ctx.fillText(sec.ent.toFixed(2), bx + barW / 2, Math.max(padT + 12, by - 7));
+
+        // Section name below axis
+        ctx.font = '600 11px "IBM Plex Mono", monospace';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(sec.name, bx + barW / 2, padT + plotH + 18);
+
+        // Perm & Raw/Virt ratio
+        var ratioStr = sec.raw === 0 ? 'RAW=0!' : (sec.virt / sec.raw).toFixed(1) + 'x';
+        ctx.font = '500 9px "IBM Plex Mono", monospace';
+        ctx.fillStyle = isRwx || sec.raw === 0 ? '#fbbf24' : '#94a3b8';
+        ctx.fillText(sec.perm + ' · ' + ratioStr, bx + barW / 2, padT + plotH + 34);
+      }
+
+      // Axes border
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, padT + plotH);
+      ctx.lineTo(W - padR, padT + plotH);
+      ctx.stroke();
+
+      // Footnote
+      ctx.textAlign = 'left';
+      ctx.font = '500 9px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#64748b';
+      ctx.fillText('Border kuning = izin RWX (Write+Execute) · Rasio = VirtualSize / RawSize', padL, H - 8);
+
+      // Update DOM cards
+      var avg = sumEnt / n;
+      document.getElementById('bt4_ent_avg').textContent = avg.toFixed(2);
+      document.getElementById('bt4_ent_max').textContent = maxEnt.toFixed(2);
+      var riskEl = document.getElementById('bt4_ent_risk');
+      riskEl.textContent = s.risk;
+      riskEl.style.color = s.riskCol;
+      document.getElementById('bt4_ent_sig').textContent = s.sig;
+      document.getElementById('bt4_ent_title').textContent = s.title;
+      var bd = document.getElementById('bt4_ent_badge');
+      bd.className = s.badge;
+      bd.textContent = s.verdict;
+      document.getElementById('bt4_ent_iat').textContent = s.iat;
+
+      var fUl = document.getElementById('bt4_ent_flags');
+      bt4Clear(fUl);
+      for (var f = 0; f < s.flags.length; f++) {
+        var li = document.createElement('li');
+        li.textContent = s.flags[f];
+        fUl.appendChild(li);
+      }
+    }
+
+    var sBtns = document.querySelectorAll('#bt4_ent_presets .cs-pill-btn');
+    for (var i = 0; i < sBtns.length; i++) {
+      sBtns[i].addEventListener('click', function () {
+        current = this.getAttribute('data-sample');
+        for (var j = 0; j < sBtns.length; j++) sBtns[j].classList.toggle('active', sBtns[j] === this);
+        drawChart(current);
+      });
+    }
+
+    // Mini Shannon Entropy calculator
+    var inp = document.getElementById('bt4_ent_input');
+    var outBadge = document.getElementById('bt4_ent_calc_out');
+    var outTag = document.getElementById('bt4_ent_calc_tag');
+    function calcTextEntropy() {
+      var str = inp.value || '';
+      if (!str.length) {
+        outBadge.textContent = 'H = 0.00 bits/byte';
+        outTag.className = 'cs-badge-green';
+        outTag.textContent = 'KOSONG';
+        return;
+      }
+      var map = {};
+      for (var i = 0; i < str.length; i++) {
+        var ch = str.charAt(i);
+        map[ch] = (map[ch] || 0) + 1;
+      }
+      var h = 0, len = str.length;
+      for (var k in map) {
+        if (Object.prototype.hasOwnProperty.call(map, k)) {
+          var p = map[k] / len;
+          h -= p * (Math.log(p) / Math.LN2);
+        }
+      }
+      outBadge.textContent = 'H = ' + h.toFixed(2) + ' bits/byte';
+      if (h >= 5.2) {
+        outTag.className = 'cs-badge-red';
+        outTag.textContent = 'ACAK / TINGGI (ASCII)';
+      } else if (h >= 3.8) {
+        outTag.className = 'cs-badge-amber';
+        outTag.textContent = 'SEDANG / TEKS NORMAL';
+      } else {
+        outTag.className = 'cs-badge-green';
+        outTag.textContent = 'UNIFORM / RENDAH';
+      }
+    }
+    if (inp) {
+      inp.addEventListener('input', calcTextEntropy);
+      calcTextEntropy();
+    }
+
+    window.addEventListener('resize', function () {
+      if (!cv || cv.offsetParent === null) return;
+      drawChart(current);
+    });
+
+    drawChart(current);
+  })();
+})();
+</script>
+</section>

@@ -1,0 +1,2025 @@
+<section class="cs pc5" id="pcsec5">
+<style>
+#pcsec5 .pc5-phase { cursor:pointer; outline:none; }
+#pcsec5 .pc5-phase .pc5-ring { opacity:0; transition:opacity .18s ease; }
+#pcsec5 .pc5-phase:hover .pc5-ring, #pcsec5 .pc5-phase:focus-visible .pc5-ring { opacity:.65; }
+#pcsec5 .pc5-phase.active .pc5-ring { opacity:1; }
+
+#pcsec5 .pc5-panel {
+  margin-top:14px; background:var(--bg); border:1px solid var(--border2); border-radius:10px; padding:16px 18px;
+}
+#pcsec5 .pc5-panel-hdr {
+  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  padding-bottom:10px; margin-bottom:12px; border-bottom:1px solid var(--border);
+}
+#pcsec5 .pc5-panel-title { font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600; color:var(--text); }
+#pcsec5 .pc5-detail-box {
+  background:var(--bg2); border:1px solid var(--border); border-radius:8px; padding:12px 14px;
+  font-size:12.4px; color:var(--text2); line-height:1.62;
+}
+#pcsec5 .pc5-detail-box strong {
+  color:var(--text); font-weight:600; display:block; margin-bottom:4px;
+  font-family:'IBM Plex Mono',monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em;
+}
+#pcsec5 .pc5-detail-box.red { border-color:rgba(248,113,113,.3); background:rgba(248,113,113,.05); }
+#pcsec5 .pc5-detail-box.red strong { color:#fca5a5; }
+#pcsec5 .pc5-detail-box.blue { border-color:rgba(96,165,250,.3); background:rgba(96,165,250,.05); }
+#pcsec5 .pc5-detail-box.blue strong { color:#93c5fd; }
+#pcsec5 .pc5-detail-box.purple { border-color:rgba(167,139,250,.3); background:rgba(167,139,250,.05); }
+#pcsec5 .pc5-detail-box.purple strong { color:#c4b5fd; }
+#pcsec5 .pc5-detail-box.green { border-color:rgba(74,222,128,.3); background:rgba(74,222,128,.05); }
+#pcsec5 .pc5-detail-box.green strong { color:#86efac; }
+#pcsec5 .pc5-detail-box.amber { border-color:rgba(245,158,11,.3); background:rgba(245,158,11,.05); }
+#pcsec5 .pc5-detail-box.amber strong { color:#fde68a; }
+
+#pcsec5 .pc5-mini-lbl {
+  display:block; font-family:'IBM Plex Mono',monospace; font-size:10px; color:#94a3b8;
+  text-transform:uppercase; letter-spacing:.05em; margin:12px 0 6px;
+}
+#pcsec5 .pc5-kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0; }
+#pcsec5 .pc5-kpi-card {
+  background:var(--bg); border:1px solid var(--border2); border-radius:9px; padding:10px 12px;
+  display:flex; flex-direction:column; gap:2px;
+}
+#pcsec5 .pc5-kpi-lbl { font-family:'IBM Plex Mono',monospace; font-size:9.6px; color:var(--text3); text-transform:uppercase; letter-spacing:.05em; }
+#pcsec5 .pc5-kpi-val { font-family:'IBM Plex Mono',monospace; font-size:18px; font-weight:700; color:var(--text); line-height:1.2; }
+#pcsec5 .pc5-kpi-sub { font-size:11px; color:var(--text3); line-height:1.35; }
+
+#pcsec5 .pc5-tech-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:12px; }
+#pcsec5 .pc5-tech-btn {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left;
+  padding:8px 11px; border-radius:8px; background:var(--bg); border:1px solid var(--border2);
+  cursor:pointer; font-family:inherit; transition:border-color .16s ease, background .16s ease;
+}
+#pcsec5 .pc5-tech-btn:hover { border-color:rgba(167,139,250,.55); }
+#pcsec5 .pc5-tech-left { min-width:0; }
+#pcsec5 .pc5-tech-id { font-family:'IBM Plex Mono',monospace; font-size:9.8px; color:var(--text3); }
+#pcsec5 .pc5-tech-name { font-size:11.8px; color:var(--text); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#pcsec5 .pc5-tech-state { font-family:'IBM Plex Mono',monospace; font-size:9.5px; font-weight:700; padding:3px 7px; border-radius:5px; white-space:nowrap; }
+#pcsec5 .pc5-st-prevented { background:rgba(74,222,128,.14); color:#86efac; border:1px solid rgba(74,222,128,.36); }
+#pcsec5 .pc5-st-alerted { background:rgba(96,165,250,.14); color:#93c5fd; border:1px solid rgba(96,165,250,.36); }
+#pcsec5 .pc5-st-logged { background:rgba(245,158,11,.14); color:#fde68a; border:1px solid rgba(245,158,11,.36); }
+#pcsec5 .pc5-st-missed { background:rgba(248,113,113,.14); color:#fca5a5; border:1px solid rgba(248,113,113,.38); }
+
+#pcsec5 .pc5-slider-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-bottom:14px; }
+#pcsec5 .pc5-slider-card {
+  background:var(--bg); border:1px solid var(--border); border-radius:9px; padding:10px 13px;
+}
+#pcsec5 .pc5-slider-top { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; font-size:12px; color:var(--text2); }
+#pcsec5 .pc5-slider-top span:last-child { font-family:'IBM Plex Mono',monospace; font-size:11.5px; font-weight:600; color:#93c5fd; }
+#pcsec5 .pc5-slider-card input[type="range"] { width:100%; accent-color:#60a5fa; cursor:pointer; }
+
+#pcsec5 .pc5-note-banner {
+  margin-top:10px; padding:9px 12px; border-radius:8px;
+  background:rgba(245,158,11,.08); border:1px solid rgba(245,158,11,.28);
+  font-size:11.6px; color:#fde68a; line-height:1.5;
+}
+#pcsec5 .pc5-compare-bars { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+#pcsec5 .pc5-bar-row { display:flex; align-items:center; gap:10px; }
+#pcsec5 .pc5-bar-lbl { font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--text2); width:112px; flex-shrink:0; }
+#pcsec5 .pc5-bar-track { flex:1; height:12px; background:var(--bg4); border-radius:100px; overflow:hidden; }
+#pcsec5 .pc5-bar-fill { height:100%; border-radius:100px; transition:width .25s ease; }
+#pcsec5 .pc5-bar-val { font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--text); width:108px; text-align:right; flex-shrink:0; }
+
+#pcsec5 .pc5-csf-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-bottom:12px; }
+#pcsec5 .pc5-csf-btn {
+  background:var(--bg); border:1px solid var(--border2); border-radius:9px; padding:10px 8px;
+  cursor:pointer; text-align:center; font-family:inherit; transition:all .16s ease;
+}
+#pcsec5 .pc5-csf-btn:hover { border-color:rgba(96,165,250,.55); }
+#pcsec5 .pc5-csf-btn.active { border-color:rgba(167,139,250,.8); background:rgba(167,139,250,.13); }
+#pcsec5 .pc5-csf-code { font-family:'IBM Plex Mono',monospace; font-size:10px; color:#c4b5fd; font-weight:700; }
+#pcsec5 .pc5-csf-name { font-size:12px; color:var(--text); font-weight:600; margin-top:2px; }
+#pcsec5 .pc5-csf-sub { font-family:'IBM Plex Mono',monospace; font-size:9px; color:var(--text3); margin-top:2px; }
+
+#pcsec5 .pc5-gloss-toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+#pcsec5 .pc5-gloss-toolbar .cs-input { flex:1 1 240px; min-width:190px; }
+#pcsec5 .pc5-gloss-count { font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--text3); white-space:nowrap; }
+#pcsec5 .pc5-gloss-grid {
+  display:grid; grid-template-columns:repeat(2,1fr); gap:9px; max-height:480px; overflow-y:auto; padding-right:4px;
+}
+#pcsec5 .pc5-gloss-item {
+  background:var(--bg); border:1px solid var(--border); border-radius:9px; padding:11px 13px;
+  display:flex; flex-direction:column; gap:5px;
+}
+#pcsec5 .pc5-gloss-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+#pcsec5 .pc5-gloss-term { font-family:'IBM Plex Mono',monospace; font-size:11.6px; font-weight:600; color:#c4b5fd; line-height:1.35; }
+#pcsec5 .pc5-gloss-track {
+  font-family:'IBM Plex Mono',monospace; font-size:9px; padding:2px 6px; border-radius:4px; white-space:nowrap; flex-shrink:0;
+}
+#pcsec5 .pc5-tr-found { background:rgba(148,163,184,.14); color:#cbd5e1; border:1px solid rgba(148,163,184,.3); }
+#pcsec5 .pc5-tr-red { background:rgba(248,113,113,.12); color:#fca5a5; border:1px solid rgba(248,113,113,.3); }
+#pcsec5 .pc5-tr-pc { background:rgba(167,139,250,.14); color:#c4b5fd; border:1px solid rgba(167,139,250,.32); }
+#pcsec5 .pc5-tr-blue { background:rgba(96,165,250,.12); color:#93c5fd; border:1px solid rgba(96,165,250,.3); }
+#pcsec5 .pc5-gloss-def { font-size:12px; color:var(--text2); line-height:1.52; }
+
+#pcsec5 .pc5-dl-card {
+  margin:22px 0; padding:18px 20px; border-radius:12px;
+  background:linear-gradient(135deg, rgba(167,139,250,.06), rgba(96,165,250,.04));
+  border:1px solid rgba(148,163,184,.24);
+}
+#pcsec5 .pc5-dl-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+#pcsec5 .pc5-dl-title { font-family:'IBM Plex Mono',monospace; font-size:12.5px; font-weight:600; color:var(--text); margin-bottom:3px; }
+#pcsec5 .pc5-dl-sub { font-size:12px; color:var(--text2); line-height:1.55; max-width:650px; }
+#pcsec5 .pc5-dl-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+#pcsec5 .pc5-dl-box {
+  background:var(--bg); border:1px solid var(--border); border-radius:9px; padding:12px 14px;
+  display:flex; flex-direction:column; gap:6px;
+}
+#pcsec5 .pc5-dl-lang { font-family:'IBM Plex Mono',monospace; font-size:9.8px; color:var(--text3); text-transform:uppercase; letter-spacing:.05em; }
+#pcsec5 .pc5-dl-name { font-size:12.5px; font-weight:600; color:var(--text); }
+#pcsec5 .pc5-dl-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:2px; }
+#pcsec5 .pc5-dl-btn {
+  display:inline-flex; align-items:center; gap:5px; font-family:'IBM Plex Mono',monospace; font-size:10.6px;
+  padding:6px 11px; border-radius:7px; text-decoration:none; transition:all .16s ease;
+  border:1px solid var(--border2); color:var(--text2); background:var(--bg2);
+}
+#pcsec5 .pc5-dl-btn:hover { color:var(--text); border-color:rgba(167,139,250,.55); }
+#pcsec5 .pc5-dl-btn.primary { background:rgba(167,139,250,.14); border-color:rgba(167,139,250,.48); color:#ddd6fe; }
+
+#pcsec5 details.pc5-ref {
+  margin:18px 0; background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden;
+}
+#pcsec5 details.pc5-ref summary {
+  cursor:pointer; padding:12px 16px; font-family:'IBM Plex Mono',monospace; font-size:12px;
+  color:var(--text); font-weight:500; list-style:none; display:flex; align-items:center; justify-content:space-between;
+}
+#pcsec5 details.pc5-ref summary::-webkit-details-marker { display:none; }
+#pcsec5 details.pc5-ref summary::after { content:'＋'; color:#c4b5fd; font-size:14px; }
+#pcsec5 details.pc5-ref[open] summary::after { content:'−'; }
+#pcsec5 details.pc5-ref .pc5-ref-body { padding:0 16px 14px; border-top:1px solid var(--border); }
+
+@media (max-width:780px) {
+  #pcsec5 .pc5-kpi-grid { grid-template-columns:repeat(2,1fr); }
+  #pcsec5 .pc5-csf-grid { grid-template-columns:repeat(3,1fr); }
+  #pcsec5 .pc5-tech-grid, #pcsec5 .pc5-slider-grid, #pcsec5 .pc5-gloss-grid, #pcsec5 .pc5-dl-grid { grid-template-columns:1fr; }
+}
+@media (max-width:520px) {
+  #pcsec5 .pc5-kpi-grid { grid-template-columns:1fr; }
+  #pcsec5 .pc5-csf-grid { grid-template-columns:repeat(2,1fr); }
+}
+</style>
+
+<div class="fase-intro" id="pcfi5">
+  <div class="sh">
+    <div class="sbadge">05</div>
+    <div>
+      <div class="stitle">Fase 5 — Purple Team, Metrics, Enterprise GRC &amp; Glosarium A–Z</div>
+      <div class="sdesc">Keamanan yang matang tidak berhenti pada banyaknya rule SIEM atau daftar temuan pentest, melainkan pada <strong>pembuktian terukur bahwa deteksi benar-benar menyala</strong> dan <strong>komunikasi risiko dalam bahasa bisnis</strong>. Fase penutup <code>CS 02</code> ini merangkum metodologi <strong>Purple Team</strong>, emulasi serangan terarah dengan <strong>Atomic Red Team &amp; MITRE Caldera</strong>, metrik operasional serta kuantifikasi risiko <strong>FAIR</strong>, tata kelola <strong>NIST CSF 2.0 (6 fungsi incl. Govern), ISO/IEC 27001:2022, SOC 2 Type II &amp; UU PDP 2022</strong>, hingga <strong>Master Glosarium A–Z (64 istilah lintas 4 track)</strong>.</div>
+      <div class="smeta">
+        <span class="mc">5 topik</span>
+        <span class="mc">Purple Team &amp; GRC</span>
+        <span class="mc">Atomic Red Team · Caldera · FAIR · NIST CSF 2.0 · UU PDP</span>
+      </div>
+    </div>
+  </div>
+  <div class="snav">
+    <a class="snavi" href="#pc5a">5.1 Purple Team Loop</a>
+    <a class="snavi" href="#pc5b">5.2 Atomic Red &amp; Caldera</a>
+    <a class="snavi" href="#pc5c">5.3 Metrics &amp; FAIR Risk</a>
+    <a class="snavi" href="#pc5d">5.4 NIST CSF, ISO &amp; UU PDP</a>
+    <a class="snavi" href="#pc5e">5.5 Master Glosarium A–Z</a>
+  </div>
+  <div class="topic-nav">
+    <div class="topic-nav-info">
+      <div class="topic-nav-counter">5 topik · Fase 5 dari 5</div>
+      <div class="topic-nav-title">Mulai dari: 5.1 Purple Team Methodology &amp; Continuous Collaborative Loop</div>
+    </div>
+    <div class="topic-nav-btns">
+      <button class="tnbtn" onclick="goToPage('pcfi4')">← Fase 4</button>
+      <button class="tnbtn primary" onclick="goTo(19)">Mulai Fase 5 →</button>
+    </div>
+  </div>
+</div><!-- /pcfi5 -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     5.1 PURPLE TEAM METHODOLOGY & CONTINUOUS COLLABORATIVE LOOP
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="pc5a">
+  <div class="subtit"><span class="ac">5.1</span> Purple Team Methodology &amp; Continuous Collaborative Loop <span class="subid">// collaborative adversary emulation</span></div>
+
+  <div class="prose">
+    <p>Dalam model tradisional, <strong>Red Team</strong> bekerja secara rahasia selama berminggu-minggu lalu menyerahkan laporan PDF tebal kepada <strong>Blue Team</strong>. Setelah itu perbaikan baru dikerjakan beberapa bulan kemudian tanpa pembuktian langsung apakah rule deteksi yang baru ditulis benar-benar menangkap teknik serangan tersebut. <strong>Purple Team</strong> menghilangkan sekat tersebut: tim ofensif dan defensif duduk di ruang yang sama (<em>transparent collaboration</em>), mengeksekusi skenario berbasis intelijen ancaman, memeriksa apakah log dan alert muncul di SIEM pada detik itu juga, lalu langsung memperbaiki blind spot bersama-sama.</p>
+    <p>Penting dipahami bahwa Purple Team bukanlah "mengganti" peran Red Team atau menghilangkan kebutuhan pentest independen. Red Team tradisional tetap diperlukan untuk menguji ketahanan operasional penuh secara <em>zero-knowledge</em> (termasuk eskalasi SOC dan komunikasi krisis). Sebaliknya, siklus <strong>Purple Team kontinu</strong> adalah mesin produksi rekayasa deteksi harian yang mempercepat penutupan celah telemetri sebelum serangan sungguhan datang.</p>
+  </div>
+
+  <!-- INTERACTIVE VIZ 1: 6-Phase Purple Team Engagement Cycle SVG -->
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive Purple Team Continuous Loop (6 Fase Kolaboratif)</div>
+    <div class="viz-body">
+      <div class="cs-ctrl-row" id="pc5_loop_btns">
+        <button type="button" class="cs-pill-btn active" data-ph="0">1. CTI &amp; Hypothesis</button>
+        <button type="button" class="cs-pill-btn" data-ph="1">2. Plan &amp; RoE</button>
+        <button type="button" class="cs-pill-btn" data-ph="2">3. Execute TTP</button>
+        <button type="button" class="cs-pill-btn" data-ph="3">4. Check Telemetry</button>
+        <button type="button" class="cs-pill-btn" data-ph="4">5. Tune &amp; Harden</button>
+        <button type="button" class="cs-pill-btn" data-ph="5">6. Re-Test &amp; Report</button>
+      </div>
+
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg viewBox="0 0 920 220" role="img" aria-label="Diagram interaktif 6 fase siklus kontinu Purple Team dari intelijen ancaman sampai re-test dan metrik">
+          <defs>
+            <marker id="pc5_arr_p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#a78bfa"></path>
+            </marker>
+            <marker id="pc5_arr_g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4ade80"></path>
+            </marker>
+          </defs>
+          <rect x="6" y="6" width="908" height="208" rx="12" fill="#0b0d13" stroke="rgba(255,255,255,0.09)" stroke-width="1"></rect>
+          <text x="24" y="30" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#c4b5fd">PURPLE TEAM CONTINUOUS COLLABORATIVE LOOP — RED × BLUE</text>
+          <text x="896" y="30" font-family="IBM Plex Mono, monospace" font-size="10" fill="#94a3b8" text-anchor="end">Detection-as-Code Ready</text>
+
+          <line x1="158" y1="100" x2="173" y2="100" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#pc5_arr_p)"></line>
+          <line x1="305" y1="100" x2="320" y2="100" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#pc5_arr_p)"></line>
+          <line x1="452" y1="100" x2="467" y2="100" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#pc5_arr_p)"></line>
+          <line x1="599" y1="100" x2="614" y2="100" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#pc5_arr_p)"></line>
+          <line x1="746" y1="100" x2="761" y2="100" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#pc5_arr_p)"></line>
+
+          <!-- Phase boxes -->
+          <g class="pc5-phase active" data-ph="0" role="button" tabindex="0">
+            <rect class="pc5-ring" x="20" y="52" width="138" height="96" rx="9" fill="rgba(167,139,250,0.08)" stroke="#a78bfa" stroke-width="2"></rect>
+            <rect x="24" y="56" width="130" height="88" rx="7" fill="#18122b" stroke="#6d28d9"></rect>
+            <text x="89" y="76" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#c4b5fd" text-anchor="middle">FASE 1 · CTI</text>
+            <text x="89" y="96" font-family="DM Sans, sans-serif" font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle">Intel &amp; Hipotesis</text>
+            <text x="89" y="114" font-family="DM Sans, sans-serif" font-size="9.2" fill="#cbd5e1" text-anchor="middle">Pilih TTP relevan</text>
+            <text x="89" y="128" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#94a3b8" text-anchor="middle">ATT&amp;CK · Sector</text>
+          </g>
+          <g class="pc5-phase" data-ph="1" role="button" tabindex="0">
+            <rect class="pc5-ring" x="167" y="52" width="138" height="96" rx="9" fill="rgba(167,139,250,0.08)" stroke="#a78bfa" stroke-width="2"></rect>
+            <rect x="171" y="56" width="130" height="88" rx="7" fill="#141926" stroke="#3b82f6"></rect>
+            <text x="236" y="76" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#93c5fd" text-anchor="middle">FASE 2 · PREP</text>
+            <text x="236" y="96" font-family="DM Sans, sans-serif" font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle">Plan &amp; RoE</text>
+            <text x="236" y="114" font-family="DM Sans, sans-serif" font-size="9.2" fill="#cbd5e1" text-anchor="middle">Aset uji &amp; cleanup</text>
+            <text x="236" y="128" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#94a3b8" text-anchor="middle">Safety Gate</text>
+          </g>
+          <g class="pc5-phase" data-ph="2" role="button" tabindex="0">
+            <rect class="pc5-ring" x="314" y="52" width="138" height="96" rx="9" fill="rgba(167,139,250,0.08)" stroke="#a78bfa" stroke-width="2"></rect>
+            <rect x="318" y="56" width="130" height="88" rx="7" fill="#281317" stroke="#ef4444"></rect>
+            <text x="383" y="76" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#fca5a5" text-anchor="middle">FASE 3 · RED</text>
+            <text x="383" y="96" font-family="DM Sans, sans-serif" font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle">Execute TTP</text>
+            <text x="383" y="114" font-family="DM Sans, sans-serif" font-size="9.2" fill="#cbd5e1" text-anchor="middle">Catat timestamp UTC</text>
+            <text x="383" y="128" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#94a3b8" text-anchor="middle">Atomic / Caldera</text>
+          </g>
+          <g class="pc5-phase" data-ph="3" role="button" tabindex="0">
+            <rect class="pc5-ring" x="461" y="52" width="138" height="96" rx="9" fill="rgba(167,139,250,0.08)" stroke="#a78bfa" stroke-width="2"></rect>
+            <rect x="465" y="56" width="130" height="88" rx="7" fill="#0f2131" stroke="#0284c7"></rect>
+            <text x="530" y="76" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#7dd3fc" text-anchor="middle">FASE 4 · BLUE</text>
+            <text x="530" y="96" font-family="DM Sans, sans-serif" font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle">Check Telemetry</text>
+            <text x="530" y="114" font-family="DM Sans, sans-serif" font-size="9.2" fill="#cbd5e1" text-anchor="middle">Log? Alert? Block?</text>
+            <text x="530" y="128" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#94a3b8" text-anchor="middle">SIEM · EDR · Cloud</text>
+          </g>
+          <g class="pc5-phase" data-ph="4" role="button" tabindex="0">
+            <rect class="pc5-ring" x="608" y="52" width="138" height="96" rx="9" fill="rgba(167,139,250,0.08)" stroke="#a78bfa" stroke-width="2"></rect>
+            <rect x="612" y="56" width="130" height="88" rx="7" fill="#231c0b" stroke="#f59e0b"></rect>
+            <text x="677" y="76" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#fde68a" text-anchor="middle">FASE 5 · TUNE</text>
+            <text x="677" y="96" font-family="DM Sans, sans-serif" font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle">Tune &amp; Harden</text>
+            <text x="677" y="114" font-family="DM Sans, sans-serif" font-size="9.2" fill="#cbd5e1" text-anchor="middle">Sigma · Policy · Patch</text>
+            <text x="677" y="128" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#94a3b8" text-anchor="middle">Git PR (DaC)</text>
+          </g>
+          <g class="pc5-phase" data-ph="5" role="button" tabindex="0">
+            <rect class="pc5-ring" x="755" y="52" width="138" height="96" rx="9" fill="rgba(167,139,250,0.08)" stroke="#a78bfa" stroke-width="2"></rect>
+            <rect x="759" y="56" width="130" height="88" rx="7" fill="#0d2618" stroke="#22c55e"></rect>
+            <text x="824" y="76" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#86efac" text-anchor="middle">FASE 6 · VERIFY</text>
+            <text x="824" y="96" font-family="DM Sans, sans-serif" font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle">Re-Test &amp; Metrics</text>
+            <text x="824" y="114" font-family="DM Sans, sans-serif" font-size="9.2" fill="#cbd5e1" text-anchor="middle">Buktikan Alert Hidup</text>
+            <text x="824" y="128" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#94a3b8" text-anchor="middle">MTTD · MTTR · Board</text>
+          </g>
+
+          <!-- Continuous feedback arc -->
+          <path d="M 824 148 L 824 186 L 89 186 L 89 150" fill="none" stroke="#4ade80" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#pc5_arr_g)"></path>
+          <rect x="315" y="175" width="290" height="22" rx="11" fill="#0b0d13" stroke="#4ade80" stroke-width="1"></rect>
+          <text x="460" y="190" font-family="IBM Plex Mono, monospace" font-size="9.2" fill="#86efac" text-anchor="middle">Regression Suite Otomatis + Backlog Sprint Berikutnya</text>
+        </svg>
+      </div>
+
+      <div class="pc5-panel">
+        <div class="pc5-panel-hdr">
+          <div class="pc5-panel-title" id="pc5_loop_title">—</div>
+          <span class="cs-badge-purple" id="pc5_loop_owner">—</span>
+        </div>
+        <div class="cs-split-2">
+          <div class="pc5-detail-box purple">
+            <strong>Aktivitas Inti Kolaboratif</strong>
+            <div id="pc5_loop_act"></div>
+          </div>
+          <div class="pc5-detail-box green">
+            <strong>Artefak / Kriteria Selesai (Exit Criteria)</strong>
+            <div id="pc5_loop_out"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Perbandingan Pentest vs Red Team vs Blue Team vs Purple Team</h4>
+    <p>Kesalahan perencanaan program keamanan paling sering terjadi karena perusahaan menjalankan simulasi yang tidak sesuai tingkat kematangannya (misalnya langsung menyewa full Red Team rahasia padahal CloudTrail dan Sysmon belum terpasang). Pahami perbedaan peran keempat pendekatan ini:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Pendekatan</th>
+        <th>Tujuan Utama</th>
+        <th>Transparansi</th>
+        <th>Output Utama</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Penetration Test</td>
+        <td>Menemukan sebanyak mungkin celah dalam ruang lingkup tetap (web, API, infra).</td>
+        <td>Terjadwal, biasanya semi-terbuka (Grey Box).</td>
+        <td>Daftar CVE/bug CVSS v4, PoC, kode remediasi, &amp; retest.</td>
+      </tr>
+      <tr>
+        <td>Red Team (Zero-Know.)</td>
+        <td>Menguji kesiapan deteksi &amp; respons terhadap tujuan bisnis nyata (<em>crown jewel</em>).</td>
+        <td>Tertutup / rahasia dari tim SOC (diketahui sponsor).</td>
+        <td>Rantai serangan ujung-ke-ujung &amp; evaluasi respons krisis.</td>
+      </tr>
+      <tr>
+        <td>Blue Team (SOC/DE)</td>
+        <td>Hardening, pemantauan telemetri 24/7, threat hunting, dan Incident Response.</td>
+        <td>Operasional penuh &amp; berkelanjutan.</td>
+        <td>Rule Sigma/YARA, tuning WAF/EDR, SLA MTTD/MTTR.</td>
+      </tr>
+      <tr>
+        <td>Purple Team</td>
+        <td>Memvalidasi &amp; meningkatkan efektivitas deteksi/pencegahan secara cepat bersama.</td>
+        <td><strong>100% terbuka</strong> (real-time berbagi layar &amp; UTC timestamp).</td>
+        <td>Matriks cakupan ATT&amp;CK, rule teruji di Git (DaC), &amp; metrik tren.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="prose">
+    <h4>Struktur Purple Team Matrix (Sumber Kebenaran Bersama)</h4>
+    <p>Setiap kali satu teknik dijalankan, kedua tim wajib mengisi satu baris terstruktur agar hasilnya dapat diaudit ulang saat sprint berikutnya:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>ATT&amp;CK ID</th>
+        <th>Prosedur Pengujian</th>
+        <th>Sumber Log</th>
+        <th>Status Awal → Akhir</th>
+        <th>Tindak Lanjut (DaC)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>T1558.003</td>
+        <td>Request tiket TGS RC4 (<code>0x17</code>) ke SPN uji di AD lab.</td>
+        <td>Event ID <code>4769</code></td>
+        <td>Logged Only → <strong>Alerted</strong></td>
+        <td>Rule Sigma PR <code>#142</code> + migrasi AES-only.</td>
+      </tr>
+      <tr>
+        <td>T1059.001</td>
+        <td>PowerShell download stub aman di VM lab terisolasi.</td>
+        <td>Sysmon <code>1</code> / EV <code>4104</code></td>
+        <td>Blind Spot → <strong>Prevented</strong></td>
+        <td>Aktifkan Script Block Logging + Constrained Mode.</td>
+      </tr>
+      <tr>
+        <td>T1552.005</td>
+        <td>Akses endpoint metadata <code>169.254.169.254</code> dari pod uji.</td>
+        <td>CloudTrail / VPC Flow</td>
+        <td>Alerted → <strong>Prevented</strong></td>
+        <td>Wajibkan IMDSv2 <code>hop_limit=1</code> via Terraform.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="prose">
+    <h4>Pre-Engagement Checklist &amp; Stop-Work Triggers</h4>
+    <p>Bahkan pada latihan internal yang bersifat kolaboratif, keselamatan operasional tetap menjadi syarat mutlak sebelum perintah pertama dijalankan. Pastikan keempat kesepakatan berikut tercatat di tiket perubahan resmi:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Elemen Persiapan</th>
+        <th>Detail Wajib Sebelum Mulai</th>
+        <th>Pemicu Berhenti Darurat (Stop-Work)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Scope &amp; Host Uji</td>
+        <td>Daftar hostname/akun non-prod (staging setara produksi) + IP sumber penguji.</td>
+        <td>Aktivitas terlihat menyentuh server produksi atau data PII di luar daftar.</td>
+      </tr>
+      <tr>
+        <td>Jendela Waktu UTC</td>
+        <td>Jam mulai/selesai sinkron NTP UTC agar korelasi SIEM akurat hingga hitungan detik.</td>
+        <td>Muncul insiden produksi sejati (P0/P1) yang membutuhkan perhatian penuh SOC.</td>
+      </tr>
+      <tr>
+        <td>Cleanup &amp; Rollback</td>
+        <td>Skrip penghapusan file, scheduled task, user uji, atau policy lab segera pasca-tes.</td>
+        <td>Perubahan tidak dapat dikembalikan atau mengganggu layanan kritis.</td>
+      </tr>
+      <tr>
+        <td>Deconfliction SOC</td>
+        <td>Kanal komunikasi langsung (war room chat) dan kode tiket agar analis tak panik.</td>
+        <td>Agen EDR otomatis mengisolasi host kontrol utama tanpa koordinasi.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout info">
+    <div class="cico">💡</div>
+    <div class="ctxt">
+      <strong>Hindari “Detection Theater”</strong>
+      Menulis rule Sigma yang hanya mencocokkan nama binary alat uji (misalnya <code>Invoke-AtomicTest</code>) lalu menyatakan teknik tersebut sudah "terdeteksi" adalah jebakan <em>detection theater</em>. Penyerang sungguhan mengganti nama file dan parameter. Selalu uji <strong>variasi perilaku inti</strong> (induk proses, argumen kunci, perubahan registry, atau panggilan API cloud) agar deteksi tetap tangguh saat penyerang memodifikasi perkakasnya.
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan — 5.1 Purple Team Methodology</h3>
+    <ul>
+      <li>Purple Team menggabungkan tim Red &amp; Blue secara transparan dalam 6 fase berulang: <strong>CTI/Hipotesis → Plan/RoE → Execute → Check Telemetry → Tune/Harden → Re-Test &amp; Metrics</strong>.</li>
+      <li>Pilih pendekatan sesuai kematangan: rapikan logging dan jalankan Purple Team terarah terlebih dahulu sebelum menghabiskan anggaran untuk Red Team tertutup.</li>
+      <li>Catat setiap latihan dalam <strong>Purple Team Matrix</strong> berbasis UTC timestamp dan kelola perbaikan rule di Git (<em>Detection-as-Code</em>).</li>
+      <li><strong>Latihan Mandiri:</strong> Pilih 3 teknik MITRE ATT&amp;CK yang paling relevan dengan cloud/web stack perusahaanmu (mis. <code>T1078.004</code> Valid Cloud Accounts, <code>T1552.005</code> Cloud IMDS, <code>T1059.004</code> Unix Shell), lalu rancang baris Purple Team Matrix lengkap beserta sumber log yang wajib diperiksa.</li>
+    </ul>
+  </div>
+</div><!-- /pc5a -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     5.2 BREACH & ATTACK SIMULATION (ATOMIC RED TEAM & MITRE CALDERA)
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="pc5b">
+  <div class="subtit"><span class="ac">5.2</span> Breach &amp; Attack Simulation (Atomic Red Team &amp; Caldera) <span class="subid">// automated emulation &amp; coverage tracker</span></div>
+
+  <div class="prose">
+    <p>Melakukan simulasi Purple Team secara manual sekali setahun tidak cukup karena konfigurasi infrastruktur, versi agen EDR, dan pipeline log berubah setiap minggu. <strong>Breach &amp; Attack Simulation (BAS)</strong> mengotomatiskan pengujian teknik serangan secara aman dan berulang untuk memastikan kontrol deteksi yang kemarin menyala tidak diam-diam rusak akibat update atau <em>log schema drift</em>.</p>
+    <p>Dua kerangka kerja open-source paling populer saling melengkapi dengan sangat baik: <strong>Atomic Red Team</strong> (berfokus pada uji unit <em>satu teknik MITRE ATT&amp;CK</em> secara cepat dan bersih lewat definisi YAML) serta <strong>MITRE Caldera</strong> (berfokus pada <em>rantai serangan otonom multi-tahap</em> menggunakan agent Sandcat, profil Adversary, dan Facts yang diumpankan dari satu tahap ke tahap berikutnya).</p>
+  </div>
+
+  <!-- NEW INTERACTIVE VIZ 2: Purple Team Detection Coverage & MTTD/MTTR Canvas 2D Tracker -->
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive Purple Team Detection Coverage &amp; MTTD/MTTR Tracker (Canvas 2D)</div>
+    <div class="viz-body">
+      <div class="cs-ctrl-row" id="pc5_bas_presets">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;margin-right:4px;">SPRINT PRESET:</span>
+        <button type="button" class="cs-pill-btn" data-pre="baseline">Sprint 1 · Baseline Awal</button>
+        <button type="button" class="cs-pill-btn active" data-pre="tuned">Sprint 2 · Pasca-Tuning Sigma</button>
+        <button type="button" class="cs-pill-btn" data-pre="mature">Sprint 3 · Maturity Lanjut</button>
+      </div>
+      <div class="cs-ctrl-row" id="pc5_bas_tactics" style="margin-bottom:10px;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;margin-right:4px;">FILTER TAKTIK:</span>
+        <button type="button" class="cs-pill-btn active" data-tac="ALL">Semua (10)</button>
+        <button type="button" class="cs-pill-btn" data-tac="Execution">Execution</button>
+        <button type="button" class="cs-pill-btn" data-tac="Credential">Credential</button>
+        <button type="button" class="cs-pill-btn" data-tac="Lateral">Lateral</button>
+        <button type="button" class="cs-pill-btn" data-tac="Cloud/K8s">Cloud/K8s</button>
+        <button type="button" class="cs-pill-btn" data-tac="Exfil">Exfil</button>
+      </div>
+
+      <canvas id="pc5_cov_canvas" width="680" height="340" aria-label="Tracker visual Canvas 2D cakupan deteksi Purple Team dan tren MTTD MTTR"></canvas>
+
+      <div class="pc5-kpi-grid">
+        <div class="pc5-kpi-card">
+          <span class="pc5-kpi-lbl">Detect + Prevent</span>
+          <span class="pc5-kpi-val" id="pc5_kpi_cov" style="color:#86efac;">0%</span>
+          <span class="pc5-kpi-sub">Target operasional ≥80%</span>
+        </div>
+        <div class="pc5-kpi-card">
+          <span class="pc5-kpi-lbl">Prevented Only</span>
+          <span class="pc5-kpi-val" id="pc5_kpi_prev" style="color:#93c5fd;">0%</span>
+          <span class="pc5-kpi-sub">Blokir otomatis pra-dampak</span>
+        </div>
+        <div class="pc5-kpi-card">
+          <span class="pc5-kpi-lbl">Blind Spots</span>
+          <span class="pc5-kpi-val" id="pc5_kpi_miss" style="color:#fca5a5;">0</span>
+          <span class="pc5-kpi-sub">Wajib tiket logging/Sigma</span>
+        </div>
+        <div class="pc5-kpi-card">
+          <span class="pc5-kpi-lbl">Avg MTTD / MTTR</span>
+          <span class="pc5-kpi-val" id="pc5_kpi_mt" style="color:#fde68a;">—</span>
+          <span class="pc5-kpi-sub">SLA: &lt;15m / &lt;60m</span>
+        </div>
+      </div>
+
+      <span class="pc5-mini-lbl">Klik Baris Teknik untuk Mengubah Status Simulasi (Prevented → Alerted → Logged Only → Blind Spot)</span>
+      <div class="pc5-tech-grid" id="pc5_tech_grid"></div>
+      <div class="pc5-note-banner"><strong>Catatan Data Ilustratif:</strong> Angka MTTD/MTTR, tren Sprint 1–4, dan status teknik ATT&amp;CK di atas merupakan <em>data simulasi edukatif</em> untuk mendemonstrasikan pelacakan progres Purple Team, bukan metrik benchmark atau hasil organisasi nyata.</div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Perbandingan Atomic Red Team vs MITRE Caldera vs BAS Komersial</h4>
+    <p>Gunakan prinsip "mulai sederhana lalu skala ke rantai otonom": uji unit teknik dengan Atomic Red Team untuk memastikan rule Sigma/EDR valid, lalu rangkai menjadi operasi multi-langkah di MITRE Caldera untuk menguji korelasi SIEM dan ketahanan lateral movement.</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Dimensi</th>
+        <th>Atomic Red Team</th>
+        <th>MITRE Caldera</th>
+        <th>BAS Komersial</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Unit Pengujian</td>
+        <td>1 teknik ATT&amp;CK tunggal (unit test cepat berbasis YAML).</td>
+        <td>Operasi otonom multi-tahap (<em>Adversary Profile</em> + Facts chaining).</td>
+        <td>Skenario threat actor terkurasi, email/network/cloud terintegrasi.</td>
+      </tr>
+      <tr>
+        <td>Eksekutor</td>
+        <td>CLI lokal (<code>Invoke-AtomicTest</code> / Python runner / Go).</td>
+        <td>Server pusat + agent <strong>Sandcat</strong> (Go) / Manx / Ragdoll.</td>
+        <td>Agent ringan terkelola vendor + integrasi SIEM/SOAR native.</td>
+      </tr>
+      <tr>
+        <td>Kelebihan Utama</td>
+        <td>Gratis, auditabilitas tinggi, cleanup jelas, mudah masuk CI/DaC.</td>
+        <td>Mensimulasikan keputusan dinamis penyerang (discovery → lateral).</td>
+        <td>Pelaporan eksekutif siap pakai, dukungan vendor &amp; skenario 0-day cepat.</td>
+      </tr>
+      <tr>
+        <td>Catatan Risiko</td>
+        <td>Beberapa test memodifikasi registry/file → wajib jalankan <code>-Cleanup</code>!</td>
+        <td>Agent &amp; server harus diisolasi ketat agar tak disalahgunakan di LAN.</td>
+        <td>Tetap bisa menimbulkan alert banjir atau biaya lisensi per endpoint.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cb">
+    <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">POWERSHELL / YAML</span><span class="cf">atomic-red-team-safe-lab.ps1</span></div>
+    <div class="cbb"><pre><span class="cm"># HANYA JALANKAN DI VM LAB TERISOLASI DENGAN IZIN TERTULIS (RoE)!</span>
+<span class="cm"># 1. Inspeksi isi perintah test SEBELUM mengeksekusi apa pun</span>
+<span class="fn">Invoke-AtomicTest</span> T1059.001 -TestNumbers 1 -ShowDetailsBrief
+
+<span class="cm"># 2. Verifikasi prasyarat &amp; eksekusi uji tunggal</span>
+<span class="fn">Invoke-AtomicTest</span> T1059.001 -TestNumbers 1 -CheckPrereqs
+<span class="fn">Invoke-AtomicTest</span> T1059.001 -TestNumbers 1
+
+<span class="cm"># 3. Catat timestamp UTC lalu WAJIB bersihkan artefak uji</span>
+<span class="fn">Invoke-AtomicTest</span> T1059.001 -TestNumbers 1 -Cleanup
+
+<span class="cm"># 4. Struktur ringkas kemampuan kustom (Ability) di MITRE Caldera (YAML)</span>
+- <span class="kw">id</span>: example-cloud-imds-check-001
+  <span class="kw">name</span>: Benign IMDSv1 Probe (Lab Only)
+  <span class="kw">tactic</span>: credential-access
+  <span class="kw">technique</span>: { <span class="kw">attack_id</span>: T1552.005, <span class="kw">name</span>: Cloud Instance Metadata API }
+  <span class="kw">platforms</span>:
+    <span class="kw">linux</span>:
+      <span class="kw">sh</span>:
+        <span class="kw">command</span>: <span class="st">"curl -s --max-time 2 -o /dev/null -w '%{http_code}' http://169.254.169.254/latest/meta-data/"</span></pre></div>
+  </div>
+
+  <div class="prose">
+    <h4>Anatomi Operasi MITRE Caldera (Dari Ability hingga Operation)</h4>
+    <p>Berbeda dengan Atomic Red Team yang menjalankan satu perintah statis, <strong>MITRE Caldera</strong> memodelkan perilaku penyerang secara adaptif melalui lima blok bangunan yang saling terhubung:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Komponen Caldera</th>
+        <th>Peran dalam Simulasi</th>
+        <th>Contoh Praktis di Lab Terisolasi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Agent (Sandcat)</td>
+        <td>Program ringan lintas OS (Go) yang mengeksekusi perintah terotorisasi dari server Caldera.</td>
+        <td>Dipasang pada 2 VM Windows/Linux di VLAN lab tanpa akses produksi.</td>
+      </tr>
+      <tr>
+        <td>Ability</td>
+        <td>1 langkah teknik ATT&amp;CK spesifik lengkap dengan executor, payload, dan perintah cleanup.</td>
+        <td>Membaca metadata konfigurasi jaringan lokal untuk menemukan subnet internal.</td>
+      </tr>
+      <tr>
+        <td>Facts &amp; Links</td>
+        <td>Informasi hasil satu Ability otomatis menjadi input (<em>fact</em>) bagi langkah berikutnya.</td>
+        <td>Output daftar hostname dari Discovery dipakai oleh tahap Lateral Check.</td>
+      </tr>
+      <tr>
+        <td>Adversary Profile</td>
+        <td>Kumpulan Abilities berurutan yang meniru pola TTP kelompok ancaman atau skenario tertentu.</td>
+        <td>Profil <em>Cloud-to-Cluster Recon</em> atau <em>Ransomware Pre-Encryption Lab</em>.</td>
+      </tr>
+      <tr>
+        <td>Planner &amp; Operation</td>
+        <td>Mesin logika pengambil keputusan (mis. <em>atomic</em> / <em>batch</em>) yang menjalankan simulasi &amp; mencatat log.</td>
+        <td>Menghasilkan laporan waktu eksekusi UTC untuk dicocokkan langsung dengan SIEM.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="prose">
+    <h4>Contoh Definisi Custom Atomic Test (YAML) &amp; Validasi DaC</h4>
+    <p>Ketika ancaman baru muncul dan belum tersedia di repositori publik, tim Purple dapat menulis definisi uji kustom berversi di Git agar seluruh tim SOC menguji dengan prosedur yang konsisten:</p>
+  </div>
+
+  <div class="cb">
+    <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">YAML</span><span class="cf">T1552.005-custom-imds-atomic.yaml</span></div>
+    <div class="cbb"><pre><span class="kw">attack_technique</span>: T1552.005
+<span class="kw">display_name</span>: Cloud Instance Metadata API Probe (Benign Lab)
+<span class="kw">atomic_tests</span>:
+  - <span class="kw">name</span>: Verify IMDSv1 Blocked (Expect HTTP 401)
+    <span class="kw">auto_generated_guid</span>: <span class="st">00000000-0000-0000-0000-example00001</span>
+    <span class="kw">supported_platforms</span>: [linux]
+    <span class="kw">executor</span>:
+      <span class="kw">name</span>: sh
+      <span class="kw">command</span>: |
+        code=$(curl -s --max-time 2 -o /dev/null -w <span class="st">"%{http_code}"</span> http://169.254.169.254/latest/meta-data/)
+        echo <span class="st">"IMDSv1_HTTP_STATUS=${code}"</span>   <span class="cm"># 401 = IMDSv2 enforced (PREVENTED!)</span>
+      <span class="kw">cleanup_command</span>: |
+        echo <span class="st">"Read-only probe — tidak ada file lokal yang perlu dihapus."</span></pre></div>
+  </div>
+
+  <div class="callout danger">
+    <div class="cico">🚨</div>
+    <div class="ctxt">
+      <strong>Guardrail Keselamatan BAS (Wajib Sebelum Eksekusi)</strong>
+      1) <strong>Non-Prod First:</strong> Jalankan simulasi Atomic Red Team dan Caldera di VM lab/staging terpisah yang menyerupai konfigurasi agen EDR/Sysmon produksi.<br>
+      2) <strong>Inspeksi Skrip:</strong> Jangan pernah menyalakan batch ratusan test sekaligus tanpa membaca flag <code>-ShowDetails</code> dan prosedur <code>-Cleanup</code>—beberapa test memicu AV quarantine atau mengubah registry.<br>
+      3) <strong>Koordinasi SOC:</strong> Cantumkan jendela waktu UTC, IP sumber, dan hostname uji pada tiket perubahan agar analis tidak memicu respons krisis palsu di tengah malam.
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan — 5.2 Atomic Red Team &amp; MITRE Caldera</h3>
+    <ul>
+      <li>Pakai <strong>Atomic Red Team</strong> untuk unit testing teknik tunggal dan <strong>MITRE Caldera</strong> untuk simulasi rantai serangan otonom multi-tahap.</li>
+      <li>Selalu laksanakan alur aman: <code>-ShowDetails</code> → <code>-CheckPrereqs</code> → eksekusi + catat UTC → cek SIEM/EDR → <code>-Cleanup</code>.</li>
+      <li>Ukur peningkatan secara berkala pada metrik <strong>Detection Coverage %, Prevention %, jumlah Blind Spot, serta tren MTTD/MTTR</strong> terhadap SLA.</li>
+      <li><strong>Latihan Mandiri:</strong> Gunakan tracker Canvas 2D di atas: klik teknik <em>Blind Spot</em> pada preset <em>Baseline Awal</em> menjadi <em>Alerted</em> atau <em>Prevented</em>, dan perhatikan perubahan persentase cakupan serta rata-rata MTTD/MTTR.</li>
+    </ul>
+  </div>
+</div><!-- /pc5b -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     5.3 SECURITY METRICS, EXECUTIVE DASHBOARDS & FAIR RISK QUANTIFICATION
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="pc5c">
+  <div class="subtit"><span class="ac">5.3</span> Security Metrics, Executive Dashboards &amp; FAIR Risk <span class="subid">// mttd · mttr · lef · lm · ale · rosi</span></div>
+
+  <div class="prose">
+    <p>Salah satu kesenjangan komunikasi terbesar di perusahaan terjadi ketika tim keamanan membawa laporan <em>"ada 1.240 kerentanan Medium dan 450 alert diblokir WAF"</em> ke ruang rapat direksi. Angka volume tersebut tidak menjawab pertanyaan bisnis utama: <strong>seberapa besar potensi kerugian finansial tahunan kita, apakah investasi keamanan tahun ini benar-benar menurunkannya, dan kontrol mana yang memberi pengurangan risiko terbesar per rupiah yang dibelanjakan?</strong></p>
+    <p>Kerangka <strong>FAIR (Factor Analysis of Information Risk)</strong> menyediakan bahasa kuantitatif yang transparan dengan memecah risiko menjadi dua komponen utama: <strong>Loss Event Frequency (LEF)</strong> — seberapa sering insiden merugikan terjadi per tahun (<code>TEF × Vulnerability</code>) — dan <strong>Loss Magnitude (LM)</strong> — besarnya kerugian per kejadian (kerugian primer langsung + kerugian sekunder seperti denda regulasi/reputasi). Perkalian keduanya menghasilkan <strong>Annualized Loss Expectancy (ALE = LEF × LM)</strong>.</p>
+  </div>
+
+  <!-- INTERACTIVE VIZ 3: FAIR Risk Quantification Estimator (Ilustratif) -->
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive FAIR Risk Quantification &amp; ROSI Estimator (Ilustratif)</div>
+    <div class="viz-body">
+      <div class="cs-ctrl-row" id="pc5_fair_presets">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#94a3b8;margin-right:4px;">SKENARIO CONTOH:</span>
+        <button type="button" class="cs-pill-btn active" data-sc="pii">Kebocoran PII API</button>
+        <button type="button" class="cs-pill-btn" data-sc="ransom">Ransomware AD</button>
+        <button type="button" class="cs-pill-btn" data-sc="cicd">Kompromi CI/CD</button>
+      </div>
+
+      <div class="pc5-slider-grid">
+        <div class="pc5-slider-card">
+          <div class="pc5-slider-top"><span>TEF — Frekuensi Upaya / Tahun</span><span id="pc5_f_tef_v">2.0×</span></div>
+          <input type="range" id="pc5_f_tef" min="0.2" max="12" step="0.2" value="2">
+        </div>
+        <div class="pc5-slider-card">
+          <div class="pc5-slider-top"><span>Vulnerability — Peluang Tembus (%)</span><span id="pc5_f_vul_v">30%</span></div>
+          <input type="range" id="pc5_f_vul" min="2" max="90" step="1" value="30">
+        </div>
+        <div class="pc5-slider-card">
+          <div class="pc5-slider-top"><span>Primary Loss (juta Rp / kejadian)</span><span id="pc5_f_pri_v">Rp 800 jt</span></div>
+          <input type="range" id="pc5_f_pri" min="100" max="5000" step="50" value="800">
+        </div>
+        <div class="pc5-slider-card">
+          <div class="pc5-slider-top"><span>Secondary Loss (denda/reputasi, juta Rp)</span><span id="pc5_f_sec_v">Rp 1.200 jt</span></div>
+          <input type="range" id="pc5_f_sec" min="0" max="10000" step="100" value="1200">
+        </div>
+        <div class="pc5-slider-card">
+          <div class="pc5-slider-top"><span>Efektivitas Kontrol Baru (turun Vuln %)</span><span id="pc5_f_eff_v">65%</span></div>
+          <input type="range" id="pc5_f_eff" min="5" max="95" step="5" value="65">
+        </div>
+        <div class="pc5-slider-card">
+          <div class="pc5-slider-top"><span>Biaya Kontrol Tahunan (juta Rp)</span><span id="pc5_f_cost_v">Rp 300 jt</span></div>
+          <input type="range" id="pc5_f_cost" min="50" max="2000" step="50" value="300">
+        </div>
+      </div>
+
+      <div class="pc5-kpi-grid">
+        <div class="pc5-kpi-card">
+          <span class="pc5-kpi-lbl">LEF (Kejadian/Thn)</span>
+          <span class="pc5-kpi-val" id="pc5_f_lef" style="color:#93c5fd;">0.60×</span>
+          <span class="pc5-kpi-sub">TEF × Vulnerability</span>
+        </div>
+        <div class="pc5-kpi-card">
+          <span class="pc5-kpi-lbl">ALE Sebelum Kontrol</span>
+          <span class="pc5-kpi-val" id="pc5_f_ale0" style="color:#fca5a5;">Rp 0</span>
+          <span class="pc5-kpi-sub">LEF × (Primary + Secondary)</span>
+        </div>
+        <div class="pc5-kpi-card">
+          <span class="pc5-kpi-lbl">ALE Residu Setelah</span>
+          <span class="pc5-kpi-val" id="pc5_f_ale1" style="color:#86efac;">Rp 0</span>
+          <span class="pc5-kpi-sub">Setelah kontrol diterapkan</span>
+        </div>
+        <div class="pc5-kpi-card">
+          <span class="pc5-kpi-lbl">Estimasi ROSI</span>
+          <span class="pc5-kpi-val" id="pc5_f_rosi" style="color:#fde68a;">0%</span>
+          <span class="pc5-kpi-sub">(Reduksi ALE − Biaya) / Biaya</span>
+        </div>
+      </div>
+
+      <div class="pc5-compare-bars">
+        <div class="pc5-bar-row">
+          <span class="pc5-bar-lbl">ALE Awal</span>
+          <div class="pc5-bar-track"><div class="pc5-bar-fill" id="pc5_f_bar0" style="width:80%;background:#f87171;"></div></div>
+          <span class="pc5-bar-val" id="pc5_f_bval0">—</span>
+        </div>
+        <div class="pc5-bar-row">
+          <span class="pc5-bar-lbl">ALE Residu</span>
+          <div class="pc5-bar-track"><div class="pc5-bar-fill" id="pc5_f_bar1" style="width:30%;background:#4ade80;"></div></div>
+          <span class="pc5-bar-val" id="pc5_f_bval1">—</span>
+        </div>
+        <div class="pc5-bar-row">
+          <span class="pc5-bar-lbl">Biaya Kontrol</span>
+          <div class="pc5-bar-track"><div class="pc5-bar-fill" id="pc5_f_barc" style="width:15%;background:#60a5fa;"></div></div>
+          <span class="pc5-bar-val" id="pc5_f_bvalc">—</span>
+        </div>
+      </div>
+
+      <div class="pc5-note-banner"><strong>Disclaimer Angka Ilustratif:</strong> Model deterministik sederhana di atas digunakan khusus untuk edukasi konsep FAIR (dalam praktik penuh, tim risiko memakai rentang distribusi &amp; simulasi Monte Carlo). Seluruh nominal Rupiah dan nilai <code>ALE / ROSI</code> di sini murni <strong>ilustratif</strong>, bukan estimasi aktuaria atau nilai kerugian insiden nyata.</div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Tiga Lapis Dashboard Metrik: Operasional, Taktis &amp; Eksekutif</h4>
+    <p>Jangan tampilkan satu dashboard yang sama kepada analis SOC dan direktur utama. Rancang metrik bertingkat agar tiap audiens mengambil keputusan tepat:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Tingkat Audiens</th>
+        <th>Metrik Kunci (KPI / KRI)</th>
+        <th>Keputusan Bisnis yang Didukung</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Operasional (SOC / SecOps)</td>
+        <td><strong>MTTD</strong> (&lt;15m), <strong>MTTR</strong> (&lt;60m), Alert FP Rate, <em>Mean Time to Remediate</em> CVE Kritis, cakupan agen EDR/CloudTrail.</td>
+        <td>Prioritas tuning Sigma, alokasi shift analis, dan kesehatan pipeline log harian.</td>
+      </tr>
+      <tr>
+        <td>Taktis (AppSec / Purple)</td>
+        <td>% cakupan teknik ATT&amp;CK <em>terbobot relevansi ancaman</em>, regression pass rate DaC, aging exception risiko, PR gagal gate SAST/SCA.</td>
+        <td>Penentuan roadmap sprint keamanan, pelatihan Security Champions, &amp; otomasi paved roads.</td>
+      </tr>
+      <tr>
+        <td>Eksekutif (Board / CISO)</td>
+        <td>Estimasi <strong>ALE</strong> Top-5 risiko bisnis, <strong>ROSI</strong> proyek keamanan, waktu drill notifikasi <strong>UU PDP ≤72 jam</strong>, kesiapan audit ISO/SOC 2.</td>
+        <td>Persetujuan anggaran tahunan, pembelian asuransi siber, &amp; toleransi risiko korporasi.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cmp">
+    <div class="cmpc bad">
+      <div class="cmph">✕ BURUK — Laporan Teknis Tanpa Konteks Bisnis</div>
+      <div class="cmpb"><pre>"Kami menemukan 312 misconfig Terraform,
+14 CVE Critical di Docker base image, dan
+WAF memblokir 82.400 request bulan ini.
+Tim butuh budget Rp 300 jt untuk tool baru."
+
+(Direksi bingung: apakah ini mendesak?
+ Risiko apa yang turun? Berapa dampaknya?)</pre></div>
+    </div>
+    <div class="cmpc good">
+      <div class="cmph">✓ BAIK — Narasi Risiko Berbasis FAIR &amp; Kepatuhan</div>
+      <div class="cmpb"><pre>"Celah authz API saat ini memaparkan estimasi
+eksposur ALE ilustratif Rp 1,2 miliar/tahun
+termasuk potensi insiden UU PDP (≤72 jam).
+Investasi Rp 300 jt pada gate AppSec &amp; OIDC
+diperkirakan memangkas ALE ke ~Rp 420 jt
+(ilustratif, ROSI positif sejak tahun pertama)."</pre></div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Kamus Cepat Faktor Model FAIR (Factor Analysis of Information Risk)</h4>
+    <p>Sebelum mempresentasikan angka risiko kepada manajemen, pastikan setiap istilah berikut didefinisikan secara transparan agar tim bisnis memahami asal asumsi (hindari kesan "angka sulap"):</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Singkatan</th>
+        <th>Makna Praktis</th>
+        <th>Cara Menentukan Asumsi Sehat</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>TEF</td>
+        <td><em>Threat Event Frequency</em> — frekuensi upaya serangan per tahun pada aset target.</td>
+        <td>Data historis log WAF/IDS/CloudTrail, tren serangan industri sejenis (DBIR/CTI).</td>
+      </tr>
+      <tr>
+        <td>Vulnerability (Vuln)</td>
+        <td>Probabilitas upaya serangan berhasil menembus kontrol yang ada (0–100%).</td>
+        <td>Perbandingan kekuatan serangan vs hasil pentest, CSPM, dan Purple Team.</td>
+      </tr>
+      <tr>
+        <td>LEF</td>
+        <td><em>Loss Event Frequency</em> = <code>TEF × Vulnerability</code> (kejadian merugikan/tahun).</td>
+        <td>Turunan langsung; nyatakan sebagai rentang (mis. 0,2–0,8× per tahun).</td>
+      </tr>
+      <tr>
+        <td>Primary Loss</td>
+        <td>Biaya langsung organisasi: downtime, pemulihan sistem, forensik, lembur tim.</td>
+        <td>Pendapatan per jam layanan kritis × estimasi RTO + estimasi biaya DFIR.</td>
+      </tr>
+      <tr>
+        <td>Secondary Loss</td>
+        <td>Biaya pihak eksternal: sanksi/notifikasi regulasi (UU PDP), klaim hukum, churn pelanggan.</td>
+        <td>Konsultasikan rentang skenario konservatif bersama Legal, DPO, &amp; Finance.</td>
+      </tr>
+      <tr>
+        <td>ALE &amp; ROSI</td>
+        <td><code>ALE = LEF × (Primary + Secondary)</code>; <code>ROSI = (ΔALE − Cost) / Cost</code>.</td>
+        <td>Gunakan untuk membandingkan opsi kontrol mana yang paling efisien per anggaran.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="prose">
+    <h4>Pasangan Metrik Sehat (Mencegah Hukum Goodhart)</h4>
+    <p>Selalu pasangkan metrik kecepatan/kuantitas dengan metrik kualitas/keamanan agar insentif tim tidak menyimpang:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Metrik Tunggal Berbahaya</th>
+        <th>Efek Samping (Goodhart's Law)</th>
+        <th>Pasangan Metrik Penyeimbang</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Jumlah Alert Ditutup / Hari</td>
+        <td>Analis menutup tiket cepat tanpa investigasi menyeluruh (<em>rubber-stamping</em>).</td>
+        <td>% <em>re-opened incidents</em> + hasil blind test / audit kualitas sampel acak.</td>
+      </tr>
+      <tr>
+        <td>Jumlah Rule Sigma Baru</td>
+        <td>Penumpukan rule bising ber-FP tinggi yang memicu <em>alert fatigue</em>.</td>
+        <td>Rasio FP per rule + % rule yang lolos uji Purple Team / regression CI.</td>
+      </tr>
+      <tr>
+        <td>Jumlah Bug / CVE Ditemukan</td>
+        <td>Mengutamakan bug Low berjumlah banyak dibanding 1 celah kritis authz.</td>
+        <td>MTTR khusus CVE <em>Reachable + CISA KEV</em> &amp; aging risiko kritis (&gt;30 hari).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <div class="cico">⚠️</div>
+    <div class="ctxt">
+      <strong>Waspadai Hukum Goodhart pada Metrik Keamanan</strong>
+      <em>“Saat sebuah ukuran dijadikan target kaku, ia berhenti menjadi ukuran yang baik.”</em> Jika analis SOC diberi KPI "tutup 95% alert dalam 10 menit", mereka akan tergesa-gesa menandai alert berbahaya sebagai False Positive. Jika tim AppSec dikejar "tambah 50 rule Sigma per kuartal", mereka akan menghasilkan alert bising tanpa nilai deteksi. Selalu pasangkan metrik kecepatan dengan metrik kualitas (mis. <em>MTTR</em> dipasangkan dengan <em>Purple Team catch rate</em> &amp; <em>re-open rate</em>).
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan — 5.3 Security Metrics &amp; FAIR Risk</h3>
+    <ul>
+      <li>Pisahkan metrik <strong>Operasional</strong> (MTTD/MTTR/FP rate), <strong>Taktis</strong> (cakupan ATT&amp;CK berbobot &amp; pass rate DaC), dan <strong>Eksekutif</strong> (ALE/ROSI/kesiapan audit).</li>
+      <li>Gunakan kerangka <strong>FAIR</strong> (<code>LEF = TEF × Vuln</code>, <code>LM = Primary + Secondary</code>, <code>ALE = LEF × LM</code>) untuk menerjemahkan urgensi teknis menjadi keputusan anggaran bisnis—dan selalu nyatakan rentang asumsi secara transparan.</li>
+      <li>Hindari Hukum Goodhart dengan memasangkan KPI kecepatan terhadap KPI kualitas dan validasi Purple Team.</li>
+      <li><strong>Latihan Mandiri:</strong> Pilih satu proyek keamanan (mis. mengaktifkan FIDO2 MFA untuk admin atau memasang Gitleaks + OIDC). Masukkan asumsi konservatif ke estimator FAIR di atas, catat rentang <em>ALE</em> sebelum/sesudah, dan tulis 3 kalimat ringkasan untuk presentasi 1 slide kepada direksi.</li>
+    </ul>
+  </div>
+</div><!-- /pc5c -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     5.4 ENTERPRISE GRC: NIST CSF 2.0, ISO/IEC 27001:2022, SOC 2 TYPE II & UU PDP 2022
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="pc5d">
+  <div class="subtit"><span class="ac">5.4</span> Enterprise GRC: NIST CSF 2.0, ISO 27001, SOC 2 &amp; UU PDP <span class="subid">// govern · 93 controls · tsc · ≤72h sla</span></div>
+
+  <div class="prose">
+    <p>Banyak tim rekayasa memandang <strong>GRC (Governance, Risk &amp; Compliance)</strong> sekadar tumpukan spreadsheet audit tahunan. Padahal, apabila dirancang berdampingan dengan DevSecOps dan Purple Team, GRC justru menyediakan <strong>arsitektur akuntabilitas dan bukti berkelanjutan</strong> (<em>continuous compliance</em>): siapa yang menandatangani risiko residual, bukti otomatis bahwa PR wajib direview, serta prosedur tertulis saat data pribadi pelanggan terdampak insiden.</p>
+    <p>Perubahan besar paling menonjol dalam beberapa tahun terakhir adalah terbitnya <strong>NIST CSF 2.0</strong> (yang menambahkan fungsi ke-6 yaitu <strong>Govern</strong> sebagai payung seluruh fungsi lainnya dan menekankan <em>Supply Chain Risk Management</em>), pembaruan <strong>ISO/IEC 27001:2022</strong> (merestrukturisasi Annex A menjadi 4 tema dan 93 kontrol termasuk Cloud Security &amp; Threat Intel), ekspektasi pasar B2B terhadap <strong>SOC 2 Type II</strong>, serta berlakunya <strong>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)</strong> di Indonesia.</p>
+  </div>
+
+  <!-- INTERACTIVE VIZ 4: Enterprise GRC Crosswalk Explorer (NIST CSF 2.0 6 Functions) -->
+  <div class="viz-wrap">
+    <div class="viz-title">Interactive GRC Crosswalk Explorer — NIST CSF 2.0, ISO 27001:2022, SOC 2 &amp; UU PDP</div>
+    <div class="viz-body">
+      <div class="pc5-csf-grid" id="pc5_csf_grid"></div>
+      <div class="pc5-panel">
+        <div class="pc5-panel-hdr">
+          <div class="pc5-panel-title" id="pc5_csf_title">—</div>
+          <span class="cs-badge-purple" id="pc5_csf_tag">—</span>
+        </div>
+        <div class="cs-split-2">
+          <div class="pc5-detail-box blue">
+            <strong>Fokus Tata Kelola &amp; Implementasi Teknis</strong>
+            <div id="pc5_csf_desc"></div>
+          </div>
+          <div class="pc5-detail-box green">
+            <strong>Bukti Audit (Evidence Artifacts) yang Dicari Auditor</strong>
+            <div id="pc5_csf_evid"></div>
+          </div>
+        </div>
+        <span class="pc5-mini-lbl">Pemetaan Lintas Standar &amp; Modul Kurikulum</span>
+        <div class="cs-console" id="pc5_csf_map"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Perbandingan Ringkas 4 Kerangka Utama Enterprise</h4>
+    <p>Pahami fungsi unik masing-masing standar agar tim tidak membuang tenaga menduplikasi dokumen bukti audit yang sebenarnya sama (prinsip <em>collect evidence once, map many times</em>):</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Standar / Regulasi</th>
+        <th>Sifat &amp; Struktur Inti</th>
+        <th>Perbedaan Kunci yang Wajib Dipahami</th>
+        <th>Owner Utama</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>NIST CSF 2.0</td>
+        <td>Kerangka sukarela manajemen risiko siber: <strong>6 fungsi</strong> (<code>GV, ID, PR, DE, RS, RC</code>) + Tiers 1–4.</td>
+        <td>Fungsi baru <strong>Govern (GV)</strong> mengangkat keamanan ke level direksi &amp; rantai pasok (<code>GV.SC</code>).</td>
+        <td>CISO, Risk Lead, Board</td>
+      </tr>
+      <tr>
+        <td>ISO/IEC 27001:2022</td>
+        <td>Sertifikasi <strong>ISMS</strong> (PDCA) + <em>Statement of Applicability</em> (SoA) + <strong>93 kontrol Annex A</strong>.</td>
+        <td>4 tema baru: <em>Organizational (37), People (8), Physical (14), Technological (34)</em>; tambah Cloud, Threat Intel, Data Masking, DLP, Secure Coding.</td>
+        <td>ISMS Lead, Internal Audit</td>
+      </tr>
+      <tr>
+        <td>SOC 2 Type II</td>
+        <td>Laporan atestasi auditor independen atas <strong>5 Trust Services Criteria</strong> (<em>Security</em> wajib).</td>
+        <td><strong>Type I</strong> = desain pada 1 tanggal saja; <strong>Type II</strong> = efektivitas operasional konsisten selama periode 6–12 bulan!</td>
+        <td>Compliance, Platform, SecOps</td>
+      </tr>
+      <tr>
+        <td>UU PDP 2022 (RI)</td>
+        <td>Regulasi hukum wajib perlindungan Data Pribadi di Indonesia (Pengendali &amp; Prosesor Data).</td>
+        <td>Hak subjek data, DPO/PPDP, penilaian dampak (DPIA), &amp; <strong>notifikasi tertulis kegagalan pelindungan ≤ 3×24 jam (72 jam)</strong>.</td>
+        <td>Legal / DPO, Manajemen, IR</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="prose">
+    <h4>Struktur 4 Tema Annex A ISO/IEC 27001:2022 (93 Kontrol)</h4>
+    <p>Pembaruan ISO/IEC 27001:2022 menyederhanakan 114 kontrol lama (2013) menjadi <strong>93 kontrol</strong> dalam 4 tema yang lebih dekat dengan operasional cloud-native dan DevSecOps. Setiap kontrol yang dipilih atau dikecualikan wajib dicatat alasannya di <strong>Statement of Applicability (SoA)</strong>:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Tema Annex A (2022)</th>
+        <th>Jumlah</th>
+        <th>Contoh Kontrol Baru / Sorotan DevSecOps</th>
+        <th>Bukti Teknis yang Dapat Diotomatisasi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>A.5 Organizational</td>
+        <td>37</td>
+        <td><em>Threat Intelligence</em> (A.5.7), <em>Cloud Security</em> (A.5.23), <em>Supplier Security</em> (A.5.19–22).</td>
+        <td>Laporan CTI/Purple Team, CSPM score, SBOM &amp; vendor register.</td>
+      </tr>
+      <tr>
+        <td>A.6 People</td>
+        <td>8</td>
+        <td>Screening, NDA, kesadaran keamanan, pelaporan insiden, &amp; kerja jarak jauh aman.</td>
+        <td>Log pelatihan tahunan, hasil simulasi phishing, checklist offboarding IAM.</td>
+      </tr>
+      <tr>
+        <td>A.7 Physical</td>
+        <td>14</td>
+        <td>Perimeter fisik, kunci ruang server, <em>clear desk</em>, keamanan kabel &amp; media.</td>
+        <td>Sertifikasi data center cloud (inheritance matrix), log akses kantor.</td>
+      </tr>
+      <tr>
+        <td>A.8 Technological</td>
+        <td>34</td>
+        <td><em>Config Mgmt</em> (A.8.9), <em>Data Masking</em> (A.8.11), <em>DLP</em> (A.8.12), <em>Secure Coding</em> (A.8.28).</td>
+        <td>Terraform/Checkov, Gitleaks/Semgrep/Trivy, branch protection, log SIEM.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="prose">
+    <h4>SOC 2 Trust Services Criteria (Type I vs Type II) &amp; UU PDP 2022</h4>
+    <p><strong>SOC 2</strong> menilai kontrol layanan cloud/SaaS berdasarkan lima <em>Trust Services Criteria (TSC)</em>: <strong>Security</strong> (wajib — <em>Common Criteria CC1–CC9</em>), ditambah opsional <strong>Availability</strong>, <strong>Processing Integrity</strong>, <strong>Confidentiality</strong>, dan <strong>Privacy</strong> sesuai janji kontrak pelanggan. Ingat perbedaan krusial bagi tim engineering: <strong>Type I</strong> hanya memotret apakah desain kontrol sudah ada pada satu tanggal tertentu, sedangkan <strong>Type II</strong> membuktikan kontrol tersebut benar-benar dijalankan secara konsisten sepanjang periode audit (umumnya <strong>6–12 bulan</strong>) tanpa celah seperti PR tanpa review atau log backup yang mati.</p>
+    <p>Sementara itu, <strong>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)</strong> berlaku mengikat di Indonesia bagi setiap <em>Pengendali Data Pribadi</em> (penentu tujuan pemrosesan) dan <em>Prosesor Data Pribadi</em> (pelaksana atas nama pengendali). Praktisi teknis wajib membantu tim Legal/DPO membangun empat kesiapan operasional berikut:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Kewajiban Utama UU PDP</th>
+        <th>Makna Operasional bagi Tim Teknik</th>
+        <th>Integrasi ke Kurikulum</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Inventarisasi &amp; Minimisasi</td>
+        <td>Tahu di tabel/bucket/log mana PII tersimpan, batasi retensi, dan hindari mencetak PII mentah di log aplikasi.</td>
+        <td>CS 02 Fase 1.4 (KMS) &amp; Fase 4.4 (ASVS).</td>
+      </tr>
+      <tr>
+        <td>Keamanan Teknis &amp; DPIA</td>
+        <td>Enkripsi at-rest/in-transit, kontrol akses RBAC/ABAC, masking data dev/staging, &amp; penilaian dampak risiko tinggi.</td>
+        <td>CS 02 Fase 4.2 (Threat Model) &amp; 5.3 (FAIR).</td>
+      </tr>
+      <tr>
+        <td>Hak Subjek Data</td>
+        <td>Kapabilitas sistem untuk mengekspor, memperbaiki, atau menghapus data pribadi sesuai permintaan sah pengguna.</td>
+        <td>Desain skema database &amp; API terkelola.</td>
+      </tr>
+      <tr>
+        <td>Notifikasi Kegagalan ≤ 3×24j</td>
+        <td>Pemberitahuan tertulis resmi ke subjek data &amp; lembaga pengawas maksimal 72 jam sejak terkonfirmasi bocor!</td>
+        <td>Blue Team Fase 6 (PICERL) &amp; CS 02 Fase 5.4.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <div class="cico">⚖️</div>
+    <div class="ctxt">
+      <strong>Checklist Kesiapan Insiden Kebocoran Data — UU No. 27 Tahun 2022 (Target ≤ 3×24 Jam)</strong>
+      Saat insiden terindikasi menyentuh Data Pribadi (nama, NIK/KTP, email, nomor telepon, rekening, data kesehatan, dll):<br>
+      <strong>0–4 Jam:</strong> Aktifkan IR Lead, libatkan <em>Legal / DPO</em>, dan eskalasi ke manajemen (bukan hanya tim IT).<br>
+      <strong>4–24 Jam:</strong> Hentikan kebocoran (containment), kunci log &amp; bukti forensik (SHA-256), inventarisasi kategori data serta estimasi subjek terdampak.<br>
+      <strong>≤ 72 Jam (3×24 Jam):</strong> Kirim pemberitahuan tertulis resmi ke <strong>Subjek Data Pribadi</strong> dan <strong>lembaga pengawas berwenang</strong> yang memuat: <em>(1) data pribadi yang terungkap, (2) kapan dan bagaimana terungkap, serta (3) upaya penanganan dan pemulihan bagi korban</em>. Simpan bukti retest, log rotasi kredensial, dan arsip notifikasi untuk audit kepatuhan.
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Catatan Praktis: Menghubungkan Bukti Teknis ke Audit (Continuous Evidence)</h4>
+    <p>Sebagian besar kelelahan audit terjadi karena tim mengumpulkan tangkapan layar secara manual menjelang akhir tahun. Manfaatkan alur DevSecOps yang sudah Anda bangun di Fase 1–4 sebagai <em>pabrik bukti otomatis</em>: branch protection &amp; PR approval menjadi bukti pengendalian perubahan (ISO/SOC 2), log Gitleaks/Semgrep/Trivy menjadi bukti <em>secure coding &amp; vulnerability management</em>, hasil latihan Purple Team menjadi bukti efektivitas pemantauan, dan laporan CSPM/Terraform state menjadi bukti pengelolaan konfigurasi cloud.</p>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan — 5.4 Enterprise GRC</h3>
+    <ul>
+      <li>Gunakan <strong>NIST CSF 2.0 (6 fungsi incl. Govern)</strong> sebagai bahasa tata kelola payung, lalu petakan satu sumber bukti otomatis ke <strong>ISO/IEC 27001:2022 (93 kontrol)</strong> dan <strong>SOC 2 Type II</strong>.</li>
+      <li>Pahami perbedaan krusial <strong>SOC 2 Type I</strong> (desain satu titik waktu) vs <strong>Type II</strong> (konsistensi operasional 6–12 bulan).</li>
+      <li>Siapkan SOP insiden lintas fungsi (IR + Legal/DPO + PR + Manajemen) agar kewajiban pemberitahuan tertulis <strong>UU PDP ≤ 3×24 jam (72 jam)</strong> dapat terpenuhi secara akurat tanpa panik.</li>
+      <li><strong>Latihan Mandiri:</strong> Pilih satu proyek API yang sedang Anda kembangkan, daftar 3 jenis bukti teknis otomatis dari Git/CI/cloud (mis. PR review log, hasil Trivy, log audit IAM), lalu petakan masing-masing ke fungsi <strong>NIST CSF 2.0</strong> menggunakan explorer di atas.</li>
+    </ul>
+  </div>
+</div><!-- /pc5d -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     5.5 MASTER GLOSARIUM CYBERSECURITY A–Z (64 ISTILAH) & PDF PENDAMPING
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="pc5e">
+  <div class="subtit"><span class="ac">5.5</span> Master Glosarium Cybersecurity A–Z (64 Istilah) <span class="subid">// lintas 4 track cs 00–02</span></div>
+
+  <div class="prose">
+    <p>Seiring meluasnya cakupan keamanan siber dari jaringan dasar, pengujian ofensif, arsitektur cloud &amp; DevSecOps, hingga SOC/DFIR dan tata kelola GRC, memiliki kamus referensi tunggal mempercepat komunikasi lintas peran. Gunakan <strong>Master Glosarium A–Z</strong> berikut untuk mencari istilah teknis maupun memfilter berdasarkan jalur kurikulum (<code>Foundations</code>, <code>Red Team</code>, <code>Cloud/DevSecOps/Purple</code>, atau <code>Blue Team/DFIR</code>).</p>
+  </div>
+
+  <!-- INTERACTIVE VIZ 5: Searchable & Filterable Master Glossary (64 Terms, ZERO innerHTML) -->
+  <div class="viz-wrap">
+    <div class="viz-title">Master Glosarium Cybersecurity A–Z — Live Search &amp; Track Filter (64 Istilah)</div>
+    <div class="viz-body">
+      <div class="pc5-gloss-toolbar">
+        <input type="search" id="pc5_gloss_search" class="cs-input" placeholder="Cari istilah atau definisi (mis. SLSA, OIDC, BOLA, Kerberoast, Sigma, UU PDP, eBPF)..." aria-label="Cari istilah di Master Glosarium Cybersecurity">
+        <span class="pc5-gloss-count" id="pc5_gloss_count">64 istilah</span>
+      </div>
+      <div class="cs-ctrl-row" id="pc5_gloss_tracks" style="margin-bottom:8px;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#94a3b8;margin-right:2px;">TRACK:</span>
+        <button type="button" class="cs-pill-btn active" data-track="all">Semua Track</button>
+        <button type="button" class="cs-pill-btn" data-track="found">Foundations</button>
+        <button type="button" class="cs-pill-btn" data-track="red">Red Team</button>
+        <button type="button" class="cs-pill-btn" data-track="pc">Cloud/DevSecOps/Purple</button>
+        <button type="button" class="cs-pill-btn" data-track="blue">Blue Team/DFIR</button>
+      </div>
+      <div class="cs-ctrl-row" id="pc5_gloss_ranges" style="margin-bottom:12px;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#94a3b8;margin-right:2px;">HURUF:</span>
+        <button type="button" class="cs-pill-btn active" data-range="all">A–Z</button>
+        <button type="button" class="cs-pill-btn" data-range="ae">A–E</button>
+        <button type="button" class="cs-pill-btn" data-range="fl">F–L</button>
+        <button type="button" class="cs-pill-btn" data-range="mr">M–R</button>
+        <button type="button" class="cs-pill-btn" data-range="sz">S–Z</button>
+      </div>
+      <div class="pc5-gloss-grid" id="pc5_gloss_grid"></div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Peta Integrasi Kompetensi Lintas 4 Track Kurikulum</h4>
+    <p>Jika Anda baru menyelesaikan satu bagian atau ingin meninjau ulang dasar teknis sebelum mengambil sertifikasi maupun wawancara kerja, gunakan peta hubungan antar-jalur berikut:</p>
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Jalur Kurikulum</th>
+        <th>Fokus Keterampilan Utama</th>
+        <th>Peran Karier Target</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>CS 00 · Foundations</td>
+        <td>Etika/RoE, Linux &amp; Windows internals, jaringan TCP/IP, HTTP/JWT/OAuth, kriptografi &amp; TLS 1.3/PQC.</td>
+        <td>IT Security Intern, Junior Analyst, fondasi semua peran.</td>
+      </tr>
+      <tr>
+        <td>CS 01 · Red Team</td>
+        <td>Recon/OSINT, SQLi/SSRF/XSS/API, AD/Kerberos/AD CS, pivoting, attack chaining &amp; pelaporan CVSS v4.</td>
+        <td>Pentester, Application Security Tester, Red Team Operator.</td>
+      </tr>
+      <tr>
+        <td>CS 02 · Cloud &amp; Purple</td>
+        <td>Cloud IAM/VPC/CSPM, K8s/Falco, CI/CD &amp; SLSA/Sigstore, AppSec/ASVS/AI Sec, Purple Team, FAIR &amp; GRC.</td>
+        <td>DevSecOps Engineer, Cloud Security, AppSec, Purple Team Lead.</td>
+      </tr>
+      <tr>
+        <td>CS 03 · Blue Team &amp; DFIR</td>
+        <td>Zero Trust, SIEM/ECS/KQL/SPL, Sigma/Suricata/Zeek/YARA, threat hunting, honeypot &amp; DFIR PICERL.</td>
+        <td>SOC Analyst (L1–L3), Detection Engineer, Incident Responder.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Quick-Lookup Meja Kerja (Disarikan dari Lampiran 7Z Panduan Praktis) -->
+  <details class="pc5-ref">
+    <summary>Quick-Lookup Meja Kerja: Port Kritis, HTTP Headers, Windows Event ID &amp; RegEx SOC</summary>
+    <div class="pc5-ref-body">
+      <table class="rt" style="margin-top:12px;">
+        <thead><tr><th>Kategori</th><th>Referensi Kunci</th><th>Risiko / Sinyal Deteksi Utama</th></tr></thead>
+        <tbody>
+          <tr><td>Port Remote &amp; Infra</td><td><code>22</code> SSH · <code>23</code> Telnet · <code>53</code> DNS · <code>123</code> NTP · <code>3389</code> RDP · <code>5985/86</code> WinRM</td><td>Matikan Telnet, paksa SSH key-only, sinkron UTC NTP, bungkus RDP/WinRM dalam VPN+MFA.</td></tr>
+          <tr><td>Port AD, DB &amp; Cloud</td><td><code>88</code> Kerberos · <code>389/636</code> LDAP/S · <code>445</code> SMB · <code>2375</code> Docker API · <code>6379</code> Redis · <code>6443</code> K8s</td><td><code>2375</code> terbuka = root host escape (P0!); Redis/Elastic/Mongo wajib auth &amp; bind privat.</td></tr>
+          <tr><td>HTTP Security Headers</td><td><code>HSTS</code> · <code>CSP (nonce)</code> · <code>X-Content-Type-Options: nosniff</code> · <code>X-Frame-Options: DENY</code></td><td>Tambahkan <code>Referrer-Policy</code>, <code>Permissions-Policy</code>, &amp; cookie <code>HttpOnly; Secure; SameSite=Lax</code>.</td></tr>
+          <tr><td>Windows Event ID</td><td><code>4624/4625</code> Logon · <code>4662</code> DCSync · <code>4698</code> Task · <code>4769</code> TGS · <code>4104</code> PS · <code>7045</code> Svc · <code>1102</code> Clear</td><td><code>1102</code> = log Security dihapus (P0!); <code>4769</code> tipe <code>0x17</code> = indikasi Kerberoasting.</td></tr>
+          <tr><td>Pola Encoding &amp; IoC</td><td>Base64 (<code>=</code>/<code>==</code>) · URL (<code>%27</code>/<code>%2527</code>) · JWT (<code>eyJ...eyJ...</code>) · SHA256 (64 hex)</td><td>Gunakan regex <code>grep -iEo</code> untuk IPv4, <code>BEGIN (RSA|EC|OPENSSH) PRIVATE</code>, &amp; token bocor.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <!-- Discreet Companion PDF Reference Links -->
+  <div class="pc5-dl-card">
+    <div class="pc5-dl-head">
+      <div>
+        <div class="pc5-dl-title">Referensi PDF Pendamping — Panduan Praktis Cybersecurity A–Z</div>
+        <div class="pc5-dl-sub">Materi kurikulum daring ini disusun selaras dengan buku saku referensi cetak/PDF (Edisi Desember 2026: Bahasa Indonesia &amp; English). Tersedia untuk dibaca langsung di browser atau diunduh dari GitHub Release <code>cybersecurity-guide-v1.0</code>.</div>
+      </div>
+      <span class="cs-badge-purple">cybersecurity-guide-v1.0</span>
+    </div>
+    <div class="pc5-dl-grid">
+      <div class="pc5-dl-box">
+        <span class="pc5-dl-lang">Bahasa Indonesia</span>
+        <div class="pc5-dl-name">Panduan Praktis Cybersecurity A–Z</div>
+        <div class="pc5-dl-actions">
+          <a class="pc5-dl-btn primary" href="pdfs/Panduan-Praktis-Cybersecurity-A-Z.pdf" target="_blank" rel="noopener noreferrer">Baca PDF ↗</a>
+          <a class="pc5-dl-btn" href="https://github.com/MuhammadHasbiAshshiddieqy/MuhammadHasbiAshshiddieqy.github.io/releases/download/cybersecurity-guide-v1.0/Panduan-Praktis-Cybersecurity-A-Z.pdf" target="_blank" rel="noopener noreferrer" download>GitHub Release ↓</a>
+        </div>
+      </div>
+      <div class="pc5-dl-box">
+        <span class="pc5-dl-lang">English Edition</span>
+        <div class="pc5-dl-name">Practical Cybersecurity Guide A–Z</div>
+        <div class="pc5-dl-actions">
+          <a class="pc5-dl-btn primary" href="pdfs/Practical-Cybersecurity-Guide-A-Z.pdf" target="_blank" rel="noopener noreferrer">Read PDF ↗</a>
+          <a class="pc5-dl-btn" href="https://github.com/MuhammadHasbiAshshiddieqy/MuhammadHasbiAshshiddieqy.github.io/releases/download/cybersecurity-guide-v1.0/Practical-Cybersecurity-Guide-A-Z.pdf" target="_blank" rel="noopener noreferrer" download>GitHub Release ↓</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Peta Capstone 90 Hari — Penutup CS 02</h3>
+    <ul>
+      <li><strong>Hari 1–30 (Cloud &amp; K8s):</strong> Bangun lab IaC lokal, audit bucket/IMDSv2 dengan Checkov, jalankan pod non-root PSS Restricted + NetworkPolicy default-deny, dan pasang Falco eBPF.</li>
+      <li><strong>Hari 31–60 (CI/CD &amp; AppSec):</strong> Rakit pipeline hardened dengan Gitleaks, Semgrep, OSV/Trivy, SBOM CycloneDX, tanda tangan keyless Cosign, SHA pinning, dan federasi OIDC.</li>
+      <li><strong>Hari 61–90 (Purple Team &amp; GRC):</strong> Eksekusi 5 uji Atomic Red Team di VM lab terisolasi, ukur tren MTTD/MTTR pada Purple Team Matrix, susun 1 slide risiko FAIR ilustratif, dan petakan bukti ke NIST CSF 2.0 + SOP UU PDP.</li>
+      <li><em>“Keamanan bukan tujuan akhir — melainkan kebiasaan verifikasi yang konsisten.”</em> Praktikkan seluruh teknik hanya pada lab milik sendiri atau aset berizin tertulis (RoE/NDA).</li>
+    </ul>
+  </div>
+</div><!-- /pc5e -->
+
+<script>
+(function () {
+  'use strict';
+
+  function ensureCanvasDPI(cv, W, H) {
+    if (typeof window.fixCanvasDPI === 'function') {
+      return window.fixCanvasDPI(cv, W, H);
+    }
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    cv.style.width = '100%';
+    cv.style.maxWidth = W + 'px';
+    cv.style.height = 'auto';
+    cv.style.aspectRatio = W + ' / ' + H;
+    cv._lw = W;
+    cv._lh = H;
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, W: W, H: H };
+  }
+
+  function rrect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* 5.1 — Interactive 6-Phase Purple Team Continuous Loop              */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initLoop() {
+    var PHASES = [
+      {
+        title: 'Fase 1 — Cyber Threat Intelligence (CTI) & Hipotesis',
+        owner: 'CTI + RED + BLUE LEAD',
+        act: 'Analisis ancaman nyata terhadap sektor industri & arsitektur cloud/web perusahaan (mis. ransomware, pencurian token CI/CD, atau penyalahgunaan IMDS). Turunkan menjadi daftar 5–10 teknik MITRE ATT&CK spesifik beserta hipotesis apakah kontrol saat ini akan mencegah atau membunyikan alarm.',
+        out: 'Daftar prioritas teknik ATT&CK berbasis risiko bisnis, bukan sekadar meniru berita serangan acak.'
+      },
+      {
+        title: 'Fase 2 — Perencanaan Skenario, Scope & Rules of Engagement',
+        owner: 'PURPLE LEAD + PLATFORM + SOC',
+        act: 'Tetapkan host/akun uji (utamakan non-prod yang setara produksi), jadwal UTC, prosedur pembersihan artefak (cleanup), kanal komunikasi real-time, serta kriteria berhenti darurat (stop-work trigger) jika terjadi dampak tak terduga.',
+        out: 'Dokumen Scenario Blueprint + RoE ditandatangani & tiket maintenance terdaftar untuk mencegah kepanikan SOC.'
+      },
+      {
+        title: 'Fase 3 — Eksekusi Emulasi Teknik (Red Team)',
+        owner: 'RED TEAM ENGINEER',
+        act: 'Jalankan teknik terukur (Atomic Red Team atau profil Caldera) secara transparan. Bagikan layar ke Blue Team, catat waktu eksekusi akurat (UTC), command line, serta variasi perilaku (jangan sekadar nama file tool uji!).',
+        out: 'Log eksekusi lengkap ber-timestamp UTC & artefak IoC pengujian siap dicocokkan.'
+      },
+      {
+        title: 'Fase 4 — Validasi Telemetri, Deteksi & Respons (Blue Team)',
+        owner: 'BLUE TEAM / DETECTION ENG',
+        act: 'Periksa secara urut di SIEM/EDR/CloudTrail: (1) apakah event mentah masuk dan terindeks rapi? (2) apakah rule Sigma/Wazuh/Falco menyala? (3) apakah kontrol preventif menghentikan aksi? (4) berapa lama MTTD dari waktu eksekusi?',
+        out: 'Status objektif per teknik: Prevented, Alerted, Logged Only, atau Blind Spot — lengkap dengan gap log.'
+      },
+      {
+        title: 'Fase 5 — Tuning Rule, Hardening & Detection-as-Code',
+        owner: 'BLUE + DEVOPS + RED',
+        act: 'Tutup celah telemetri (aktifkan Sysmon/CloudTrail data event/auditd), tulis atau rapikan rule Sigma/Falco tanpa overfitting, dan tambal konfigurasi rentan (mis. wajib IMDSv2 atau scoped IAM) melalui Pull Request di Git.',
+        out: 'PR rule Sigma/YARA + PR IaC hardening lulus uji sintaks CI & peer review.'
+      },
+      {
+        title: 'Fase 6 — Re-Test Validasi, Regression Suite & Pelaporan',
+        owner: 'PURPLE TEAM + CISO',
+        act: 'Jalankan ulang teknik yang sama (beserta 1 varian penghindaran ringan) untuk membuktikan alert kini benar-benar menyala dan pencegahan bekerja. Masukkan ke regression suite berkala, hitung tren MTTD/MTTR, dan susun ringkasan eksekutif.',
+        out: 'Purple Team Matrix mutakhir, tren cakupan ATT&CK naik, & backlog prioritas sprint berikutnya.'
+      }
+    ];
+
+    function select(idx) {
+      var p = PHASES[idx];
+      if (!p) return;
+      document.getElementById('pc5_loop_title').textContent = p.title;
+      document.getElementById('pc5_loop_owner').textContent = p.owner;
+      document.getElementById('pc5_loop_act').textContent = p.act;
+      document.getElementById('pc5_loop_out').textContent = p.out;
+
+      var nodes = document.querySelectorAll('#pcsec5 .pc5-phase');
+      for (var i = 0; i < nodes.length; i++) nodes[i].classList.toggle('active', Number(nodes[i].getAttribute('data-ph')) === idx);
+      var btns = document.querySelectorAll('#pc5_loop_btns .cs-pill-btn');
+      for (var j = 0; j < btns.length; j++) btns[j].classList.toggle('active', Number(btns[j].getAttribute('data-ph')) === idx);
+    }
+
+    var nodes = document.querySelectorAll('#pcsec5 .pc5-phase');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].addEventListener('click', function () { select(Number(this.getAttribute('data-ph'))); });
+      nodes[i].addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(Number(this.getAttribute('data-ph'))); }
+      });
+    }
+    var btns = document.querySelectorAll('#pc5_loop_btns .cs-pill-btn');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].addEventListener('click', function () { select(Number(this.getAttribute('data-ph'))); });
+    }
+    select(0);
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* 5.2 — Purple Team Detection Coverage & MTTD/MTTR Canvas 2D Tracker */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initBasTracker() {
+    var cv = document.getElementById('pc5_cov_canvas');
+    if (!cv) return;
+
+    var STATES = ['prevented', 'alerted', 'logged', 'missed'];
+    var STATE_META = {
+      prevented: { label: 'PREVENTED', cls: 'pc5-st-prevented', col: '#4ade80' },
+      alerted:   { label: 'ALERTED',   cls: 'pc5-st-alerted',   col: '#60a5fa' },
+      logged:    { label: 'LOGGED',    cls: 'pc5-st-logged',    col: '#f59e0b' },
+      missed:    { label: 'BLIND SPOT',cls: 'pc5-st-missed',    col: '#f87171' }
+    };
+
+    var BASE_TECHS = [
+      { id: 'T1059.001', name: 'PowerShell Encoded Exec',     tac: 'Execution' },
+      { id: 'T1059.004', name: 'Unix Shell Reverse Probe',    tac: 'Execution' },
+      { id: 'T1558.003', name: 'Kerberoasting RC4 (0x17)',    tac: 'Credential' },
+      { id: 'T1552.005', name: 'Cloud IMDSv1 Token Theft',    tac: 'Cloud/K8s' },
+      { id: 'T1021.002', name: 'SMB Admin Share Pivot',       tac: 'Lateral' },
+      { id: 'T1021.004', name: 'SSH Key Lateral Move',        tac: 'Lateral' },
+      { id: 'T1611',     name: 'Container Escape Probe',      tac: 'Cloud/K8s' },
+      { id: 'T1078.004', name: 'Cloud IAM PassRole Abuse',    tac: 'Credential' },
+      { id: 'T1048',     name: 'DNS/HTTPS High-Vol Exfil',    tac: 'Exfil' },
+      { id: 'T1530',     name: 'Mass S3/Blob Enumeration',    tac: 'Exfil' }
+    ];
+
+    var PRESETS = {
+      baseline: ['missed', 'logged', 'logged', 'missed', 'alerted', 'missed', 'missed', 'logged', 'logged', 'missed'],
+      tuned:    ['alerted', 'alerted', 'alerted', 'prevented', 'alerted', 'logged', 'alerted', 'logged', 'alerted', 'missed'],
+      mature:   ['prevented', 'alerted', 'prevented', 'prevented', 'prevented', 'alerted', 'prevented', 'alerted', 'alerted', 'prevented']
+    };
+
+    var SPRINT_TREND = {
+      baseline: { mttd: [42, 39, 36, 34], mttr: [118, 109, 102, 95] },
+      tuned:    { mttd: [42, 27, 18, 13], mttr: [118, 86, 68, 52] },
+      mature:   { mttd: [42, 24, 14, 8],  mttr: [118, 74, 48, 34] }
+    };
+
+    var activePreset = 'tuned';
+    var activeTac = 'ALL';
+    var statuses = PRESETS.tuned.slice();
+
+    function getFilteredIndices() {
+      var out = [];
+      for (var i = 0; i < BASE_TECHS.length; i++) {
+        if (activeTac === 'ALL' || BASE_TECHS[i].tac === activeTac) out.push(i);
+      }
+      return out;
+    }
+
+    function computeStats(indices) {
+      var cnt = { prevented: 0, alerted: 0, logged: 0, missed: 0 };
+      for (var i = 0; i < indices.length; i++) cnt[statuses[indices[i]]]++;
+      var total = indices.length || 1;
+      var covPct = Math.round(((cnt.prevented + cnt.alerted) / total) * 100);
+      var prevPct = Math.round((cnt.prevented / total) * 100);
+      // Adjust illustrative MTTD/MTTR smoothly based on live user toggles
+      var baseT = SPRINT_TREND[activePreset];
+      var livePenalty = cnt.missed * 3.5 + cnt.logged * 1.4 - cnt.prevented * 0.6;
+      var mttd = Math.max(4, Math.round(baseT.mttd[3] + livePenalty * 0.55));
+      var mttr = Math.max(18, Math.round(baseT.mttr[3] + livePenalty * 1.6));
+      return { cnt: cnt, total: total, covPct: covPct, prevPct: prevPct, mttd: mttd, mttr: mttr };
+    }
+
+    function renderGrid() {
+      var grid = document.getElementById('pc5_tech_grid');
+      if (!grid) return;
+      while (grid.firstChild) grid.removeChild(grid.firstChild);
+      var indices = getFilteredIndices();
+
+      for (var j = 0; j < indices.length; j++) {
+        (function (idx) {
+          var t = BASE_TECHS[idx];
+          var st = statuses[idx];
+          var meta = STATE_META[st];
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pc5-tech-btn';
+
+          var left = document.createElement('div');
+          left.className = 'pc5-tech-left';
+          var idEl = document.createElement('div');
+          idEl.className = 'pc5-tech-id';
+          idEl.textContent = t.id + ' · ' + t.tac;
+          var nmEl = document.createElement('div');
+          nmEl.className = 'pc5-tech-name';
+          nmEl.textContent = t.name;
+          left.appendChild(idEl);
+          left.appendChild(nmEl);
+
+          var badge = document.createElement('span');
+          badge.className = 'pc5-tech-state ' + meta.cls;
+          badge.textContent = meta.label;
+
+          btn.appendChild(left);
+          btn.appendChild(badge);
+          btn.addEventListener('click', function () {
+            var pos = STATES.indexOf(statuses[idx]);
+            statuses[idx] = STATES[(pos + 1) % STATES.length];
+            renderAll();
+          });
+          grid.appendChild(btn);
+        })(indices[j]);
+      }
+    }
+
+    function draw() {
+      var out = ensureCanvasDPI(cv, 680, 340);
+      var ctx = out.ctx, W = out.W, H = out.H;
+      var indices = getFilteredIndices();
+      var stats = computeStats(indices);
+
+      // Explicit hex/rgba palette only (no CSS custom properties in Canvas 2D)
+      ctx.fillStyle = '#090b10';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle background grid
+      ctx.strokeStyle = 'rgba(148,163,184,0.06)';
+      ctx.lineWidth = 1;
+      for (var gx = 24; gx < W; gx += 34) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+
+      // Header
+      ctx.font = '600 10.5px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#c4b5fd';
+      ctx.textAlign = 'left';
+      ctx.fillText('PURPLE TEAM DETECTION COVERAGE & MTTD/MTTR (ILUSTRATIF)', 18, 24);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('FILTER: ' + activeTac.toUpperCase() + ' (' + indices.length + ' TTP)', W - 18, 24);
+
+      // Top stacked distribution bar
+      var bx = 18, by = 40, bw = W - 36, bh = 24;
+      rrect(ctx, bx, by, bw, bh, 6);
+      ctx.fillStyle = '#141822';
+      ctx.fill();
+      var segX = bx;
+      var keys = ['prevented', 'alerted', 'logged', 'missed'];
+      for (var k = 0; k < keys.length; k++) {
+        var key = keys[k];
+        var sw = (stats.cnt[key] / stats.total) * bw;
+        if (sw > 0.5) {
+          ctx.fillStyle = STATE_META[key].col;
+          ctx.fillRect(segX, by, sw, bh);
+          if (sw > 44) {
+            ctx.font = '700 9.5px "IBM Plex Mono", monospace';
+            ctx.fillStyle = '#090b10';
+            ctx.textAlign = 'center';
+            ctx.fillText(Math.round((stats.cnt[key] / stats.total) * 100) + '%', segX + sw / 2, by + 16);
+          }
+          segX += sw;
+        }
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 1;
+      rrect(ctx, bx, by, bw, bh, 6);
+      ctx.stroke();
+
+      // Legend
+      var lx = 18;
+      ctx.font = '500 9.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'left';
+      for (var lg = 0; lg < keys.length; lg++) {
+        var lk = keys[lg];
+        ctx.fillStyle = STATE_META[lk].col;
+        ctx.fillRect(lx, 74, 9, 9);
+        ctx.fillStyle = '#cbd5e1';
+        var ltxt = STATE_META[lk].label + ' (' + stats.cnt[lk] + ')';
+        ctx.fillText(ltxt, lx + 14, 82);
+        lx += 116;
+      }
+
+      // LEFT PANEL: Grouped Horizontal Bars by ATT&CK Tactic
+      ctx.fillStyle = '#10131c';
+      ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+      rrect(ctx, 18, 98, 326, 224, 9);
+      ctx.fill(); ctx.stroke();
+
+      ctx.font = '600 9.8px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#93c5fd';
+      ctx.textAlign = 'left';
+      ctx.fillText('HASIL PER TAKTIK ATT&CK', 32, 118);
+
+      var tactics = ['Execution', 'Credential', 'Lateral', 'Cloud/K8s', 'Exfil'];
+      var rowY = 136;
+      for (var ti = 0; ti < tactics.length; ti++) {
+        var tacName = tactics[ti];
+        var tCnt = { prevented: 0, alerted: 0, logged: 0, missed: 0, total: 0 };
+        for (var bi = 0; bi < BASE_TECHS.length; bi++) {
+          if (BASE_TECHS[bi].tac === tacName) {
+            tCnt[statuses[bi]]++;
+            tCnt.total++;
+          }
+        }
+        var hl = activeTac === 'ALL' || activeTac === tacName;
+        ctx.globalAlpha = hl ? 1 : 0.35;
+        ctx.font = '500 10px "IBM Plex Mono", monospace';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.textAlign = 'left';
+        ctx.fillText(tacName, 32, rowY + 13);
+
+        var rx = 114, rw = 186, rh = 18;
+        ctx.fillStyle = '#1b2030';
+        ctx.fillRect(rx, rowY, rw, rh);
+        var cx = rx;
+        for (var sk = 0; sk < keys.length; sk++) {
+          var sKey = keys[sk];
+          var seg = tCnt.total ? (tCnt[sKey] / tCnt.total) * rw : 0;
+          if (seg > 0) {
+            ctx.fillStyle = STATE_META[sKey].col;
+            ctx.fillRect(cx, rowY, seg, rh);
+            cx += seg;
+          }
+        }
+        var tacCov = tCnt.total ? Math.round(((tCnt.prevented + tCnt.alerted) / tCnt.total) * 100) : 0;
+        ctx.font = '600 9.5px "IBM Plex Mono", monospace';
+        ctx.fillStyle = tacCov >= 80 ? '#86efac' : (tacCov >= 50 ? '#fde68a' : '#fca5a5');
+        ctx.textAlign = 'right';
+        ctx.fillText(tacCov + '%', 332, rowY + 13);
+        ctx.globalAlpha = 1;
+        rowY += 35;
+      }
+
+      // RIGHT PANEL: MTTD & MTTR Trend Sparkline (S1 -> S4)
+      ctx.fillStyle = '#10131c';
+      ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+      rrect(ctx, 358, 98, 304, 224, 9);
+      ctx.fill(); ctx.stroke();
+
+      ctx.font = '600 9.8px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#fde68a';
+      ctx.textAlign = 'left';
+      ctx.fillText('TREN MTTD & MTTR (MENIT, S1–S4)', 372, 118);
+
+      var chartX = 392, chartY = 138, chartW = 248, chartH = 140;
+      var maxVal = 130;
+      var trend = SPRINT_TREND[activePreset];
+      var mttdArr = [trend.mttd[0], trend.mttd[1], trend.mttd[2], stats.mttd];
+      var mttrArr = [trend.mttr[0], trend.mttr[1], trend.mttr[2], stats.mttr];
+
+      // Horizontal axis grid + Y labels
+      ctx.font = '500 8.8px "IBM Plex Mono", monospace';
+      var yTicks = [0, 30, 60, 90, 120];
+      for (var yi = 0; yi < yTicks.length; yi++) {
+        var yv = yTicks[yi];
+        var yy = chartY + chartH - (yv / maxVal) * chartH;
+        ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(chartX, yy); ctx.lineTo(chartX + chartW, yy); ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'right';
+        ctx.fillText(String(yv), chartX - 6, yy + 3);
+      }
+
+      // Dashed SLA thresholds (MTTD 15m, MTTR 60m)
+      var ySlaMttr = chartY + chartH - (60 / maxVal) * chartH;
+      ctx.strokeStyle = 'rgba(245,158,11,0.55)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(chartX, ySlaMttr); ctx.lineTo(chartX + chartW, ySlaMttr); ctx.stroke();
+      var ySlaMttd = chartY + chartH - (15 / maxVal) * chartH;
+      ctx.strokeStyle = 'rgba(74,222,128,0.55)';
+      ctx.beginPath(); ctx.moveTo(chartX, ySlaMttd); ctx.lineTo(chartX + chartW, ySlaMttd); ctx.stroke();
+      ctx.setLineDash([]);
+
+      function drawSeries(arr, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (var s = 0; s < arr.length; s++) {
+          var sx = chartX + (s / 3) * chartW;
+          var sy = chartY + chartH - (Math.min(maxVal, arr[s]) / maxVal) * chartH;
+          if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        for (var p = 0; p < arr.length; p++) {
+          var px = chartX + (p / 3) * chartW;
+          var py = chartY + chartH - (Math.min(maxVal, arr[p]) / maxVal) * chartH;
+          ctx.fillStyle = '#090b10';
+          ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = color;
+          ctx.beginPath(); ctx.arc(px, py, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '600 8.5px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(arr[p] + 'm', px, py - 8);
+        }
+      }
+
+      drawSeries(mttrArr, '#f59e0b');
+      drawSeries(mttdArr, '#4ade80');
+
+      // X labels
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 9px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      for (var xl = 0; xl < 4; xl++) {
+        ctx.fillText('S' + (xl + 1), chartX + (xl / 3) * chartW, chartY + chartH + 14);
+      }
+
+      // Sparkline legend
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(374, 303, 10, 3);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '500 8.8px "IBM Plex Mono", monospace';
+      ctx.fillText('MTTD (SLA 15m)', 388, 308);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(496, 303, 10, 3);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText('MTTR (SLA 60m)', 510, 308);
+
+      // Update KPI cards
+      var covEl = document.getElementById('pc5_kpi_cov');
+      covEl.textContent = stats.covPct + '%';
+      covEl.style.color = stats.covPct >= 80 ? '#86efac' : (stats.covPct >= 50 ? '#fde68a' : '#fca5a5');
+      document.getElementById('pc5_kpi_prev').textContent = stats.prevPct + '%';
+      document.getElementById('pc5_kpi_miss').textContent = String(stats.cnt.missed);
+      document.getElementById('pc5_kpi_mt').textContent = stats.mttd + 'm / ' + stats.mttr + 'm';
+    }
+
+    function renderAll() {
+      renderGrid();
+      draw();
+    }
+
+    var pBtns = document.querySelectorAll('#pc5_bas_presets .cs-pill-btn');
+    for (var i = 0; i < pBtns.length; i++) {
+      pBtns[i].addEventListener('click', function () {
+        activePreset = this.getAttribute('data-pre');
+        statuses = PRESETS[activePreset].slice();
+        for (var j = 0; j < pBtns.length; j++) pBtns[j].classList.toggle('active', pBtns[j] === this);
+        renderAll();
+      });
+    }
+    var tBtns = document.querySelectorAll('#pc5_bas_tactics .cs-pill-btn');
+    for (var k = 0; k < tBtns.length; k++) {
+      tBtns[k].addEventListener('click', function () {
+        activeTac = this.getAttribute('data-tac');
+        for (var j = 0; j < tBtns.length; j++) tBtns[j].classList.toggle('active', tBtns[j] === this);
+        renderAll();
+      });
+    }
+
+    window.addEventListener('resize', function () {
+      if (!cv || cv.offsetParent === null) return;
+      draw();
+    });
+
+    renderAll();
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* 5.3 — Interactive FAIR Risk Quantification & ROSI Estimator        */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initFair() {
+    var SCENARIOS = {
+      pii:    { tef: 2.0, vul: 30, pri: 800,  sec: 1200, eff: 65, cost: 300 },
+      ransom: { tef: 1.4, vul: 25, pri: 2200, sec: 1800, eff: 75, cost: 450 },
+      cicd:   { tef: 3.0, vul: 20, pri: 600,  sec: 1400, eff: 70, cost: 250 }
+    };
+
+    function fmtRp(jt) {
+      var abs = Math.abs(jt);
+      var sign = jt < 0 ? '-' : '';
+      if (abs >= 1000) return sign + 'Rp ' + (abs / 1000).toFixed(2).replace('.', ',') + ' M';
+      return sign + 'Rp ' + Math.round(abs) + ' jt';
+    }
+
+    function update() {
+      var tef = Number(document.getElementById('pc5_f_tef').value);
+      var vul = Number(document.getElementById('pc5_f_vul').value);
+      var pri = Number(document.getElementById('pc5_f_pri').value);
+      var sec = Number(document.getElementById('pc5_f_sec').value);
+      var eff = Number(document.getElementById('pc5_f_eff').value);
+      var cost = Number(document.getElementById('pc5_f_cost').value);
+
+      document.getElementById('pc5_f_tef_v').textContent = tef.toFixed(1) + '×';
+      document.getElementById('pc5_f_vul_v').textContent = vul + '%';
+      document.getElementById('pc5_f_pri_v').textContent = fmtRp(pri);
+      document.getElementById('pc5_f_sec_v').textContent = fmtRp(sec);
+      document.getElementById('pc5_f_eff_v').textContent = eff + '%';
+      document.getElementById('pc5_f_cost_v').textContent = fmtRp(cost);
+
+      var lef0 = tef * (vul / 100);
+      var lm = pri + sec;
+      var ale0 = lef0 * lm;
+      var ale1 = ale0 * (1 - eff / 100);
+      var rosi = ((ale0 - ale1) - cost) / cost * 100;
+
+      document.getElementById('pc5_f_lef').textContent = lef0.toFixed(2) + '×';
+      document.getElementById('pc5_f_ale0').textContent = fmtRp(ale0);
+      document.getElementById('pc5_f_ale1').textContent = fmtRp(ale1);
+      var rosiEl = document.getElementById('pc5_f_rosi');
+      rosiEl.textContent = (rosi >= 0 ? '+' : '') + Math.round(rosi) + '%';
+      rosiEl.style.color = rosi >= 0 ? '#86efac' : '#fca5a5';
+
+      var maxBar = Math.max(ale0, cost, 100);
+      document.getElementById('pc5_f_bar0').style.width = Math.min(100, (ale0 / maxBar) * 100) + '%';
+      document.getElementById('pc5_f_bar1').style.width = Math.min(100, (ale1 / maxBar) * 100) + '%';
+      document.getElementById('pc5_f_barc').style.width = Math.min(100, (cost / maxBar) * 100) + '%';
+      document.getElementById('pc5_f_bval0').textContent = fmtRp(ale0) + '/th';
+      document.getElementById('pc5_f_bval1').textContent = fmtRp(ale1) + '/th';
+      document.getElementById('pc5_f_bvalc').textContent = fmtRp(cost) + '/th';
+    }
+
+    var ids = ['pc5_f_tef', 'pc5_f_vul', 'pc5_f_pri', 'pc5_f_sec', 'pc5_f_eff', 'pc5_f_cost'];
+    for (var i = 0; i < ids.length; i++) {
+      document.getElementById(ids[i]).addEventListener('input', update);
+    }
+
+    var btns = document.querySelectorAll('#pc5_fair_presets .cs-pill-btn');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].addEventListener('click', function () {
+        var s = SCENARIOS[this.getAttribute('data-sc')];
+        if (!s) return;
+        document.getElementById('pc5_f_tef').value = s.tef;
+        document.getElementById('pc5_f_vul').value = s.vul;
+        document.getElementById('pc5_f_pri').value = s.pri;
+        document.getElementById('pc5_f_sec').value = s.sec;
+        document.getElementById('pc5_f_eff').value = s.eff;
+        document.getElementById('pc5_f_cost').value = s.cost;
+        for (var k = 0; k < btns.length; k++) btns[k].classList.toggle('active', btns[k] === this);
+        update();
+      });
+    }
+    update();
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* 5.4 — Interactive GRC Crosswalk Explorer (NIST CSF 2.0)            */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initGrc() {
+    var FUNCS = [
+      {
+        code: 'GV', name: 'Govern', sub: 'BARU DI 2.0',
+        title: '1. Govern (GV) — Strategi, Kebijakan, Risiko & Rantai Pasok',
+        tag: 'BARU DI NIST CSF 2.0',
+        desc: 'Menetapkan konteks organisasi, toleransi risiko direksi, peran/tanggung jawab keamanan, anggaran, kebijakan tertulis, serta tata kelola risiko pemasok dan dependensi perangkat lunak (Supply Chain Risk Management / GV.SC).',
+        evid: 'Piagam keamanan & Risk Register yang disetujui direksi, RoE pengujian, daftar DPO/PPDP, kebijakan vendor & SBOM, serta catatan tinjauan risiko berkala.',
+        map: 'ISO/IEC 27001:2022 : Klausul 4–6 (Konteks, Leadership, Planning), A.5.1–A.5.8, A.5.19–A.5.22 (Supplier)\nSOC 2 Type II      : CC1 (Control Environment), CC2 (Communication), CC3 (Risk Assessment), CC9\nUU PDP 2022 (RI)   : Tata kelola Pengendali/Prosesor, penunjukan PPDP/DPO, DPIA\nKurikulum CS 00–02 : CS 00 Fase 0 (Etika/RoE), CS 02 Fase 3 (Supply Chain) & Fase 5.3–5.4'
+      },
+      {
+        code: 'ID', name: 'Identify', sub: 'ASET & RISIKO',
+        title: '2. Identify (ID) — Inventarisasi Aset, Data PII & Risiko',
+        tag: 'ASSET & RISK DISCOVERY',
+        desc: 'Memahami server, API, akun cloud, repositori kode, dan aliran Data Pribadi (PII) mana yang dimiliki organisasi serta kerentanan mana yang memaparkan dampak bisnis terbesar.',
+        evid: 'Inventaris aset CMDB/ASM, klasifikasi data PII, SBOM CycloneDX/SPDX rilis produksi, hasil pemindaian CSPM/Checkov, dan matriks risiko FAIR.',
+        map: 'ISO/IEC 27001:2022 : A.5.9 (Inventory), A.5.12–A.5.14 (Classification), A.8.8 (Tech Vuln)\nSOC 2 Type II      : CC3.2, CC4.1 (Monitoring & Asset/Risk Tracking)\nUU PDP 2022 (RI)   : Pemetaan jenis & lokasi Data Pribadi (RoPA / inventarisasi pemrosesan)\nKurikulum CS 00–02 : CS 01 Fase 1 (ASM/Triage), CS 02 Fase 1.5 (CSPM) & Fase 3.4 (SBOM)'
+      },
+      {
+        code: 'PR', name: 'Protect', sub: 'HARDENING',
+        title: '3. Protect (PR) — Identitas, Hardening, Kripto & Secure SDLC',
+        tag: 'PREVENTIVE CONTROLS',
+        desc: 'Menerapkan kontrol teknis dan manusia untuk mencegah akses tak sah: SSO/FIDO2 MFA, OIDC tanpa static key, RBAC least privilege, enkripsi KMS/TLS 1.3, branch protection, secure coding ASVS, serta pelatihan kesadaran keamanan.',
+        evid: 'Konfigurasi MFA/IAM/SCP, bukti PR approval + SHA pinning CI/CD, hasil gate Gitleaks/Semgrep/Trivy, baseline CIS/PSS Restricted, dan arsip pelatihan staf.',
+        map: 'ISO/IEC 27001:2022 : A.5.15–A.5.18 (Access), A.8.1–A.8.5, A.8.9, A.8.24–A.8.28 (Secure Coding)\nSOC 2 Type II      : CC5 (Control Activities), CC6 (Logical & Physical Access), CC8 (Change Mgmt)\nUU PDP 2022 (RI)   : Pengamanan teknis & organisatoris Data Pribadi (enkripsi, masking, kontrol akses)\nKurikulum CS 00–02 : CS 00 Fase 4 (TLS/PQC), CS 02 Fase 1–4 (Cloud, K8s, CI/CD, AppSec)'
+      },
+      {
+        code: 'DE', name: 'Detect', sub: 'TELEMETRI',
+        title: '4. Detect (DE) — Pemantauan Kontinu, SIEM & Purple Team',
+        tag: 'CONTINUOUS MONITORING',
+        desc: 'Menemukan anomali, kompromi identitas, dan aktivitas penyerang secepat mungkin lewat korelasi log CloudTrail/Sysmon/K8s, rule Sigma/YARA, sensor Falco eBPF, honeypot/honeytoken, serta validasi berkala via Purple Team.',
+        evid: 'Arsitektur pipeline log terpusat (UTC NTP), aturan Sigma/Falco di Git (DaC), laporan alert triage & FP rate, serta hasil uji Atomic Red Team / Caldera.',
+        map: 'ISO/IEC 27001:2022 : A.5.7 (Threat Intel), A.8.15 (Logging), A.8.16 (Monitoring Activities)\nSOC 2 Type II      : CC7.1–CC7.2 (System Monitoring & Anomaly Detection)\nUU PDP 2022 (RI)   : Kemampuan mendeteksi dini akses ilegal / kebocoran Data Pribadi\nKurikulum CS 00–02 : CS 02 Fase 2.4 (Falco) & Fase 5.1–5.2, serta seluruh Track Blue Team'
+      },
+      {
+        code: 'RS', name: 'Respond', sub: 'PICERL / IR',
+        title: '5. Respond (RS) — Containment, DFIR & Notifikasi Krisis',
+        tag: 'INCIDENT RESPONSE',
+        desc: 'Menjalankan playbook respons insiden terstruktur (PICERL): isolasi host, pencabutan token, preservasi bukti RAM/disk (SHA-256 Chain of Custody), komunikasi krisis lintas tim, dan pelaporan kebocoran regulasi.',
+        evid: 'Playbook IR terbaru, catatan tabletop exercise tahunan, log timestamp isolasi & rotasi kredensial (MTTD/MTTR), serta template/arsip notifikasi tertulis UU PDP.',
+        map: 'ISO/IEC 27001:2022 : A.5.24–A.5.28 (Incident Mgmt, Evidence Collection, Response)\nSOC 2 Type II      : CC7.3–CC7.5 (Incident Evaluation, Response & Communication)\nUU PDP 2022 (RI)   : Notifikasi tertulis kegagalan pelindungan ≤ 3×24 jam (72 jam)!\nKurikulum CS 00–02 : Blue Team Fase 6 (PICERL & DFIR), CS 02 Fase 5.4'
+      },
+      {
+        code: 'RC', name: 'Recover', sub: 'RESILIENCE',
+        title: '6. Recover (RC) — Pemulihan Bersih & Lessons Learned',
+        tag: 'BUSINESS CONTINUITY',
+        desc: 'Memulihkan layanan dari golden image dan backup immutable/offline (3-2-1-1-0) yang telah diverifikasi bebas malware, memantau IoC pasca-insiden, serta menjalankan post-mortem blameless untuk mencegah kejadian berulang.',
+        evid: 'Laporan uji restore backup periodik (RTO/RPO terukur), dokumen Disaster Recovery Plan, dan laporan Post-Mortem lengkap dengan action item ber-PIC.',
+        map: 'ISO/IEC 27001:2022 : A.5.29–A.5.30 (ICT Readiness for Continuity), A.8.13 (Info Backup)\nSOC 2 Type II      : A1.2–A1.3 (Availability & Recovery Testing), CC7.5\nUU PDP 2022 (RI)   : Pemulihan layanan aman & panduan perlindungan bagi Subjek Data terdampak\nKurikulum CS 00–02 : Blue Team Fase 1 & 6, CS 02 Fase 5.3–5.4'
+      }
+    ];
+
+    var grid = document.getElementById('pc5_csf_grid');
+    if (!grid) return;
+
+    function select(idx) {
+      var f = FUNCS[idx];
+      document.getElementById('pc5_csf_title').textContent = f.title;
+      document.getElementById('pc5_csf_tag').textContent = f.tag;
+      document.getElementById('pc5_csf_desc').textContent = f.desc;
+      document.getElementById('pc5_csf_evid').textContent = f.evid;
+      document.getElementById('pc5_csf_map').textContent = f.map;
+
+      var btns = grid.querySelectorAll('.pc5-csf-btn');
+      for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', i === idx);
+    }
+
+    for (var i = 0; i < FUNCS.length; i++) {
+      (function (idx) {
+        var f = FUNCS[idx];
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pc5-csf-btn';
+        var c = document.createElement('div'); c.className = 'pc5-csf-code'; c.textContent = f.code;
+        var n = document.createElement('div'); n.className = 'pc5-csf-name'; n.textContent = f.name;
+        var s = document.createElement('div'); s.className = 'pc5-csf-sub'; s.textContent = f.sub;
+        btn.appendChild(c); btn.appendChild(n); btn.appendChild(s);
+        btn.addEventListener('click', function () { select(idx); });
+        grid.appendChild(btn);
+      })(i);
+    }
+    select(0);
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* 5.5 — Master Glosarium A–Z (64 Istilah, ZERO innerHTML)            */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initMasterGlossary() {
+    var TRACK_META = {
+      found: { label: 'Foundations', cls: 'pc5-tr-found' },
+      red:   { label: 'Red Team', cls: 'pc5-tr-red' },
+      pc:    { label: 'Cloud/DevSec/Purple', cls: 'pc5-tr-pc' },
+      blue:  { label: 'Blue/DFIR', cls: 'pc5-tr-blue' }
+    };
+
+    var TERMS = [
+      ['ABAC / RBAC', 'found', 'Model kontrol akses berbasis peran statis (RBAC) atau atribut dinamis seperti departemen, lokasi, dan status perangkat (ABAC).'],
+      ['ACL (Access Control List)', 'found', 'Daftar izin eksplisit siapa saja yang boleh membaca, menulis, mengubah, atau menghapus file maupun objek Active Directory.'],
+      ['AD CS (ESC1–ESC8)', 'red', 'Layanan penerbit sertifikat digital di Active Directory; salah konfigurasi template dapat memicu eskalasi menjadi Domain Admin.'],
+      ['ALE (Annualized Loss Expectancy)', 'pc', 'Estimasi kerugian tahunan rata-rata dalam model FAIR: hasil perkalian Loss Event Frequency (LEF) dan Loss Magnitude (LM).'],
+      ['ASVS (OWASP)', 'pc', 'Application Security Verification Standard — daftar persyaratan keamanan aplikasi terstruktur (Level 1–3) untuk developer & auditor.'],
+      ['Attack Surface', 'red', 'Seluruh titik eksposur aset organisasi (port, subdomain, API, cloud bucket, identitas, vendor) yang dapat dijangkau penyerang.'],
+      ['Atomic Red Team', 'pc', 'Pustaka open-source uji unit teknik MITRE ATT&CK berbasis YAML untuk memvalidasi apakah alert SIEM/EDR benar-benar menyala.'],
+      ['BGP / DNSSEC', 'found', 'BGP mengatur routing antar-jaringan internet (rawan hijacking); DNSSEC menandatangani catatan DNS agar tahan pemalsuan cache.'],
+      ['Blast Radius', 'pc', 'Luas dampak kerusakan maksimum yang mungkin terjadi jika satu akun, token CI/CD, container, atau server berhasil dikuasai.'],
+      ['BloodHound', 'red', 'Alat pemetaan graf relasi hak akses Active Directory / Azure untuk menemukan jalur serangan terpendek menuju akun istimewa.'],
+      ['BOLA / IDOR', 'red', 'Broken Object Level Authorization — celah ketika pengguna membaca/mengubah data pengguna lain hanya dengan mengganti ID objek.'],
+      ['C2 (Command & Control)', 'red', 'Infrastruktur kendali jarak jauh yang dihubungi malware atau implan Red Team berizin untuk menerima perintah dan mengirim hasil.'],
+      ['Chain of Custody', 'blue', 'Dokumentasi kronologis pemegang, waktu, lokasi, dan hash SHA-256 bukti digital agar integritas forensik sah secara hukum.'],
+      ['CIA Triad', 'found', 'Tiga pilar utama keamanan informasi: Confidentiality (kerahasiaan), Integrity (keutuhan), dan Availability (ketersediaan).'],
+      ['CIDR & VLAN', 'found', 'CIDR membagi rentang alamat IP secara efisien; VLAN memisahkan segmen jaringan logis (mis. DMZ, kantor, decoy VLAN 99).'],
+      ['CISA KEV', 'red', 'Katalog Known Exploited Vulnerabilities resmi milik CISA yang menandai CVE yang sudah terbukti aktif dieksploitasi di lapangan.'],
+      ['CSPM / CDR', 'pc', 'Cloud Security Posture Management memindai salah konfigurasi cloud; Cloud Detection & Response mendeteksi ancaman runtime cloud.'],
+      ['CSRF & CORS', 'red', 'CSRF memaksa browser korban mengirim aksi lewat cookie sesi; CORS yang salah konfigurasi membocorkan respons API lintas origin.'],
+      ['CVE / CVSS / EPSS', 'found', 'ID unik kerentanan (CVE), skor keparahan teknis 0–10 (CVSS), dan peluang probabilistik eksploitasi dalam 30 hari (EPSS).'],
+      ['CycloneDX / SPDX', 'pc', 'Dua standar format terbuka SBOM untuk mencatat inventaris komponen, versi, lisensi, dan relasi dependensi perangkat lunak.'],
+      ['DAST & SAST', 'pc', 'SAST menganalisis kode sumber secara statis (mis. Semgrep); DAST menguji aplikasi saat berjalan dari luar (mis. OWASP ZAP).'],
+      ['Dependency Confusion', 'pc', 'Serangan rantai pasok saat paket privat internal direbut di registry publik dengan nomor versi lebih tinggi sehingga ikut terunduh.'],
+      ['Detection-as-Code (DaC)', 'blue', 'Praktik menyimpan, menguji otomatis, dan meninjau rule Sigma/YARA/Falco di Git menggunakan alur CI/CD seperti kode aplikasi.'],
+      ['DFIR', 'blue', 'Digital Forensics & Incident Response — disiplin menyelidiki akar insiden, mengumpulkan bukti volatil, dan memulihkan layanan.'],
+      ['DLP (Data Loss Prevention)', 'blue', 'Kontrol pemantauan dan pemblokiran untuk mencegah data sensitif (PII, kode sumber, secret) keluar secara tidak sah.'],
+      ['DMZ', 'found', 'Demilitarized Zone — zona jaringan semi-publik terisolasi untuk server eksternal agar tidak langsung terhubung ke LAN inti.'],
+      ['eBPF / Falco', 'pc', 'eBPF mengamati syscall kernel Linux secara aman dan cepat; Falco memanfaatkannya untuk mendeteksi anomali runtime container/K8s.'],
+      ['EDR / XDR', 'blue', 'Agen endpoint canggih yang memantau perilaku proses/memori real-time, mendeteksi ancaman, dan dapat mengisolasi host jarak jauh.'],
+      ['Ephemeral Runner', 'pc', 'Mesin eksekutor CI/CD sekali pakai yang dibuat bersih untuk satu job saja lalu langsung dihancurkan agar bebas sisa kompromi.'],
+      ['FAIR', 'pc', 'Factor Analysis of Information Risk — metodologi kuantitatif untuk menerjemahkan risiko keamanan menjadi eksposur finansial (ALE).'],
+      ['FIM (File Integrity Monitoring)', 'blue', 'Pemantauan perubahan hash/atribut file kritis sistem guna mendeteksi penyisipan web shell, rootkit, atau tampering konfigurasi.'],
+      ['Fulcio & Rekor', 'pc', 'Komponen inti Sigstore: Fulcio menerbitkan sertifikat X.509 singkat dari OIDC; Rekor menyimpan log transparansi tanda tangan immutable.'],
+      ['GRC', 'pc', 'Governance, Risk & Compliance — penyelarasan kebijakan bisnis, manajemen risiko, dan kepatuhan regulasi (ISO 27001, UU PDP).'],
+      ['Honeypot / Honeytoken', 'blue', 'Sistem atau umpan data palsu (fake AWS key, decoy SMB share) yang menghasilkan sinyal peringatan dini dengan noise mendekati 0%.'],
+      ['IAM & Least Privilege', 'pc', 'Pengelolaan identitas dan hak akses dengan prinsip hanya memberi izin paling minimal yang benar-benar diperlukan untuk tugas.'],
+      ['IMDSv2', 'pc', 'Instance Metadata Service v2 (AWS) yang mewajibkan session token PUT & hop limit guna mematahkan pencurian kredensial via SSRF.'],
+      ['IoC (Indicator of Compromise)', 'blue', 'Jejak teknis yang menandakan potensi kompromi: hash malware, IP/domain C2, nama file web shell, atau kunci registry aneh.'],
+      ['ISO/IEC 27001:2022', 'pc', 'Standar internasional sistem manajemen keamanan informasi (ISMS) dengan 93 kontrol Annex A dalam 4 tema utama.'],
+      ['JWT & OAuth 2.0 / PKCE', 'found', 'JWT membawa klaim identitas bertanda tangan; OAuth 2.0 + PKCE mengamankan delegasi akses API dan mencegah intersepsi authorization code.'],
+      ['Kerberoasting', 'red', 'Teknik meminta tiket layanan Kerberos TGS (khususnya enkripsi RC4 0x17) untuk dipecahkan secara offline guna mendapat password SPN.'],
+      ['Lateral Movement', 'red', 'Pergerakan penyerang dari satu host yang sudah ditembus ke server atau akun lain di dalam jaringan internal.'],
+      ['LOLBins', 'blue', 'Living-off-the-Land Binaries — biner bawaan sah OS (mis. certutil, powershell) yang disalahgunakan untuk menyamarkan aksi jahat.'],
+      ['MFA / FIDO2 Passkey', 'found', 'Autentikasi multi-faktor; standar kriptografis FIDO2/Passkey terikat domain asli sehingga kebal terhadap phishing kode OTP.'],
+      ['MITRE ATT&CK / Caldera', 'pc', 'ATT&CK memetakan taktik & teknik penyerang nyata; Caldera mengotomatiskan emulasi rantai serangan multi-tahap di lab Purple Team.'],
+      ['mTLS (Mutual TLS)', 'found', 'Varian TLS 1.3 di mana klien dan server saling memverifikasi sertifikat X.509 satu sama lain untuk autentikasi layanan zero-trust.'],
+      ['MTTD / MTTR', 'blue', 'Mean Time to Detect (rata-rata waktu hingga ancaman terdeteksi) dan Mean Time to Respond/Recover (waktu isolasi & pemulihan).'],
+      ['NIST CSF 2.0', 'pc', 'Kerangka manajemen risiko siber dengan 6 fungsi inti: Govern (baru), Identify, Protect, Detect, Respond, dan Recover.'],
+      ['OIDC Federation', 'pc', 'OpenID Connect memungkinkan CI/CD menukar JWT identitas workflow menjadi kredensial cloud berumur pendek tanpa static key.'],
+      ['OPSEC', 'red', 'Operations Security — disiplin menjaga pengujian dan operasi tetap aman, minim jejak liar, serta tidak mengganggu aset produksi.'],
+      ['Order of Volatility', 'blue', 'Urutan akuisisi bukti forensik dari yang paling cepat hilang: CPU/RAM → koneksi jaringan aktif → disk/log → backup arsip.'],
+      ['OSINT', 'red', 'Open-Source Intelligence — pengumpulan informasi target secara pasif dan legal dari sumber publik tanpa menyentuh infrastruktur target.'],
+      ['PICERL', 'blue', 'Siklus respons insiden 6 fase selaras NIST SP 800-61: Preparation, Identification, Containment, Eradication, Recovery, Lessons Learned.'],
+      ['Poisoned Pipeline Execution', 'pc', 'Serangan CI/CD (PPE) yang menyusupkan perintah berbahaya ke pipeline/PR sehingga runner mengeksekusinya dengan hak akses sensitif.'],
+      ['PQC (Post-Quantum Crypto)', 'found', 'Algoritma kriptografi tahan komputer kuantum masa depan (mis. ML-KEM / ML-DSA) untuk melindungi data rahasia jangka panjang.'],
+      ['Purple Team', 'pc', 'Kolaborasi transparan Red Team dan Blue Team untuk menguji, mengukur, serta menutup celah deteksi SIEM/EDR secara cepat.'],
+      ['RAG & MCP Security', 'pc', 'Pengamanan sistem AI Retrieval-Augmented Generation dan agen Model Context Protocol dari prompt injection, kebocoran ACL, & abuse tool.'],
+      ['RoE (Rules of Engagement)', 'red', 'Kontrak tertulis yang mengunci ruang lingkup, jadwal, izin hukum, batas aman, dan kontak eskalasi sebelum pengujian keamanan dimulai.'],
+      ['SBOM & SLSA', 'pc', 'SBOM mencatat isi komponen artefak; SLSA (Level 0–3) memverifikasi keaslian dan isolasi proses build melalui provenance tertanda tangan.'],
+      ['SCA & Slopsquatting', 'pc', 'SCA memindai CVE/lisensi dependensi; slopsquatting memanfaatkan nama paket fiktif hasil halusinasi AI untuk menyisipkan malware.'],
+      ['SIEM & Sigma / YARA', 'blue', 'SIEM mengkorelasikan log terpusat; Sigma (YAML) mendeskripsikan rule log lintas vendor; YARA mencocokkan string/bytecode malware.'],
+      ['SOC 2 Type II', 'pc', 'Laporan audit independen yang menguji efektivitas operasional kontrol keamanan (Trust Services Criteria) secara konsisten 6–12 bulan.'],
+      ['SSRF & SSTI', 'red', 'SSRF memaksa server mengakses URL internal/cloud metadata; SSTI menyuntikkan ekspresi template mesin web hingga memicu RCE.'],
+      ['UU PDP 2022', 'pc', 'UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi di RI; mewajibkan notifikasi tertulis kebocoran data maksimal 3×24 jam (72 jam).'],
+      ['Zero Trust (SP 800-207)', 'found', 'Paradigma keamanan tanpa kepercayaan implisit jaringan: verifikasi eksplisit setiap akses, least privilege, dan assume breach.']
+    ];
+
+    var searchEl = document.getElementById('pc5_gloss_search');
+    var gridEl = document.getElementById('pc5_gloss_grid');
+    var countEl = document.getElementById('pc5_gloss_count');
+    var trackBtns = document.querySelectorAll('#pc5_gloss_tracks .cs-pill-btn');
+    var rangeBtns = document.querySelectorAll('#pc5_gloss_ranges .cs-pill-btn');
+    if (!searchEl || !gridEl || !countEl) return;
+
+    var activeTrack = 'all';
+    var activeRange = 'all';
+
+    function inRange(term, range) {
+      if (range === 'all') return true;
+      var ch = term.charAt(0).toUpperCase();
+      if (range === 'ae') return ch >= 'A' && ch <= 'E';
+      if (range === 'fl') return ch >= 'F' && ch <= 'L';
+      if (range === 'mr') return ch >= 'M' && ch <= 'R';
+      if (range === 'sz') return ch >= 'S' && ch <= 'Z';
+      return true;
+    }
+
+    function render() {
+      var rawQ = searchEl.value.trim();
+      var q = rawQ.toLowerCase();
+      // Zero innerHTML anywhere — pure DOM creation + textContent
+      while (gridEl.firstChild) gridEl.removeChild(gridEl.firstChild);
+
+      var shown = 0;
+      for (var i = 0; i < TERMS.length; i++) {
+        var term = TERMS[i][0];
+        var tr = TERMS[i][1];
+        var def = TERMS[i][2];
+        if (activeTrack !== 'all' && tr !== activeTrack) continue;
+        if (!inRange(term, activeRange)) continue;
+        if (q && term.toLowerCase().indexOf(q) === -1 && def.toLowerCase().indexOf(q) === -1) continue;
+
+        shown++;
+        var card = document.createElement('div');
+        card.className = 'pc5-gloss-item';
+
+        var hd = document.createElement('div');
+        hd.className = 'pc5-gloss-head';
+        var tEl = document.createElement('div');
+        tEl.className = 'pc5-gloss-term';
+        tEl.textContent = term;
+        var bEl = document.createElement('span');
+        bEl.className = 'pc5-gloss-track ' + TRACK_META[tr].cls;
+        bEl.textContent = TRACK_META[tr].label;
+        hd.appendChild(tEl);
+        hd.appendChild(bEl);
+
+        var dEl = document.createElement('div');
+        dEl.className = 'pc5-gloss-def';
+        dEl.textContent = def;
+
+        card.appendChild(hd);
+        card.appendChild(dEl);
+        gridEl.appendChild(card);
+      }
+
+      if (shown === 0) {
+        var empty = document.createElement('div');
+        empty.style.gridColumn = '1 / -1';
+        empty.style.padding = '18px';
+        empty.style.textAlign = 'center';
+        empty.style.fontSize = '12.5px';
+        empty.style.color = '#94a3b8';
+        empty.textContent = 'Tidak ada istilah yang cocok dengan pencarian "' + rawQ + '" pada filter saat ini.';
+        gridEl.appendChild(empty);
+      }
+
+      countEl.textContent = 'Menampilkan ' + shown + ' dari ' + TERMS.length + ' istilah';
+    }
+
+    searchEl.addEventListener('input', render);
+    for (var i = 0; i < trackBtns.length; i++) {
+      trackBtns[i].addEventListener('click', function () {
+        activeTrack = this.getAttribute('data-track');
+        for (var j = 0; j < trackBtns.length; j++) trackBtns[j].classList.toggle('active', trackBtns[j] === this);
+        render();
+      });
+    }
+    for (var k = 0; k < rangeBtns.length; k++) {
+      rangeBtns[k].addEventListener('click', function () {
+        activeRange = this.getAttribute('data-range');
+        for (var j = 0; j < rangeBtns.length; j++) rangeBtns[j].classList.toggle('active', rangeBtns[j] === this);
+        render();
+      });
+    }
+
+    render();
+  })();
+})();
+</script>
+</section>
