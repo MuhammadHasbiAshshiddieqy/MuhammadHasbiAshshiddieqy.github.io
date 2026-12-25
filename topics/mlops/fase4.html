@@ -265,7 +265,7 @@ log = structlog.<span class="fn">get_logger</span>()
 <div class="ctxt"><strong>Training-serving skew adalah sumber silent failure #1</strong>Model dilatih dengan satu distribusi data, di-serve dengan distribusi lain. Penyebab umum: preprocessing logic berbeda antara training pipeline dan serving pipeline (misalnya imputation strategy berubah), feature engineering yang berbeda di training vs online, atau upstream data source yang berubah format tanpa notifikasi. Solusi: gunakan feature store yang sama untuk training dan serving, dan lakukan data validation di kedua sisi menggunakan Great Expectations atau Pydantic.</div>
 </div>
 
-<div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Latihan</h3><ul>
 <li><strong>[Konseptual]</strong> Sebuah model rekomendasi e-commerce dilatih pada data Juni 2024. Pada bulan Desember, ada sale besar. Apakah ini data drift, concept drift, atau keduanya? Bagaimana kamu akan membedakannya secara empiris?</li>
 <li><strong>[Kode]</strong> Implementasikan PSI calculation di atas dan test dengan dua distribusi: satu normal(0,1) dan satu normal(1,1). Berapa PSI yang dihasilkan? Sekarang coba dengan normal(3,1) — apakah PSI > 0.2?</li>
 <li><strong>[Eksplorasi]</strong> Bandingkan PSI vs KS-test vs Wasserstein distance untuk mendeteksi drift. Pada distribusi mana masing-masing metrik paling sensitif? Kapan false positive bisa terjadi?</li>
@@ -346,7 +346,7 @@ log = structlog.<span class="fn">get_logger</span>()
     }
     // Current distribution (accent)
     var curMean=W/2+meanShift*40,curStd=40*stdChange;
-    ctx.fillStyle='rgba(124,109,250,0.25)';ctx.strokeStyle='#7c6dfa';ctx.lineWidth=2;
+    ctx.fillStyle='rgba(196,167,255,0.25)';ctx.strokeStyle='#c4a7ff';ctx.lineWidth=2;
     ctx.beginPath();
     for(var x=0;x<W;x++){
       var curY=Math.exp(-Math.pow((x-curMean)/curStd,2)/2)*180*40/curStd;
@@ -356,7 +356,7 @@ log = structlog.<span class="fn">get_logger</span>()
     // Legend
     ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='left';
     ctx.fillText('━ Baseline (training)',W-150,16);
-    ctx.fillStyle='#7c6dfa';ctx.fillText('━ Current (production)',W-150,30);
+    ctx.fillStyle='#c4a7ff';ctx.fillText('━ Current (production)',W-150,30);
     // PSI threshold bar (bottom=0.0, top=0.4)
     var psiBarX=W-54,psiBarW=18,psiBarH=H-60,psiTop=30;
     ctx.fillStyle='rgba(248,113,113,0.35)';ctx.fillRect(psiBarX,psiTop,psiBarW,psiBarH*0.5);            // 0.2 - 0.4
@@ -575,7 +575,7 @@ failed_tests = [
 <div class="ctxt"><strong>Pilih reference dataset dengan hati-hati</strong>Reference dataset yang buruk membuat semua metrik drift menjadi tidak bermakna. Pilihan terbaik: data dari 30–90 hari terakhir sebelum model di-deploy, bukan training data dari setahun lalu. Jika model di-retrain secara rutin, update reference dataset seiring retraining. Beberapa tim menggunakan rolling window (misalnya data 2 minggu lalu vs 2 minggu ini) untuk mendeteksi perubahan gradual yang baru muncul.</div>
 </div>
 
-<div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Latihan</h3><ul>
 <li><strong>[Konseptual]</strong> Apa perbedaan antara menggunakan training data vs recent production data sebagai reference di Evidently? Dalam kondisi apa masing-masing lebih tepat digunakan?</li>
 <li><strong>[Kode]</strong> Buat synthetic dataset dengan 5 numerical features dan satu target. Inject drift ke 2 features (ubah mean ±2 sigma). Jalankan Evidently Report dan verifikasi bahwa hanya 2 kolom tersebut yang terdeteksi drift.</li>
 <li><strong>[Eksplorasi]</strong> Explore Evidently's Monitoring UI (Evidently Cloud atau self-hosted). Bagaimana kamu akan men-schedule nightly drift check dan mengirim notifikasi Slack jika ada kolom yang drift?</li>
@@ -866,7 +866,7 @@ schedule.<span class="fn">every</span>(<span class="nm">1</span>).<span class="f
       var x = padL + (i / nBins) * plotW;
       var bh = (baseCts[i] / maxCt) * plotH;
       var ch = (currCts[i] / maxCt) * plotH;
-      ctx.fillStyle = 'rgba(124,109,250,0.5)';
+      ctx.fillStyle = 'rgba(196,167,255,0.5)';
       ctx.fillRect(x, padT + plotH - bh, barW, bh);
       ctx.fillStyle = psi >= threshold ? 'rgba(248,113,113,0.5)' : psi >= 0.1 ? 'rgba(245,158,11,0.5)' : 'rgba(74,222,128,0.5)';
       ctx.fillRect(x + barW + 2, padT + plotH - ch, barW, ch);
@@ -874,7 +874,7 @@ schedule.<span class="fn">every</span>(<span class="nm">1</span>).<span class="f
     ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
     ctx.strokeRect(padL, padT, plotW, plotH);
 
-    ctx.fillStyle = 'rgba(124,109,250,0.8)'; ctx.fillRect(padL, H-padB+8, 14, 8);
+    ctx.fillStyle = 'rgba(196,167,255,0.8)'; ctx.fillRect(padL, H-padB+8, 14, 8);
     ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.font = '8px IBM Plex Mono,monospace'; ctx.textAlign = 'left';
     ctx.fillText('Reference', padL+18, H-padB+16);
     ctx.fillStyle = psi >= threshold ? 'rgba(248,113,113,0.8)' : 'rgba(74,222,128,0.8)';
@@ -899,7 +899,7 @@ schedule.<span class="fn">every</span>(<span class="nm">1</span>).<span class="f
 <div class="ctxt"><strong>Jangan monitor setiap feature dengan latency yang sama</strong>Pisahkan metrics berdasarkan kritikalitasnya. Feature yang langsung mempengaruhi revenue (price, fraud score) perlu monitoring real-time per menit. Feature sekunder cukup hourly drift check. Ini menghindari alert fatigue dan menjaga cost infrastruktur monitoring tetap reasonable. Buat "critical feature" list bersama product owner saat onboarding model baru.</div>
 </div>
 
-<div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Latihan</h3><ul>
 <li><strong>[Konseptual]</strong> Jelaskan perbedaan Counter vs Gauge vs Histogram di Prometheus. Berikan contoh ML metric yang tepat untuk masing-masing tipe. Mengapa tidak semua metrik bisa menggunakan Gauge?</li>
 <li><strong>[Kode]</strong> Implementasikan <code>monitor_prediction</code> decorator di atas dan attach ke sebuah fungsi model inference sederhana. Jalankan <code>start_http_server(8000)</code>, buat 100 prediksi, lalu buka <code>http://localhost:8000/metrics</code> dan verifikasi counter dan histogram terpopulasi.</li>
 <li><strong>[Eksplorasi]</strong> Install Grafana dan Prometheus via Docker Compose. Buat dashboard dengan 4 panel: prediction rate, error rate, latency P95, dan drift score. Screenshot hasilnya. Apa yang kamu pelajari dari membuat dashboard ini?</li>
@@ -925,7 +925,7 @@ schedule.<span class="fn">every</span>(<span class="nm">1</span>).<span class="f
     <div class="lar"></div>
     <div class="ln" style="border-color:rgba(245,158,11,.4)"><div class="lni" style="background:rgba(245,158,11,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div><div><div class="lnn">P2 — High (Page During Business Hours)</div><div class="lnd">Latency P95 &gt; 1s, PSI &gt; 0.3 pada critical features, prediction distribution shift &gt; 20%, null rate naik &gt; 5%</div></div></div>
     <div class="lar"></div>
-    <div class="ln" style="border-color:rgba(124,109,250,.4)"><div class="lni" style="background:rgba(124,109,250,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div><div class="lnn">P3 — Medium (Slack/Email, Investigate Next Day)</div><div class="lnd">PSI 0.1–0.3, accuracy degradation &lt; 5%, model training data age &gt; 30 hari, non-critical feature missing</div></div></div>
+    <div class="ln" style="border-color:rgba(196,167,255,.4)"><div class="lni" style="background:rgba(196,167,255,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div><div class="lnn">P3 — Medium (Slack/Email, Investigate Next Day)</div><div class="lnd">PSI 0.1–0.3, accuracy degradation &lt; 5%, model training data age &gt; 30 hari, non-critical feature missing</div></div></div>
     <div class="lar"></div>
     <div class="ln" style="border-color:rgba(74,222,128,.3)"><div class="lni" style="background:rgba(74,222,128,.1)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div><div class="lnn">P4 — Low (Dashboard Only, Weekly Review)</div><div class="lnd">PSI 0.05–0.1, minor metric fluctuations dalam batas normal, non-urgent data quality issues</div></div></div>
   </div>
@@ -1089,7 +1089,7 @@ DRIFT_RUNBOOK = [
 <div class="ctxt"><strong>Alert fatigue adalah ancaman nyata untuk ML teams</strong>Tim yang menerima 50+ alert per hari akan berhenti merespons secara serius. Gejala: alert dibiarkan terlalu lama, "snooze everything" jadi budaya, incident yang mestinya P1 direspons seperti P3. Solusi: lakukan alert audit triwulanan, hapus alert yang tidak pernah actionable, pastikan setiap alert punya runbook yang jelas, dan investasikan dalam alert deduplication dan intelligent grouping di Alertmanager.</div>
 </div>
 
-<div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Latihan</h3><ul>
 <li><strong>[Konseptual]</strong> Sebuah model fraud detection di-alert karena PSI melonjak saat festival hari raya. Apakah ini seharusnya P1 atau P3? Bagaimana kamu akan mendesain alerting yang aware terhadap seasonality/calendar events?</li>
 <li><strong>[Kode]</strong> Implementasikan <code>PagerDutyNotifier</code> di atas menggunakan PagerDuty free tier atau mock endpoint. Tambahkan fungsi <code>auto_resolve_if_healthy()</code> yang memanggil <code>resolve()</code> jika metrics kembali normal.</li>
 <li><strong>[Eksplorasi]</strong> Baca dokumentasi Alertmanager tentang "inhibition rules" dan "routing". Bagaimana kamu akan mendesain routing agar alert P2 dari production dikirim ke on-call engineer, tapi alert P3 dari staging hanya masuk ke Slack channel?</li>
@@ -1155,9 +1155,9 @@ DRIFT_RUNBOOK = [
     }
     // Threshold line
     var thY=H-30-(th/0.4)*(H-50);
-    ctx.strokeStyle='#7c6dfa';ctx.lineWidth=2;ctx.setLineDash([6,3]);
+    ctx.strokeStyle='#c4a7ff';ctx.lineWidth=2;ctx.setLineDash([6,3]);
     ctx.beginPath();ctx.moveTo(30,thY);ctx.lineTo(W-20,thY);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle='#7c6dfa';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='left';ctx.fillText('Threshold = '+th.toFixed(2),W-120,thY-4);
+    ctx.fillStyle='#c4a7ff';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='left';ctx.fillText('Threshold = '+th.toFixed(2),W-120,thY-4);
     // Legend
     ctx.fillStyle='rgba(248,113,113,0.6)';ctx.beginPath();ctx.arc(40,16,3,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='8px IBM Plex Mono,monospace';ctx.fillText('Real Drift',48,20);
@@ -1420,7 +1420,7 @@ replay_buffer = <span class="fn">deque</span>(maxlen=<span class="nm">1000</span
 <div class="ctxt"><strong>Shadow mode sebelum promote model baru</strong>Setelah retrain, jangan langsung promote model baru ke 100% traffic. Gunakan shadow mode: model baru menerima semua request dan membuat prediksi, tapi prediksinya tidak digunakan untuk keputusan nyata — hanya di-log. Bandingkan distribusi output model lama vs baru selama 2–24 jam. Jika distribusi serupa dan tidak ada anomali, baru lakukan gradual rollout (5% → 20% → 50% → 100%) menggunakan feature flags atau A/B testing framework.</div>
 </div>
 
-<div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Latihan</h3><ul>
 <li><strong>[Konseptual]</strong> Sebuah model prediksi permintaan di startup logistik harus retrain setiap hari karena volume order berubah drastis. Apakah kamu akan pakai full batch retrain atau online learning? Justifikasikan dengan mempertimbangkan: biaya compute, risk of forgetting seasonal patterns, interpretability needs.</li>
 <li><strong>[Kode]</strong> Implementasikan <code>RetrainingDecider.should_retrain()</code> dan tulis unit tests yang meng-cover tiga trigger: age-based, PSI-based, dan accuracy-based. Test edge case: apa yang terjadi jika PSI tinggi tapi available_samples di bawah minimum?</li>
 <li><strong>[Eksplorasi]</strong> Baca paper "Three scenarios for continual learning" (van de Ven et al., 2019). Identifikasi scenario mana yang paling relevan untuk ML production systems di e-commerce. Apa yang paper rekomendasikan untuk mitigasi catastrophic forgetting yang paling practical?</li>
@@ -1598,7 +1598,7 @@ result = <span class="fn">analyze_ab_test</span>(control, treatment)
     var xA=W*0.35,xB=W*0.65;
     for(var x=0;x<W;x++){
       var distA=Math.exp(-Math.pow((x-xA)/(W*0.08),2)/2)*120;
-      ctx.fillStyle='rgba(124,109,250,0.3)';ctx.fillRect(x,H-30-distA,1,distA);
+      ctx.fillStyle='rgba(196,167,255,0.3)';ctx.fillRect(x,H-30-distA,1,distA);
       var distB=Math.exp(-Math.pow((x-xB)/(W*0.08),2)/2)*120;
       ctx.fillStyle='rgba(74,222,128,0.3)';ctx.fillRect(x,H-30-distB,1,distB);
     }
@@ -1641,7 +1641,7 @@ result = <span class="fn">analyze_ab_test</span>(control, treatment)
 <div class="viz-title">Vicious Cycle — Bagaimana Feedback Loop Mencemari Data Training</div>
 <div class="viz-body">
   <div class="aloop">
-    <div class="ln"><div class="lni" style="background:rgba(124,109,250,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div><div class="lnn">1. Model membuat prediksi</div><div class="lnd">Rekomendasi, fraud score, ranking — dipakai sistem production</div></div></div>
+    <div class="ln"><div class="lni" style="background:rgba(196,167,255,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div><div class="lnn">1. Model membuat prediksi</div><div class="lnd">Rekomendasi, fraud score, ranking — dipakai sistem production</div></div></div>
     <div class="lar"></div>
     <div class="ln"><div class="lni" style="background:rgba(245,158,11,.15)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div><div class="lnn">2. Prediksi memengaruhi user behavior</div><div class="lnd">User klik rekomendasi, transaksi diblokir, ranking mengubah exposure</div></div></div>
     <div class="lar"></div>

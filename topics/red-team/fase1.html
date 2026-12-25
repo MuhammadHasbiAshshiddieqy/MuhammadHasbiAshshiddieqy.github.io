@@ -9,7 +9,7 @@
   #rtsec1 .rt1-table-wrap { overflow-x:auto; margin:14px 0; }
   #rtsec1 .rt1-label { font-family:'IBM Plex Mono',monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--text3); margin-bottom:6px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
   #rtsec1 .rt1-panel { background:var(--bg3); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
-  #rtsec1 .rt1-sec-hdr td { background:rgba(124,109,250,.10); color:var(--text); font-weight:600; letter-spacing:.03em; font-family:'IBM Plex Mono',monospace; font-size:11.2px; }
+  #rtsec1 .rt1-sec-hdr td { background:rgba(196,167,255,.10); color:var(--text); font-weight:600; letter-spacing:.03em; font-family:'IBM Plex Mono',monospace; font-size:11.2px; }
   #rtsec1 .rt1-pill-red.active { color:#fca5a5; border-color:rgba(248,113,113,.65); background:rgba(248,113,113,.15); }
   #rtsec1 .rt1-pill-green.active { color:#86efac; border-color:rgba(74,222,128,.65); background:rgba(74,222,128,.14); }
   #rtsec1 .rt1-pill-amber.active { color:#fde68a; border-color:rgba(245,158,11,.65); background:rgba(245,158,11,.15); }
@@ -34,7 +34,7 @@
   #rtsec1 .rt1-checklist { list-style:none; padding:0; margin:10px 0 0; }
   #rtsec1 .rt1-checklist li { display:flex; align-items:flex-start; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); font-size:12.5px; color:var(--text2); line-height:1.5; }
   #rtsec1 .rt1-checklist li:last-child { border-bottom:none; }
-  #rtsec1 .rt1-tag-box { display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:10.5px; padding:2px 7px; border-radius:4px; margin:2px 3px 2px 0; background:rgba(124,109,250,.12); border:1px solid rgba(124,109,250,.3); color:#c4b5fd; }
+  #rtsec1 .rt1-tag-box { display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:10.5px; padding:2px 7px; border-radius:4px; margin:2px 3px 2px 0; background:rgba(196,167,255,.12); border:1px solid rgba(196,167,255,.3); color:#c4b5fd; }
   #rtsec1 .rt1a-stage { cursor:pointer; outline:none; transition:opacity .15s; }
   #rtsec1 .rt1a-stage:hover .rt1a-stage-box,
   #rtsec1 .rt1a-stage:focus-visible .rt1a-stage-box { stroke-width:2.5; }
@@ -497,6 +497,13 @@ mkdir -p recon/{passive,asn,secrets,meta}
           <td>Audit inventaris blok IP publik (ASM berkala) &amp; tutup layanan tak terpakai.</td>
         </tr>
         <tr>
+          <td>RIR Org/Handle &amp; Shodan/Censys Netblock Pivot</td>
+          <td><span class="cs-badge-blue">Eksternal</span></td>
+          <td><code>whois -h whois.apnic.net "Example Lab" · shodan search 'org:"Example Lab Corp"'</code></td>
+          <td>Seluruh blok CIDR publik milik organisasi berdasarkan <strong>Org/Handle RIR</strong> (<code>APNIC</code>/<code>ARIN</code>/<code>RIPE</code>/<code>RADB</code>), termasuk IP kantor cabang, VPN gateway, &amp; mail server yang tidak memakai domain utama.</td>
+          <td>Inventarisasi seluruh prefix RIR/BGP dalam Attack Surface Management (ASM) &amp; nonaktifkan banner/layanan tak terpakai pada blok IP cabang.</td>
+        </tr>
+        <tr>
           <td>Audit SPF / TXT &amp; DNS</td>
           <td><span class="cs-badge-amber">Leak Publik</span></td>
           <td><code>dig +short TXT example.test</code></td>
@@ -543,8 +550,11 @@ mkdir -p recon/{passive,asn,secrets,meta}
 <span class="fn">whois</span> <span class="st">198.51.100.14</span> | <span class="fn">grep -iE</span> <span class="st">'OrgName|NetName|CIDR|OriginAS|descr'</span>
 <span class="fn">rdap</span> <span class="st">198.51.100.0/24</span> | <span class="fn">grep -iE</span> <span class="st">'name|handle|cidr'</span>
 
-<span class="cm"># Pemetaan ASN / CIDR berdasarkan nama organisasi &amp; pengecekan CT Log SAN</span>
+<span class="cm"># Pemetaan ASN / CIDR berdasarkan nama organisasi, RIR/RADB &amp; pengecekan CT Log SAN</span>
 <span class="fn">amass</span> intel <span class="tp">-org</span> <span class="st">"Example Lab Corp"</span>
+<span class="fn">whois</span> <span class="tp">-h</span> whois.radb.net <span class="tp">--</span> <span class="st">'-i origin AS64512'</span> | <span class="fn">grep -E</span> <span class="st">'^route'</span>
+<span class="cm"># Pivot berdasarkan pemilik IP range di Shodan / Censys (cari aset di luar domain utama):</span>
+<span class="cm">#   shodan search 'org:"Example Lab Corp"'  |  shodan search 'asn:AS64512'  |  net:198.51.100.0/24</span>
 <span class="fn">curl</span> <span class="tp">-s</span> <span class="st">'https://crt.sh/?q=%25.example.test&amp;output=json'</span> \
   | <span class="fn">jq</span> <span class="tp">-r</span> <span class="st">'.[].name_value'</span> | <span class="fn">sort -u</span> | <span class="fn">grep -iE</span> <span class="st">'int|corp|vpn|stage|dev'</span>
 
@@ -1916,12 +1926,12 @@ $ <span class="fn">rpm</span> <span class="tp">-q --changelog</span> openssl | <
         fix: 'Pastikan data registrasi netblock/SWIP selalu mutakhir dan catat mana blok IP milik sendiri vs tenant cloud bersama di CMDB keamanan.'
       },
       {
-        title: '3. ASN & BGP Prefix CIDR (AS64512)',
+        title: '3. ASN, RIR Org/Handle & BGP Prefix CIDR (AS64512)',
         badge: 'EKSTERNAL · NETBLOCK',
         bcls: 'cs-badge-purple',
-        out: 'AS64512  →  198.51.100.0/24   (DMZ Web & Mail)\nAS64512  →  203.0.113.0/24    (VPN & Kantor Cabang)\n# Ditemukan via data routing publik BGP tanpa paket ke target.',
-        cmd: 'amass intel -org "Example Lab Corp"\ncurl -s "https://api.bgpview.io/asn/64512/prefixes" | jq -r ".data.ipv4_prefixes[].prefix"',
-        gate: 'Verifikasi status setiap prefix sebelum masuk scope aktif: anak perusahaan, ISP residensial, atau blok hasil akuisisi lama bisa memiliki kebijakan RoE terpisah dan tidak otomatis masuk izin.',
+        out: 'AS64512  →  198.51.100.0/24   (DMZ Web & Mail)\nAS64512  →  203.0.113.0/24    (VPN & Kantor Cabang)\n# Pivot RIR Org/Handle & org:/asn:/net: menemukan blok IP di luar domain utama.',
+        cmd: 'amass intel -org "Example Lab Corp"\nwhois -h whois.radb.net -- \'-i origin AS64512\' | grep -E "^route"\n# Shodan/Censys: org:"Example Lab Corp" | asn:AS64512 | net:198.51.100.0/24',
+        gate: 'Pivot dari pemilik IP range (APNIC/ARIN/RIPE/RADB) dan filter org:/asn:/net: mengungkap kantor cabang, VPN, & shadow range yang tidak memakai domain utama. Tetap cocokkan tiap prefix terhadap RoE sebelum dipindai.',
         fix: 'Lakukan pemantauan External ASM rutin terhadap seluruh ASN & CIDR milik organisasi; segera tutup layanan lawas atau VPN yang tidak lagi dipakai di blok sekunder.'
       },
       {
@@ -2026,7 +2036,7 @@ $ <span class="fn">rpm</span> <span class="tp">-q --changelog</span> openssl | <
         verdict: 'Nmap mengirim SYN, menerima SYN/ACK, lalu langsung memutus dengan RST sebelum 3-way handshake selesai. Log aplikasi lama minim, tetapi IDS modern tetap memicu alert bila rate cepat. Ingat: pakai -sS, bukan -sY (SCTP)!',
         trace: 'sudo nmap -sS -p 443 10.10.20.15\n→ State: OPEN (half-open, RST cepat)\n→ Privilege: wajib sudo / CAP_NET_RAW',
         packets: [
-          { from: 0, to: 1, y: 120, label: 'SYN', sub: 'seq=100 (raw)', color: '#7c6dfa' },
+          { from: 0, to: 1, y: 120, label: 'SYN', sub: 'seq=100 (raw)', color: '#c4a7ff' },
           { from: 1, to: 0, y: 180, label: 'SYN/ACK', sub: 'ack=101 (port terbuka!)', color: '#2dd4bf' },
           { from: 0, to: 1, y: 240, label: 'RST', sub: 'Batal sebelum ACK', color: '#f59e0b' }
         ]
@@ -2041,7 +2051,7 @@ $ <span class="fn">rpm</span> <span class="tp">-q --changelog</span> openssl | <
         verdict: 'OS menyelesaikan handshake penuh (SYN → SYN/ACK → ACK) sebelum memutus koneksi. Paling akurat saat tanpa hak root atau melewati proxychains, namun meninggalkan jejak terjelas di access log layanan maupun IDS.',
         trace: 'nmap -sT -p 443 10.10.20.15\n→ State: OPEN (handshake selesai)\n→ Privilege: tidak butuh sudo',
         packets: [
-          { from: 0, to: 1, y: 112, label: 'SYN', sub: 'seq=100', color: '#7c6dfa' },
+          { from: 0, to: 1, y: 112, label: 'SYN', sub: 'seq=100', color: '#c4a7ff' },
           { from: 1, to: 0, y: 162, label: 'SYN/ACK', sub: 'ack=101', color: '#2dd4bf' },
           { from: 0, to: 1, y: 212, label: 'ACK', sub: 'Koneksi terbentuk!', color: '#4ade80' },
           { from: 0, to: 1, y: 262, label: 'RST/ACK', sub: 'Tutup socket', color: '#f87171', dashed: true }
@@ -2125,7 +2135,7 @@ $ <span class="fn">rpm</span> <span class="tp">-q --changelog</span> openssl | <
       var leftX = 128, rightX = W - 128, midX = W / 2;
 
       ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = 'rgba(124,109,250,0.4)';
+      ctx.strokeStyle = 'rgba(196,167,255,0.4)';
       ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(leftX, 82); ctx.lineTo(leftX, H - 34); ctx.stroke();
       ctx.strokeStyle = 'rgba(45,212,191,0.4)';
@@ -2151,8 +2161,8 @@ $ <span class="fn">rpm</span> <span class="tp">-q --changelog</span> openssl | <
 
       // Actor headers
       roundRectPath(ctx, leftX - 88, 38, 176, 42, 8);
-      ctx.fillStyle = 'rgba(124,109,250,0.16)'; ctx.fill();
-      ctx.strokeStyle = '#7c6dfa'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = 'rgba(196,167,255,0.16)'; ctx.fill();
+      ctx.strokeStyle = '#c4a7ff'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = '#e2e8f0'; ctx.font = '600 11px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
       ctx.fillText('Operator / Scanner', leftX, 56);
       ctx.fillStyle = '#a5b4fc'; ctx.font = '10px "IBM Plex Mono", monospace';

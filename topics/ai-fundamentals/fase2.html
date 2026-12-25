@@ -326,7 +326,7 @@
 
 <style>
 .viz-block{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;overflow:hidden;margin:20px 0;}
-.viz-title{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--accent);background:rgba(124,109,250,.06);border-bottom:1px solid var(--border);padding:10px 16px;letter-spacing:.04em;}
+.viz-title{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--accent);background:rgba(196,167,255,.06);border-bottom:1px solid var(--border);padding:10px 16px;letter-spacing:.04em;}
 .viz-body{padding:20px;}
 </style>
 
@@ -381,8 +381,8 @@ function updateNeuron(){
     ctx.fillText('w='+inp.w.toFixed(1),(80+cx-35)/2,(inp.y+cy)/2-5);
   });
   // neuron body
-  var neuronColor = a > 0.5 ? 'rgba(74,222,128,.9)' : 'rgba(124,109,250,.9)';
-  ctx.fillStyle=a>0.5?'rgba(74,222,128,.12)':'rgba(124,109,250,.12)';
+  var neuronColor = a > 0.5 ? 'rgba(74,222,128,.9)' : 'rgba(196,167,255,.9)';
+  ctx.fillStyle=a>0.5?'rgba(74,222,128,.12)':'rgba(196,167,255,.12)';
   ctx.beginPath(); ctx.arc(cx,cy,35,0,Math.PI*2); ctx.fill();
   ctx.strokeStyle=neuronColor; ctx.lineWidth=2;
   ctx.beginPath(); ctx.arc(cx,cy,35,0,Math.PI*2); ctx.stroke();
@@ -409,7 +409,7 @@ updateNeuron();
 /* ── Activation Functions ─────────────────────────── */
 var activeAFs=['sigmoid','tanh','relu','leaky'];
 var afInfo={
-  sigmoid:{fn:function(x){return 1/(1+Math.exp(-x));},color:'#7c6dfa',label:'Sigmoid: f(x) = 1/(1+e⁻ˣ)',desc:'Output 0–1, turunan f\'(x) = f(x)(1−f(x)) (maks. 0.25 di x=0). Bagus untuk probabilitas di output layer. <strong>Masalah: Vanishing gradient</strong> — saat |x| besar, turunan mendekati 0 sehingga layer awal berhenti belajar.'},
+  sigmoid:{fn:function(x){return 1/(1+Math.exp(-x));},color:'#c4a7ff',label:'Sigmoid: f(x) = 1/(1+e⁻ˣ)',desc:'Output 0–1, turunan f\'(x) = f(x)(1−f(x)) (maks. 0.25 di x=0). Bagus untuk probabilitas di output layer. <strong>Masalah: Vanishing gradient</strong> — saat |x| besar, turunan mendekati 0 sehingga layer awal berhenti belajar.'},
   tanh:{fn:function(x){return Math.tanh(x);},color:'#2dd4bf',label:'Tanh: f(x) = (eˣ-e⁻ˣ)/(eˣ+e⁻ˣ)',desc:'Output −1–1 (zero-centered), turunan f\'(x) = 1−tanh²(x) (maks. 1 di x=0). Lebih baik dari sigmoid, tapi masih mengalami vanishing gradient di ujung-ujung kurva.'},
   relu:{fn:function(x){return Math.max(0,x);},color:'#4ade80',label:'ReLU: f(x) = max(0, x)',desc:'Paling populer. Sangat sederhana dan cepat; turunan f\'(x) = 1 untuk x&gt;0 dan 0 untuk x&lt;0. <strong>Masalah: Dying ReLU</strong> — neuron bisa "mati" jika inputnya selalu negatif (output dan gradient selalu 0).'},
   leaky:{fn:function(x){return x>0?x:0.01*x;},color:'#f59e0b',label:'Leaky ReLU: f(x) = max(0.01x, x)',desc:'Solusi untuk Dying ReLU: untuk x negatif, output = 0.01x dan turunan f\'(x) = 0.01 (bukan 0). Neuron tidak pernah benar-benar "mati".'}
@@ -504,7 +504,7 @@ function drawBP(phase){
         var isBackward = phase>=2;
         var fwdAlpha = isForward ? 0.6 : 0.1;
         var bwdColor = isBackward ? '#f87171' : null;
-        ctx.strokeStyle = bwdColor || ('rgba(124,109,250,'+fwdAlpha+')');
+        ctx.strokeStyle = bwdColor || ('rgba(196,167,255,'+fwdAlpha+')');
         ctx.lineWidth = isBackward ? 1.5 : 1;
         if(isBackward){ ctx.setLineDash([4,3]); } else { ctx.setLineDash([]); }
         ctx.beginPath(); ctx.moveTo(bpXs[li]*scaleX,n1.y); ctx.lineTo(bpXs[li+1]*scaleX,n2.y); ctx.stroke();
@@ -517,9 +517,9 @@ function drawBP(phase){
     layer.forEach(function(n){
       var isActive = phase>=1;
       var isBack = phase>=2 && li>0;
-      ctx.fillStyle=isBack?'rgba(248,113,113,.2)':(isActive?'rgba(124,109,250,.2)':'rgba(255,255,255,.04)');
+      ctx.fillStyle=isBack?'rgba(248,113,113,.2)':(isActive?'rgba(196,167,255,.2)':'rgba(255,255,255,.04)');
       ctx.beginPath(); ctx.arc(bpXs[li]*scaleX,n.y,16,0,Math.PI*2); ctx.fill();
-      ctx.strokeStyle=isBack?'#f87171':(isActive?'#7c6dfa':'#334155');
+      ctx.strokeStyle=isBack?'#f87171':(isActive?'#c4a7ff':'#334155');
       ctx.lineWidth=1.5; ctx.stroke();
       ctx.fillStyle=isActive?'#e2e8f0':'#475569'; ctx.font='8px IBM Plex Mono,monospace';
       ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -529,7 +529,7 @@ function drawBP(phase){
   });
   // arrows for flow
   if(phase>=1){
-    ctx.fillStyle='#7c6dfa'; ctx.font='16px sans-serif';
+    ctx.fillStyle='#c4a7ff'; ctx.font='16px sans-serif';
     ctx.fillText('→',bpXs[1]*scaleX-8,250);
     ctx.fillText('→',bpXs[2]*scaleX-8,250);
   }
@@ -668,21 +668,21 @@ function drawANNNet(){
   var lNames=['Input','Hidden','Output'];
   layers.forEach(function(n,li){
     var ys=Array.from({length:n},function(_,i){return sz/(n+1)*(i+1);});
-    ctx.fillStyle='#475569'; ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='center';
+    ctx.fillStyle='#9da5b4'; ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='center';
     ctx.fillText(lNames[li],xs[li],16);
     if(li<layers.length-1){
       var nys=Array.from({length:layers[li+1]},function(_,i){return sz/(layers[li+1]+1)*(i+1);});
       ys.forEach(function(y1){nys.forEach(function(y2){
         var w=1;
         if(annW1&&li===0) w=Math.abs(annW1[Math.floor(Math.random()*h)][0]);
-        ctx.strokeStyle='rgba(124,109,250,'+Math.min(0.6,w*0.4+0.1)+')';
+        ctx.strokeStyle='rgba(196,167,255,'+Math.min(0.6,w*0.4+0.1)+')';
         ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(xs[li],y1); ctx.lineTo(xs[li+1],y2); ctx.stroke();
       });});
     }
     ys.forEach(function(y){
-      ctx.fillStyle=li===1?'rgba(45,212,191,.2)':'rgba(124,109,250,.2)';
+      ctx.fillStyle=li===1?'rgba(45,212,191,.2)':'rgba(196,167,255,.2)';
       ctx.beginPath(); ctx.arc(xs[li],y,li===1?10:12,0,Math.PI*2); ctx.fill();
-      ctx.strokeStyle=li===1?'#2dd4bf':'#7c6dfa'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.strokeStyle=li===1?'#2dd4bf':'#c4a7ff'; ctx.lineWidth=1.5; ctx.stroke();
     });
   });
   ctx.textAlign='left';
@@ -790,7 +790,7 @@ drawANNNet();
     ctx.setLineDash([]);
 
     // x axis labels
-    ctx.fillStyle = '#475569'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#9da5b4'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
     [-3,-2,-1,0,1,2,3].forEach(function(v){
       ctx.fillText(v, toSX(v), pad + H + 13);
     });
@@ -800,13 +800,13 @@ drawANNNet();
     });
 
     // axis labels
-    ctx.fillStyle = '#64748b'; ctx.font = '10px DM Sans,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#9da5b4'; ctx.font = '10px DM Sans,sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('Nilai Bobot (w)', pad + W / 2, lh - 4);
     ctx.save(); ctx.translate(10, pad + H / 2); ctx.rotate(-Math.PI / 2);
     ctx.fillText('Loss', 0, 0); ctx.restore();
 
     // loss curve
-    ctx.beginPath(); ctx.strokeStyle = '#7c6dfa'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.strokeStyle = '#c4a7ff'; ctx.lineWidth = 2.5;
     for(var i = 0; i <= W; i++){
       var xv = xMin + (i / W) * (xMax - xMin);
       var yv = lossFunc(xv);
@@ -961,16 +961,16 @@ drawANNNet();
     ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
     [0, 0.25, 0.5, 0.75, 1.0].forEach(function(v){
       ctx.beginPath(); ctx.moveTo(pad, toSY(v)); ctx.lineTo(pad + W, toSY(v)); ctx.stroke();
-      ctx.fillStyle = '#475569'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'right';
+      ctx.fillStyle = '#9da5b4'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'right';
       ctx.fillText(v.toFixed(2), pad - 4, toSY(v) + 3);
     });
     // epoch labels
-    ctx.fillStyle = '#475569'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#9da5b4'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
     for(var i = 0; i < n; i++){
       if(i % 2 === 0) ctx.fillText('E' + (i+1), toSX(i), pad + H + 13);
     }
     // axis labels
-    ctx.fillStyle = '#64748b'; ctx.font = '10px DM Sans,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#9da5b4'; ctx.font = '10px DM Sans,sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('Epoch', pad + W / 2, lh - 4);
     ctx.save(); ctx.translate(10, pad + H / 2); ctx.rotate(-Math.PI / 2);
     ctx.fillText('Loss', 0, 0); ctx.restore();
@@ -988,7 +988,7 @@ drawANNNet();
         ctx.fillStyle = color; ctx.beginPath(); ctx.arc(toSX(i), toSY(v), 3.5, 0, Math.PI*2); ctx.fill();
       });
     }
-    drawLine(s.train, '#7c6dfa', false);
+    drawLine(s.train, '#c4a7ff', false);
     drawLine(s.val, '#f87171', true);
 
     // early stop marker for overfit
@@ -1002,7 +1002,7 @@ drawANNNet();
 
     // legend
     ctx.font = '10px DM Sans,sans-serif';
-    ctx.fillStyle = '#7c6dfa'; ctx.fillRect(pad, pad + 4, 16, 3);
+    ctx.fillStyle = '#c4a7ff'; ctx.fillRect(pad, pad + 4, 16, 3);
     ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'left'; ctx.fillText('Training Loss', pad + 20, pad + 10);
     ctx.fillStyle = '#f87171'; ctx.fillRect(pad + 130, pad + 4, 16, 3);
     ctx.fillStyle = '#94a3b8'; ctx.fillText('Validation Loss', pad + 150, pad + 10);
@@ -1060,7 +1060,7 @@ drawANNNet();
     var pad = 40, W = lw - pad * 2, H = lh - pad * 2 - 10;
     var bw = Math.min(60, W / n - 12);
 
-    ctx.fillStyle = '#475569'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#9da5b4'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
     ctx.fillText('← Output (Kanan ke Kiri = Mundur ke Layer Awal)', pad + W/2, lh - 4);
 
     var layerLabels = ['Layer 1\n(Awal)', 'Layer 2', 'Layer 3', 'Layer 4', 'Layer 5', 'Output'];
@@ -1077,7 +1077,7 @@ drawANNNet();
       ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
       ctx.fillText(v >= 1 ? v.toFixed(1) : v.toFixed(4), bx + bw/2, by - 5);
       // layer label
-      ctx.fillStyle = '#64748b'; ctx.font = '9px DM Sans,sans-serif';
+      ctx.fillStyle = '#9da5b4'; ctx.font = '9px DM Sans,sans-serif';
       ctx.fillText(layerLabels[i].split('\n')[0], bx + bw/2, pad + H + 14);
       if(layerLabels[i].includes('\n')){
         ctx.fillText(layerLabels[i].split('\n')[1], bx + bw/2, pad + H + 24);
@@ -1085,7 +1085,7 @@ drawANNNet();
     }
 
     // y-axis label
-    ctx.fillStyle = '#64748b'; ctx.font = '10px DM Sans,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#9da5b4'; ctx.font = '10px DM Sans,sans-serif'; ctx.textAlign = 'center';
     ctx.save(); ctx.translate(10, pad + H/2); ctx.rotate(-Math.PI/2);
     ctx.fillText('Besar Gradien', 0, 0); ctx.restore();
 
@@ -1158,13 +1158,13 @@ drawANNNet();
     ctx.beginPath(); ctx.moveTo(pad, pad); ctx.lineTo(pad, pad+H); ctx.lineTo(pad+W, pad+H); ctx.stroke();
 
     // axis labels
-    ctx.fillStyle = '#64748b'; ctx.font = '10px DM Sans,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#9da5b4'; ctx.font = '10px DM Sans,sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('Nilai Bobot (w)', pad + W/2, lh - 4);
     ctx.save(); ctx.translate(10, pad+H/2); ctx.rotate(-Math.PI/2);
     ctx.fillText('Loss', 0, 0); ctx.restore();
 
     // curve
-    ctx.beginPath(); ctx.strokeStyle = '#7c6dfa'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.strokeStyle = '#c4a7ff'; ctx.lineWidth = 2.5;
     for(var i = 0; i <= W; i++){
       var xv = xMin + (i/W)*(xMax-xMin);
       var yv = s.fn(xv);

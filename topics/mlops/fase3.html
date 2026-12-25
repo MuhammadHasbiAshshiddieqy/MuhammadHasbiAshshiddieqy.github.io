@@ -181,7 +181,7 @@
         <button id="dc-btn-code" onclick="dockerSim('code')" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 10px;border:1px solid var(--border);background:transparent;color:var(--text2);border-radius:5px;cursor:pointer;text-align:left;">Ubah <strong>kode Python</strong> (src/model.py)</button>
         <button id="dc-btn-req" onclick="dockerSim('req')" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 10px;border:1px solid var(--border);background:transparent;color:var(--text2);border-radius:5px;cursor:pointer;text-align:left;">Ubah <strong>requirements.txt</strong></button>
         <button id="dc-btn-base" onclick="dockerSim('base')" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 10px;border:1px solid var(--border);background:transparent;color:var(--text2);border-radius:5px;cursor:pointer;text-align:left;">Ubah <strong>base image</strong> (CUDA version)</button>
-        <button id="dc-btn-reset" onclick="dockerSim('reset')" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 10px;border:1px solid rgba(124,109,250,.3);background:rgba(124,109,250,.08);color:var(--accent);border-radius:5px;cursor:pointer;text-align:left;">Reset (semua cached)</button>
+        <button id="dc-btn-reset" onclick="dockerSim('reset')" style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:6px 10px;border:1px solid rgba(196,167,255,.3);background:rgba(196,167,255,.08);color:var(--accent);border-radius:5px;cursor:pointer;text-align:left;">Reset (semua cached)</button>
       </div>
       <div id="dc-info" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);line-height:1.8;padding:10px;background:var(--bg3);border-radius:6px;">
         Klik salah satu tombol untuk mensimulasikan perubahan.
@@ -303,7 +303,7 @@
 <div class="ctxt"><strong>Model weights: COPY vs Volume Mount vs Registry</strong>Jangan COPY model weights ke dalam Docker image jika ukurannya besar. Image 30GB tidak praktis untuk push/pull. Strategi yang lebih baik: (1) mount sebagai volume dari network storage (EFS, NFS, Cloud Storage FUSE), (2) download saat container startup dari object storage (S3, GCS) menggunakan entrypoint script, atau (3) gunakan dedicated model registry (MLflow, W&amp;B Artifacts) dan pull saat startup. Ini juga memisahkan siklus hidup model dan aplikasi.</div>
 </div>
 
-<div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Latihan</h3><ul>
 <li><strong>[Hands-on]</strong> Build dua versi Docker image untuk model inference sederhana: satu single-stage dan satu multi-stage. Bandingkan ukuran final (<code>docker images</code>). Berapa persen penghematan yang bisa dicapai?</li>
 <li><strong>[Debugging]</strong> Simulasikan environment hell: install PyTorch versi berbeda di dua Docker container (2.1.0 dan 2.3.0). Load model yang di-save dari satu versi ke versi lainnya. Dokumentasikan error yang muncul dan solusinya.</li>
 <li><strong>[Eksplorasi]</strong> Jalankan <code>docker run --gpus all nvidia/cuda:12.1.0-base-ubuntu22.04 nvidia-smi</code> di mesin dengan GPU. Eksperimen dengan <code>--gpus device=0</code> vs <code>--gpus all</code> untuk resource isolation. Bagaimana ini relevan untuk multi-tenant serving?</li>
@@ -341,7 +341,7 @@
     {id:'pip',label:'RUN pip install --upgrade pip',y:122,h:36,color:'rgba(45,212,191,0.4)',dep:'apt',desc:'Pip upgrade — depend on apt layer'},
     {id:'requirements',label:'COPY requirements.txt + pip install',y:168,h:36,color:'rgba(245,158,11,0.5)',dep:'pip',desc:'[!] Sering berubah — di-cache kalau requirements.txt tidak berubah'},
     {id:'code',label:'COPY . . (source code)',y:214,h:36,color:'rgba(74,222,128,0.5)',dep:'requirements',desc:'[!] SELALU rebuild saat kode berubah. Letakkan di akhir!'},
-    {id:'entry',label:'CMD ["python", "serve.py"]',y:260,h:28,color:'rgba(124,109,250,0.4)',dep:'code',desc:'Entrypoint — rebuild kalau code berubah'}
+    {id:'entry',label:'CMD ["python", "serve.py"]',y:260,h:28,color:'rgba(196,167,255,0.4)',dep:'code',desc:'Entrypoint — rebuild kalau code berubah'}
   ];
   function initDkr(){cv=document.getElementById('docker-canvas-2');if(!cv)return;var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width='100%';cv.style.maxWidth=W+'px';cv.style.height='auto';cv.style.aspectRatio=W+'/'+H;ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
     cv.onclick=function(e){
@@ -608,7 +608,7 @@ spec:
     ctx.clearRect(0,0,W,H);
 
     var cpuUtil = getCpuUtil(currentPods, reqPerSec);
-    var cpuColor = cpuUtil > 80 ? 'rgba(245,158,11,0.9)' : cpuUtil > 60 ? 'rgba(45,212,191,0.8)' : 'rgba(124,109,250,0.8)';
+    var cpuColor = cpuUtil > 80 ? 'rgba(245,158,11,0.9)' : cpuUtil > 60 ? 'rgba(45,212,191,0.8)' : 'rgba(196,167,255,0.8)';
 
     // Title
     ctx.fillStyle='rgba(255,255,255,0.7)';ctx.font='bold 10px IBM Plex Mono,monospace';ctx.textAlign='left';
@@ -651,8 +651,8 @@ spec:
       var isTerminating = i >= targetPods && i < currentPods;
 
       var alpha = isRunning ? 1 : isPending ? (0.3 + animPct*0.5) : 0.2;
-      var borderCol = isRunning ? 'rgba(45,212,191,0.6)' : isPending ? 'rgba(124,109,250,0.5)' : 'rgba(245,158,11,0.3)';
-      var bgCol = isRunning ? 'rgba(45,212,191,0.1)' : isPending ? 'rgba(124,109,250,0.06)' : 'rgba(245,158,11,0.05)';
+      var borderCol = isRunning ? 'rgba(45,212,191,0.6)' : isPending ? 'rgba(196,167,255,0.5)' : 'rgba(245,158,11,0.3)';
+      var bgCol = isRunning ? 'rgba(45,212,191,0.1)' : isPending ? 'rgba(196,167,255,0.06)' : 'rgba(245,158,11,0.05)';
 
       ctx.fillStyle=bgCol;ctx.strokeStyle=borderCol;ctx.lineWidth=1.5;
       roundRectK8s(ctx,px,py,podW,podH,5);
@@ -668,8 +668,8 @@ spec:
         if (hi === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
       }
       ctx.closePath();
-      ctx.fillStyle = isRunning ? 'rgba(45,212,191,' + (0.18 + alpha * 0.2) + ')' : isPending ? 'rgba(124,109,250,0.16)' : 'rgba(245,158,11,0.12)';
-      ctx.strokeStyle = isRunning ? 'rgba(45,212,191,' + (0.65 + alpha * 0.3) + ')' : isPending ? 'rgba(124,109,250,0.85)' : 'rgba(245,158,11,0.55)';
+      ctx.fillStyle = isRunning ? 'rgba(45,212,191,' + (0.18 + alpha * 0.2) + ')' : isPending ? 'rgba(196,167,255,0.16)' : 'rgba(245,158,11,0.12)';
+      ctx.strokeStyle = isRunning ? 'rgba(45,212,191,' + (0.65 + alpha * 0.3) + ')' : isPending ? 'rgba(196,167,255,0.85)' : 'rgba(245,158,11,0.55)';
       ctx.lineWidth = 1.4;
       if (isPending) ctx.setLineDash([2, 2]);
       ctx.fill(); ctx.stroke();
@@ -694,7 +694,7 @@ spec:
     var statusColor = 'rgba(255,255,255,0.5)';
     if(targetPods > currentPods){
       statusMsg = '↑ HPA: scale up +' + (targetPods-currentPods) + ' pod(s)';
-      statusColor = 'rgba(124,109,250,0.9)';
+      statusColor = 'rgba(196,167,255,0.9)';
     } else if(targetPods < currentPods){
       statusMsg = '↓ HPA: scale down -' + (currentPods-targetPods) + ' pod(s) (stabilization window)';
       statusColor = 'rgba(245,158,11,0.8)';
@@ -762,7 +762,7 @@ spec:
 })();
 </script>
 
-<div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Latihan</h3><ul>
 <li><strong>[Hands-on]</strong> Buat local K8s cluster menggunakan minikube atau kind. Deploy model serving sederhana (bisa mock endpoint) sebagai Deployment dengan 2 replicas dan Service. Verifikasi traffic load-balanced dengan <code>kubectl logs</code>.</li>
 <li><strong>[Debugging]</strong> Sengaja buat Deployment dengan resource request GPU yang melebihi kapasitas node (misal request 4 GPU tapi node punya 2). Amati status Pod (<code>kubectl describe pod</code>). Apa yang terjadi dan bagaimana cara fix-nya?</li>
 <li><strong>[Eksplorasi]</strong> Setup HPA dengan metric custom menggunakan Prometheus + Prometheus Adapter. Definisikan metric <code>inference_queue_depth</code> dan konfigurasi HPA untuk scale berdasarkan queue depth, bukan CPU. Mengapa ini lebih relevan untuk ML serving?</li>
@@ -822,7 +822,7 @@ spec:
       var col=i%4,row=Math.floor(i/4);
       var px=30+col*(podW+6),py=40+row*(podH+4);
       var cpuW=(cpu/8)*podW,memH=(mem/8)*podH*0.6;
-      ctx.fillStyle='rgba(124,109,250,0.15)';ctx.strokeStyle='rgba(124,109,250,0.4)';ctx.lineWidth=1;
+      ctx.fillStyle='rgba(196,167,255,0.15)';ctx.strokeStyle='rgba(196,167,255,0.4)';ctx.lineWidth=1;
       ctx.beginPath();ctx.roundRect(px,py,podW,podH,4);ctx.fill();ctx.stroke();
       ctx.fillStyle='rgba(74,222,128,0.3)';ctx.fillRect(px,py,cpuW,8);
       ctx.fillStyle='rgba(45,212,191,0.3)';ctx.fillRect(px,py+10,memH,podH-12);
@@ -1021,13 +1021,13 @@ tuner = tune.<span class="fn">Tuner</span>(
 <div class="viz-body">
   <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);">
     <div style="display:grid;grid-template-columns:1fr;gap:12px;max-width:520px;">
-      <div style="background:var(--bg3);border:1px solid rgba(124,109,250,.3);border-radius:8px;padding:12px;">
+      <div style="background:var(--bg3);border:1px solid rgba(196,167,255,.3);border-radius:8px;padding:12px;">
         <div style="color:var(--accent);font-weight:600;margin-bottom:8px;">Head Node (1x)</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:10px;">
-          <div style="background:rgba(124,109,250,.1);border-radius:4px;padding:6px;">GCS (Global Control Store)<br><span style="color:var(--text3);">metadata cluster</span></div>
-          <div style="background:rgba(124,109,250,.1);border-radius:4px;padding:6px;">Raylet (Scheduler)<br><span style="color:var(--text3);">distribusi task</span></div>
-          <div style="background:rgba(124,109,250,.1);border-radius:4px;padding:6px;">Dashboard<br><span style="color:var(--text3);">monitoring UI</span></div>
-          <div style="background:rgba(124,109,250,.1);border-radius:4px;padding:6px;">Object Store<br><span style="color:var(--text3);">shared memory</span></div>
+          <div style="background:rgba(196,167,255,.1);border-radius:4px;padding:6px;">GCS (Global Control Store)<br><span style="color:var(--text3);">metadata cluster</span></div>
+          <div style="background:rgba(196,167,255,.1);border-radius:4px;padding:6px;">Raylet (Scheduler)<br><span style="color:var(--text3);">distribusi task</span></div>
+          <div style="background:rgba(196,167,255,.1);border-radius:4px;padding:6px;">Dashboard<br><span style="color:var(--text3);">monitoring UI</span></div>
+          <div style="background:rgba(196,167,255,.1);border-radius:4px;padding:6px;">Object Store<br><span style="color:var(--text3);">shared memory</span></div>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
@@ -1050,7 +1050,7 @@ tuner = tune.<span class="fn">Tuner</span>(
 </div>
 </div>
 
-<div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Latihan</h3><ul>
 <li><strong>[Hands-on]</strong> Jalankan Ray cluster lokal dengan <code>ray start --head</code>. Implementasikan parallel evaluation: evaluasi 100 random hyperparameter configs secara paralel menggunakan <code>@ray.remote</code>. Bandingkan waktu vs sequential loop.</li>
 <li><strong>[Distributed Training]</strong> Gunakan Ray Train untuk melatih model klasifikasi sederhana di 2 workers. Verifikasi bahwa gradient sync benar: kedua workers harus konvergen ke loss yang sama setelah beberapa epoch.</li>
 <li><strong>[Eksplorasi]</strong> Bandingkan ASHA scheduler vs Bayesian optimization (Optuna/BoHB) di Ray Tune untuk hyperparameter search pada dataset kecil. Berapa banyak trial yang dibutuhkan masing-masing untuk menemukan konfigurasi yang sama baiknya?</li>
@@ -1202,10 +1202,10 @@ training_df = store.<span class="fn">get_historical_features</span>(
     <div style="display:grid;grid-template-columns:100px 1fr;gap:8px;align-items:start;max-width:500px;">
       <div style="color:var(--text3);font-size:10px;padding-top:4px;">Timeline</div>
       <div style="position:relative;height:8px;background:rgba(255,255,255,0.06);border-radius:4px;">
-        <div style="position:absolute;left:0;top:-4px;bottom:-4px;width:100%;border-radius:4px;background:linear-gradient(90deg, rgba(124,109,250,.2), rgba(45,212,191,.2));"></div>
+        <div style="position:absolute;left:0;top:-4px;bottom:-4px;width:100%;border-radius:4px;background:linear-gradient(90deg, rgba(196,167,255,.2), rgba(45,212,191,.2));"></div>
       </div>
       <div style="color:var(--text3);font-size:9px;text-align:right;padding-right:8px;">Jan 1</div>
-      <div style="background:rgba(124,109,250,.12);border-left:2px solid var(--accent);border-radius:4px;padding:6px 8px;font-size:10px;">Feature tersimpan: <strong style="color:var(--accent);">avg_spend_7d = 85.2</strong></div>
+      <div style="background:rgba(196,167,255,.12);border-left:2px solid var(--accent);border-radius:4px;padding:6px 8px;font-size:10px;">Feature tersimpan: <strong style="color:var(--accent);">avg_spend_7d = 85.2</strong></div>
       <div style="color:var(--text3);font-size:9px;text-align:right;padding-right:8px;">Jan 15 ← label</div>
       <div style="background:rgba(45,212,191,.1);border-left:2px solid var(--teal);border-radius:4px;padding:6px 8px;font-size:10px;">
         <strong>Training event:</strong> "customer churned" (label = 1)<br>
@@ -1224,7 +1224,7 @@ training_df = store.<span class="fn">get_historical_features</span>(
 </div>
 </div>
 
-<div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Latihan</h3><ul>
 <li><strong>[Hands-on]</strong> Setup Feast dengan local file source dan SQLite online store. Definisikan 3 feature views untuk domain e-commerce (customer, product, session). Materialize dan test retrieval dengan <code>get_online_features</code>.</li>
 <li><strong>[Bug Hunting]</strong> Buat dataset training yang sengaja memiliki training-serving skew: gunakan satu definisi fitur untuk training (rata-rata 7 hari) dan definisi berbeda untuk serving (rata-rata 14 hari). Train model, deploy, dan dokumentasikan berapa besar degradasi metrik yang dihasilkan.</li>
 <li><strong>[Arsitektur]</strong> Bandingkan Feast vs Tecton vs Hopsworks. Untuk startup dengan data &lt;100GB dan tim 5 orang, mana yang paling cost-effective? Buat ADR (Architecture Decision Record) singkat.</li>
@@ -1253,7 +1253,7 @@ training_df = store.<span class="fn">get_historical_features</span>(
 (function(){
   var cv,ctx,W=420,H=260,fsMode=1,selectedFS=null;
   var components=[
-    {id:'stream',label:'Stream / Batch Sources',x:60,y:120,color:'rgba(124,109,250,0.3)',desc:'Data sources: Kafka events,<br>batch upload, CDC logs'},
+    {id:'stream',label:'Stream / Batch Sources',x:60,y:120,color:'rgba(196,167,255,0.3)',desc:'Data sources: Kafka events,<br>batch upload, CDC logs'},
     {id:'transform',label:'Feature Engineering',x:210,y:70,color:'rgba(45,212,191,0.3)',desc:'Transform raw data → features.<br>Aggregations, embeddings,<br>time-window calculations'},
     {id:'offline',label:'Offline Store',x:210,y:150,color:'rgba(245,158,11,0.3)',desc:'Data lake / warehouse.<br>Parquet, Delta Lake, Iceberg.<br>Untuk training & batch scoring.'},
     {id:'online',label:'Online Store',x:360,y:120,color:'rgba(74,222,128,0.3)',desc:'Low-latency KV store.<br>Redis, DynamoDB, Cassandra.<br>Serving real-time predictions.'},
@@ -1517,7 +1517,7 @@ serverless = <span class="fn">ServerlessInferenceConfig</span>(
     var bars = [
       { label: 'SageMaker\nReal-time', cost: costs.sagemaker, color: 'rgba(245,158,11,0.8)' },
       { label: 'SageMaker\nServerless', cost: costs.serverless, color: 'rgba(45,212,191,0.8)' },
-      { label: 'Self-hosted\n(K8s+ops)', cost: costs.k8s, color: 'rgba(124,109,250,0.8)' },
+      { label: 'Self-hosted\n(K8s+ops)', cost: costs.k8s, color: 'rgba(196,167,255,0.8)' },
     ];
 
     var barW = (W - 60) / bars.length - 16;
@@ -1564,7 +1564,7 @@ serverless = <span class="fn">ServerlessInferenceConfig</span>(
       recColor = 'rgba(45,212,191,0.8)';
     } else if(costs.k8s < costs.sagemaker * 0.6){
       rec = '→ Self-hosted 40%+ lebih hemat — pertimbangkan jika ops mature';
-      recColor = 'rgba(124,109,250,0.8)';
+      recColor = 'rgba(196,167,255,0.8)';
     } else {
       rec = '→ SageMaker cost-competitive, nilai DevOps-nya tinggi';
       recColor = 'rgba(245,158,11,0.8)';
@@ -1596,7 +1596,7 @@ serverless = <span class="fn">ServerlessInferenceConfig</span>(
 <div class="ctxt"><strong>Multi-cloud dan hybrid strategy</strong>Tim ML yang mature sering menggunakan hybrid approach: AWS SageMaker untuk training (karena managed distributed training yang excellent dan spot instance), GCP BigQuery + Vertex AI Pipelines untuk orchestration (karena BigQuery integration superior untuk feature engineering), dan self-hosted Kubernetes untuk serving (karena biaya dan kontrol). Kuncinya: pastikan model artifact dan data format agnostic terhadap platform — gunakan MLflow sebagai abstraksi layer, ONNX untuk model portability, dan Parquet/Arrow untuk data format.</div>
 </div>
 
-<div class="cc" style="border-color:rgba(124,109,250,.2);background:rgba(124,109,250,.04);"><h3>Latihan</h3><ul>
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);"><h3>Latihan</h3><ul>
 <li><strong>[Evaluasi]</strong> Buat scorecard perbandingan SageMaker vs Vertex AI vs Azure ML untuk use case spesifik: startup fintech, 3 model di production, tim ML 4 orang, regulasi ketat soal data residency. Kriteria: cost, compliance, ease of use, vendor lock-in risk.</li>
 <li><strong>[Hands-on]</strong> Deploy model ke SageMaker Serverless Inference (gratis tier tersedia). Bandingkan cold start latency vs warm latency. Kapan serverless tidak cocok untuk ML serving?</li>
 <li><strong>[Arsitektur]</strong> Desain ML platform stack untuk perusahaan yang sudah on-premise (tidak bisa pakai cloud publik karena data sensitivity). Tools yang bisa digunakan: MLflow, Kubeflow/Argo, MinIO (S3-compatible), Seldon Core, Feast. Buat diagram arsitektur dan identifikasi 3 risiko utama implementasi.</li>

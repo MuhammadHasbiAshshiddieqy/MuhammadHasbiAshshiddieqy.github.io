@@ -51,14 +51,19 @@
 #rtsec4 .rt4z-card h5 { font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--text); margin:0 0 6px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
 #rtsec4 .rt4z-card p { font-size:12.5px; color:var(--text2); line-height:1.58; margin:0; }
 #rtsec4 .rt4z-grp-lbl { font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--text3); margin:10px 0 6px; }
-#rtsec4 .rt4z-canvas-wrap { background:#090b10; border:1px solid var(--border2); border-radius:10px; padding:10px; display:flex; justify-content:center; align-items:center; margin-top:10px; }
+#rtsec4 .rt4z-canvas-wrap { background:#141416; border:1px solid var(--border2); border-radius:10px; padding:10px; display:flex; justify-content:center; align-items:center; margin-top:10px; }
 #rtsec4 .rt4z-tel-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
 #rtsec4 .rt4z-tel { background:var(--bg3); border:1px solid var(--border); border-radius:9px; padding:11px 13px; min-width:0; }
 #rtsec4 .rt4z-tel-lbl { font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--text3); margin-bottom:4px; }
 #rtsec4 .rt4z-tel-val { font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600; color:var(--text); line-height:1.35; word-break:break-word; }
 #rtsec4 .rt4z-tel-sub { font-size:12px; color:var(--text2); margin-top:4px; line-height:1.48; }
+#rtsec4 .rt4z-node { cursor:pointer; }
+#rtsec4 .rt4z-node rect { transition:stroke-width .15s, fill-opacity .15s; }
+#rtsec4 .rt4z-ipr-detail { background:var(--bg3); border:1px solid var(--border2); border-radius:10px; padding:14px 16px; margin-top:12px; }
+#rtsec4 .rt4z-ipr-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:10px; }
+#rtsec4 .rt4z-ipr-meta { font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--text3); margin-bottom:4px; }
 @media (max-width:680px) {
-  #rtsec4 .rt4z-grid2, #rtsec4 .rt4z-tel-grid { grid-template-columns:1fr; }
+  #rtsec4 .rt4z-grid2, #rtsec4 .rt4z-tel-grid, #rtsec4 .rt4z-ipr-grid { grid-template-columns:1fr; }
 }
 </style>
 
@@ -115,6 +120,153 @@
     <div class="rt4z-card">
       <h5>Langkah 2 — Low-Noise Host Discovery <span class="cs-badge-blue">PASIF / TERARAH</span></h5>
       <p>Menjalankan <code>nmap -sn</code> atau ping sweep ke 254 IP sekaligus terlihat mencolok di sensor IDS karena menciptakan lonjakan ICMP/ARP horizontal dalam waktu singkat. Prioritaskan sumber pasif yang jauh lebih natural: enumerasi objek komputer melalui <strong>AD DNS / LDAP</strong> (saat foothold sudah domain-joined di <code>corp.lab</code>), pembacaan <strong>ARP cache</strong> yang terus terisi trafik normal, serta kueri <strong>reverse PTR</strong> terarah ke DNS internal untuk IP kandidat yang relevan dengan scope.</p>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>Memetakan Kepemilikan IP Ranges Internal (Siapa Pemilik Subnet Mana?)</h4>
+    <p>Melakukan pemindaian buta terhadap seluruh ruang privat <code>10.0.0.0/8</code> (<strong>16,7 juta IP</strong>) atau <code>172.16.0.0/12</code> (<strong>1 juta IP</strong>) tidak realistis, lambat, dan langsung menyalakan alarm SOC. Di jaringan enterprise, praktisi memetakan <strong>siapa pemilik setiap blok IP internal</strong> (kantor cabang, VLAN divisi, zona server, hingga Tier 0 DC) dengan membaca metadata infrastruktur yang memang sudah tersimpan secara resmi — tanpa mengetuk satu port pun di subnet tujuan:</p>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Sumber Metadata Internal</th>
+          <th>Perintah Read-Only / Audit Berizin</th>
+          <th>Informasi Kepemilikan IP Range</th>
+          <th>Mitigasi &amp; Hardening Blue Team</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>AD Sites &amp; Subnets</strong><br><span style="font-size:11px;color:var(--text3);"><code>CN=Subnets,CN=Sites</code></span></td>
+          <td><code>Get-ADReplicationSubnet -Filter * | Select Name,Site,Description</code><br><code>ldapsearch ... "(objectClass=subnet)" cn siteObject description</code></td>
+          <td>Memetakan langsung blok CIDR (<code>10.10.20.0/24</code>, <code>10.20.10.0/24</code>) ke nama site, cabang, &amp; deskripsi pemiliknya — <strong>0 paket</strong> ke subnet tujuan.</td>
+          <td>Sanitasi deskripsi objek subnet (hindari label sensitif seperti <code>PCI-Cardholder</code> atau <code>Core-Finance</code>) &amp; batasi akses baca LDAP bila memungkinkan.</td>
+        </tr>
+        <tr>
+          <td><strong>Internal DNS Forward &amp; Reverse Zones</strong><br><span style="font-size:11px;color:var(--text3);"><code>*.in-addr.arpa</code></span></td>
+          <td><code>Get-DnsServerZone</code><br><code>dig @10.10.10.10 -x 10.10.30.15 +short</code></td>
+          <td>Mengungkap seluruh subnet aktif yang memiliki reverse lookup zone (mis. <code>20.10.10.in-addr.arpa</code>) beserta pola penamaan host per unit bisnis.</td>
+          <td>Blokir zone transfer (AXFR) hanya ke secondary DNS resmi, pisahkan zona AD-integrated sensitif, dan terapkan higiene penamaan PTR.</td>
+        </tr>
+        <tr>
+          <td><strong>DHCP Scopes &amp; Routing / Gateway</strong></td>
+          <td><code>Get-DhcpServerv4Scope</code> (audit berizin)<br><code>ip route</code> / <code>route print</code> / <code>traceroute -n</code> terbatas</td>
+          <td>Membedakan range aktif yang sedang membagikan lease workstation/server vs range kosong serta memetakan router/hop antar-VLAN.</td>
+          <td>Batasi grup pembaca konfigurasi DHCP, gunakan reservasi ketat, dan terapkan ACL router antar-VLAN berbasis prinsip least privilege.</td>
+        </tr>
+        <tr>
+          <td><strong>IPAM / CMDB / NetBox</strong><br><span style="font-size:11px;color:var(--text3);">Inventaris Resmi</span></td>
+          <td>Review akses berizin di NetBox / Infoblox / dokumentasi CMDB RoE</td>
+          <td>Sumber kebenaran (<em>source of truth</em>) pemilik bisnis tiap CIDR internal, kontak eskalasi insiden, dan klasifikasi zona (Corp vs Prod vs Tier 0).</td>
+          <td>Wajibkan SSO + RBAC pada IPAM/CMDB dan tegakkan firewall East-West <em>default-deny</em> agar mengetahui CIDR site lain tidak otomatis membuka akses jaringan.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Interactive Explorer: Internal IP Range Ownership Map -->
+  <div class="viz-wrap" id="rt4z_iprange_viz">
+    <div class="viz-title">Interactive Explorer — Peta Kepemilikan IP Ranges Internal (10.0.0.0/8 → Pemilik Subnet)</div>
+    <div class="viz-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:10px;">Pilih <strong>lensa sumber metadata</strong> di bawah lalu klik salah satu <strong>blok subnet internal</strong> pada peta untuk melihat siapa pemilik CIDR tersebut, kueri read-only tersanitasi, profil noise, dan kontrol hardening Blue Team.</p>
+
+      <div class="rt4z-grp-lbl">1. Lensa Sumber Metadata Kepemilikan</div>
+      <div class="cs-ctrl-row" id="rt4z_ipr_lenses">
+        <button type="button" class="cs-pill-btn active" data-lens="ad">AD Sites &amp; Subnets</button>
+        <button type="button" class="cs-pill-btn" data-lens="dns">Reverse DNS (in-addr.arpa)</button>
+        <button type="button" class="cs-pill-btn" data-lens="dhcp">DHCP Scopes &amp; Route</button>
+        <button type="button" class="cs-pill-btn" data-lens="blue">Blue Team Hardening</button>
+      </div>
+
+      <div class="cs-svg-scroll cs-svg-wide">
+        <svg viewBox="0 0 860 226" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Peta interaktif 4 blok IP range internal corp.lab dari ruang alamat 10.0.0.0/8 ke pemilik site, workstation, app server, dan cabang">
+          <rect x="2" y="2" width="856" height="222" rx="12" fill="#141416" stroke="#3c3c3c" stroke-width="1"/>
+          <text x="24" y="28" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#e4e4e7">ENTERPRISE INTERNAL IP RANGE OWNERSHIP MAP — CORP.LAB (KLIK SUBNET)</text>
+          <text x="836" y="28" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#9da5b4" text-anchor="end">RFC 1918 · METADATA-FIRST · ZERO BLIND SCAN</text>
+
+          <!-- Root space banner -->
+          <rect x="24" y="42" width="812" height="32" rx="7" fill="#1f2937" stroke="#58b4ff" stroke-width="1.2"/>
+          <text x="430" y="62" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#9cdcfe" text-anchor="middle">10.0.0.0/8 (16.777.216 IP) — JANGAN SCAN BUTA · PIVOT LEWAT PEMILIK SUBNET (AD / DNS / DHCP / IPAM)</text>
+
+          <!-- Connector lines -->
+          <line x1="126" y1="74" x2="126" y2="96" stroke="#f48771" stroke-width="1.5"/>
+          <line x1="328" y1="74" x2="328" y2="96" stroke="#58b4ff" stroke-width="1.5"/>
+          <line x1="532" y1="74" x2="532" y2="96" stroke="#4ec9b0" stroke-width="1.5"/>
+          <line x1="734" y1="74" x2="734" y2="96" stroke="#f5bf4f" stroke-width="1.5"/>
+
+          <!-- Subnet 1: Tier 0 Core / DC -->
+          <g class="rt4z-node active" data-sub="0" role="button" tabindex="0" aria-pressed="true" aria-label="10.10.10.0/24 Tier 0 Core dan Domain Controller">
+            <rect class="rt4z-node-box" x="24" y="96" width="200" height="92" rx="9" fill="#2c191a" stroke="#f48771" stroke-width="2.5"/>
+            <rect x="36" y="106" width="76" height="16" rx="4" fill="#3f2123" stroke="#f48771" stroke-width="0.9"/>
+            <text x="74" y="117.5" font-family="IBM Plex Mono, monospace" font-size="8" font-weight="700" fill="#ffc2b8" text-anchor="middle">TIER 0 · CORE</text>
+            <text x="36" y="141" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" fill="#f3f4f6">10.10.10.0/24</text>
+            <text x="36" y="159" font-family="DM Sans, sans-serif" font-size="11" fill="#c5c9d1">Site: JKT-DC-Core</text>
+            <text x="36" y="176" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#ffc2b8">DC · KDC · ADCS · DNS</text>
+          </g>
+
+          <!-- Subnet 2: JKT-HQ Workstation -->
+          <g class="rt4z-node" data-sub="1" role="button" tabindex="0" aria-pressed="false" aria-label="10.10.20.0/24 JKT-HQ Workstation">
+            <rect class="rt4z-node-box" x="230" y="96" width="198" height="92" rx="9" fill="#182433" stroke="#58b4ff" stroke-width="1.3"/>
+            <rect x="242" y="106" width="84" height="16" rx="4" fill="#1f344d" stroke="#58b4ff" stroke-width="0.9"/>
+            <text x="284" y="117.5" font-family="IBM Plex Mono, monospace" font-size="8" font-weight="700" fill="#bae6fd" text-anchor="middle">WORKSTATION</text>
+            <text x="242" y="141" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" fill="#f3f4f6">10.10.20.0/24</text>
+            <text x="242" y="159" font-family="DM Sans, sans-serif" font-size="11" fill="#c5c9d1">Site: JKT-HQ-User</text>
+            <text x="242" y="176" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#9cdcfe">Foothold · Laptop Staff</text>
+          </g>
+
+          <!-- Subnet 3: App & DB Server -->
+          <g class="rt4z-node" data-sub="2" role="button" tabindex="0" aria-pressed="false" aria-label="10.10.30.0/24 App dan DB Server">
+            <rect class="rt4z-node-box" x="434" y="96" width="198" height="92" rx="9" fill="#152824" stroke="#4ec9b0" stroke-width="1.3"/>
+            <rect x="446" y="106" width="76" height="16" rx="4" fill="#1c3b35" stroke="#4ec9b0" stroke-width="0.9"/>
+            <text x="484" y="117.5" font-family="IBM Plex Mono, monospace" font-size="8" font-weight="700" fill="#cbf5eb" text-anchor="middle">PROD · TIER 1</text>
+            <text x="446" y="141" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" fill="#f3f4f6">10.10.30.0/24</text>
+            <text x="446" y="159" font-family="DM Sans, sans-serif" font-size="11" fill="#c5c9d1">Site: JKT-App-DB</text>
+            <text x="446" y="176" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#9ee8d8">ERP · API · MSSQL · PG</text>
+          </g>
+
+          <!-- Subnet 4: Branch / VPN -->
+          <g class="rt4z-node" data-sub="3" role="button" tabindex="0" aria-pressed="false" aria-label="10.20.10.0/24 Branch dan VPN">
+            <rect class="rt4z-node-box" x="638" y="96" width="198" height="92" rx="9" fill="#2b2416" stroke="#f5bf4f" stroke-width="1.3"/>
+            <rect x="650" y="106" width="82" height="16" rx="4" fill="#3d321c" stroke="#f5bf4f" stroke-width="0.9"/>
+            <text x="691" y="117.5" font-family="IBM Plex Mono, monospace" font-size="8" font-weight="700" fill="#fce8b3" text-anchor="middle">BRANCH / VPN</text>
+            <text x="650" y="141" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" fill="#f3f4f6">10.20.10.0/24</text>
+            <text x="650" y="159" font-family="DM Sans, sans-serif" font-size="11" fill="#c5c9d1">Site: SBY-Branch-VPN</text>
+            <text x="650" y="176" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#fce8b3">Kantor Cabang · Remote</text>
+          </g>
+
+          <!-- East-West Firewall Strip -->
+          <rect x="24" y="196" width="812" height="18" rx="4" fill="#252526" stroke="#3c3c3c" stroke-width="1"/>
+          <text x="430" y="208.5" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#d2a8ff" text-anchor="middle">KONTROL BLUE TEAM: DEFAULT-DENY EAST-WEST ACL · SANITASI DESKRIPSI AD SUBNET &amp; PTR · HONEYPOT CANARY DI RANGE KOSONG</text>
+        </svg>
+      </div>
+
+      <div class="rt4z-ipr-detail" id="rt4z_ipr_detail">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <strong id="rt4z_ipr_title" style="font-size:13.5px;color:var(--text);">10.10.10.0/24 — JKT-DC-Core (Tier 0)</strong>
+          <span id="rt4z_ipr_badge" class="cs-badge-red">AD SITES &amp; SUBNETS</span>
+        </div>
+        <div class="rt4z-ipr-grid">
+          <div>
+            <div class="rt4z-ipr-meta">Kueri Read-Only / Audit</div>
+            <div class="cs-console" id="rt4z_ipr_cmd" style="font-size:11px;padding:9px 11px;"></div>
+          </div>
+          <div>
+            <div class="rt4z-ipr-meta">Metadata Pemilik Tersanitasi</div>
+            <div class="cs-console" id="rt4z_ipr_out" style="font-size:11px;padding:9px 11px;"></div>
+          </div>
+          <div>
+            <div class="rt4z-ipr-meta">Scope &amp; Profil Noise</div>
+            <p id="rt4z_ipr_scope" style="font-size:12.5px;color:var(--text2);line-height:1.58;margin:0;"></p>
+          </div>
+          <div>
+            <div class="rt4z-ipr-meta">Hardening Blue Team</div>
+            <p id="rt4z_ipr_fix" style="font-size:12.5px;color:var(--text2);line-height:1.58;margin:0;"></p>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -181,6 +333,16 @@
 <span class="cm"># === LANGKAH 2: Low-Noise Discovery (tanpa ping sweep massal) ===</span>
 <span class="fn">dig</span> <span class="st">_ldap._tcp.dc._msdcs.corp.lab</span> SRV <span class="tp">+short</span> <span class="cm"># temukan DC via AD DNS</span>
 <span class="fn">dig</span> <span class="tp">-x</span> <span class="st">10.10.20.15</span> <span class="tp">+short</span>                    <span class="cm"># reverse PTR terarah pada host relevan</span>
+
+<span class="cm"># === LANGKAH 2B: Pemetaan Pemilik IP Ranges Internal (0 paket ke subnet target!) ===</span>
+<span class="cm"># PowerShell (host domain-joined berizin): AD Sites &amp; Subnets, Reverse DNS, &amp; DHCP Scope</span>
+<span class="fn">nltest</span> /dsgetsite                                         <span class="cm"># site AD host foothold saat ini</span>
+<span class="fn">Get-ADReplicationSubnet</span> <span class="tp">-Filter *</span> | <span class="fn">Select</span> Name,Site,Description
+<span class="fn">Get-DnsServerZone</span> | <span class="fn">Select</span> ZoneName,IsReverseLookupZone   <span class="cm"># daftar zona *.in-addr.arpa</span>
+<span class="fn">Get-DhcpServerv4Scope</span> | <span class="fn">Select</span> ScopeId,SubnetMask,Name,State
+<span class="cm"># Alternatif Linux (LDAP berizin RoE): baca CN=Subnets,CN=Sites,CN=Configuration</span>
+<span class="fn">ldapsearch</span> <span class="tp">-x -H</span> ldap://dc01.corp.lab <span class="tp">-b</span> <span class="st">"CN=Subnets,CN=Sites,CN=Configuration,DC=corp,DC=lab"</span> \
+  <span class="st">"(objectClass=subnet)"</span> cn siteObject description
 
 <span class="cm"># === LANGKAH 3A: Scoped Scan Direct LAN / Ligolo-ng TUN (in-scope corp.lab) ===</span>
 <span class="fn">nmap</span> <span class="tp">-sT -Pn -T2 --top-ports</span> 20 <span class="tp">-iL</span> targets.txt <span class="tp">-oA</span> scan_scoped_t2
@@ -2064,5 +2226,215 @@ Akun layanan: gMSA / Virtual Account (tanpa pass)</pre></div>
       }
     ]
   });
+
+  /* ══════════════════════════════════════════════════════════════════ */
+  /* LAB 4.0b — Internal IP Range Ownership Map Explorer                */
+  /* ══════════════════════════════════════════════════════════════════ */
+  (function initRt4zIpRangeExplorer() {
+    var viz = document.getElementById('rt4z_iprange_viz');
+    if (!viz) return;
+
+    var subnets = [
+      {
+        title: '10.10.10.0/24 — JKT-DC-Core (Tier 0)',
+        owner: 'IT Identity & Infrastructure Team',
+        stroke: '#f48771',
+        lenses: {
+          ad: {
+            badge: 'AD SITES & SUBNETS', bcls: 'cs-badge-red',
+            cmd: 'Get-ADReplicationSubnet -Identity "10.10.10.0/24" -Properties Description |\n  Select Name, Site, Description',
+            out: 'Name        : 10.10.10.0/24\nSite        : JKT-DC-Core\nDescription : Domain Controllers, KDC, DNS (Tier 0)\n# 0 paket dikirim ke 10.10.10.0/24 (hanya baca LDAP Configuration)',
+            scope: 'Kritis (Tier 0): jangan lakukan port scan massal tanpa izin tertulis khusus. Gunakan hasil AD Site untuk memvalidasi apakah subnet ini masuk atau keluar RoE.',
+            fix: 'Hindari deskripsi terlalu deskriptif seperti "Tier0-PKI-CA-Root"; gunakan kode netral (mis. "SITE-01-INFRA") serta pantau kueri LDAP massal ke CN=Subnets.'
+          },
+          dns: {
+            badge: 'REVERSE DNS ZONE', bcls: 'cs-badge-blue',
+            cmd: 'Get-DnsServerZone | ? {$_.ZoneName -like "*10.10.10*"} |\n  Select ZoneName, IsReverseLookupZone\ndig @10.10.10.10 -x 10.10.10.10 +short',
+            out: 'ZoneName               : 10.10.10.in-addr.arpa (AD-Integrated)\n10.10.10.10.in-addr.arpa → dc01.corp.lab.\n10.10.10.11.in-addr.arpa → adcs01.corp.lab.',
+            scope: 'Cukup 1–2 kueri PTR atau pembacaan metadata zona untuk mengenali peran host kritis tanpa probing SMB/RDP langsung.',
+            fix: 'Blokir AXFR hanya ke secondary DNS resmi, hindari penamaan host yang membocorkan fungsi sensitif di PTR, dan korelasikan lonjakan PTR lookup di Zeek dns.log.'
+          },
+          dhcp: {
+            badge: 'DHCP & ROUTING', bcls: 'cs-badge-amber',
+            cmd: 'ip route get 10.10.10.10\nGet-DhcpServerv4Scope | ? {$_.ScopeId -eq "10.10.10.0"}',
+            out: 'DHCP Scope : TIDAK ADA (IP statis khusus server inti)\nRoute      : via 10.10.20.1 dev eth0 (lewat core firewall)\n# Range server Tier 0 biasanya statis dan tidak muncul di DHCP.',
+            scope: 'Ketiadaan DHCP scope mengindikasikan segmen server statis/terproteksi firewall. Pastikan hop routing tidak melanggar batasan segmen RoE.',
+            fix: 'Pisahkan Tier 0 di belakang firewall dedicated (default-deny kecuali 88/389/636/445 dari klien yang butuh autentikasi) dan blokir RDP/WinRM dari VLAN user.'
+          },
+          blue: {
+            badge: 'BLUE TEAM HARDENING', bcls: 'cs-badge-green',
+            cmd: '# Validasi kebijakan firewall east-west & monitoring di lab:\nGet-NetFirewallRule -DisplayName "*Block-User-to-Tier0*"',
+            out: 'Policy   : PAW-Only Admin Access (RDP 3389 / WinRM 5985)\nSegment  : VLAN 10 (Strict ACL from VLAN 20/30/Branch)\nTelemetry: WinEvent 4662 + Zeek notice.log (LDAP/DNS enum)',
+            scope: 'Mengetahui pemilik subnet 10.10.10.0/24 seharusnya tidak pernah otomatis membuka jalur serangan. Pertahanan berlapis memutus pergerakan dari VLAN user.',
+            fix: 'Wajibkan Privileged Access Workstation (PAW), MFA/FIDO2 untuk admin Tier 0, sanitasi deskripsi AD Subnet, dan pasang decoy alert bila IP kosong di VLAN 10 diakses.'
+          }
+        }
+      },
+      {
+        title: '10.10.20.0/24 — JKT-HQ-User (Workstation)',
+        owner: 'Workplace IT / End-User Computing',
+        stroke: '#58b4ff',
+        lenses: {
+          ad: {
+            badge: 'AD SITES & SUBNETS', bcls: 'cs-badge-blue',
+            cmd: 'nltest /dsgetsite\nGet-ADReplicationSubnet -Identity "10.10.20.0/24" | Select Name,Site,Description',
+            out: 'Current Site : JKT-HQ-User\nName         : 10.10.20.0/24\nDescription  : Jakarta HQ Floor 3-5 Workstations',
+            scope: 'Noise nol: nltest hanya mengonfirmasi site host foothold saat ini. Menunjukkan range user biasa yang umumnya terhubung ke banyak lease DHCP.',
+            fix: 'Batasi visibilitas antar-workstation dengan Private VLAN (PVLAN) / client isolation meski berada pada satu blok /24.'
+          },
+          dns: {
+            badge: 'REVERSE DNS ZONE', bcls: 'cs-badge-blue',
+            cmd: 'dig -x 10.10.20.42 +short\nResolve-DnsName -Name 10.10.20.15 -Type PTR',
+            out: '42.20.10.10.in-addr.arpa → wkst-fin-042.corp.lab.\n15.20.10.10.in-addr.arpa → filesrv01.corp.lab.',
+            scope: 'Penamaan host seperti wkst-fin-* atau wkst-hr-* sering langsung mengungkap divisi pemilik IP tanpa menyentuh SMB host tersebut.',
+            fix: 'Gunakan skema penamaan berbasis asset tag netral (mis. AST-004921.corp.lab), bukan label departemen atau jabatan (dir-finance-*).'
+          },
+          dhcp: {
+            badge: 'DHCP & ROUTING', bcls: 'cs-badge-amber',
+            cmd: 'ipconfig /all | findstr /i "IPv4 Subnet Gateway DHCP"\nGet-DhcpServerv4Scope -ScopeId 10.10.20.0',
+            out: 'ScopeId    : 10.10.20.0/24 (Active)\nPool Range : 10.10.20.50 - 10.10.20.230 (181 leases)\nGateway    : 10.10.20.1 | DNS: 10.10.10.10',
+            scope: 'Mengungkap seberapa padat subnet workstation dan rentang mana yang kosong (kandidat lokasi sensor honeypot Blue Team!).',
+            fix: 'Terapkan DHCP Snooping, Dynamic ARP Inspection (DAI), serta matikan LLMNR/NBT-NS via GPO di seluruh scope workstation.'
+          },
+          blue: {
+            badge: 'BLUE TEAM HARDENING', bcls: 'cs-badge-green',
+            cmd: '# Audit isolasi workstation (Windows Firewall lokal via GPO):\nGet-NetFirewallProfile | Select Name,DefaultInboundAction',
+            out: 'PVLAN / Client Isolation : Enabled\nHost Firewall Inbound    : Block (445, 3389, 5985, 22)\nCanary / Honeypot        : 10.10.20.250 (reserved empty IP)',
+            scope: 'Workstation yang tidak dapat saling menghubungi di port manajemen memotong risiko lateral movement meski 1 laptop terinfeksi.',
+            fix: 'Aktifkan Windows Firewall inbound block antar-endpoint, pisahkan server file ke VLAN khusus, dan letakkan canary host pada IP kosong di luar rentang DHCP.'
+          }
+        }
+      },
+      {
+        title: '10.10.30.0/24 — JKT-App-DB (Prod Tier 1)',
+        owner: 'Platform Engineering & DBA Team',
+        stroke: '#4ec9b0',
+        lenses: {
+          ad: {
+            badge: 'AD SITES & SUBNETS', bcls: 'cs-badge-green',
+            cmd: 'ldapsearch -x -H ldap://dc01.corp.lab \\\n  -b "CN=Subnets,CN=Sites,CN=Configuration,DC=corp,DC=lab" \\\n  "(cn=10.10.30.0/24)" cn siteObject description',
+            out: 'cn          : 10.10.30.0/24\nsiteObject  : CN=JKT-App-DB,CN=Sites,CN=Configuration,DC=corp,DC=lab\ndescription : Internal App, API Gateway & Database Subnet',
+            scope: 'Memetakan lokasi subnet produksi sebelum menyentuh satu pun host aplikasi atau database. Verifikasi selalu terhadap daftar IP pada RoE.',
+            fix: 'Minimalkan metadata sensitif (jangan cantumkan nama DB atau versi ERP) pada field description AD Sites & Subnets.'
+          },
+          dns: {
+            badge: 'REVERSE DNS ZONE', bcls: 'cs-badge-blue',
+            cmd: 'Get-DnsServerResourceRecord -ZoneName "30.10.10.in-addr.arpa" |\n  Select HostName, RecordData | Select -First 5',
+            out: 'Zone : 30.10.10.in-addr.arpa\n10   → api-gw01.corp.lab.\n25   → db-pg-prod01.corp.lab.',
+            scope: 'Membaca zona reverse (bila terotorisasi) atau kueri PTR terarah langsung membedakan web server vs database produksi tanpa port scan SQL.',
+            fix: 'Kunci izin baca zona DNS server khusus untuk akun admin/monitoring dan pantau enum RecordData massal (Event ID DNS Analytic / Zeek).'
+          },
+          dhcp: {
+            badge: 'DHCP & ROUTING', bcls: 'cs-badge-amber',
+            cmd: 'traceroute -n -m 3 10.10.30.10\nGet-DhcpServerv4Scope | ? {$_.ScopeId -like "10.10.30.*"}',
+            out: 'DHCP Scope : TIDAK ADA (alokasi IPAM statis / NetBox)\nHop 1      : 10.10.20.1 (HQ Core L3 Switch)\nHop 2      : 10.10.30.1 (App-DB FW Interface — port 445 drop)',
+            scope: 'Traceroute pendek maksimal 3 hop menunjukkan apakah ada firewall segmentasi di antara workstation dan subnet App/DB.',
+            fix: 'Izinkan trafik dari subnet user ke App/DB HANYA pada port reverse proxy/HTTPS (443); blokir koneksi langsung user ke DB (1433/5432/3306).'
+          },
+          blue: {
+            badge: 'BLUE TEAM HARDENING', bcls: 'cs-badge-green',
+            cmd: '# Verifikasi akses DB hanya berasal dari App tier (iptables / NSG):\nsudo ufw status verbose',
+            out: '443/tcp   ALLOW IN  10.10.20.0/24  (via Reverse Proxy)\n5432/tcp  ALLOW IN  10.10.30.10/32 (App Server only)\nDefault   DENY  IN  Anywhere',
+            scope: 'Micro-segmentation memastikan pengetahuan tentang subnet 10.10.30.0/24 tidak memberi akses langsung ke database.',
+            fix: 'Terapkan micro-segmentation per-layanan, wajibkan TLS mutual auth (mTLS) antar-microservice, dan catat setiap koneksi ditolak di firewall log.'
+          }
+        }
+      },
+      {
+        title: '10.20.10.0/24 — SBY-Branch-VPN (Remote)',
+        owner: 'Regional Network Ops & Remote Access',
+        stroke: '#f5bf4f',
+        lenses: {
+          ad: {
+            badge: 'AD SITES & SUBNETS', bcls: 'cs-badge-amber',
+            cmd: 'Get-ADReplicationSubnet -Filter {Name -like "10.20.*"} |\n  Select Name, Site, Description',
+            out: 'Name        : 10.20.10.0/24\nSite        : SBY-Branch-VPN\nDescription : Surabaya Branch Office & Remote VPN Pool',
+            scope: 'Menunjukkan subnet lintas lokasi (oktet kedua berbeda: 10.20.x.x). Kantor cabang sering memiliki RoE terpisah — konfirmasi sebelum menyentuhnya.',
+            fix: 'Audit konsistensi kebijakan GPO dan EDR di seluruh site cabang (hindari site cabang menjadi titik buta monitoring).'
+          },
+          dns: {
+            badge: 'REVERSE DNS ZONE', bcls: 'cs-badge-blue',
+            cmd: 'dig -x 10.20.10.5 +short\n# Catatan: banyak subnet VPN tidak memiliki PTR lengkap',
+            out: '5.10.20.10.in-addr.arpa → vpn-pool-005.corp.lab.\n# Sebagian besar lease dinamis cabang/VPN tidak memiliki PTR statis.',
+            scope: 'Ketiadaan PTR bukan berarti subnet kosong; biasanya menandakan pool VPN dinamis yang dikelola terpisah dari DNS statis DC.',
+            fix: 'Catat dinamika IP VPN melalui log RADIUS/VPN gateway (korelasikan IP ↔ username) di SIEM agar atribusi insiden selalu akurat.'
+          },
+          dhcp: {
+            badge: 'DHCP & ROUTING', bcls: 'cs-badge-amber',
+            cmd: 'ip route | grep 10.20\n# Windows: route print | findstr 10.20',
+            out: '10.20.10.0/24 via 10.10.20.254 dev eth0 metric 20 (WAN/IPsec)\nDHCP Scope : 10.20.10.20 - 10.20.10.200 (pool lokal cabang)',
+            scope: 'Jalur WAN/IPsec memiliki latensi lebih tinggi — pemindaian tanpa rate-limit dapat mengganggu operasional telepon VoIP atau kasir cabang.',
+            fix: 'Terapkan QoS, split-tunnel policy yang jelas, dan rate limiting pada link WAN cabang; batasi komunikasi cabang ke HQ hanya untuk aplikasi bisnis.'
+          },
+          blue: {
+            badge: 'BLUE TEAM HARDENING', bcls: 'cs-badge-green',
+            cmd: '# Zero Trust remote access checklist:\n# 1. MFA + device posture check  2. Per-app tunnel (ZTNA)  3. SIEM VPN log',
+            out: 'Access Model : ZTNA / App-level ACL (bukan flat L3 VPN)\nEast-West    : Cabang → DC (auth only), Cabang → DB (DENY)\nLogging      : VPN Session ↔ User ↔ Internal IP di SIEM',
+            scope: 'Mengganti VPN flat L3 menjadi akses per-aplikasi (ZTNA) menghilangkan kemampuan pivoting bebas dari cabang ke kantor pusat.',
+            fix: 'Migrasikan flat VPN ke ZTNA dengan device compliance check, pastikan firewall cabang sama ketatnya dengan HQ, dan aktifkan alert login anomali.'
+          }
+        }
+      }
+    ];
+
+    var nodeEls = viz.querySelectorAll('.rt4z-node');
+    var lensBtns = viz.querySelectorAll('#rt4z_ipr_lenses .cs-pill-btn');
+    var elTitle = document.getElementById('rt4z_ipr_title');
+    var elBadge = document.getElementById('rt4z_ipr_badge');
+    var elCmd = document.getElementById('rt4z_ipr_cmd');
+    var elOut = document.getElementById('rt4z_ipr_out');
+    var elScope = document.getElementById('rt4z_ipr_scope');
+    var elFix = document.getElementById('rt4z_ipr_fix');
+
+    var activeSub = 0;
+    var activeLens = 'ad';
+
+    function render() {
+      var s = subnets[activeSub];
+      var d = s.lenses[activeLens];
+      nodeEls.forEach(function(g, gi) {
+        var on = gi === activeSub;
+        g.classList.toggle('active', on);
+        g.setAttribute('aria-pressed', on ? 'true' : 'false');
+        var box = g.querySelector('.rt4z-node-box');
+        if (box) {
+          box.setAttribute('stroke-width', on ? '2.6' : '1.3');
+          box.setAttribute('fill-opacity', on ? '1' : '0.68');
+        }
+      });
+      lensBtns.forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-lens') === activeLens);
+      });
+      if (elTitle) elTitle.textContent = s.title + ' · Owner: ' + s.owner;
+      if (elBadge) { elBadge.textContent = d.badge; elBadge.className = d.bcls; }
+      if (elCmd) elCmd.textContent = d.cmd;
+      if (elOut) elOut.textContent = d.out;
+      if (elScope) elScope.textContent = d.scope;
+      if (elFix) elFix.textContent = d.fix;
+    }
+
+    nodeEls.forEach(function(g) {
+      g.addEventListener('click', function() {
+        activeSub = parseInt(g.getAttribute('data-sub'), 10) || 0;
+        render();
+      });
+      g.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activeSub = parseInt(g.getAttribute('data-sub'), 10) || 0;
+          render();
+        }
+      });
+    });
+
+    lensBtns.forEach(function(b) {
+      b.addEventListener('click', function() {
+        activeLens = b.getAttribute('data-lens') || 'ad';
+        render();
+      });
+    });
+
+    render();
+  })();
 })();
 </script>
