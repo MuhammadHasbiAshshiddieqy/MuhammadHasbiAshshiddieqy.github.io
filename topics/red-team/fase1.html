@@ -58,6 +58,25 @@
     #rtsec1 .rt1-grid-3,
     #rtsec1 .rt1-grid-4 { grid-template-columns:1fr; }
   }
+  #rtsec1 .rt1f-ctrl-bar { display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; margin-bottom:12px; }
+  #rtsec1 .rt1f-ctrl-group { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  #rtsec1 .rt1f-ctrl-lbl { font-family:'IBM Plex Mono',monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--text3); margin-right:2px; }
+  #rtsec1 .rt1f-svg-frame { background:#141416; border:1px solid var(--border2); border-radius:12px; padding:4px; }
+  #rtsec1 .rt1f-svg-frame svg { display:block; width:100%; min-width:740px; height:auto; }
+  #rtsec1 .rt1f-verdict-bar { background:var(--bg3); border:1px solid var(--border2); border-left:4px solid var(--accent); border-radius:10px; padding:11px 14px; margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  #rtsec1 .rt1f-verdict-bar .rt1f-vb-title { font-family:'IBM Plex Mono',monospace; font-size:12.5px; font-weight:600; color:var(--text); }
+  #rtsec1 .rt1f-verdict-bar .rt1f-vb-sub { font-size:12px; color:var(--text2); margin-top:2px; line-height:1.45; }
+  #rtsec1 .rt1f-tel-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-top:12px; }
+  #rtsec1 .rt1f-tel-card { background:var(--bg3); border:1px solid var(--border2); border-radius:10px; padding:12px 14px; }
+  #rtsec1 .rt1f-tel-k { font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--text3); margin-bottom:5px; }
+  #rtsec1 .rt1f-tel-v { font-size:12.5px; color:var(--text2); line-height:1.55; margin:0; }
+  #rtsec1 .rt1f-tel-code { font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--text); background:var(--bg2); border:1px solid var(--border); border-radius:6px; padding:6px 8px; margin-top:8px; white-space:pre-wrap; word-break:break-word; }
+  #rtsec1 .rt1f-flow-grp { transition:opacity .22s ease; }
+  @keyframes rt1fDash { to { stroke-dashoffset:-24; } }
+  #rtsec1 .rt1f-anim-line { stroke-dasharray:7 5; animation:rt1fDash 1.15s linear infinite; }
+  @media (prefers-reduced-motion:reduce) {
+    #rtsec1 .rt1f-anim-line { animation:none; }
+  }
 </style>
 
 <!-- ═══════════════════════════════════════════════════════════════════ -->
@@ -69,7 +88,7 @@
     <h2>Fase 1 — Reconnaissance, Attack Surface &amp; Vulnerability Triage</h2>
     <p>Setiap operasi Red Team dan penetration testing profesional ditentukan di fase pengintaian. Fase ini membangun alur kerja dari nol hingga siap eksploitasi: OSINT pasif &amp; ASM tanpa menyentuh target, pemindaian port presisi dengan Nmap 7.99 / Masscan / NSE, discovery subdomain–web–API modern, penulisan template YAML kustom Nuclei 3.2+, serta triase kerentanan berbasis risiko (CVSS v4.0, EPSS, CISA KEV).</p>
     <div class="smeta"><span class="mc">CS 01 · Red Team Track</span>
-        <span class="mc">5 Topik (Indeks 0–4 / 32)</span>
+        <span class="mc">6 Topik (Indeks 0–5 / 35)</span>
         <span class="mc">6 Lab Interaktif · 2 Canvas 2D</span>
         <span class="mc">RFC 1918 / 2606 / 5737 Safe</span></div>
   </div>
@@ -99,11 +118,16 @@
       <span class="flist-title">Vulnerability Scanning &amp; Risk-Based Triage</span>
       <span class="flist-desc">CVSS v4.0, EPSS, CISA KEV &amp; Blast Radius</span>
     </button>
+    <button type="button" class="flist-item" onclick="goTo(5)">
+      <span class="flist-num">TOPIK 1.6 · INDEKS 5</span>
+      <span class="flist-title">Initial Access &amp; Phishing Simulation</span>
+      <span class="flist-desc">AiTM, email auth (DMARC) &amp; FIDO2</span>
+    </button>
   </div>
 
   <div class="topic-nav">
     <div class="topic-nav-info">
-      <div class="topic-nav-counter">5 topik · Fase 1 (Indeks 0–4 dari 32)</div>
+      <div class="topic-nav-counter">6 topik · Fase 1 (Indeks 0–4 dari 32)</div>
       <div class="topic-nav-title">Mulai dari: 1.1 Passive OSINT &amp; Attack Surface Management (ASM)</div>
     </div>
     <div class="topic-nav-btns">
@@ -1847,6 +1871,463 @@ $ <span class="fn">rpm</span> <span class="tp">-q --changelog</span> openssl | <
   </div>
 </div><!-- /rt1e -->
 
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- 1.6 INITIAL ACCESS & AUTHORIZED PHISHING SIMULATION                 -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="sub" id="rt1f">
+  <div class="subtit"><span class="ac">1.6</span> Initial Access &amp; Authorized Phishing Simulation <span class="subid">// AiTM, delivery hygiene &amp; email authentication</span></div>
+
+  <div class="prose">
+    <p>Dalam banyak insiden perusahaan, titik masuk awal (<em>Initial Access</em>) tidak lagi dimulai dari eksploitasi 0-day pada perimeter jaringan, melainkan dari <strong>rekayasa sosial dan pencurian sesi identitas</strong>. Memahami arsitektur phishing modern — khususnya <em>Adversary-in-the-Middle</em> (AiTM) reverse-proxy dan penyalahgunaan email tanpa autentikasi domain — bukan bertujuan membuat umpan serangan, melainkan membangun kontrol preventif, arsitektur MFA yang tahan phishing, serta telemetri Blue Team yang presisi.</p>
+    <p>Setiap simulasi phishing internal wajib dijalankan sebagai program <strong>tata kelola dan kesiapan pertahanan</strong> (<em>security awareness &amp; detection validation</em>), bukan uji jebakan. Sebelum satu pesan uji pun dikirim di lingkungan lab atau perusahaan, tim wajib mengantongi <strong>Rules of Engagement (RoE) tertulis</strong> yang ditandatangani oleh CISO, Legal, HR, dan pimpinan Blue Team.</p>
+  </div>
+
+  <div class="callout warn">
+    <span class="cico">!</span>
+    <div class="ctxt">
+      <strong>Batas Otorisasi &amp; Etika Wajib (RoE First)</strong>
+      Seluruh materi di topik ini bersifat <strong>edukatif, arsitektural, dan defensif</strong> untuk lingkungan berizin (menggunakan placeholder RFC 2606/5737 seperti <code>example.test</code>, <code>login.example.test</code>, <code>auth-sim.corp.lab</code>, dan blok <code>198.51.100.0/24</code>). Bagian ini sengaja tidak menyediakan konfigurasi phishlet weaponized, template umpan aktif, atau teknik bypass kontrol keamanan. Pengiriman simulasi tanpa persetujuan tertulis dari pemilik domain dan HR/Legal merupakan pelanggaran hukum dan kebijakan.
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>1. Tata Kelola Simulasi Phishing yang Sehat (Governance &amp; Metrics)</h4>
+    <p>Program simulasi dewasa mengukur <strong>ketahanan organisasi</strong>, bukan mempermalukan individu. Empat prinsip utama memisahkan simulasi profesional dari kampanye kontraproduktif:</p>
+  </div>
+
+  <div class="rt1-grid-4">
+    <div class="rt1-card">
+      <h5>Persetujuan Tertulis <span class="cs-badge-purple">LEGAL / HR</span></h5>
+      <p>Tetapkan cakupan penerima, jadwal, domain uji resmi (mis. <code>auth-sim.corp.lab</code>), IP pengirim terdaftar (<code>198.51.100.0/24</code>), serta daftar pengecualian (eksekutif darurat, tim respons medis/kritis).</p>
+    </div>
+    <div class="rt1-card">
+      <h5>Minimisasi Data <span class="cs-badge-blue">PRIVASI</span></h5>
+      <p>Halaman simulasi <strong>dilarang keras menyimpan kredensial asli</strong> atau OTP karyawan. Catat hanya metadata interaksi (timestamp, ID kampanye anonim/teraggregasi) dan hapus otomatis sesuai jadwal retensi.</p>
+    </div>
+    <div class="rt1-card">
+      <h5>Zero-Shaming Culture <span class="cs-badge-green">PSIKOLOGIS</span></h5>
+      <p>Hindari papan peringkat negatif atau sanksi untuk klik pertama. Berikan umpan balik singkat yang suportif (<em>teachable moment</em>) agar karyawan berani melapor cepat tanpa takut disalahkan.</p>
+    </div>
+    <div class="rt1-card">
+      <h5>Metrik Laporan <span class="cs-badge-teal">KPI UTAMA</span></h5>
+      <p>Prioritaskan <strong>Phish Report Rate</strong> dan <strong>Mean Time to Report (MTTRp)</strong> melalui tombol <em>Report Phish</em> di klien email, sekaligus verifikasi apakah alert benar-benar masuk ke antrean SOC.</p>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>2. Email Authentication Stack: Mencegah Spoofing di Gerbang Mail</h4>
+    <p>Tanpa autentikasi domain, siapa pun di internet dapat menuliskan header <code>From: it-support@example.test</code>. Pertahanan email modern menyusun enam standar yang saling melengkapi — mulai dari verifikasi IP pengirim, tanda tangan kriptografis, penegakan kebijakan (<em>enforcement</em>), hingga keamanan transport TLS antar mail server.</p>
+  </div>
+
+  <div class="rt1-grid-3">
+    <div class="rt1-card">
+      <h5>SPF <span class="cs-badge-blue">RFC 7208</span></h5>
+      <p><strong>Sender Policy Framework</strong> mendeklarasikan IP/ASN mana yang sah mengirim atas nama domain pengirim melalui DNS TXT. Batas keras <strong>10 DNS lookup</strong>: evaluasi berlebih memicu <code>permerror</code>. Akhiri dengan <code>-all</code> (hard fail) hanya setelah inventaris pengirim pihak ke-3 tuntas.</p>
+    </div>
+    <div class="rt1-card">
+      <h5>DKIM <span class="cs-badge-teal">RFC 6376</span></h5>
+      <p><strong>DomainKeys Identified Mail</strong> menandatangani header dan body email secara asimetris (kunci privat di pengirim, kunci publik di <code>selector._domainkey.example.test</code>). Tahan terhadap forwarding email dan wajib dirotasi berkala (minimal RSA 2048-bit atau Ed25519).</p>
+    </div>
+    <div class="rt1-card">
+      <h5>DMARC <span class="cs-badge-green">RFC 7489</span></h5>
+      <p>Mengikat hasil SPF/DKIM ke domain pada header <code>From:</code> lewat aturan <strong>identifier alignment</strong> (<code>aspf</code>/<code>adkim</code>: <em>relaxed</em> <code>r</code> atau <em>strict</em> <code>s</code>). Progres kebijakan wajib bertahap: <code>p=none</code> (pantau <code>rua=</code>) → <code>p=quarantine</code> → <code>p=reject</code>.</p>
+    </div>
+    <div class="rt1-card">
+      <h5>BIMI <span class="cs-badge-purple">TRUST</span></h5>
+      <p><strong>Brand Indicators for Message Identification</strong> menampilkan logo terverifikasi di klien email hanya jika DMARC sudah <code>quarantine</code> atau <code>reject</code> dengan <code>pct=100</code> serta didukung sertifikat VMC/CMC — membantu penerima membedakan brand resmi secara visual.</p>
+    </div>
+    <div class="rt1-card">
+      <h5>MTA-STS <span class="cs-badge-amber">RFC 8461</span></h5>
+      <p><strong>SMTP MTA Strict Transport Security</strong> mewajibkan TLS valid antar mail server penerima dan pengirim melalui file kebijakan HTTPS (<code>mta-sts.example.test</code>) + TXT record <code>_mta-sts</code>, memutus serangan <em>TLS downgrade</em> dan interception jalur SMTP.</p>
+    </div>
+    <div class="rt1-card">
+      <h5>TLS-RPT <span class="cs-badge-blue">RFC 8460</span></h5>
+      <p><strong>SMTP TLS Reporting</strong> mengirim laporan harian JSON tentang kegagalan negosiasi TLS, sertifikat kedaluwarsa, atau ketidakcocokan kebijakan MTA-STS sehingga tim email dapat menambal regresi sebelum pesan penting tertolak.</p>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">DNS / Shell</span>
+      <span class="cf">email_auth_hardened_example_test.zone</span>
+    </div>
+    <div class="cbb"><pre><span class="cm">; ─── Contoh DNS TXT Hardened untuk domain lab example.test (RFC 2606 / 5737) ───</span>
+
+<span class="cm">; 1. SPF — izinkan hanya relay resmi (simulasi blok RFC 5737) + hard fail (-all)</span>
+<span class="kw">example.test.</span>               IN TXT <span class="st">"v=spf1 ip4:198.51.100.0/24 include:_spf.mail-provider.test -all"</span>
+
+<span class="cm">; 2. DKIM — selector bertanggal untuk rotasi kunci RSA 2048-bit tanpa downtime</span>
+<span class="kw">s2026q4._domainkey.example.test.</span> IN TXT <span class="st">"v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A...[PUBLIC_KEY]..."</span>
+
+<span class="cm">; 3. DMARC — p=reject ditegakkan, alignment strict, laporan agregat XML (rua) aktif</span>
+<span class="kw">_dmarc.example.test.</span>        IN TXT <span class="st">"v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s; pct=100; rua=mailto:dmarc-rua@example.test"</span>
+
+<span class="cm">; 4. MTA-STS &amp; TLS-RPT — paksa TLS tervalidasi + laporan kegagalan negosiasi</span>
+<span class="kw">_mta-sts.example.test.</span>      IN TXT <span class="st">"v=STSv1; id=20261225T010000Z"</span>
+<span class="kw">_smtp._tls.example.test.</span>    IN TXT <span class="st">"v=TLSRPTv1; rua=mailto:tls-rpt@example.test"</span>
+
+<span class="cm">; 5. BIMI — opsional setelah DMARC enforced + sertifikat VMC/CMC resmi</span>
+<span class="kw">default._bimi.example.test.</span> IN TXT <span class="st">"v=BIMI1; l=https://assets.example.test/logo.svg; a=https://assets.example.test/vmc.pem"</span>
+
+<span class="cm"># ─── Verifikasi read-only dengan dig dari workstation auditor ───</span>
+$ <span class="fn">dig</span> +short TXT example.test | <span class="fn">grep</span> <span class="st">"v=spf1"</span>
+$ <span class="fn">dig</span> +short TXT _dmarc.example.test
+$ <span class="fn">dig</span> +short TXT s2026q4._domainkey.example.test
+$ <span class="fn">dig</span> +short TXT _mta-sts.example.test _smtp._tls.example.test</pre></div>
+  </div>
+
+  <div class="prose">
+    <h4>3. Mengapa Legacy MFA (SMS / TOTP / Push) Gagal Melawan AiTM Reverse-Proxy?</h4>
+    <p>Banyak organisasi menganggap aktivasi MFA berbasis SMS, kode 6-digit TOTP, atau <em>push notification</em> sudah menuntaskan risiko phishing. Di era <strong>Adversary-in-the-Middle (AiTM)</strong>, asumsi tersebut tidak lagi berlaku. Alih-alih sekadar menampung password di form palsu, reverse-proxy yang disimulasikan di lingkungan lab (<code>auth-sim.corp.lab</code>) berdiri di tengah dua sesi TLS terpisah: <strong>User Browser ↔ Reverse Proxy ↔ Legit IdP (<code>login.example.test</code>)</strong>.</p>
+    <p>Karena kedua sesi TLS itu sah pada masing-masing sisi, browser menampilkan halaman login asli milik IdP yang di-relay secara <em>real time</em>. Saat pengguna mengetik password dan memasukkan kode TOTP (atau menyetujui push di ponsel), reverse-proxy meneruskannya langsung ke IdP. Begitu IdP menyatakan autentikasi berhasil, ia mengirimkan <strong>Session Cookie / token sesi</strong> (mis. header <code>Set-Cookie</code>). Proxy menyalin cookie tersebut — sehingga penyerang memperoleh akses terautentikasi penuh <strong>tanpa perlu memecahkan kriptografi OTP atau meminta persetujuan MFA ulang</strong>.</p>
+    <ul>
+      <li><strong>SMS OTP:</strong> rentan <em>SIM swap</em>, intersepsi jaringan, dan relay real-time di reverse-proxy.</li>
+      <li><strong>TOTP (Authenticator App):</strong> kode 6-digit berbasis waktu sah selama jendela 30 detik; bila diketik di proxy, ia langsung diteruskan ke IdP dalam hitungan milidetik.</li>
+      <li><strong>Push Notification &amp; Number Matching:</strong> <em>number matching</em> efektif memitigasi <em>MFA fatigue / prompt bombing</em> (karena pengguna harus melihat angka di layar), tetapi <strong>tidak memutus AiTM</strong> karena proxy ikut menampilkan angka yang diminta IdP kepada pengguna!</li>
+    </ul>
+  </div>
+
+  <div class="callout danger">
+    <span class="cico">!</span>
+    <div class="ctxt">
+      <strong>Jebakan Session Cookie Theft &amp; Downgrade Fallback</strong>
+      Mencuri <em>session cookie</em> pasca-MFA mem-bypass sekaligus password dan MFA selama masa hidup token (atau hingga dicabut via <em>Continuous Access Evaluation</em>). Kesalahan arsitektur kedua yang sering terjadi adalah mengaktifkan FIDO2 untuk sebagian pengguna, tetapi <strong>membiarkan SMS atau TOTP aktif sebagai fallback</strong> di halaman yang sama: begitu metode kuat gagal atau disembunyikan, alur autentikasi tetap dapat diturunkan (<em>downgrade</em>) ke kanal yang rentan AiTM.
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>4. FIDO2 / WebAuthn: Mengapa Origin Binding Memutus AiTM Secara Kriptografis?</h4>
+    <p><strong>FIDO2 / WebAuthn</strong> (sering disebut <em>Passkey</em> atau <em>security key</em>) adalah standar MFA tahan phishing (<em>phishing-resistant MFA</em>) karena menghilangkan rahasia bersama yang bisa di-relay. Setiap situs yang mendaftar sebagai <em>Relying Party</em> (RP) memperoleh <strong>pasangan kunci asimetris unik</strong> yang kunci privatnya tidak pernah meninggalkan hardware authenticator (USB security key, TPM, atau Secure Enclave).</p>
+    <p>Ketika IdP resmi (<code>login.example.test</code>) meminta autentikasi, browser secara otomatis membangun struktur <code>clientDataJSON</code> yang memuat field <code>origin</code> dari <strong>address bar sesungguhnya</strong>. Authenticator kemudian memvalidasi apakah <code>origin</code> cocok dengan <code>rpId</code> tempat kunci itu terdaftar. Saat pengguna diarahkan ke reverse-proxy <code>auth-sim.corp.lab</code>, browser menyerahkan <code>origin: "https://auth-sim.corp.lab"</code> — nilai ini <strong>berbeda secara kriptografis</strong> dari <code>rpId: "login.example.test"</code>. Hasilnya, authenticator menolak menandatangani challenge (dan IdP pun akan menolak signature dengan origin yang salah). Bahkan jika karyawan mengklik tautan simulasi tanpa curiga, tidak ada token sesi yang diterbitkan.</p>
+  </div>
+
+  <div class="rt1-grid-2">
+    <div class="rt1-card">
+      <h5>Legacy MFA (SMS / TOTP / Push) <span class="cs-badge-red">RENTAN AiTM</span></h5>
+      <p><strong>Model kepercayaan:</strong> rahasia bersama / persetujuan manusia yang dapat di-relay melewati reverse-proxy.<br/>
+      <strong>Validasi domain:</strong> mengandalkan mata pengguna membaca URL di browser atau ponsel.<br/>
+      <strong>Dampak jika tertipu:</strong> proxy menerima <code>Set-Cookie</code> terautentikasi dari IdP asli pasca-MFA.</p>
+    </div>
+    <div class="rt1-card">
+      <h5>FIDO2 / WebAuthn (Passkey / Key) <span class="cs-badge-green">TAHAN PHISHING</span></h5>
+      <p><strong>Model kepercayaan:</strong> signature kriptografis berbasis tantangan (challenge) dari hardware key / platform TPM.<br/>
+      <strong>Validasi domain:</strong> dikunci browser lewat <code>origin</code> binding dan verifikasi <code>rpId</code>.<br/>
+      <strong>Catatan migrasi:</strong> utamakan <em>device-bound passkey</em> untuk akun istimewa (admin/SOC), gunakan <em>synced passkey</em> secara terkontrol untuk staf umum, dan cabut fallback SMS/TOTP secara bertahap.</p>
+    </div>
+  </div>
+
+  <!-- Interactive SVG 1.6: AiTM vs Email Auth & FIDO2 Origin Binding -->
+  <div class="viz-wrap">
+    <div class="viz-title">Lab 1.6 — Simulasi Arsitektur AiTM Reverse-Proxy: DMARC &amp; WebAuthn Origin Binding</div>
+    <div class="viz-body">
+      <div class="prose">
+        <p>Gunakan toggle di bawah untuk mengamati dua lapisan pertahanan secara interaktif: <strong>Layer 1 (Email Gateway / DMARC)</strong> mencegah email spoofing masuk inbox, sementara <strong>Layer 2 (FIDO2 / WebAuthn)</strong> memutus relay AiTM lewat <code>origin</code> binding meskipun pesan berhasil melewati gerbang email (mis. lewat kanal SMS, QR, atau akun vendor yang diretas).</p>
+      </div>
+
+      <div class="rt1f-ctrl-bar">
+        <div class="rt1f-ctrl-group" role="group" aria-label="Pilih mode autentikasi">
+          <span class="rt1f-ctrl-lbl">Auth Mode:</span>
+          <button type="button" class="cs-pill-btn active" id="rt1f-auth-legacy" data-auth="legacy" aria-pressed="true">Legacy MFA (TOTP / Push)</button>
+          <button type="button" class="cs-pill-btn" id="rt1f-auth-fido" data-auth="fido" aria-pressed="false">FIDO2 / WebAuthn (Origin-Bound)</button>
+        </div>
+        <div class="rt1f-ctrl-group" role="group" aria-label="Pilih kebijakan DMARC">
+          <span class="rt1f-ctrl-lbl">DMARC Policy:</span>
+          <button type="button" class="cs-pill-btn active" id="rt1f-dmarc-none" data-dmarc="none" aria-pressed="true">p=none (Monitor)</button>
+          <button type="button" class="cs-pill-btn" id="rt1f-dmarc-reject" data-dmarc="reject" aria-pressed="false">p=reject (Enforced)</button>
+        </div>
+        <button type="button" class="cs-pill-btn" id="rt1f-replay">↻ Putar Ulang Alur</button>
+      </div>
+
+      <div class="cs-svg-scroll">
+        <div class="rt1f-svg-frame">
+          <svg id="rt1f_aitm_viz" viewBox="0 0 920 404" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram interaktif arsitektur AiTM reverse-proxy membandingkan kebijakan DMARC p=none dan p=reject serta autentikasi Legacy MFA dan FIDO2 WebAuthn origin binding">
+            <defs>
+              <marker id="rt1f-arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 9 5 L 0 9 z" fill="#60a5fa"/>
+              </marker>
+              <marker id="rt1f-arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 9 5 L 0 9 z" fill="#f59e0b"/>
+              </marker>
+              <marker id="rt1f-arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 9 5 L 0 9 z" fill="#f87171"/>
+              </marker>
+              <marker id="rt1f-arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 9 5 L 0 9 z" fill="#4ade80"/>
+              </marker>
+              <marker id="rt1f-arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 9 5 L 0 9 z" fill="#2dd4bf"/>
+              </marker>
+              <marker id="rt1f-arr-dim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 9 5 L 0 9 z" fill="#52525b"/>
+              </marker>
+            </defs>
+
+            <!-- Dark framed viewport -->
+            <rect x="2" y="2" width="916" height="400" rx="10" fill="#141416" stroke="#27272a" stroke-width="1.2"/>
+
+            <!-- Header -->
+            <text x="24" y="29" font-family="IBM Plex Mono, monospace" font-size="11.2" font-weight="600" fill="#f8fafc">AITM REVERSE-PROXY vs EMAIL AUTH &amp; WEBAUTHN — LAB SIMULASI</text>
+            <text id="rt1f-svg-mode-tag" x="896" y="29" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9.8" fill="#cbd5e1">DMARC: p=none · AUTH: Legacy MFA</text>
+            <line x1="20" y1="43" x2="900" y2="43" stroke="#27272a" stroke-width="1"/>
+
+            <!-- Lifelines -->
+            <line x1="113" y1="122" x2="113" y2="314" stroke="#3f3f46" stroke-width="1.3" stroke-dasharray="4 4"/>
+            <line x1="345" y1="122" x2="345" y2="314" stroke="#3f3f46" stroke-width="1.3" stroke-dasharray="4 4"/>
+            <line x1="583" y1="122" x2="583" y2="314" stroke="#3f3f46" stroke-width="1.3" stroke-dasharray="4 4"/>
+            <line x1="811" y1="122" x2="811" y2="314" stroke="#3f3f46" stroke-width="1.3" stroke-dasharray="4 4"/>
+
+            <!-- Actor 1: User Browser -->
+            <g>
+              <rect x="24" y="58" width="178" height="64" rx="9" fill="#1d2432" stroke="#60a5fa" stroke-width="1.6"/>
+              <text x="113" y="77" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.6" font-weight="700" fill="#93c5fd">ACTOR 1 · ENDPOINT</text>
+              <text x="113" y="96" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="700" fill="#f8fafc">User Browser</text>
+              <text id="rt1f-a1-sub" x="113" y="112" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.7" fill="#cbd5e1">MFA: TOTP / Push</text>
+            </g>
+
+            <!-- Actor 2: Email Gateway / DNS -->
+            <g>
+              <rect id="rt1f-a2-box" x="254" y="58" width="182" height="64" rx="9" fill="#232016" stroke="#f59e0b" stroke-width="1.6"/>
+              <text id="rt1f-a2-k" x="345" y="77" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.6" font-weight="700" fill="#fde68a">ACTOR 2 · LAYER 1</text>
+              <text x="345" y="96" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="700" fill="#f8fafc">Email Gateway / DNS</text>
+              <text id="rt1f-a2-sub" x="345" y="112" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.7" fill="#cbd5e1">DMARC: p=none (monitor)</text>
+            </g>
+
+            <!-- Actor 3: Simulated AiTM Proxy -->
+            <g>
+              <rect x="490" y="58" width="186" height="64" rx="9" fill="#28181b" stroke="#f87171" stroke-width="1.6"/>
+              <text x="583" y="77" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.6" font-weight="700" fill="#fca5a5">ACTOR 3 · SIM PROXY</text>
+              <text x="583" y="96" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.2" font-weight="700" fill="#f8fafc">Simulated AiTM Proxy</text>
+              <text x="583" y="112" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#cbd5e1">auth-sim.corp.lab</text>
+            </g>
+
+            <!-- Actor 4: Legit IdP -->
+            <g>
+              <rect x="726" y="58" width="170" height="64" rx="9" fill="#132620" stroke="#4ade80" stroke-width="1.6"/>
+              <text x="811" y="77" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.6" font-weight="700" fill="#86efac">ACTOR 4 · LAYER 2</text>
+              <text x="811" y="96" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12.5" font-weight="700" fill="#f8fafc">Legit IdP</text>
+              <text x="811" y="112" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#cbd5e1">login.example.test</text>
+            </g>
+
+            <!-- Step 1: Email Gateway -> User Browser (or Blocked at Gateway) -->
+            <g id="rt1f-step-1" class="rt1f-flow-grp">
+              <line id="rt1f-s1-line" x1="341" y1="158" x2="119" y2="158" stroke="#f59e0b" stroke-width="2.2" marker-end="url(#rt1f-arr-amber)" class="rt1f-anim-line"/>
+              <rect id="rt1f-s1-pill" x="122" y="131" width="214" height="19" rx="5" fill="#1c1917" stroke="#f59e0b" stroke-width="0.9"/>
+              <text id="rt1f-s1-txt" x="229" y="144" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#fde68a">1 · Spoof mail lolos (p=none)</text>
+
+              <!-- DMARC REJECT Badge (toggled visible in p=reject mode) -->
+              <g id="rt1f-dmarc-badge" style="display:none;">
+                <rect x="242" y="143" width="206" height="30" rx="7" fill="#0d2118" stroke="#4ade80" stroke-width="1.8"/>
+                <text x="345" y="162" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.2" font-weight="700" fill="#86efac">✓ DMARC FAIL — REJECT</text>
+              </g>
+            </g>
+
+            <!-- Step 2: User Browser -> Simulated AiTM Proxy -->
+            <g id="rt1f-step-2" class="rt1f-flow-grp">
+              <line id="rt1f-s2-line" x1="118" y1="204" x2="577" y2="204" stroke="#60a5fa" stroke-width="2.2" marker-end="url(#rt1f-arr-blue)" class="rt1f-anim-line"/>
+              <rect id="rt1f-s2-pill" x="206" y="177" width="286" height="19" rx="5" fill="#18181b" stroke="#3f3f46" stroke-width="0.9"/>
+              <text id="rt1f-s2-txt" x="349" y="190" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#e4e4e7">2 · User kirim kredensial → auth-sim.corp.lab</text>
+            </g>
+
+            <!-- Step 3: AiTM Proxy -> Legit IdP (MFA relay vs WebAuthn origin check) -->
+            <g id="rt1f-step-3" class="rt1f-flow-grp">
+              <line id="rt1f-s3-line" x1="588" y1="250" x2="805" y2="250" stroke="#f59e0b" stroke-width="2.2" marker-end="url(#rt1f-arr-amber)" class="rt1f-anim-line"/>
+              <rect id="rt1f-s3-pill" x="593" y="223" width="210" height="19" rx="5" fill="#18181b" stroke="#3f3f46" stroke-width="0.9"/>
+              <text id="rt1f-s3-txt" x="698" y="236" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#fde68a">3 · Relay TOTP / Push ke IdP</text>
+
+              <!-- WebAuthn origin !== rpId Block Badge (toggled visible in FIDO2 mode + p=none) -->
+              <g id="rt1f-origin-badge" style="display:none;">
+                <rect x="606" y="236" width="182" height="29" rx="7" fill="#0d2224" stroke="#2dd4bf" stroke-width="1.8"/>
+                <text x="697" y="254" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.2" font-weight="700" fill="#5eead4">✗ origin !== rpId BLOCK</text>
+              </g>
+            </g>
+
+            <!-- Step 4: Legit IdP -> AiTM Proxy (Set-Cookie / Session Token) -->
+            <g id="rt1f-step-4" class="rt1f-flow-grp">
+              <line id="rt1f-s4-line" x1="806" y1="296" x2="589" y2="296" stroke="#f87171" stroke-width="2.4" marker-end="url(#rt1f-arr-red)" class="rt1f-anim-line"/>
+              <rect id="rt1f-s4-pill" x="593" y="269" width="210" height="19" rx="5" fill="#281418" stroke="#f87171" stroke-width="0.9"/>
+              <text id="rt1f-s4-txt" x="698" y="282" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#fca5a5">4 · Set-Cookie INTERCEPTED</text>
+
+              <!-- Stolen session cookie badge next to proxy (visible in p=none + legacy) -->
+              <g id="rt1f-stolen-badge">
+                <rect x="444" y="283" width="132" height="24" rx="5" fill="#3a1219" stroke="#f87171" stroke-width="1.1"/>
+                <text x="510" y="298" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" font-weight="700" fill="#fca5a5">SESSION TOKEN LEAK</text>
+              </g>
+            </g>
+
+            <!-- Defense-in-depth note strip when p=reject hides downstream traffic -->
+            <g id="rt1f-did-note" style="display:none;">
+              <rect x="466" y="218" width="414" height="58" rx="8" fill="#18181b" stroke="#3f3f46" stroke-width="1.1" stroke-dasharray="4 3"/>
+              <text id="rt1f-did-title" x="673" y="242" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#e4e4e7">LAYER 2 DEFENSE-IN-DEPTH STANDBY</text>
+              <text id="rt1f-did-sub" x="673" y="261" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#cbd5e1">Email tertolak di gateway — alur proxy tidak pernah dimulai.</text>
+            </g>
+
+            <!-- Bottom Outcome Verdict Card -->
+            <g id="rt1f-verdict-card">
+              <rect id="rt1f-vc-rect" x="24" y="324" width="872" height="64" rx="10" fill="#281418" stroke="#f87171" stroke-width="1.6"/>
+              <circle id="rt1f-vc-circ" cx="56" cy="356" r="16" fill="#3f171f" stroke="#f87171" stroke-width="1.4"/>
+              <text id="rt1f-vc-glyph" x="56" y="361" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="14" font-weight="700" fill="#fca5a5">!</text>
+              <text id="rt1f-vc-title" x="86" y="349" font-family="DM Sans, sans-serif" font-size="14.5" font-weight="700" fill="#f8fafc">Session Token Exposed</text>
+              <text id="rt1f-vc-sub" x="86" y="370" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#e4e4e7">p=none meloloskan email; AiTM merelay TOTP/Push dan menyadap cookie sesi.</text>
+              <rect id="rt1f-vc-pill" x="734" y="340" width="144" height="32" rx="7" fill="#3f171f" stroke="#f87171" stroke-width="1"/>
+              <text id="rt1f-vc-pill-txt" x="806" y="360" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#fca5a5">RISK: KRITIS</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Outer Hybrid Light/Dark Safe Verdict Banner -->
+      <div class="rt1f-verdict-bar" id="rt1f-verdict-banner">
+        <div>
+          <div class="rt1f-vb-title" id="rt1f-vb-title">Hasil: Session Token Exposed</div>
+          <div class="rt1f-vb-sub" id="rt1f-vb-sub">Tanpa penegakan DMARC dan tanpa WebAuthn origin binding, MFA tradisional tetap ditembus lewat pencurian sesi.</div>
+        </div>
+        <span class="cs-badge-red" id="rt1f-vb-badge">L1: MONITOR · L2: RENTAN</span>
+      </div>
+
+      <!-- Live Blue Team Telemetry Panel -->
+      <div class="rt1f-tel-grid" id="rt1f-telemetry-panel">
+        <div class="rt1f-tel-card">
+          <div class="rt1f-tel-k">DMARC rua= / Gateway Status</div>
+          <p class="rt1f-tel-v" id="rt1f-tel-dmarc-desc">Email diterima karena p=none hanya memantau (disposition: none). Laporan agregat XML tetap mencatat kegagalan SPF/DKIM alignment.</p>
+          <div class="rt1f-tel-code" id="rt1f-tel-dmarc-code">source_ip=198.51.100.99 · dkim=fail · spf=fail · disposition=none</div>
+        </div>
+        <div class="rt1f-tel-card">
+          <div class="rt1f-tel-k">IdP Sign-In Log Indicator</div>
+          <p class="rt1f-tel-v" id="rt1f-tel-idp-desc">Terlihat autentikasi sukses dari ASN proxy asing (AS64599) menggunakan TOTP, diikuti replay SessionId dari IP berbeda.</p>
+          <div class="rt1f-tel-code" id="rt1f-tel-idp-code">ResultType=0 · Auth=TOTP · Risk=High (token replay anomaly)</div>
+        </div>
+        <div class="rt1f-tel-card">
+          <div class="rt1f-tel-k">SOC / Defender Action</div>
+          <p class="rt1f-tel-v" id="rt1f-tel-soc-desc">Cabut seluruh sesi &amp; refresh token aktif, reset kredensial, blokir domain auth-sim.corp.lab di proxy/DNS, dan jadwalkan migrasi FIDO2 + DMARC p=reject.</p>
+          <div class="rt1f-tel-code" id="rt1f-tel-soc-code">PLAYBOOK: IR-IDENTITY-01 · Revoke-Sessions + Block-IOC</div>
+        </div>
+      </div>
+
+      <div class="cs-console" id="rt1f-step-log" style="margin-top:12px;font-size:11.2px;line-height:1.58;"></div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h4>5. Peta Permukaan Serangan Delivery &amp; Payload (Fokus Pertahanan)</h4>
+    <p>Selain AiTM link phishing, kampanye initial access menggunakan variasi mekanisme pengantaran untuk memicu eksekusi kode atau persetujuan akses tanpa harus mengeksploitasi bug OS. Tabel berikut memetakan konsep arsitektur setiap vektor langsung ke sinyal deteksi dan kontrol preventif Blue Team.</p>
+  </div>
+
+  <div class="rt1-table-wrap">
+    <table class="rt">
+      <thead>
+        <tr>
+          <th>Vektor Delivery</th>
+          <th>Mekanisme Konseptual</th>
+          <th>Telemetri / Sinyal Deteksi</th>
+          <th>Kontrol Preventif Blue Team</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>HTML Smuggling</strong></td>
+          <td>Lampiran atau halaman HTML merakit file secara lokal di browser lewat JavaScript/Blob sehingga lolos inspeksi statis mail gateway berbasis signature.</td>
+          <td>Event pembuatan file dari proses browser (<code>chrome.exe</code>/<code>msedge.exe</code>) + ekstensi arsip/script berisiko, alert <em>Mark-of-the-Web</em> (Zone.Identifier).</td>
+          <td>Karantina lampiran HTML/SVG yang mengandung skrip obfuscated, aktifkan <em>Attack Surface Reduction (ASR)</em>, dan gunakan <em>Remote Browser Isolation</em>.</td>
+        </tr>
+        <tr>
+          <td><strong>Macro &amp; Container Files</strong></td>
+          <td>Dokumen Office (VBA/XLM), OneNote, atau file kontainer (<code>ISO</code>/<code>IMG</code>/<code>LNK</code>) yang mencoba menyamarkan peluncuran interpreter OS.</td>
+          <td>Spawning proses anak abnormal (<code>WINWORD.EXE</code> → <code>cmd</code>/<code>powershell</code>/<code>wscript</code>), mounting ISO oleh pengguna non-IT, log Sysmon Event ID 1 &amp; 11.</td>
+          <td>Blokir makro dari internet secara default, matikan Windows Script Host (WSH) &amp; auto-mount kontainer via GPO/Intune, enforce allowlisting aplikasi.</td>
+        </tr>
+        <tr>
+          <td><strong>OAuth Consent Phishing</strong></td>
+          <td>Menipu pengguna menyetujui aplikasi pihak ke-3 berbahaya dengan izin delegated sensitif (mis. <code>Mail.Read</code>, <code>Files.ReadWrite</code>) tanpa mencuri password.</td>
+          <td>Audit log IdP: event <em>Consent to application</em>, <em>Add app role assignment</em>, serta akses Graph API dari ASN tidak lazim.</td>
+          <td>Matikan <em>user consent</em> default, aktifkan <strong>Admin Consent Workflow</strong>, audit rutin Enterprise Applications &amp; cabut grant tidak terpakai.</td>
+        </tr>
+        <tr>
+          <td><strong>ClickFix / Paste Lures</strong></td>
+          <td>Halaman palsu (mis. verifikasi atau error tiruan) membujuk pengguna menyalin teks clipboard lalu menempel dan mengeksekusinya sendiri di Run dialog / terminal.</td>
+          <td>Telemetri EDR atas <code>explorer.exe</code> yang memicu dialog Run diikuti perintah clipboard/lolbin, anomali baris perintah PowerShell atau <code>mshta</code>.</td>
+          <td>Edukasi spesifik (<em>jangan pernah tempel perintah dari web!</em>), terapkan <em>Constrained Language Mode</em>, dan batasi Run dialog/terminal pada endpoint standar.</td>
+        </tr>
+        <tr>
+          <td><strong>Quishing &amp; Callback Vishing</strong></td>
+          <td>QR code di email/PDF memaksa korban berpindah ke ponsel pribadi di luar perlindungan proxy kantor; vishing mengajak korban menghubungi nomor palsu.</td>
+          <td>Alert gateway berbasis OCR QR yang mengarah ke domain baru (&lt; 30 hari), laporan pengguna dari tombol <em>Report Phish</em>, anomali login perangkat unmanaged.</td>
+          <td>Wajibkan MDM + kebijakan Conditional Access <em>compliant device</em>, aktifkan SSO tahan phishing (FIDO2/Passkey) juga di mobile, dan biasakan verifikasi kanal terpisah.</td>
+        </tr>
+        <tr>
+          <td><strong>Lookalike Domain &amp; Takeover</strong></td>
+          <td>Domain mirip secara visual (<em>typosquatting</em>/homograph IDN) atau subdomain terlantar (<em>dangling CNAME</em>) yang dipakai untuk halaman login tiruan.</td>
+          <td>Monitoring CT logs (<code>crt.sh</code>) terhadap kemiripan nama brand, alert DNS eksternal untuk record yatim, lonjakan laporan <code>rua=</code> DMARC.</td>
+          <td>Bersihkan DNS record saat decommission, pantau pendaftaran domain baru secara berkala, dan tegakkan DMARC <code>p=reject</code> serta blokir kategori <em>Newly Registered Domain</em>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <h4>6. Telemetri Deteksi Blue Team &amp; Proteksi Token</h4>
+    <p>Asumsikan selalu akan ada satu pesan yang berhasil melewati filter email (prinsip <em>assume breach</em>). Oleh karena itu, SOC modern fokus mendeteksi penyalahgunaan <strong>pasca-klik</strong> dan <strong>pasca-autentikasi</strong> melalui tiga sinyal bernilai tinggi:</p>
+    <ul>
+      <li><strong>Conditional Access Token Protection &amp; CAE:</strong> Mengikat refresh/session token secara kriptografis ke kunci perangkat (<em>Primary Refresh Token / PRT</em>) sehingga token curian tidak berguna bila diputar ulang dari perangkat lain, sementara <em>Continuous Access Evaluation (CAE)</em> mencabut sesi nyaris instan saat IP/risiko berubah.</li>
+      <li><strong>Anomali Session Replay / ASN Mismatch:</strong> Memantau satu <code>SessionId</code> atau pengguna yang muncul bergantian di ASN korporat (<code>AS64512</code>) dan ASN hosting/VPN asing (mis. <code>AS64599</code>) dalam rentang menit yang tidak mungkin ditempuh secara fisik (<em>impossible travel</em>).</li>
+      <li><strong>Pipeline DMARC <code>rua=</code> &amp; Safe Links:</strong> Mengotomatisasi parsing XML agregat DMARC untuk menangkap lonjakan spoofing sebelum kampanye membesar, ditambah <em>URL rewriting / time-of-click inspection</em> agar tautan yang baru dipersenjatai pasca-pengiriman tetap terblokir.</li>
+    </ul>
+  </div>
+
+  <div class="cb">
+    <div class="cbh">
+      <div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+      <span class="cl">KQL / SIEM</span>
+      <span class="cf">detect_session_replay_and_oauth_consent.kql</span>
+    </div>
+    <div class="cbb"><pre><span class="cm">// 1. Deteksi potensi AiTM / Session Token Replay (satu pengguna &amp; sesi di ASN berbeda dalam 30m)</span>
+SigninLogs
+| <span class="kw">where</span> TimeGenerated &gt; ago(<span class="nm">24h</span>)
+| <span class="kw">where</span> ResultType == <span class="nm">0</span>
+| <span class="kw">summarize</span>
+    ASNs = make_set(AutonomousSystemNumber),
+    IPs = make_set(IPAddress),
+    Countries = make_set(Location),
+    DistinctASN = dcount(AutonomousSystemNumber),
+    NonCompliant = countif(DeviceDetail.isCompliant == <span class="kw">false</span>),
+    FirstSeen = min(TimeGenerated),
+    LastSeen = max(TimeGenerated)
+  <span class="kw">by</span> UserPrincipalName, CorrelationId, AppDisplayName
+| <span class="kw">where</span> DistinctASN &gt;= <span class="nm">2</span> <span class="kw">and</span> datetime_diff(<span class="st">'minute'</span>, LastSeen, FirstSeen) &lt;= <span class="nm">30</span>
+| <span class="kw">project</span> FirstSeen, LastSeen, UserPrincipalName, AppDisplayName, ASNs, IPs, Countries, NonCompliant
+
+<span class="cm">// 2. Deteksi OAuth App Consent berisiko (izin Mail.Read / offline_access dari non-admin)</span>
+AuditLogs
+| <span class="kw">where</span> TimeGenerated &gt; ago(<span class="nm">7d</span>)
+| <span class="kw">where</span> OperationName == <span class="st">"Consent to application"</span>
+| <span class="kw">extend</span> TargetApp = tostring(TargetResources[<span class="nm">0</span>].displayName)
+| <span class="kw">where</span> tostring(TargetResources) <span class="kw">has_any</span> (<span class="st">"Mail.Read"</span>, <span class="st">"Files.ReadWrite"</span>, <span class="st">"offline_access"</span>)
+| <span class="kw">project</span> TimeGenerated, InitiatedBy, TargetApp, Result</pre></div>
+  </div>
+
+  <div class="callout tip">
+    <span class="cico">i</span>
+    <div class="ctxt">
+      <strong>Blueprint Defense-in-Depth Anti-Phishing</strong>
+      Gabungkan empat kontrol independen agar tidak ada satu titik kegagalan tunggal:
+      (1) <strong>Layer 1 Mail:</strong> SPF <code>-all</code> + DKIM 2048-bit + DMARC <code>p=reject</code> + MTA-STS;
+      (2) <strong>Layer 2 Identitas:</strong> FIDO2/WebAuthn tanpa fallback SMS/TOTP bagi admin &amp; staf;
+      (3) <strong>Layer 3 Sesi:</strong> Conditional Access <em>compliant device</em>, <em>Token Protection</em>, dan CAE;
+      (4) <strong>Layer 4 Manusia &amp; SOC:</strong> Tombol <em>Report Phish</em> + budaya <em>zero-shaming</em> + playbook pencabutan sesi cepat.
+    </div>
+  </div>
+
+  <div class="cc">
+    <h3>Ringkasan &amp; Latihan — 1.6</h3>
+    <ul>
+      <li><strong>Ringkasan:</strong> Initial access berbasis phishing tidak cukup ditangkal oleh password kuat dan TOTP/Push. Arsitektur tangguh memadukan tata kelola simulasi berizin (RoE + <em>zero-shaming</em> + metrik MTTRp), autentikasi email penuh (<code>SPF</code> + <code>DKIM</code> + <code>DMARC p=reject</code> + <code>MTA-STS</code>), <strong>FIDO2/WebAuthn origin binding</strong> untuk memutus AiTM secara kriptografis, serta telemetri sesi (Token Protection, CAE, dan deteksi anomali ASN).</li>
+      <li><strong>Latihan 1 [Analisis Layer di Lab 1.6]:</strong> Aktifkan <code>p=none</code> dengan <code>Legacy MFA</code>, lalu pindah ke <code>FIDO2 / WebAuthn</code> — amati bagaimana badge <code>origin !== rpId BLOCK</code> menghentikan penerbitan sesi. Setelah itu aktifkan <code>p=reject</code> dan jelaskan mengapa perusahaan tetap wajib memasang Layer 2 FIDO2 walau Layer 1 sudah ketat!</li>
+      <li><strong>Latihan 2 [Audit Read-Only DNS]:</strong> Jalankan perintah <code>dig +short TXT</code> pada domain lab atau domain milik sendiri yang berizin. Identifikasi apakah kebijakan DMARC masih <code>p=none</code>, apakah ada <code>rua=</code> aktif, dan apakah alignment <code>adkim</code>/<code>aspf</code> sudah mendukung rencana transisi ke <code>p=reject</code>.</li>
+      <li><strong>Latihan 3 [Tata Kelola &amp; KQL]:</strong> Rancang satu halaman RoE simulasi phishing internal (persetujuan, pengecualian, zero credential storage, metrik <em>Report Rate</em>) lalu sesuaikan query KQL <em>session replay</em> di atas agar memprioritaskan anomali ketika ASN korporat (mis. <code>AS64512</code>) bercampur dengan ASN hosting eksternal.</li>
+    </ul>
+  </div>
+</div><!-- /rt1f -->
+
 <script>
 (function() {
   'use strict';
@@ -3112,6 +3593,383 @@ $ <span class="fn">rpm</span> <span class="tp">-q --changelog</span> openssl | <
       b.addEventListener('click', function() { selectPillar(b.getAttribute('data-pillar')); });
     });
     selectPillar(0);
+  })();
+
+  /* ── 1.6 AiTM Reverse-Proxy vs DMARC & WebAuthn Explorer ─────────── */
+  (function initRt1FAitmViz() {
+    var svg = document.getElementById('rt1f_aitm_viz');
+    if (!svg) return;
+
+    var state = { auth: 'legacy', dmarc: 'none' };
+    var replayTimer = null;
+
+    var authBtns = [
+      document.getElementById('rt1f-auth-legacy'),
+      document.getElementById('rt1f-auth-fido')
+    ];
+    var dmarcBtns = [
+      document.getElementById('rt1f-dmarc-none'),
+      document.getElementById('rt1f-dmarc-reject')
+    ];
+    var replayBtn = document.getElementById('rt1f-replay');
+
+    var svgModeTag = document.getElementById('rt1f-svg-mode-tag');
+    var a1Sub = document.getElementById('rt1f-a1-sub');
+    var a2Box = document.getElementById('rt1f-a2-box');
+    var a2K = document.getElementById('rt1f-a2-k');
+    var a2Sub = document.getElementById('rt1f-a2-sub');
+
+    var g1 = document.getElementById('rt1f-step-1');
+    var g2 = document.getElementById('rt1f-step-2');
+    var g3 = document.getElementById('rt1f-step-3');
+    var g4 = document.getElementById('rt1f-step-4');
+
+    var s1Line = document.getElementById('rt1f-s1-line');
+    var s1Pill = document.getElementById('rt1f-s1-pill');
+    var s1Txt = document.getElementById('rt1f-s1-txt');
+    var dmarcBadge = document.getElementById('rt1f-dmarc-badge');
+
+    var s2Line = document.getElementById('rt1f-s2-line');
+    var s2Txt = document.getElementById('rt1f-s2-txt');
+
+    var s3Line = document.getElementById('rt1f-s3-line');
+    var s3Pill = document.getElementById('rt1f-s3-pill');
+    var s3Txt = document.getElementById('rt1f-s3-txt');
+    var originBadge = document.getElementById('rt1f-origin-badge');
+
+    var s4Line = document.getElementById('rt1f-s4-line');
+    var s4Pill = document.getElementById('rt1f-s4-pill');
+    var s4Txt = document.getElementById('rt1f-s4-txt');
+    var stolenBadge = document.getElementById('rt1f-stolen-badge');
+
+    var didNote = document.getElementById('rt1f-did-note');
+    var didTitle = document.getElementById('rt1f-did-title');
+    var didSub = document.getElementById('rt1f-did-sub');
+
+    var vcRect = document.getElementById('rt1f-vc-rect');
+    var vcCirc = document.getElementById('rt1f-vc-circ');
+    var vcGlyph = document.getElementById('rt1f-vc-glyph');
+    var vcTitle = document.getElementById('rt1f-vc-title');
+    var vcSub = document.getElementById('rt1f-vc-sub');
+    var vcPill = document.getElementById('rt1f-vc-pill');
+    var vcPillTxt = document.getElementById('rt1f-vc-pill-txt');
+
+    var vbBar = document.getElementById('rt1f-verdict-banner');
+    var vbTitle = document.getElementById('rt1f-vb-title');
+    var vbSub = document.getElementById('rt1f-vb-sub');
+    var vbBadge = document.getElementById('rt1f-vb-badge');
+
+    var telDmarcDesc = document.getElementById('rt1f-tel-dmarc-desc');
+    var telDmarcCode = document.getElementById('rt1f-tel-dmarc-code');
+    var telIdpDesc = document.getElementById('rt1f-tel-idp-desc');
+    var telIdpCode = document.getElementById('rt1f-tel-idp-code');
+    var telSocDesc = document.getElementById('rt1f-tel-soc-desc');
+    var telSocCode = document.getElementById('rt1f-tel-soc-code');
+    var stepLog = document.getElementById('rt1f-step-log');
+
+    function setAnim(el, enabled) {
+      if (!el) return;
+      if (enabled) el.classList.add('rt1f-anim-line');
+      else el.classList.remove('rt1f-anim-line');
+    }
+
+    function clearReplay() {
+      if (replayTimer) {
+        clearTimeout(replayTimer);
+        replayTimer = null;
+      }
+    }
+
+    function getScenario() {
+      if (state.dmarc === 'reject') {
+        var fidoReady = state.auth === 'fido';
+        return {
+          modeTag: 'DMARC: p=reject · AUTH: ' + (fidoReady ? 'FIDO2 / WebAuthn' : 'Legacy MFA'),
+          a1Sub: fidoReady ? 'MFA: FIDO2 / Passkey' : 'MFA: TOTP / Push',
+          a2Stroke: '#4ade80', a2Fill: '#112219', a2K: '#86efac', a2Sub: 'DMARC: p=reject (enforced)',
+          verdictTitle: 'Blocked at Gateway',
+          verdictSub: fidoReady
+            ? 'DMARC p=reject menolak spoofed email di SMTP (550 5.7.26). FIDO2 tetap siaga sebagai Layer 2 jika umpan masuk lewat kanal non-email.'
+            : 'DMARC p=reject menahan spoofed email di gateway. Catatan: tetap migrasikan Legacy MFA ke FIDO2 untuk serangan via SMS/QR/vendor.',
+          svgSub: fidoReady
+            ? 'DMARC menolak email (550 5.7.26); FIDO2 tetap siaga untuk kanal non-email.'
+            : 'DMARC menolak email (550 5.7.26); upgrade TOTP/Push ke FIDO2 disarankan.',
+          pillTxt: fidoReady ? 'TERTAHAN L1 + L2' : 'TERTAHAN L1 ONLY',
+          vcFill: '#0d2118', vcStroke: '#4ade80', vcCircFill: '#133824', vcGlyph: '✓', vcGlyphCol: '#86efac',
+          vbBorder: '#22c55e', vbBadgeCls: fidoReady ? 'cs-badge-green' : 'cs-badge-teal',
+          vbBadgeTxt: fidoReady ? 'L1: REJECT · L2: FIDO2 READY' : 'L1: REJECT · L2: LEGACY MFA',
+          dmarcDesc: 'Alignment SPF dan DKIM gagal saat evaluasi header From:. Email ditolak sebelum mencapai inbox dengan kode SMTP 550 5.7.26.',
+          dmarcCode: 'source_ip=198.51.100.99 · spf=fail · dkim=fail · disposition=reject',
+          idpDesc: 'Tidak ada event sign-in yang dipicu di login.example.test karena pengguna tidak pernah menerima tautan simulasi.',
+          idpCode: 'SigninLogs: 0 events terkait · RiskState=None · SessionId=N/A',
+          socDesc: 'Monitor lonjakan aggregate report rua=, periksa reputasi IP/ASN pengirim, serta pastikan jalur non-email (QR/SMS) tetap terlindungi FIDO2.',
+          socCode: 'PLAYBOOK: EMAIL-DMARC-ALERT · Monitor rua + Watch Lookalike',
+          steps: [
+            '[1/4] Email Gateway memvalidasi SPF/DKIM/DMARC untuk auth@example.test dari 198.51.100.99 -> FAIL.',
+            '[2/4] Kebijakan p=reject aktif -> pesan ditolak (disposition=reject, SMTP 550 5.7.26).',
+            '[3/4] User Browser tidak menerima tautan; koneksi ke auth-sim.corp.lab tidak pernah dibuka.',
+            '[4/4] ' + (fidoReady ? 'Defense-in-depth siap: FIDO2/WebAuthn aktif melindungi terhadap kanal SMS/QR.' : 'Rekomendasi: jadwalkan migrasi TOTP/Push ke FIDO2 untuk menutup celah non-email.')
+          ]
+        };
+      }
+
+      if (state.auth === 'fido') {
+        return {
+          modeTag: 'DMARC: p=none · AUTH: FIDO2 / WebAuthn',
+          a1Sub: 'MFA: FIDO2 / Passkey',
+          a2Stroke: '#f59e0b', a2Fill: '#232016', a2K: '#fde68a', a2Sub: 'DMARC: p=none (monitor)',
+          verdictTitle: 'Blocked by WebAuthn Origin Binding',
+          verdictSub: 'Email lolos karena p=none, tetapi authenticator menolak challenge karena origin (auth-sim.corp.lab) !== rpId (login.example.test).',
+          svgSub: 'p=none meloloskan email; origin !== rpId memutus AiTM tanpa terbit token.',
+          pillTxt: 'TERTAHAN (L2)',
+          vcFill: '#0d1f26', vcStroke: '#2dd4bf', vcCircFill: '#12313a', vcGlyph: '✓', vcGlyphCol: '#5eead4',
+          vbBorder: '#14b8a6', vbBadgeCls: 'cs-badge-teal',
+          vbBadgeTxt: 'L1: MONITOR · L2: FIDO2 BLOCK',
+          dmarcDesc: 'Karena p=none hanya memantau, email tetap terkirim ke inbox (disposition: none). Laporan rua= memberi sinyal untuk segera naik ke p=reject.',
+          dmarcCode: 'source_ip=198.51.100.99 · spf=fail · dkim=fail · disposition=none',
+          idpDesc: 'Klaim WebAuthn gagal atau tidak dikirim akibat mismatch origin/rpId. Tidak ada cookie sesi maupun refresh token yang diterbitkan.',
+          idpCode: 'ResultType=50097 / Aborted · Auth=FIDO2 · OriginMismatch=true',
+          socDesc: 'Tandai auth-sim.corp.lab di proxy/DNS, beri edukasi singkat non-punitif ke pengguna, dan naikkan DMARC bertahap menuju p=reject.',
+          socCode: 'PLAYBOOK: PHISH-CONTAIN-02 · Block-URL + Advance-DMARC-Reject',
+          steps: [
+            '[1/4] DMARC p=none hanya mencatat pelanggaran di rua=; spoofed mail masuk ke inbox pengguna.',
+            '[2/4] Pengguna membuka auth-sim.corp.lab; browser mengirim origin="https://auth-sim.corp.lab".',
+            '[3/4] Authenticator membandingkan origin !== rpId ("login.example.test") -> BLOCK kriptografis.',
+            '[4/4] IdP tidak pernah menerbitkan Set-Cookie. Sesi aman — nol token terekspos.'
+          ]
+        };
+      }
+
+      return {
+        modeTag: 'DMARC: p=none · AUTH: Legacy MFA',
+        a1Sub: 'MFA: TOTP / Push',
+        a2Stroke: '#f59e0b', a2Fill: '#232016', a2K: '#fde68a', a2Sub: 'DMARC: p=none (monitor)',
+        verdictTitle: 'Session Token Exposed',
+        verdictSub: 'DMARC p=none meloloskan spoofed mail, lalu AiTM reverse-proxy merelay TOTP/Push & mencuri Set-Cookie pasca-MFA.',
+        svgSub: 'p=none meloloskan email; AiTM merelay TOTP/Push dan menyadap cookie sesi.',
+        pillTxt: 'RISK: KRITIS',
+        vcFill: '#281418', vcStroke: '#f87171', vcCircFill: '#3f171f', vcGlyph: '!', vcGlyphCol: '#fca5a5',
+        vbBorder: '#ef4444', vbBadgeCls: 'cs-badge-red',
+        vbBadgeTxt: 'L1: MONITOR · L2: RENTAN',
+        dmarcDesc: 'Email diterima karena p=none hanya memantau (disposition: none). Laporan agregat XML tetap mencatat kegagalan SPF/DKIM alignment.',
+        dmarcCode: 'source_ip=198.51.100.99 · spf=fail · dkim=fail · disposition=none',
+        idpDesc: 'Terlihat autentikasi sukses dari ASN proxy asing (AS64599) menggunakan TOTP/Push, diikuti replay SessionId dari IP berbeda.',
+        idpCode: 'ResultType=0 · Auth=TOTP/Push · Risk=High (token replay anomaly)',
+        socDesc: 'Cabut seluruh sesi & refresh token aktif, reset kredensial, blokir domain auth-sim.corp.lab di proxy/DNS, lalu jadwalkan migrasi FIDO2 + DMARC p=reject.',
+        socCode: 'PLAYBOOK: IR-IDENTITY-01 · Revoke-Sessions + Block-IOC',
+        steps: [
+          '[1/4] DMARC p=none hanya mencatat kegagalan di rua=; spoofed mail masuk ke inbox pengguna.',
+          '[2/4] Pengguna memasukkan kredensial pada reverse-proxy simulasi auth-sim.corp.lab.',
+          '[3/4] Proxy meneruskan kredensial dan kode TOTP/Push secara real-time ke login.example.test.',
+          '[4/4] IdP mengembalikan Set-Cookie (Session Token) -> disadap proxy; MFA tradisional terlewati!'
+        ]
+      };
+    }
+
+    function renderLog(steps, activeIdx) {
+      clearEl(stepLog);
+      steps.forEach(function(line, idx) {
+        var row = document.createElement('div');
+        row.textContent = line;
+        if (activeIdx === -1 || idx <= activeIdx) {
+          row.style.opacity = '1';
+          if (idx === activeIdx) row.style.fontWeight = '600';
+        } else {
+          row.style.opacity = '0.32';
+        }
+        stepLog.appendChild(row);
+      });
+    }
+
+    function applyVisuals(sc, activeIdx) {
+      authBtns.forEach(function(b) {
+        if (!b) return;
+        var active = b.getAttribute('data-auth') === state.auth;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      dmarcBtns.forEach(function(b) {
+        if (!b) return;
+        var active = b.getAttribute('data-dmarc') === state.dmarc;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      svgModeTag.textContent = sc.modeTag;
+      a1Sub.textContent = sc.a1Sub;
+      a2Box.setAttribute('stroke', sc.a2Stroke);
+      a2Box.setAttribute('fill', sc.a2Fill);
+      a2K.setAttribute('fill', sc.a2K);
+      a2Sub.textContent = sc.a2Sub;
+
+      var isReject = state.dmarc === 'reject';
+      var isFido = state.auth === 'fido';
+
+      // Step 1
+      if (isReject) {
+        s1Line.style.display = 'none';
+        s1Pill.style.display = 'none';
+        s1Txt.style.display = 'none';
+        dmarcBadge.style.display = '';
+        setAnim(s1Line, false);
+      } else {
+        s1Line.style.display = '';
+        s1Pill.style.display = '';
+        s1Txt.style.display = '';
+        dmarcBadge.style.display = 'none';
+        s1Txt.textContent = '1 · Spoof mail lolos (p=none)';
+        setAnim(s1Line, true);
+      }
+
+      // Steps 2, 3, 4
+      if (isReject) {
+        g2.style.opacity = '0.22';
+        g3.style.opacity = '0.20';
+        g4.style.opacity = '0.18';
+        originBadge.style.display = 'none';
+        stolenBadge.style.display = 'none';
+        didNote.style.display = '';
+        didTitle.textContent = isFido ? 'LAYER 2 WEBAUTHN STANDBY (AKTIF)' : 'LAYER 2 LEGACY MFA (PERLU UPGRADE)';
+        didTitle.setAttribute('fill', isFido ? '#5eead4' : '#fde68a');
+        didSub.textContent = isFido
+          ? 'Email ditahan di Layer 1; WebAuthn tetap melindungi kanal non-email.'
+          : 'Email ditahan di Layer 1; migrasikan ke FIDO2 untuk serangan QR/SMS.';
+        s2Line.setAttribute('stroke', '#52525b');
+        s2Line.setAttribute('marker-end', 'url(#rt1f-arr-dim)');
+        s3Line.setAttribute('stroke', '#52525b');
+        s3Line.setAttribute('marker-end', 'url(#rt1f-arr-dim)');
+        s4Line.setAttribute('stroke', '#52525b');
+        s4Line.setAttribute('marker-end', 'url(#rt1f-arr-dim)');
+        setAnim(s2Line, false);
+        setAnim(s3Line, false);
+        setAnim(s4Line, false);
+      } else {
+        didNote.style.display = 'none';
+        g2.style.opacity = (activeIdx === -1 || activeIdx >= 1) ? '1' : '0.22';
+        g3.style.opacity = (activeIdx === -1 || activeIdx >= 2) ? '1' : '0.22';
+        g4.style.opacity = (activeIdx === -1 || activeIdx >= 3) ? '1' : '0.22';
+
+        s2Line.setAttribute('stroke', '#60a5fa');
+        s2Line.setAttribute('marker-end', 'url(#rt1f-arr-blue)');
+        s2Txt.textContent = isFido
+          ? '2 · User buka auth-sim.corp.lab (origin baru)'
+          : '2 · User kirim kredensial → auth-sim.corp.lab';
+        setAnim(s2Line, activeIdx === -1 || activeIdx >= 1);
+
+        if (isFido) {
+          s3Line.setAttribute('stroke', '#2dd4bf');
+          s3Line.setAttribute('stroke-dasharray', '5 4');
+          s3Line.setAttribute('marker-end', 'url(#rt1f-arr-teal)');
+          s3Pill.setAttribute('stroke', '#2dd4bf');
+          s3Txt.setAttribute('fill', '#5eead4');
+          s3Txt.textContent = '3 · Check: origin vs rpId';
+          originBadge.style.display = '';
+          setAnim(s3Line, false);
+
+          s4Line.setAttribute('stroke', '#52525b');
+          s4Line.setAttribute('stroke-dasharray', '4 5');
+          s4Line.setAttribute('marker-end', 'url(#rt1f-arr-dim)');
+          s4Pill.setAttribute('fill', '#18181b');
+          s4Pill.setAttribute('stroke', '#3f3f46');
+          s4Txt.setAttribute('fill', '#cbd5e1');
+          s4Txt.textContent = '4 · Dibatalkan (0 token)';
+          stolenBadge.style.display = 'none';
+          setAnim(s4Line, false);
+        } else {
+          s3Line.setAttribute('stroke', '#f59e0b');
+          s3Line.removeAttribute('stroke-dasharray');
+          s3Line.setAttribute('marker-end', 'url(#rt1f-arr-amber)');
+          s3Pill.setAttribute('stroke', '#3f3f46');
+          s3Txt.setAttribute('fill', '#fde68a');
+          s3Txt.textContent = '3 · Relay TOTP / Push ke IdP';
+          originBadge.style.display = 'none';
+          setAnim(s3Line, activeIdx === -1 || activeIdx >= 2);
+
+          s4Line.setAttribute('stroke', '#f87171');
+          s4Line.removeAttribute('stroke-dasharray');
+          s4Line.setAttribute('marker-end', 'url(#rt1f-arr-red)');
+          s4Pill.setAttribute('fill', '#281418');
+          s4Pill.setAttribute('stroke', '#f87171');
+          s4Txt.setAttribute('fill', '#fca5a5');
+          s4Txt.textContent = '4 · Set-Cookie INTERCEPTED';
+          stolenBadge.style.display = (activeIdx === -1 || activeIdx >= 3) ? '' : 'none';
+          setAnim(s4Line, activeIdx === -1 || activeIdx >= 3);
+        }
+      }
+
+      // Verdict card inside SVG
+      vcRect.setAttribute('fill', sc.vcFill);
+      vcRect.setAttribute('stroke', sc.vcStroke);
+      vcCirc.setAttribute('fill', sc.vcCircFill);
+      vcCirc.setAttribute('stroke', sc.vcStroke);
+      vcGlyph.textContent = sc.vcGlyph;
+      vcGlyph.setAttribute('fill', sc.vcGlyphCol);
+      vcTitle.textContent = sc.verdictTitle;
+      vcSub.textContent = sc.svgSub;
+      vcPill.setAttribute('fill', sc.vcCircFill);
+      vcPill.setAttribute('stroke', sc.vcStroke);
+      vcPillTxt.setAttribute('fill', sc.vcGlyphCol);
+      vcPillTxt.textContent = sc.pillTxt;
+
+      // Outer Hybrid-safe Verdict Banner & Telemetry
+      vbBar.style.borderLeftColor = sc.vbBorder;
+      vbTitle.textContent = 'Hasil: ' + sc.verdictTitle;
+      vbSub.textContent = sc.verdictSub;
+      vbBadge.className = sc.vbBadgeCls;
+      vbBadge.textContent = sc.vbBadgeTxt;
+
+      telDmarcDesc.textContent = sc.dmarcDesc;
+      telDmarcCode.textContent = sc.dmarcCode;
+      telIdpDesc.textContent = sc.idpDesc;
+      telIdpCode.textContent = sc.idpCode;
+      telSocDesc.textContent = sc.socDesc;
+      telSocCode.textContent = sc.socCode;
+
+      renderLog(sc.steps, activeIdx);
+    }
+
+    function update(animate) {
+      clearReplay();
+      var sc = getScenario();
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!animate || reduced) {
+        applyVisuals(sc, -1);
+        return;
+      }
+      var idx = 0;
+      function tick() {
+        applyVisuals(sc, idx);
+        if (idx < 3) {
+          idx += 1;
+          replayTimer = setTimeout(tick, 620);
+        } else {
+          replayTimer = null;
+        }
+      }
+      tick();
+    }
+
+    authBtns.forEach(function(b) {
+      if (!b) return;
+      b.addEventListener('click', function() {
+        state.auth = b.getAttribute('data-auth');
+        update(false);
+      });
+    });
+    dmarcBtns.forEach(function(b) {
+      if (!b) return;
+      b.addEventListener('click', function() {
+        state.dmarc = b.getAttribute('data-dmarc');
+        update(false);
+      });
+    });
+    if (replayBtn) {
+      replayBtn.addEventListener('click', function() {
+        update(true);
+      });
+    }
+
+    update(false);
   })();
 })();
 </script>

@@ -29,10 +29,10 @@
   <div class="fhero">
     <div class="fhero-kicker">CS 00 · Cybersecurity Foundations · Phase 2 of 4</div>
     <h2>Phase 2 — Networking, TCP/IP, Core Protocols &amp; Packet Forensics</h2>
-    <p>Every cyberattack — from port scanning and <em>ARP spoofing</em> on office Wi-Fi to <em>DNS tunneling</em>, BGP route hijacking, and <em>SQL Injection</em> over HTTPS — travels across wires and radio waves as sequences of binary frames and packets. This phase breaks down the OSI layers, TCP/UDP state machines, CIDR subnet math, core protocols (DNS/ARP/DHCP/NAT/BGP), and PCAP investigations with <strong>Wireshark 5.0.1 &amp; tcpdump</strong>.</p>
+    <p>Every cyberattack — from port scanning, <em>ARP spoofing</em> on office Wi-Fi, <em>DNS tunneling</em>, and BGP route hijacking, to <em>SQL Injection</em> over HTTPS — travels across cables and radio waves as sequences of binary frames and packets. This phase breaks down the OSI layers, TCP/UDP state machines, CIDR subnet math, core protocols (DNS/ARP/DHCP/NAT/BGP), and PCAP investigation with <strong>Wireshark 5.0.1 &amp; tcpdump</strong>.</p>
     <div class="smeta">
       <span class="mc">4 Core Topics (2.1–2.4)</span>
-      <span class="mc">Index 9–12 / 22 Topics</span>
+      <span class="mc">Index 11–14 / 24 Topics</span>
       <span class="mc">Level L1–L3</span>
       <span class="mc">OSI · TCP/UDP · CIDR</span>
       <span class="mc">DNSSEC · DoH · BGP/RPKI</span>
@@ -41,36 +41,36 @@
   </div>
 
   <div class="flist">
-    <button type="button" class="flist-item" onclick="goTo(10)">
-      <span class="flist-num">TOPIC 2.1 · INDEX 10</span>
+    <button type="button" class="flist-item" onclick="goTo(11)">
+      <span class="flist-num">TOPIC 2.1 · INDEX 11</span>
       <span class="flist-title">OSI Model L1–L7 &amp; Attack/Defense Map</span>
       <span class="flist-desc">L7→L1 packet encapsulation, OSI vs TCP/IP mapping, TLS blindspots, MITRE ATT&amp;CK &amp; interactive OSI Explorer.</span>
     </button>
-    <button type="button" class="flist-item" onclick="goTo(11)">
-      <span class="flist-num">TOPIC 2.2 · INDEX 11</span>
+    <button type="button" class="flist-item" onclick="goTo(12)">
+      <span class="flist-num">TOPIC 2.2 · INDEX 12</span>
       <span class="flist-title">TCP/IP, UDP, State Flags, MTU &amp; CIDR Subnetting</span>
       <span class="flist-desc">TCP 3-way handshake/teardown, Nmap flags, MTU/fragmentation, &amp; IPv4 CIDR calculator + 2D Bitmask Canvas.</span>
     </button>
-    <button type="button" class="flist-item" onclick="goTo(12)">
-      <span class="flist-num">TOPIC 2.3 · INDEX 12</span>
+    <button type="button" class="flist-item" onclick="goTo(13)">
+      <span class="flist-num">TOPIC 2.3 · INDEX 13</span>
       <span class="flist-title">DNS, DNSSEC, DoH/DoT, ARP, DHCP, NAT &amp; BGP</span>
       <span class="flist-desc">DNSSEC chain, DoH bypass, ARP/DAI, DHCP DORA/Snooping, NAT risks, BGP/RPKI &amp; Protocol Flow Explorer.</span>
     </button>
-    <button type="button" class="flist-item" onclick="goTo(13)">
-      <span class="flist-num">TOPIC 2.4 · INDEX 13</span>
+    <button type="button" class="flist-item" onclick="goTo(14)">
+      <span class="flist-num">TOPIC 2.4 · INDEX 14</span>
       <span class="flist-title">Wireshark 5.0.1 &amp; tcpdump Deep-Dive</span>
-      <span class="flist-desc">BPF vs Display Filters, tcpdump ring buffers, DFIR PCAP SOP, and 16-packet Wireshark Simulator + Tree Inspector.</span>
+      <span class="flist-desc">BPF vs Display Filters, ring-buffer tcpdump, DFIR PCAP SOP, and 16-packet Wireshark Simulator + Tree Inspector.</span>
     </button>
   </div>
 
   <div class="topic-nav">
     <div class="topic-nav-info">
-      <div class="topic-nav-counter">4 topics · Phase 2 (Index 10–13 of 23 topics)</div>
+      <div class="topic-nav-counter">4 topics · Phase 2 (Index 10–13 of 4 topics)</div>
       <div class="topic-nav-title">Start with: 2.1 OSI Model L1–L7 &amp; Attack/Defense Map</div>
     </div>
     <div class="topic-nav-btns">
       <button type="button" class="tnbtn" onclick="goToPage('csffi1')">← Phase 1</button>
-      <button type="button" class="tnbtn primary" onclick="goTo(10)">Start Phase 2 →</button>
+      <button type="button" class="tnbtn primary" onclick="goTo(11)">Start Phase 2 →</button>
     </div>
   </div>
 </div><!-- /csffi2 -->
@@ -82,9 +82,9 @@
   <div class="subtit"><span class="ac">2.1</span> OSI Model L1–L7 &amp; Attack/Defense Map <span class="subid">// encapsulation, MITRE ATT&amp;CK &amp; TLS blindspots</span></div>
 
   <div class="prose">
-    <p>The <strong>OSI (Open Systems Interconnection)</strong> reference model splits network communication into seven independent layers, from physical signals on the wire (<strong>L1 Physical</strong>) up to user application data (<strong>L7 Application</strong>). Why is memorizing the seven-layer acronym alone not enough for security practitioners? Because <strong>every attack lives at a specific layer and can only be stopped effectively by controls that understand that layer</strong>.</p>
-    <p>When a browser sends a login request such as <code>POST /api/login</code>, the data undergoes <strong>encapsulation</strong>: each upper layer hands its <em>payload</em> down to the layer below, which wraps it with its own <em>header</em> (TLS → TCP → IP → Ethernet + FCS trailer). On the receiving server, the reverse happens (<strong>decapsulation</strong>). Because an L3–L4 firewall inspects only IP headers and TCP/UDP ports, a SQL Injection payload riding inside port <code>443/HTTPS</code> still looks like legitimate traffic to it.</p>
-    <p>Another crucial Blue Team concept is the <strong>visibility gap</strong> caused by modern encryption (TLS 1.3 &amp; QUIC/HTTP3). Without server-side logs (reverse proxy/WAF/EDR) or handshake metadata such as <strong>TLS SNI &amp; JA3/JA4 fingerprints</strong>, a pure network sensor can no longer read URIs or C2 command payloads at L7. That is why modern defense pairs controls and telemetry across L1 through L7.</p>
+    <p>The <strong>OSI (Open Systems Interconnection)</strong> reference model divides network communication into seven independent layers, from physical signals on the wire (<strong>L1 Physical</strong>) to user application data (<strong>L7 Application</strong>). Why is it not enough for security practitioners to merely memorize the seven-layer acronym? Because <strong>every attack lives at a specific layer and can only be stopped effectively by controls that understand that layer</strong>.</p>
+    <p>When a browser sends a <code>POST /api/login</code> request, the data undergoes <strong>encapsulation</strong>: each upper layer hands its <em>payload</em> down to the layer below, which prepends its own <em>header</em> (TLS → TCP → IP → Ethernet + FCS trailer). On the receiving server, the reverse occurs (<strong>decapsulation</strong>). Because an L3–L4 firewall only reads IP headers and TCP/UDP ports, a SQL Injection payload hidden inside port <code>443/HTTPS</code> still looks like legitimate traffic to it.</p>
+    <p>Another crucial concept for Blue Teams is the <strong>visibility gap</strong> introduced by modern encryption (TLS 1.3 &amp; QUIC/HTTP3). Without server-side logs (reverse proxy/WAF/EDR) or handshake metadata such as <strong>TLS SNI &amp; JA3/JA4 fingerprints</strong>, a pure network sensor can no longer read URIs or C2 command payloads at L7. That is why modern security combines controls and telemetry across L1 through L7.</p>
   </div>
 
   <!-- Crisp SVG: Encapsulation L7 -> L1 -->
@@ -92,9 +92,9 @@
     <div class="viz-title">Diagram — Packet Encapsulation from Application (L7) to Cable/Wi-Fi Signal (L1)</div>
     <div class="viz-body">
       <div class="cs-svg-scroll cs-svg-wide">
-        <svg viewBox="0 0 900 218" role="img" aria-label="Encapsulation diagram showing Ethernet, IPv4, TCP, TLS, and HTTP payload headers with byte overhead">
+        <svg viewBox="0 0 900 218" role="img" aria-label="Encapsulation diagram of Ethernet, IPv4, TCP, TLS headers, and HTTP payload with byte overhead sizes">
           <rect x="4" y="4" width="892" height="210" rx="14" fill="#0d1017" stroke="rgba(255,255,255,0.08)"/>
-          <text x="24" y="27" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="10.2" letter-spacing="0.06em">DATA ENCAPSULATION PROCESS (STANDARD ETHERNET 1500-BYTE MTU OVERHEAD)</text>
+          <text x="24" y="27" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="10.2" letter-spacing="0.06em">DATA ENCAPSULATION PROCESS (STANDARD ETHERNET MTU 1500 BYTE OVERHEAD)</text>
 
           <!-- L7 / L6 row -->
           <rect x="520" y="44" width="234" height="32" rx="6" fill="#2d161b" stroke="#f87171" stroke-width="1.3"/>
@@ -136,7 +136,7 @@
   <div class="viz-block" id="csf2_osi_viz">
     <div class="viz-title">Interactive Lab — 7-Layer OSI Explorer, MITRE ATT&amp;CK &amp; Wireshark 5.0.1 Filters</div>
     <div class="viz-body">
-      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Click any layer from <strong>L7 Application</strong> down to <strong>L1 Physical</strong> to inspect its TCP/IP equivalent, network devices, Red Team techniques (+ MITRE ATT&amp;CK IDs), Blue Team controls, detection logs, and sample Wireshark 5.0.1 Display Filters:</p>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Click any layer from <strong>L7 Application</strong> to <strong>L1 Physical</strong> to examine its TCP/IP counterpart, network devices, Red Team attack techniques (+ MITRE ATT&amp;CK IDs), Blue Team controls, detection logs, and example Wireshark 5.0.1 Display Filters:</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;align-items:start;">
         <div id="csf2_osi_stack" style="display:flex;flex-direction:column;gap:7px;"></div>
         <div id="csf2_osi_detail" style="background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:16px 18px;">
@@ -179,22 +179,22 @@
   <div style="overflow-x:auto"><table class="rt">
     <thead><tr><th>OSI Layer</th><th>TCP/IP Equivalent</th><th>Core Devices</th><th>Security Inspection Boundary</th></tr></thead>
     <tbody>
-      <tr><td><strong>L7 · Application</strong></td><td rowspan="3" style="vertical-align:middle;"><strong>Application Layer</strong></td><td>WAF, Reverse Proxy, DNS RPZ, API GW</td><td>Inspects URIs, headers, SQLi, XSS, JWTs, and DNS query anomalies.</td></tr>
+      <tr><td><strong>L7 · Application</strong></td><td rowspan="3" style="vertical-align:middle;"><strong>Application Layer</strong></td><td>WAF, Reverse Proxy, DNS RPZ, API GW</td><td>Can inspect URIs, headers, SQLi, XSS, JWTs, and DNS query anomalies.</td></tr>
       <tr><td><strong>L6 · Presentation</strong></td><td>TLS Terminator, Load Balancer</td><td>TLS 1.3 encryption, certificate validation, JSON/XML/Protobuf serialization.</td></tr>
       <tr><td><strong>L5 · Session</strong></td><td>IdP/SSO, Session Store, RPC</td><td>Session tokens, cookies, Kerberos/NTLM authentication, revocation.</td></tr>
-      <tr><td><strong>L4 · Transport</strong></td><td><strong>Transport Layer</strong></td><td>Stateful Firewall, L4 LB</td><td>TCP/UDP connection state, port numbers, SYN flood rate-limiting.</td></tr>
+      <tr><td><strong>L4 · Transport</strong></td><td><strong>Transport Layer</strong></td><td>Stateful Firewall, L4 LB</td><td>TCP/UDP session state, port numbers, SYN flood rate-limiting.</td></tr>
       <tr><td><strong>L3 · Network</strong></td><td><strong>Internet Layer</strong></td><td>Router, L3 Switch, VPN GW</td><td>IPv4/IPv6 addresses, CIDR ACLs, BGP/OSPF routing, uRPF anti-spoofing.</td></tr>
-      <tr><td><strong>L2 · Data Link</strong></td><td rowspan="2" style="vertical-align:middle;"><strong>Link / Network Access</strong></td><td>Managed Switch, Access Point</td><td>MAC addresses, 802.1Q VLANs, DAI, DHCP Snooping, 802.1X NAC.</td></tr>
-      <tr><td><strong>L1 · Physical</strong></td><td>Fiber/UTP Cable, RF, Server Rack</td><td>Physical access, rack locks, USB blocking, FDE (LUKS/BitLocker).</td></tr>
+      <tr><td><strong>L2 · Data Link</strong></td><td rowspan="2" style="vertical-align:middle;"><strong>Link / Network Access</strong></td><td>Managed Switch, Access Point</td><td>MAC addresses, VLAN 802.1Q, DAI, DHCP Snooping, 802.1X NAC.</td></tr>
+      <tr><td><strong>L1 · Physical</strong></td><td>Fiber/UTP Cabling, RF, Server Racks</td><td>Physical access, rack locks, USB blocking, FDE (LUKS/BitLocker).</td></tr>
     </tbody>
   </table></div>
 
   <div class="cmp">
     <div class="cmpc bad">
       <div class="cmph">✕ Relying on L3–L4 Firewalls Alone</div>
-      <div class="cmpb"><pre>• Filters only source/destination IPs &amp; TCP/UDP ports
-• Port 443/HTTPS is open to the public -> SQLi, SSRF,
-  IDOR, &amp; deserialization slip through undetected!
+      <div class="cmpb"><pre>• Only filters source/destination IPs &amp; TCP/UDP ports
+• Port 443/HTTPS is open publicly -> SQLi, SSRF,
+  IDOR, &amp; deserialization pass right through undetected!
 • L2 attacks (ARP spoof, Rogue DHCP) on the local LAN
   never even touch the perimeter firewall.</pre></div>
     </div>
@@ -208,14 +208,14 @@
     </div>
   </div>
 
-  <div class="callout info"><span class="cico">i</span><div class="ctxt"><strong>Maintaining Visibility When All Traffic Is Encrypted (TLS 1.3)</strong>In modern architectures, inline SSL/TLS decryption is not always ideal or legally permissible for privacy reasons. The practical Blue Team solution combines <strong>network metadata</strong> (TLS SNI, JA3/JA4 fingerprints, duration &amp; <em>beaconing</em> patterns) with <strong>endpoint/proxy telemetry</strong> (post-TLS-termination Nginx/Envoy logs plus EDR/Sysmon).</div></div>
+  <div class="callout info"><span class="cico">i</span><div class="ctxt"><strong>Maintaining Visibility When All Traffic Is Encrypted (TLS 1.3)</strong>In modern architectures, inline SSL/TLS decryption is not always ideal or permitted for privacy reasons. The practical Blue Team approach combines <strong>network metadata</strong> (TLS SNI, JA3/JA4 fingerprints, connection duration &amp; <em>beaconing</em> patterns) with <strong>endpoint/proxy telemetry</strong> (post-TLS-termination Nginx/Envoy logs plus EDR/Sysmon).</div></div>
 
   <div class="cc">
     <h3>Summary &amp; Hands-On Exercises — Topic 2.1</h3>
     <ul>
-      <li><strong>Summary:</strong> The OSI model maps encapsulation from L7 down to L1 and clarifies the exact boundary of each security control. No single appliance protects all seven layers by itself.</li>
-      <li><strong>[Exercise 1]</strong> Open the OSI Explorer above and compare L2 (Data Link) with L4 (Transport) and L7 (Application). Why does an L2 switch still need DAI and DHCP Snooping even when a Next-Gen Firewall sits at the internet edge?</li>
-      <li><strong>[Exercise 2]</strong> List three metadata elements that remain visible to a network sensor on an HTTPS/TLS 1.3 connection even though the HTTP request payload is encrypted.</li>
+      <li><strong>Summary:</strong> The OSI model maps encapsulation from L7 down to L1 and clarifies the boundary of each security control. No single device protects all seven layers on its own.</li>
+      <li><strong>[Exercise 1]</strong> Open the OSI Explorer above and compare L2 (Data Link) with L4 (Transport) and L7 (Application). Why does an L2 switch need DAI and DHCP Snooping even when a Next-Gen Firewall sits at the internet edge?</li>
+      <li><strong>[Exercise 2]</strong> Explain three metadata elements that remain visible to a network sensor on an HTTPS/TLS 1.3 connection even though the HTTP request body is encrypted.</li>
     </ul>
   </div>
 </div><!-- /csf2a -->
@@ -229,9 +229,9 @@
   <div class="subtit"><span class="ac">2.2</span> TCP/IP, UDP, State Flags, MTU &amp; CIDR Subnetting <span class="subid">// handshake, Nmap flags, fragmentation &amp; bitmask</span></div>
 
   <div class="prose">
-    <p>At the Transport layer (L4), almost every internet protocol relies on one of two design choices: <strong>TCP (Transmission Control Protocol)</strong>, which is reliable and connection-oriented (minimum 20-byte header) for HTTP/S, SSH, SMB, RDP, and databases; and <strong>UDP (User Datagram Protocol)</strong>, which is fast and handshake-free (only an 8-byte header) for DNS, NTP, SNMP, VoIP, and QUIC (HTTP/3). Understanding TCP flag bits and UDP's <em>stateless</em> nature helps you read Nmap scan results accurately and recognize <em>SYN flood</em> and <em>UDP amplification</em> DDoS attacks.</p>
-    <p>Beyond connection flow, two concepts trip up network beginners more than any others: <strong>MTU / Fragmentation</strong> and <strong>CIDR Subnetting</strong>. A standard Ethernet frame's maximum payload (<strong>MTU</strong>) is <strong>1500 bytes</strong>. Subtract the IPv4 header (20 bytes) and TCP header (20 bytes), and the maximum segment size (<strong>MSS</strong>) is <strong>1460 bytes</strong>. When packets traverse a VPN tunnel (WireGuard/IPSec) that adds extra header overhead while the <em>Don't Fragment (DF)</em> bit is set, packets can fragment or vanish silently (<em>PMTUD blackhole</em>). Historically, attackers have also abused IP fragmentation to split payload signatures and slip past stateless IDS sensors.</p>
-    <p>Meanwhile, <strong>CIDR (Classless Inter-Domain Routing)</strong> splits the 32-bit IPv4 address space using a prefix length (e.g., <code>/24</code>): network bits on the left and host bits on the right. A single off-by-one bit mistake in a firewall rule or cloud security group can accidentally expose an entire 65,534-host production subnet instead of a single <code>/32</code> server!</p>
+    <p>At the Transport layer (L4), nearly every internet protocol relies on one of two design choices: <strong>TCP (Transmission Control Protocol)</strong>, which is reliable and connection-oriented (minimum 20-byte header) for HTTP/S, SSH, SMB, RDP, and databases; and <strong>UDP (User Datagram Protocol)</strong>, which is fast and handshake-free (only an 8-byte header) for DNS, NTP, SNMP, VoIP, and QUIC (HTTP/3). Understanding TCP flag bits and UDP's <em>stateless</em> nature helps us read Nmap scan results while recognizing <em>SYN flood</em> and <em>UDP amplification</em> DDoS attacks.</p>
+    <p>Beyond connection flow, two concepts that most often trip up newcomers are <strong>MTU / Fragmentation</strong> and <strong>CIDR Subnetting</strong>. The maximum payload of a standard Ethernet frame (<strong>MTU</strong>) is <strong>1500 bytes</strong>. Subtracting the IPv4 header (20 bytes) and TCP header (20 bytes) leaves a maximum segment size (<strong>MSS</strong>) of <strong>1460 bytes</strong>. When packets traverse a VPN tunnel (WireGuard/IPSec) that adds new header overhead while the <em>Don't Fragment (DF)</em> bit is set, packets may fragment or silently vanish (<em>PMTUD blackhole</em>). On the security side, attackers have also abused IP fragmentation to split payload signatures and evade stateless IDS rules.</p>
+    <p>Meanwhile, <strong>CIDR (Classless Inter-Domain Routing)</strong> splits the 32-bit IPv4 address space into two parts using a prefix length (e.g., <code>/24</code>): network bits (left) and host bits (right). Being off by even one bit when writing a firewall rule or cloud security group can accidentally expose an entire 65,534-host production subnet instead of a single <code>/32</code> server!</p>
   </div>
 
   <!-- Crisp SVG: TCP 3-Way Handshake + 4-Way Teardown vs UDP -->
@@ -281,7 +281,7 @@
 
           <line x1="384" y1="224" x2="100" y2="232" stroke="#f87171" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#csf2ARed)"/>
           <rect x="148" y="216" width="188" height="16" rx="4" fill="#0d1017"/>
-          <text x="242" y="227" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Mono, monospace" font-size="9">[RST] Forced reset (port closed / scan)</text>
+          <text x="242" y="227" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Mono, monospace" font-size="9">[RST] Force reset (port closed / scan)</text>
 
           <text x="242" y="256" text-anchor="middle" fill="#94a3b8" font-family="DM Sans, sans-serif" font-size="10.8">Risk: SYN Flood (mitigation: SYN cookies) · Nmap -sS / -sF / -sX / -sA</text>
 
@@ -308,7 +308,7 @@
           <rect x="526" y="178" width="352" height="58" rx="8" fill="#1b1812" stroke="rgba(245,158,11,0.35)"/>
           <text x="702" y="198" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono, monospace" font-size="9.8" font-weight="600">UDP HEADER IS ONLY 8 BYTES (4 FIELDS)</text>
           <text x="702" y="216" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Mono, monospace" font-size="9">Src Port (2B) | Dst Port (2B) | Length (2B) | Checksum (2B)</text>
-          <text x="702" y="229" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="8.6">Closed port replies with ICMP Port Unreachable (Type 3 Code 3)</text>
+          <text x="702" y="229" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="8.6">Closed port replies ICMP Port Unreachable (Type 3 Code 3)</text>
 
           <text x="702" y="256" text-anchor="middle" fill="#94a3b8" font-family="DM Sans, sans-serif" font-size="10.8">Risk: IP spoofing &amp; DDoS reflection (DNS/NTP/SSDP/CLDAP)</text>
         </svg>
@@ -320,7 +320,7 @@
   <div class="viz-block" id="csf2_cidr_viz">
     <div class="viz-title">Interactive Lab — IPv4 CIDR Subnet Calculator, 32-Bit Bitmask (Canvas 2D) &amp; MTU</div>
     <div class="viz-body">
-      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Enter an IPv4 address (RFC 1918/5737 examples) and drag the <strong>CIDR</strong> prefix slider (<code>/8</code> to <code>/32</code>) to compute the network address, broadcast address, usable host range, ACL wildcard mask, RFC classification, and real-time 32-bit bitmask visualization:</p>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Enter an IPv4 address (RFC 1918/5737 examples) and slide the <strong>CIDR</strong> prefix length (<code>/8</code> to <code>/32</code>) to compute the network address, broadcast, usable host range, ACL wildcard mask, RFC classification, and real-time 32-bit bitmask visualization:</p>
 
       <div class="cs-ctrl-row" id="csf2_cidr_presets"></div>
 
@@ -365,12 +365,12 @@
   <div style="overflow-x:auto"><table class="rt">
     <thead><tr><th>TCP Flag / Pattern</th><th>Byte / Hex Value</th><th>Normal Meaning</th><th>Scan Usage / Attack Signal</th></tr></thead>
     <tbody>
-      <tr><td><code>SYN</code></td><td><code>0x02</code></td><td>Requests a new connection.</td><td>Nmap <code>-sS</code> (<em>half-open</em>) or <strong>SYN Flood</strong> if no ACK follows.</td></tr>
-      <tr><td><code>SYN, ACK</code></td><td><code>0x12</code></td><td>Server accepts request &amp; port is open.</td><td>Strong indicator that the destination port is <strong>OPEN</strong>.</td></tr>
+      <tr><td><code>SYN</code></td><td><code>0x02</code></td><td>Requests a new connection.</td><td>Nmap <code>-sS</code> (<em>half-open</em>) or <strong>SYN Flood</strong> if no final ACK follows.</td></tr>
+      <tr><td><code>SYN, ACK</code></td><td><code>0x12</code></td><td>Server accepts the request &amp; port is open.</td><td>Strong indicator that the destination port is <strong>OPEN</strong>.</td></tr>
       <tr><td><code>ACK</code></td><td><code>0x10</code></td><td>Acknowledges received bytes.</td><td>Nmap <code>-sA</code> used to map firewall rules (<em>filtered vs unfiltered</em>).</td></tr>
-      <tr><td><code>RST</code></td><td><code>0x04</code></td><td>Abruptly tears down a connection.</td><td>Closed port (<code>RST,ACK</code>) or forced reset by an IPS/firewall.</td></tr>
-      <tr><td><code>FIN</code> / <code>NULL</code> / <code>Xmas</code></td><td><code>0x01</code> / <code>0x00</code> / <code>0x29</code></td><td><strong>Invalid</strong> on a new connection!</td><td>Legacy stealth scans (<code>-sF/-sN/-sX</code>) — instant alert in Suricata/IDS!</td></tr>
-      <tr><td><code>SYN, RST</code> / <code>SYN, FIN</code></td><td><code>0x06</code> / <code>0x03</code></td><td>Impossible flag combinations per RFC 793.</td><td>Anomalous packet crafting / OS fingerprinting or filter-bypass attempts.</td></tr>
+      <tr><td><code>RST</code></td><td><code>0x04</code></td><td>Forcibly / immediately tears down a connection.</td><td>Closed port (<code>RST,ACK</code>) or active teardown by an IPS/firewall.</td></tr>
+      <tr><td><code>FIN</code> / <code>NULL</code> / <code>Xmas</code></td><td><code>0x01</code> / <code>0x00</code> / <code>0x29</code></td><td><strong>Invalid</strong> at the start of a new connection!</td><td>Legacy stealth scans (<code>-sF/-sN/-sX</code>) — immediate Suricata/IDS alert!</td></tr>
+      <tr><td><code>SYN, RST</code> / <code>SYN, FIN</code></td><td><code>0x06</code> / <code>0x03</code></td><td>Impossible flag combinations under RFC 793.</td><td>Anomalous packet crafting / OS fingerprinting or filter-bypass attempts.</td></tr>
     </tbody>
   </table></div>
 
@@ -380,12 +380,12 @@
   <div style="overflow-x:auto"><table class="rt">
     <thead><tr><th>CIDR Block</th><th>RFC Standard</th><th>Status &amp; Security Implications</th></tr></thead>
     <tbody>
-      <tr><td><code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code></td><td>RFC 1918</td><td>Internal private addresses — not routed on the public internet; apply BCP 38 anti-spoofing.</td></tr>
+      <tr><td><code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code></td><td>RFC 1918</td><td>Internal private addresses — not routed on the public internet; enforce BCP 38 anti-spoofing.</td></tr>
       <tr><td><code>100.64.0.0/10</code></td><td>RFC 6598</td><td><em>Carrier-Grade NAT (CGNAT)</em> / Tailscale overlay — log source port + timestamp for attribution!</td></tr>
       <tr><td><code>169.254.0.0/16</code></td><td>RFC 3927</td><td>IPv4 link-local &amp; home of the <strong>Cloud Metadata Service</strong> (<code>169.254.169.254</code>) — prime SSRF target (mitigation: IMDSv2!).</td></tr>
-      <tr><td><code>192.0.2.0/24</code>, <code>198.51.100.0/24</code>, <code>203.0.113.0/24</code></td><td>RFC 5737</td><td>TEST-NET blocks reserved for documentation/labs/books so real public IPs are never hit.</td></tr>
+      <tr><td><code>192.0.2.0/24</code>, <code>198.51.100.0/24</code>, <code>203.0.113.0/24</code></td><td>RFC 5737</td><td>TEST-NET blocks reserved for documentation/labs/books so real public IPs are never touched.</td></tr>
       <tr><td><code>127.0.0.0/8</code> &amp; <code>::1/128</code></td><td>RFC 1122 / 4291</td><td>Local loopback — classic SSRF bypass target (<code>http://127.0.0.1</code>, decimal, octal, IPv6-mapped!).</td></tr>
-      <tr><td><code>fe80::/10</code> &amp; <code>fc00::/7</code></td><td>RFC 4291</td><td>IPv6 Link-local (SLAAC/mitm6) &amp; Unique Local Addresses — filter as strictly as IPv4!</td></tr>
+      <tr><td><code>fe80::/10</code> &amp; <code>fc00::/7</code></td><td>RFC 4291</td><td>IPv6 Link-local (SLAAC/mitm6) &amp; Unique Local Address — filter on firewalls just as strictly as IPv4!</td></tr>
     </tbody>
   </table></div>
 
@@ -395,41 +395,41 @@
   <div style="overflow-x:auto"><table class="rt">
     <thead><tr><th>Type / Code</th><th>Name</th><th>Safe Firewall Policy</th><th>Security Notes / Anomalies</th></tr></thead>
     <tbody>
-      <tr><td><code>Type 8 / 0</code></td><td>Echo Request / Reply</td><td>Rate-limit / allow from Mgmt.</td><td>Repeated payloads &gt;98 bytes = suspect an <strong>ICMP Tunnel</strong>!</td></tr>
-      <tr><td><code>Type 3 Code 3</code></td><td>Port Unreachable</td><td>Allow (rate-limited).</td><td>Returned by OS when a UDP port is closed (critical for diagnostics).</td></tr>
+      <tr><td><code>Type 8 / 0</code></td><td>Echo Request / Reply</td><td>Rate-limit / allow from Mgmt.</td><td>Repeated payloads far &gt;98 bytes = suspect an <strong>ICMP Tunnel</strong>!</td></tr>
+      <tr><td><code>Type 3 Code 3</code></td><td>Port Unreachable</td><td>Allow (rate-limited).</td><td>Returned by OS when a UDP port is closed (important for diagnostics).</td></tr>
       <tr><td><code>Type 3 Code 4</code></td><td>Fragmentation Needed</td><td><strong>MUST ALLOW!</strong></td><td>Drives <em>Path MTU Discovery</em>; blocking it stalls HTTPS over VPNs!</td></tr>
       <tr><td><code>Type 5</code></td><td>Redirect</td><td><strong>DROP on hosts/routers.</strong></td><td>Can be abused to divert traffic routes (MitM).</td></tr>
-      <tr><td><code>Type 11</code></td><td>Time Exceeded</td><td>Allow with limits.</td><td>Core mechanism behind <code>traceroute</code> when TTL hits 0.</td></tr>
-      <tr><td><code>ICMPv6 133–136</code></td><td>RS / RA / NS / NA (NDP)</td><td>Must allow + <strong>RA Guard</strong> on switches.</td><td>IPv6 replacement for ARP; without RA Guard it is vulnerable to <em>mitm6</em> spoofing.</td></tr>
+      <tr><td><code>Type 11</code></td><td>Time Exceeded</td><td>Allow with limits.</td><td>Core mechanism for <code>traceroute</code> when TTL hits 0.</td></tr>
+      <tr><td><code>ICMPv6 133–136</code></td><td>RS / RA / NS / NA (NDP)</td><td>Must remain active + <strong>RA Guard</strong> on switches.</td><td>Replaces ARP in IPv6; without RA Guard it is vulnerable to <em>mitm6</em> spoofing.</td></tr>
     </tbody>
   </table></div>
 
   <div class="cb">
     <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">BASH · TCP/MTU</span><span class="cf">subnet-mtu-diag.sh</span></div>
-    <div class="cbb"><pre><span class="cm"># 1. Inspect IPs, CIDR prefixes, default gateway &amp; kernel routing decisions</span>
+    <div class="cbb"><pre><span class="cm"># 1. Inspect IPs, CIDR prefixes, default gateways &amp; kernel routing decisions</span>
 <span class="fn">ip</span> <span class="nm">-br a</span>
 <span class="fn">ip</span> route get 10.10.30.21
 
 <span class="cm"># 2. Test Path MTU Discovery (DF bit set; 1472 data + 20 IP + 8 ICMP = 1500 B)</span>
-<span class="fn">ping</span> <span class="nm">-M do -s 1472 -c 2</span> 10.10.20.15    <span class="cm"># use 1392 over a 1420-MTU WireGuard tunnel!</span>
+<span class="fn">ping</span> <span class="nm">-M do -s 1472 -c 2</span> 10.10.20.15    <span class="cm"># use 1392 over a WireGuard 1420 tunnel!</span>
 
 <span class="cm"># 3. Monitor TCP connection states (spot SYN-RECV / TIME-WAIT floods)</span>
 <span class="fn">ss</span> <span class="nm">-s</span>
 <span class="fn">ss</span> <span class="nm">-tan state syn-recv</span> | <span class="fn">head</span> <span class="nm">-n 15</span>
 
-<span class="cm"># 4. Confirm SYN Flood mitigation (SYN Cookies) is enabled in the Linux kernel</span>
+<span class="cm"># 4. Verify SYN Flood mitigation (SYN Cookies) is enabled in the Linux kernel</span>
 <span class="fn">sysctl</span> net.ipv4.tcp_syncookies        <span class="cm"># required value: 1</span></pre></div>
   </div>
 
-  <div class="callout warn"><span class="cico">!</span><div class="ctxt"><strong>Do Not Blindly Block All ICMP Types</strong>Blocking ICMP <em>Echo Request</em> (Type 8) is common, but blocking <strong>ICMP Type 3 Code 4 (Fragmentation Needed)</strong> in IPv4 or <em>Packet Too Big</em> in IPv6 causes a <em>PMTUD Blackhole</em>: HTTPS connections complete the handshake yet stall completely when loading large responses!</div></div>
+  <div class="callout warn"><span class="cico">!</span><div class="ctxt"><strong>Do Not Blindly Block All ICMP Types</strong>Blocking ICMP <em>Echo Request</em> (Type 8) is common, but blocking <strong>ICMP Type 3 Code 4 (Fragmentation Needed)</strong> in IPv4 or <em>Packet Too Big</em> in IPv6 causes a <em>PMTUD Blackhole</em>: HTTPS connections complete the handshake but hang indefinitely when downloading large pages!</div></div>
 
   <div class="cc">
     <h3>Summary &amp; Hands-On Exercises — Topic 2.2</h3>
     <ul>
-      <li><strong>Summary:</strong> TCP guarantees reliability via its handshake and state machine (but is exposed to SYN floods and flag anomalies); UDP is fast and stateless (exposed to spoofing and amplification). Mastering CIDR, RFC prefixes, and MTU/MSS prevents both ACL misconfigurations and VPN tunnel outages.</li>
-      <li><strong>[Exercise 1]</strong> In the CIDR calculator above, enter <code>10.10.70.5</code> and move the slider to <code>/28</code>. Record the Network, Broadcast, First/Last Usable addresses, and ACL Wildcard Mask.</li>
-      <li><strong>[Exercise 2]</strong> Compare <code>/31</code> (RFC 3021 router-to-router point-to-point links) and <code>/32</code> (single-host firewall allowlisting).</li>
-      <li><strong>[Exercise 3]</strong> Why do TCP packets traversing WireGuard (MTU 1420) require a smaller MSS than standard Ethernet (1500)?</li>
+      <li><strong>Summary:</strong> TCP ensures reliability via handshake &amp; state machine (but is exposed to SYN floods &amp; flag anomalies); UDP is fast without a handshake (exposed to spoofing/amplification). Mastering CIDR, RFC prefixes, and MTU/MSS prevents ACL misconfigurations and VPN tunnel failures.</li>
+      <li><strong>[Exercise 1]</strong> In the CIDR calculator above, enter <code>10.10.70.5</code> and drag the slider to <code>/28</code>. Record the Network, Broadcast, First/Last Usable, and ACL Wildcard Mask values.</li>
+      <li><strong>[Exercise 2]</strong> Compare <code>/31</code> (RFC 3021 router-to-router point-to-point links) and <code>/32</code> (single-host allowlist entry on a firewall).</li>
+      <li><strong>[Exercise 3]</strong> Why do TCP packets traveling over WireGuard (MTU 1420) require a smaller MSS than standard Ethernet (1500)?</li>
     </ul>
   </div>
 </div><!-- /csf2b -->
@@ -443,9 +443,9 @@
   <div class="subtit"><span class="ac">2.3</span> DNS, DNSSEC, DoH/DoT, ARP, DHCP, NAT &amp; BGP Internals <span class="subid">// name resolution, LAN controls &amp; global routing</span></div>
 
   <div class="prose">
-    <p>If TCP/IP is the highway, these seven protocols are the <strong>signposts, license-plate issuers, and intersection controllers</strong> of both the internet and office LANs: <strong>DNS</strong> (the domain phonebook), <strong>DNSSEC &amp; DoH/DoT</strong> (DNS query integrity and encryption), <strong>ARP</strong> (local IP→MAC mapping), <strong>DHCP</strong> (automatic IP assignment), <strong>NAT</strong> (private↔public address translation), and <strong>BGP</strong> (inter-operator routing across the global internet).</p>
-    <p>Because most of these legacy protocols were designed in an era of <em>implicit trust</em> without built-in cryptography, both local and remote attackers routinely abuse them for <em>Man-in-the-Middle</em> positioning, traffic hijacking, or covert exfiltration — including <strong>DNS tunneling</strong> past egress firewalls, <strong>DoH bypass</strong> around corporate DNS filters, <strong>ARP spoofing</strong> &amp; <strong>Rogue DHCP</strong> on office LANs, and <strong>BGP prefix hijacking</strong> at ISP/cloud scale.</p>
-    <p>For the Blue Team, understanding how these protocols work under the hood lets you put safeguards right at the source: <strong>DNSSEC + RPZ + Split-Horizon</strong>, <strong>DAI + DHCP Snooping + Option 82</strong>, NAT translation logging (port + UTC timestamp), and BGP route-origin validation via <strong>RPKI / ROA</strong>.</p>
+    <p>If TCP/IP is the highway, the following seven protocols act as the <strong>street signs, license-plate issuer, and intersection controllers</strong> of both the internet and office LANs: <strong>DNS</strong> (the domain phonebook), <strong>DNSSEC &amp; DoH/DoT</strong> (DNS query integrity and encryption), <strong>ARP</strong> (local IP→MAC mapping), <strong>DHCP</strong> (automatic IP assignment), <strong>NAT</strong> (private↔public address translation), and <strong>BGP</strong> (inter-operator routing board across the global internet).</p>
+    <p>Because most of these legacy protocols were originally designed in an era of <em>implicit trust</em> without built-in cryptography, both local and remote attackers routinely abuse them for <em>Man-in-the-Middle</em> attacks, traffic hijacking, or covert data theft — such as <strong>DNS tunneling</strong> to bypass egress firewalls, <strong>DoH bypass</strong> to evade corporate DNS filtering, <strong>ARP spoofing</strong> &amp; <strong>Rogue DHCP</strong> on office LANs, and <strong>BGP prefix hijacking</strong> at ISP/cloud scale.</p>
+    <p>For Blue Teams, understanding how these protocols work under the hood lets us place defenses right at the source: <strong>DNSSEC + RPZ + Split-Horizon</strong>, <strong>DAI + DHCP Snooping + Option 82</strong>, NAT translation logging (port + UTC timestamp), and BGP route-origin validation via <strong>RPKI / ROA</strong>.</p>
   </div>
 
   <!-- Crisp SVG: DNSSEC Chain & DHCP DORA -->
@@ -482,18 +482,18 @@
           <rect x="484" y="44" width="206" height="60" rx="8" fill="#132228" stroke="#2dd4bf"/>
           <text x="587" y="65" text-anchor="middle" fill="#e2e8f0" font-family="IBM Plex Mono, monospace" font-size="10.8" font-weight="600">example.com (Auth)</text>
           <text x="587" y="82" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="8.8">ZSK signs A/MX/TXT records</text>
-          <text x="587" y="96" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono, monospace" font-size="8.6">Use NSEC3 (prevents zone walk!)</text>
+          <text x="587" y="96" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono, monospace" font-size="8.6">Use NSEC3 (prevent zone walk!)</text>
 
           <line x1="690" y1="74" x2="730" y2="74" stroke="#2dd4bf" stroke-width="1.8" marker-end="url(#csf2PTeal)"/>
 
           <rect x="732" y="44" width="160" height="60" rx="8" fill="#10291c" stroke="#4ade80"/>
           <text x="812" y="66" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600">Validating Resolver</text>
           <text x="812" y="83" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Mono, monospace" font-size="8.8">Verify signature AD=1</text>
-          <text x="812" y="96" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Mono, monospace" font-size="8.4">Invalid? SERVFAIL</text>
+          <text x="812" y="96" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Mono, monospace" font-size="8.4">Failed? SERVFAIL</text>
 
           <!-- Bottom band: DHCP DORA -->
           <rect x="8" y="132" width="904" height="108" rx="12" fill="#0d1017" stroke="rgba(245,158,11,0.3)" stroke-width="1.2"/>
-          <text x="26" y="154" fill="#fde68a" font-family="IBM Plex Mono, monospace" font-size="10.8" font-weight="600">DHCP DORA (UDP 67/68) — ROGUE DHCP EXPOSURE &amp; SWITCH SNOOPING</text>
+          <text x="26" y="154" fill="#fde68a" font-family="IBM Plex Mono, monospace" font-size="10.8" font-weight="600">DHCP DORA (UDP 67/68) — ROGUE DHCP RISK &amp; SWITCH SNOOPING PROTECTION</text>
 
           <rect x="28" y="168" width="180" height="54" rx="8" fill="#231c12" stroke="#f59e0b"/>
           <text x="118" y="191" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600">1. DISCOVER (Bcast)</text>
@@ -509,13 +509,13 @@
 
           <rect x="474" y="168" width="184" height="54" rx="8" fill="#231c12" stroke="#f59e0b"/>
           <text x="566" y="191" text-anchor="middle" fill="#fde68a" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600">3. REQUEST (Bcast)</text>
-          <text x="566" y="209" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="8.6">Pick 1 authorized server</text>
+          <text x="566" y="209" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-size="8.6">Select 1 official server</text>
 
           <line x1="658" y1="195" x2="696" y2="195" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#csf2PAmber)"/>
 
           <rect x="698" y="168" width="194" height="54" rx="8" fill="#10291c" stroke="#4ade80"/>
           <text x="795" y="191" text-anchor="middle" fill="#86efac" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600">4. ACK (+ Option 3/6/252)</text>
-          <text x="795" y="209" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Mono, monospace" font-size="8.6">Record IP-MAC in Binding Table!</text>
+          <text x="795" y="209" text-anchor="middle" fill="#cbd5e1" font-family="IBM Plex Mono, monospace" font-size="8.6">Log IP-MAC to Binding Table!</text>
         </svg>
       </div>
     </div>
@@ -525,7 +525,7 @@
   <div class="viz-block" id="csf2_proto_viz">
     <div class="viz-title">Interactive Lab — Core Protocol Flow &amp; Threat Explorer (5 Core Protocols)</div>
     <div class="viz-body">
-      <p style="font-size:13px;color:var(--text2);margin-bottom:10px;">Select a protocol to step through its packet flow, abuse vectors, switch/router/GPO controls, and SOC detection indicators:</p>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:10px;">Select a protocol to trace its step-by-step packet flow, abuse gaps, switch/router/GPO controls, and SOC detection indicators:</p>
       <div class="cs-ctrl-row" id="csf2_proto_tabs"></div>
       <div class="cs-split-2" style="align-items:start;">
         <div id="csf2_proto_steps"></div>
@@ -541,26 +541,26 @@
     <thead><tr><th>Protocol</th><th>Port / Layer</th><th>Primary Attacks / Risks</th><th>Primary Hardening Controls</th><th>SOC Telemetry</th></tr></thead>
     <tbody>
       <tr><td><strong>DNS</strong></td><td>53/UDP &amp; TCP (L7)</td><td>Zone transfer (<code>AXFR</code>), cache poisoning, subdomain takeover, DNS tunneling &amp; DGA.</td><td>Restrict AXFR to secondary NS, split-horizon DNS, RPZ sinkhole, SPF/DKIM/DMARC.</td><td>Zeek <code>dns.log</code>, Sysmon <code>ID 22</code>, subdomain entropy.</td></tr>
-      <tr><td><strong>DNSSEC</strong></td><td>DNS Extension</td><td>NSEC <em>zone walking</em> (exposing all subdomains) or bad key rotation (outage!).</td><td>Use <strong>NSEC3</strong> + automated ZSK/KSK rotation &amp; signature expiry alerts.</td><td><code>AD</code> / <code>SERVFAIL</code> flag status in resolver logs.</td></tr>
-      <tr><td><strong>DoT / DoH</strong></td><td>853/TCP · 443/TCP</td><td>Browsers/malware use public DoH to bypass corporate DNS filtering &amp; DLP.</td><td>Block known public DoH resolver IPs at egress; provide an encrypted internal resolver.</td><td>DoH SNI/IP reputation, alerts for direct outbound DNS.</td></tr>
+      <tr><td><strong>DNSSEC</strong></td><td>DNS Extension</td><td>NSEC <em>zone walking</em> (leaking all subdomains) or broken key rollover (outage!).</td><td>Use <strong>NSEC3</strong> + automated ZSK/KSK rollover &amp; signature expiry alerts.</td><td><code>AD</code> / <code>SERVFAIL</code> flags in resolver logs.</td></tr>
+      <tr><td><strong>DoT / DoH</strong></td><td>853/TCP · 443/TCP</td><td>Browsers/malware using public DoH to bypass corporate DNS filtering &amp; DLP.</td><td>Block known public DoH IPs at egress; provide an encrypted internal resolver.</td><td>DoH SNI/IP reputation, alerts on direct outbound DNS.</td></tr>
       <tr><td><strong>ARP</strong></td><td>L2 (Broadcast)</td><td>ARP Spoofing / Gratuitous ARP poisoning → local Man-in-the-Middle.</td><td><strong>Dynamic ARP Inspection (DAI)</strong> + static ARP entries for critical gateways.</td><td>1 MAC claiming multiple IPs, gateway MAC changes.</td></tr>
-      <tr><td><strong>DHCP</strong></td><td>67–68/UDP (L2–L4)</td><td>DHCP Starvation, Rogue DHCP, hijacked Option 6 (DNS) / Option 252 (WPAD).</td><td><strong>DHCP Snooping</strong> (only uplink ports <em>trusted</em>), disable WPAD, rate-limit PPS.</td><td>DHCP Offers originating from non-server access ports.</td></tr>
-      <tr><td><strong>NAT / PAT</strong></td><td>L3–L4 (Router/FW)</td><td>Mistaking "NAT = Firewall", blurred attribution across shared IPs (CGNAT).</td><td>Still enforce a stateful firewall + log translation <em>timestamp + src IP:port</em>.</td><td>NAT translation logs &amp; flow logs.</td></tr>
-      <tr><td><strong>BGP</strong></td><td>179/TCP (L3 Control)</td><td>Prefix hijacking, route leaks, or forged AS_PATH (ISP/large-enterprise scale).</td><td><strong>RPKI / ROA</strong> (Route Origin Validation), TTL security (GTSM), TCP-AO, MANRS.</td><td>BGP monitoring (RIPE RIS / BGPalerter) origin changes.</td></tr>
+      <tr><td><strong>DHCP</strong></td><td>67–68/UDP (L2–L4)</td><td>DHCP Starvation, Rogue DHCP, Option 6 (DNS) / Option 252 (WPAD) hijacking.</td><td><strong>DHCP Snooping</strong> (only uplink ports <em>trusted</em>), disable WPAD, rate-limit PPS.</td><td>DHCP Offers originating from non-server access ports.</td></tr>
+      <tr><td><strong>NAT / PAT</strong></td><td>L3–L4 (Router/FW)</td><td>Mistaking "NAT = Firewall", confused attribution on shared IPs (CGNAT).</td><td>Always pair with a stateful firewall + log translation <em>timestamp + src IP:port</em>.</td><td>NAT translation logs &amp; flow logs.</td></tr>
+      <tr><td><strong>BGP</strong></td><td>179/TCP (L3 Control)</td><td>Prefix hijacking, route leaks, or forged AS_PATH (ISP / large enterprise scale).</td><td><strong>RPKI / ROA</strong> (Route Origin Validation), TTL security (GTSM), TCP-AO, MANRS.</td><td>BGP monitoring (RIPE RIS / BGPalerter) origin changes.</td></tr>
     </tbody>
   </table></div>
 
   <div class="prose">
     <h4>Three Email Anti-Spoofing DNS Records: SPF, DKIM &amp; DMARC</h4>
-    <p>Beyond translating names to IPs, DNS plays a central role in enterprise email security by stopping sender forgery (<em>domain spoofing / phishing</em>):</p>
+    <p>Beyond resolving names to IPs, DNS carries enterprise email security duties to stop sender forgery (<em>domain spoofing / phishing</em>):</p>
   </div>
   <div style="overflow-x:auto"><table class="rt">
-    <thead><tr><th>DNS Record</th><th>Example Value (RFC 2606)</th><th>Purpose &amp; Quick Audit Tip</th></tr></thead>
+    <thead><tr><th>DNS Record</th><th>Example Value (RFC 2606)</th><th>Function &amp; Quick Audit</th></tr></thead>
     <tbody>
-      <tr><td><strong>SPF</strong> (TXT apex)</td><td><code>v=spf1 ip4:203.0.113.25 -all</code></td><td>Lists authorized mail-sending IPs/servers. End with <code>-all</code> (hardfail), not <code>~all</code>/<code>+all</code> indefinitely.</td></tr>
-      <tr><td><strong>DKIM</strong> (TXT selector)</td><td><code>s1._domainkey.example.com</code></td><td>Public key used to verify cryptographic signatures on email headers and bodies against tampering in transit.</td></tr>
-      <tr><td><strong>DMARC</strong> (TXT <code>_dmarc</code>)</td><td><code>v=DMARC1; p=reject; rua=mailto:dmarc@example.com</code></td><td>Sets receiver policy when SPF/DKIM fail: progress from <code>none</code> (audit) → <code>quarantine</code> → <strong><code>reject</code></strong>.</td></tr>
-      <tr><td><strong>CAA</strong></td><td><code>0 issue "letsencrypt.org"</code></td><td>Restricts which Certificate Authorities may issue TLS certificates for the domain.</td></tr>
+      <tr><td><strong>SPF</strong> (TXT apex)</td><td><code>v=spf1 ip4:203.0.113.25 -all</code></td><td>Lists authorized sending IPs/servers. End with <code>-all</code> (hardfail), not <code>~all</code>/<code>+all</code> forever.</td></tr>
+      <tr><td><strong>DKIM</strong> (TXT selector)</td><td><code>s1._domainkey.example.com</code></td><td>Public key used to verify the cryptographic signature on email bodies &amp; headers against transit tampering.</td></tr>
+      <tr><td><strong>DMARC</strong> (TXT <code>_dmarc</code>)</td><td><code>v=DMARC1; p=reject; rua=mailto:dmarc@example.com</code></td><td>Sets the receiver policy when SPF/DKIM fail: progress from <code>none</code> (audit) → <code>quarantine</code> → <strong><code>reject</code></strong>.</td></tr>
+      <tr><td><strong>CAA</strong></td><td><code>0 issue "letsencrypt.org"</code></td><td>Restricts which Certificate Authorities are allowed to issue TLS certificates for the domain.</td></tr>
     </tbody>
   </table></div>
 
@@ -570,30 +570,30 @@
 <span class="fn">dig</span> +trace example.com A
 <span class="fn">dig</span> +dnssec +multi example.com DNSKEY | <span class="fn">head</span> <span class="nm">-n 20</span>
 <span class="fn">dig</span> +short _dmarc.example.com TXT
-<span class="fn">dig</span> +short example.com CAA            <span class="cm"># authorized CAs allowed to issue certs</span>
+<span class="fn">dig</span> +short example.com CAA            <span class="cm"># which CAs may validly issue certs</span>
 
-<span class="cm"># 2. Test whether DNS leaks Zone Transfer (AXFR — authorized targets only!)</span>
+<span class="cm"># 2. Test whether the DNS server leaks Zone Transfers (AXFR — authorized targets only!)</span>
 <span class="fn">dig</span> axfr @ns1.corp.example corp.example
 
-<span class="cm"># 3. Check local IPv4 &amp; IPv6 ARP/Neighbor tables (spot 2 IPs sharing 1 MAC!)</span>
+<span class="cm"># 3. Inspect local IPv4 &amp; IPv6 ARP/Neighbor tables (spot 2 IPs sharing 1 MAC!)</span>
 <span class="fn">ip</span> neigh show
 <span class="fn">ip</span> -6 neigh show
 
-<span class="cm"># 4. Inspect anomalous DHCP/ARP traffic in a PCAP (read-only)</span>
+<span class="cm"># 4. Inspect anomalous DHCP/ARP traffic from a PCAP (read-only)</span>
 <span class="fn">tshark</span> <span class="nm">-r</span> capture.pcap <span class="nm">-Y</span> <span class="st">"arp.duplicate-address-detected || dhcp.option.dhcp == 2"</span></pre></div>
   </div>
 
-  <div class="callout warn"><span class="cico">!</span><div class="ctxt"><strong>Watch for Corporate Control Bypass via DoH (Port 443) &amp; WPAD Option 252</strong>Many modern malware families hide C2 resolution inside <strong>DNS-over-HTTPS (DoH)</strong> to stay invisible in internal port-53 logs. On Windows LANs, also disable auto-proxy <strong>WPAD (DHCP Option 252)</strong> via GPO because Rogue DHCP / <code>mitm6</code> attacks frequently hijack it.</div></div>
+  <div class="callout warn"><span class="cico">!</span><div class="ctxt"><strong>Watch for Corporate Control Bypass via DoH (Port 443) &amp; WPAD Option 252</strong>Many modern malware families hide C2 resolution inside <strong>DNS-over-HTTPS (DoH)</strong> so it never appears in internal port-53 logs. On Windows LANs, also disable <strong>WPAD (DHCP Option 252)</strong> auto-proxy discovery via GPO, since it is frequently hijacked by Rogue DHCP / <code>mitm6</code> attacks.</div></div>
 
-  <div class="callout tip"><span class="cico">★</span><div class="ctxt"><strong>DNSSEC vs DoH/DoT: Do Not Mix Them Up!</strong><strong>DNSSEC</strong> guarantees the <em>authenticity and integrity</em> of DNS answers (preventing mid-path forgery) but remains <strong>plaintext</strong>. Conversely, <strong>DoT (853) / DoH (443)</strong> <em>encrypt</em> query traffic against ISP or Wi-Fi snooping but <strong>do not replace DNSSEC signature validation</strong>. Ideally, deploy both together!</div></div>
+  <div class="callout tip"><span class="cico">★</span><div class="ctxt"><strong>DNSSEC vs DoH/DoT: Do Not Confuse Them!</strong><strong>DNSSEC</strong> guarantees the <em>authenticity and integrity</em> of DNS answers (preventing mid-path tampering), yet leaves traffic in <strong>plaintext</strong>. Conversely, <strong>DoT (853) / DoH (443)</strong> <em>encrypt</em> DNS queries against ISP/Wi-Fi eavesdropping, but <strong>do not replace DNSSEC signature validation</strong>. Ideally, deploy both together!</div></div>
 
   <div class="cc">
     <h3>Summary &amp; Hands-On Exercises — Topic 2.3</h3>
     <ul>
-      <li><strong>Summary:</strong> All seven core infrastructure protocols (DNS, DNSSEC, DoH/DoT, ARP, DHCP, NAT, BGP) are prime spoofing and tunneling targets when left at default settings without switch or router authentication/validation.</li>
-      <li><strong>[Exercise 1]</strong> In the Protocol Explorer above, compare <em>DNSSEC</em> with <em>DoH vs DoT</em>. Write a two-sentence summary explaining when a security team should block public DoH on a corporate network.</li>
-      <li><strong>[Exercise 2]</strong> Explain the tight relationship between the <em>DHCP Snooping Binding Table</em> and <em>Dynamic ARP Inspection (DAI)</em> on an enterprise L2 switch.</li>
-      <li><strong>[Exercise 3]</strong> Run <code>ip neigh show</code> on your lab machine and verify whether any two distinct IP addresses map to the same MAC address.</li>
+      <li><strong>Summary:</strong> These seven core infrastructure protocols (DNS, DNSSEC, DoH/DoT, ARP, DHCP, NAT, BGP) are prime targets for spoofing and tunneling when left at default settings without switch and router authentication/validation.</li>
+      <li><strong>[Exercise 1]</strong> In the Protocol Explorer above, compare how <em>DNSSEC</em> works versus <em>DoH vs DoT</em>. Write a 2-sentence summary stating when a security team should block public DoH on a corporate network.</li>
+      <li><strong>[Exercise 2]</strong> Explain the tight relationship between the <em>DHCP Snooping Binding Table</em> and <em>Dynamic ARP Inspection (DAI)</em> on enterprise L2 switches.</li>
+      <li><strong>[Exercise 3]</strong> Run <code>ip neigh show</code> on your lab machine and verify whether any two distinct IP addresses share the same MAC address.</li>
     </ul>
   </div>
 </div><!-- /csf2c -->
@@ -604,22 +604,22 @@
 <!-- TOPIC 2.4 — WIRESHARK 5.0.1 & TCPDUMP DEEP-DIVE                      -->
 <!-- ════════════════════════════════════════════════════════════════════ -->
 <div class="sub" id="csf2d">
-  <div class="subtit"><span class="ac">2.4</span> Wireshark 5.0.1 &amp; <code>tcpdump</code> Deep-Dive <span class="subid">// BPF vs Display Filter, ring buffer &amp; PCAP forensics</span></div>
+  <div class="subtit"><span class="ac">2.4</span> Wireshark 5.0.1 &amp; <code>tcpdump</code> Deep-Dive <span class="subid">// BPF vs Display Filters, ring buffer &amp; PCAP forensics</span></div>
 
   <div class="prose">
-    <p>When application logs look fishy or a firewall flags an unexpected spike in unknown connections, a <strong>raw packet capture (<code>.pcap</code> / <code>.pcapng</code>)</strong> is the most objective source of truth: it shows the exact bits that crossed the wire without interpretation bias. Two core tools work hand in hand: <strong>Wireshark 5.0.1</strong> (a GUI for deep inspection, <em>Follow Stream</em>, <em>Export Objects</em>, <em>IO Graphs</em>, and protocol statistics) and <strong><code>tcpdump</code> / <code>tshark</code></strong> (lightweight CLI utilities for headless Linux servers and automated field extraction into a SIEM).</p>
-    <p>The most common beginner mistake is confusing <strong>Capture Filters (BPF — Berkeley Packet Filter)</strong> with <strong>Display Filters (Wireshark syntax)</strong>. Capture Filters execute <em>before</em> packets hit disk (very fast, using syntax like <code>host 10.10.20.15 and port 53</code>) and immediately fail if given L7 expressions like <code>http.request</code>. Display Filters, on the other hand, narrow down packets that have <em>already</em> been captured (syntax like <code>http.request.method == "POST" &amp;&amp; ip.dst == 198.51.100.77</code>) without deleting anything from the underlying PCAP.</p>
-    <p>On a busy production server, capturing traffic with no size cap can fill the disk partition in minutes and knock the service offline! Always use a <strong>ring buffer</strong> (<code>-C</code> MB per file, <code>-W</code> rotating file count) and the <code>-n</code>/<code>-nn</code> flags so <code>tcpdump</code> does not flood the network with extra <em>reverse DNS lookups</em> — which can even tip off an attacker to your investigation.</p>
+    <p>When application logs feel inconsistent or a firewall reports unexplained connection spikes, <strong>raw packet captures (<code>.pcap</code> / <code>.pcapng</code>)</strong> are the most objective source of truth: they show the exact bits that crossed the wire without interpretive bias. Two primary tools to master side by side are <strong>Wireshark 5.0.1</strong> (graphical UI for deep dissection, <em>Follow Stream</em>, <em>Export Objects</em>, <em>IO Graphs</em>, and protocol statistics) and <strong><code>tcpdump</code> / <code>tshark</code></strong> (lightweight CLI utilities for headless Linux servers and automated column extraction into a SIEM).</p>
+    <p>The most common beginner mistake is mixing up <strong>Capture Filters (BPF — Berkeley Packet Filter)</strong> with <strong>Display Filters (Wireshark syntax)</strong>. Capture Filters execute <em>before</em> packets are written to disk (very fast, using syntax like <code>host 10.10.20.15 and port 53</code>) and immediately fail if given L7 expressions like <code>http.request</code>. Display Filters, by contrast, filter packets that are <em>already</em> captured (using syntax like <code>http.request.method == "POST" &amp;&amp; ip.dst == 198.51.100.77</code>) without deleting the underlying data in the PCAP file.</p>
+    <p>On busy production servers, unbounded packet capture can fill a disk partition in minutes and bring down services! Always use a <strong>ring buffer</strong> (<code>-C</code> MB per file, <code>-W</code> rotating file count) and the <code>-n</code>/<code>-nn</code> flags so <code>tcpdump</code> does not flood the network with extra <em>reverse DNS lookups</em> — which can even tip off an attacker that an investigation is underway.</p>
   </div>
 
   <div style="overflow-x:auto"><table class="rt">
     <thead><tr><th>Triage Goal</th><th>Capture Filter (BPF / <code>tcpdump</code>)</th><th>Display Filter (Wireshark 5.0.1 / <code>tshark -Y</code>)</th></tr></thead>
     <tbody>
-      <tr><td>Single Host</td><td><code>host 10.10.40.88</code></td><td><code>ip.addr == 10.10.40.88</code></td></tr>
-      <tr><td>Single CIDR Subnet</td><td><code>net 10.10.20.0/24</code></td><td><code>ip.addr == 10.10.20.0/24</code></td></tr>
+      <tr><td>1 Specific Host</td><td><code>host 10.10.40.88</code></td><td><code>ip.addr == 10.10.40.88</code></td></tr>
+      <tr><td>1 CIDR Subnet</td><td><code>net 10.10.20.0/24</code></td><td><code>ip.addr == 10.10.20.0/24</code></td></tr>
       <tr><td>TCP / UDP Ports</td><td><code>tcp port 443 or udp port 53</code></td><td><code>tcp.port == 443 || udp.port == 53</code></td></tr>
       <tr><td>SYN Scan Only (no ACK)</td><td><code>'tcp[tcpflags] == tcp-syn'</code></td><td><code>tcp.flags.syn == 1 &amp;&amp; tcp.flags.ack == 0</code></td></tr>
-      <tr><td>DNS Queries / Tunnel</td><td><code>port 53</code></td><td><code>dns.flags.response == 0</code> · <code>dns.qry.name.len &gt; 40</code></td></tr>
+      <tr><td>DNS Queries / Tunnels</td><td><code>port 53</code></td><td><code>dns.flags.response == 0</code> · <code>dns.qry.name.len &gt; 40</code></td></tr>
       <tr><td>HTTP POST Credentials</td><td><code>tcp port 80</code> <em>(cannot filter verb!)</em></td><td><code>http.request.method == "POST"</code></td></tr>
       <tr><td>TLS SNI ClientHello</td><td><code>tcp port 443</code></td><td><code>tls.handshake.type == 1</code></td></tr>
       <tr><td>ARP Spoofing / Duplicates</td><td><code>arp</code></td><td><code>arp.duplicate-address-detected || arp.opcode == 2</code></td></tr>
@@ -634,7 +634,7 @@
   <div class="viz-block" id="csf2_ws_viz">
     <div class="viz-title">Interactive Lab — Wireshark 5.0.1 Display Filter Simulator (16 Packets · corp.example PCAP)</div>
     <div class="viz-body">
-      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Click a Display Filter preset or type a simple Wireshark expression (supports <code>&amp;&amp;</code>, <code>||</code>, <code>!</code>, <code>ip.addr==</code>, <code>ip.src==</code>, <code>ip.dst==</code>, <code>frame.len&gt;</code>, <code>contains</code>, and protocol names). Click any packet row to open the <strong>3-Pane Inspector</strong> (OSI tree + Hex preview + Blue Team analysis):</p>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Click a Display Filter preset or type a simple Wireshark expression (supports <code>&amp;&amp;</code>, <code>||</code>, <code>!</code>, <code>ip.addr==</code>, <code>ip.src==</code>, <code>ip.dst==</code>, <code>frame.len&gt;</code>, <code>contains</code>, and protocol names). Click any packet row to open the <strong>3-Pane Inspector</strong> (OSI Tree + Hex preview + Blue Team analysis):</p>
 
       <div class="cs-ctrl-row" id="csf2_ws_presets">
         <button type="button" class="cs-pill-btn active" data-filter="">All</button>
@@ -671,7 +671,7 @@
         </div>
         <div style="background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
           <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#fde68a;text-transform:uppercase;">Blue Team Analysis &amp; CLI Equivalent</div>
-          <div id="csf2_ws_note" style="font-size:12.2px;color:var(--text2);line-height:1.6;">Select a packet row to view SOC findings and the equivalent tshark/tcpdump command.</div>
+          <div id="csf2_ws_note" style="font-size:12.2px;color:var(--text2);line-height:1.6;">Select a packet row to read the SOC finding and equivalent tshark/tcpdump command.</div>
           <div class="cs-console" id="csf2_ws_hex" style="padding:8px 10px;font-size:10.2px;white-space:pre-wrap;margin-top:auto;"></div>
         </div>
       </div>
@@ -684,29 +684,29 @@
 <span class="fn">sudo tcpdump</span> <span class="nm">-i eth0 -nn -s 0 -C 100 -W 10</span> \
   <span class="st">"not port 22"</span> <span class="nm">-w</span> /var/tmp/cap_edge.pcap
 
-<span class="cm"># 2. Quick PCAP metadata &amp; extract all DNS domains (hunt DNS tunneling / DGA)</span>
+<span class="cm"># 2. Quick PCAP metadata &amp; extract all DNS domains (hunt for DNS tunneling / DGA)</span>
 <span class="fn">capinfos</span> capture.pcap
 <span class="fn">tshark</span> <span class="nm">-r</span> capture.pcap <span class="nm">-Y</span> <span class="st">"dns.flags.response == 0"</span> \
   <span class="nm">-T fields -e</span> ip.src <span class="nm">-e</span> dns.qry.name | <span class="fn">sort</span> | <span class="fn">uniq -c</span> | <span class="fn">sort -rn</span> | <span class="fn">head</span> <span class="nm">-n 15</span>
 
-<span class="cm"># 3. Extract TLS SNI (C2 server names remain visible in ClientHello!)</span>
+<span class="cm"># 3. Extract TLS SNI (C2 server names stay visible in ClientHello!)</span>
 <span class="fn">tshark</span> <span class="nm">-r</span> capture.pcap <span class="nm">-Y</span> <span class="st">"tls.handshake.type == 1"</span> \
   <span class="nm">-T fields -e</span> frame.time_relative <span class="nm">-e</span> ip.src <span class="nm">-e</span> ip.dst <span class="nm">-e</span> tls.handshake.extensions_server_name
 
-<span class="cm"># 4. Top TCP conversations summary (sort by bytes -&gt; check exfiltration!)</span>
+<span class="cm"># 4. Top TCP conversations summary (sorted by most bytes -&gt; check for exfiltration!)</span>
 <span class="fn">tshark</span> <span class="nm">-r</span> capture.pcap <span class="nm">-qz</span> conv,ip | <span class="fn">head</span> <span class="nm">-n 20</span>
 
-<span class="cm"># 5. Convert PCAP into structured protocol logs (offline Zeek 9.0)</span>
+<span class="cm"># 5. Convert PCAP into structured protocol logs (Zeek 9.0 offline)</span>
 <span class="fn">zeek</span> <span class="nm">-r</span> capture.pcap  <span class="cm"># generates conn.log, dns.log, http.log, ssl.log, files.log</span></pre></div>
   </div>
 
   <div class="cb">
     <div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">ZEEK / TSHARK · LAB</span><span class="cf">pcap-to-structured-logs.sh</span></div>
-    <div class="cbb"><pre><span class="cm"># 1. Quick triage of conn.log &amp; dns.log generated by `zeek -r capture.pcap`</span>
+    <div class="cbb"><pre><span class="cm"># 1. Quick analysis of conn.log &amp; dns.log produced by `zeek -r capture.pcap`</span>
 <span class="fn">zeek-cut</span> id.orig_h id.resp_h id.resp_p proto orig_bytes resp_bytes &lt; conn.log | <span class="fn">head</span> <span class="nm">-n 15</span>
 <span class="fn">zeek-cut</span> query qtype_name rcode_name &lt; dns.log | <span class="fn">awk</span> <span class="st">'length($1) &gt; 40'</span>
 
-<span class="cm"># 2. Spot unusual HTTP User-Agents &amp; export lab objects read-only</span>
+<span class="cm"># 2. Spot suspicious HTTP User-Agents &amp; export lab objects read-only</span>
 <span class="fn">tshark</span> <span class="nm">-r</span> capture.pcap <span class="nm">-Y</span> <span class="st">"http.user_agent"</span> <span class="nm">-T fields -e</span> ip.src <span class="nm">-e</span> http.user_agent | <span class="fn">sort -u</span>
 <span class="fn">tshark</span> <span class="nm">-r</span> capture.pcap <span class="nm">--export-objects</span> http,./exported_objs_quarantine/
 
@@ -715,31 +715,21 @@
 <span class="cm">#    SSLKEYLOGFILE=/tmp/lab-tls.log curl https://127.0.0.1:8443/api/health</span></pre></div>
   </div>
 
-  <div class="callout info"><span class="cico">i</span><div class="ctxt"><strong>5-Step DFIR Fast PCAP Triage SOP in Wireshark 5.0.1</strong>(1) <em>Statistics → Protocol Hierarchy</em>: check for unusual protocol spikes (DNS/ICMP/LLMNR). (2) <em>Statistics → Conversations</em>: sort by <em>Bytes</em> to spot data exfiltration. (3) <em>File → Export Objects → HTTP / SMB</em>: carve downloaded files (<strong>never execute them on your real host!</strong>). (4) <em>Follow → TCP / HTTP Stream</em>: read command context or plaintext credentials. (5) Inspect <em>TLS SNI / JA4</em>: fingerprint malware/C2 even when payloads are encrypted.</div></div>
+  <div class="callout info"><span class="cico">i</span><div class="ctxt"><strong>5-Step DFIR Fast PCAP Triage SOP in Wireshark 5.0.1</strong>(1) <em>Statistics → Protocol Hierarchy</em>: look for unusual protocol spikes (DNS/ICMP/LLMNR). (2) <em>Statistics → Conversations</em>: sort by <em>Bytes</em> to spot data exfiltration. (3) <em>File → Export Objects → HTTP / SMB</em>: extract downloaded files (<strong>never execute on a real host!</strong>). (4) <em>Follow → TCP / HTTP Stream</em>: read command context or cleartext credentials. (5) Inspect <em>TLS SNI / JA4</em>: fingerprint malware/C2 even when payloads are encrypted.</div></div>
 
-  <div class="callout danger"><span class="cico">!</span><div class="ctxt"><strong>Legal Boundaries (UU ITE) &amp; PCAP Analysis Safety</strong>Only run <code>tcpdump</code> or Wireshark on interfaces you own, in isolated labs, or on assets covered by written authorization (RoE / IR work order). Intercepting other people's traffic without authorization is a criminal offense. Always store <code>.pcap</code> files in an encrypted directory and record their SHA-256 hash before analysis.</div></div>
+  <div class="callout danger"><span class="cico">!</span><div class="ctxt"><strong>Legal Boundaries on Interception (UU ITE / Cybercrime Law) &amp; PCAP Analysis Safety</strong>Only run <code>tcpdump</code> or Wireshark on network interfaces you own, in isolated labs, or on assets with explicit written authorization (RoE / IR engagement letter). Intercepting other people's traffic without authorization is illegal wiretapping. Always store <code>.pcap</code> files in an encrypted directory and record their SHA-256 hash before analysis.</div></div>
 
   <div class="cc">
     <h3>Phase 2 Capstone Lab — Networking, Protocols &amp; Packet Forensics</h3>
-    <p>Before moving on to Phase 3 (Web, HTTP/1-3, Session, JWT, OAuth 2.0 &amp; APIs), complete these four hands-on missions:</p>
+    <p>Before moving on to Phase 3 (Web, HTTP/1-3, Sessions, JWT, OAuth 2.0 &amp; APIs), complete these four practical missions:</p>
     <ul>
-      <li><strong>[Mission 1 — OSI Mapping]</strong> Write a concise 7-line note for a single <code>https://portal.example.com</code> request — map 1 security risk and 1 log source at each layer L1–L7.</li>
-      <li><strong>[Mission 2 — CIDR Subnetting]</strong> Split <code>10.50.0.0/22</code> into 4 separate subnets (DMZ, App, DB, Corp) using the CIDR calculator in 2.2 and document each subnet's usable host count.</li>
+      <li><strong>[Mission 1 — OSI Mapping]</strong> Write a concise 7-line note for a single <code>https://portal.example.com</code> request — map 1 security risk and 1 log source at each layer from L1 to L7.</li>
+      <li><strong>[Mission 2 — CIDR Subnetting]</strong> Split <code>10.50.0.0/22</code> into 4 separate subnets (DMZ, App, DB, Corp) using the 2.2 CIDR calculator and document each subnet's usable host count.</li>
       <li><strong>[Mission 3 — DNS &amp; LAN Hardening]</strong> Run <code>dig +dnssec</code> and <code>ip neigh show</code> in your lab, then list 4 switch/GPO controls (DAI, DHCP Snooping, disable LLMNR, disable WPAD).</li>
-      <li><strong>[Mission 4 — Simulator Forensics]</strong> In the Wireshark Simulator (2.4) above, combine <code>dns || icmp</code> to pinpoint the covert exfiltration packets and write the equivalent <code>tshark</code> command.</li>
+      <li><strong>[Mission 4 — Simulator Forensics]</strong> In the 2.4 Wireshark Simulator above, combine the filter <code>dns || icmp</code> and identify the hidden exfiltration packets along with their equivalent <code>tshark</code> commands.</li>
     </ul>
   </div>
 
-  <div class="topic-nav" style="margin-top:20px;">
-    <div class="topic-nav-info">
-      <div class="topic-nav-counter">End of Phase 2 · Continue to Phase 3 (Index 14–18)</div>
-      <div class="topic-nav-title">Next: Phase 3 — Web, HTTP/1-3, Session, JWT, OAuth 2.0 &amp; APIs</div>
-    </div>
-    <div class="topic-nav-btns">
-      <button type="button" class="tnbtn" onclick="goTo(12)">← 2.3 DNS/ARP/BGP</button>
-      <button type="button" class="tnbtn primary" onclick="goToPage('csffi3')">Phase 3 →</button>
-    </div>
-  </div>
 </div><!-- /csf2d -->
 
 <script>
@@ -783,16 +773,16 @@
   var osiLayers = [
     {
       num: 'L7', name: 'Application', pdu: 'Data / Payload', tcpip: 'Application', device: 'WAF / Proxy / DNS RPZ', color: '#f87171',
-      summary: 'Interacts directly with users and business logic. Because it runs on allowed ports (443/53), an L3–L4 firewall cannot detect malicious payloads here.',
+      summary: 'Interacts directly with users and business logic. Because it runs over legitimate ports (443/53), L3–L4 firewalls cannot detect malicious payloads here.',
       protos: ['HTTP/1.1–3', 'DNS / DoH', 'SMTP', 'SSH', 'REST / GraphQL', 'gRPC'],
-      attacks: ['SQLi, XSS, SSRF & Command Injection (T1190)', 'BOLA/IDOR & JWT claim manipulation (T1552)', 'DNS tunneling & AXFR zone transfer (T1071.004)', 'HTTP flood & GraphQL query depth DoS (T1498)'],
-      defenses: ['WAF + parameterized queries & strict input validation', 'Per-object RBAC/ABAC + per-account/API-key rate limits', 'Security headers (CSP, HSTS) & HttpOnly cookies', 'DNSSEC, split-horizon DNS & RPZ sinkholing'],
+      attacks: ['SQLi, XSS, SSRF & Command Injection (T1190)', 'BOLA/IDOR & JWT claim tampering (T1552)', 'DNS tunneling & AXFR zone transfer (T1071.004)', 'HTTP flood & GraphQL query depth DoS (T1498)'],
+      defenses: ['WAF + parameterized queries & strict input validation', 'Per-object RBAC/ABAC + rate limits per account/API key', 'Security headers (CSP, HSTS) & HttpOnly cookies', 'DNSSEC, split-horizon DNS & RPZ sinkhole'],
       ws: 'Wireshark 5.0.1: http.request.method == "POST" || dns.qry.name.len > 40',
       vis: 'Reverse proxy/API GW access logs, WAF JSON logs, Zeek (http/dns.log), and structured app logs.'
     },
     {
       num: 'L6', name: 'Presentation', pdu: 'Data (Formatted)', tcpip: 'Application', device: 'TLS Terminator / LB', color: '#a78bfa',
-      summary: 'Handles encoding, compression, object serialization, and TLS encryption so both endpoints can exchange data safely.',
+      summary: 'Handles encoding, compression, object serialization, and TLS encryption so information can be read safely by both endpoints.',
       protos: ['TLS 1.2 / 1.3', 'JSON / XML / Protobuf', 'Base64 / UTF-8', 'X.509 Certs'],
       attacks: ['SSL downgrade to TLS 1.0/1.1 / SSL stripping (T1557)', 'Insecure deserialization & XML XXE/XSW (T1190)', 'Certificate verification bypass / self-signed certs (T1553)'],
       defenses: ['Enforce TLS 1.3 (min 1.2) + HSTS preload', 'Disable weak ciphers (RC4, 3DES, NULL, SHA-1)', 'Strict schema validation; avoid pickle/eval deserialization', 'Certificate Transparency (CT) & 30-day expiry alerts'],
@@ -801,19 +791,20 @@
     },
     {
       num: 'L5', name: 'Session', pdu: 'Session Stream', tcpip: 'Application', device: 'IdP / SSO / Auth GW', color: '#2dd4bf',
-      summary: 'Manages the authentication session lifecycle: establishment, refresh, idle timeout, revocation, and ticket exchange.',
+      summary: 'Manages authentication session lifecycles: establishment, refresh, idle timeouts, revocation, and ticket exchange.',
       protos: ['Session Cookie', 'JWT / OIDC', 'SAML 2.0', 'Kerberos / SMB2'],
       attacks: ['Session hijacking & cookie theft via XSS (T1539)', 'Pass-the-Hash / Pass-the-Ticket SMB (T1550)', 'Token replay without expiry/revocation (T1528)'],
-      defenses: ['Short TTL (5–15 min) + refresh token rotation', 'Regenerate session ID post-login & clear on logout', 'HttpOnly; Secure; SameSite=Strict/Lax cookies', 'AD Protected Users + FIDO2 / Passkey MFA'],
+      defenses: ['Short TTLs (5–15 min) + refresh token rotation', 'Regenerate session ID post-login & invalidate on logout', 'HttpOnly; Secure; SameSite=Strict/Lax cookies', 'AD Protected Users + FIDO2 / Passkeys MFA'],
       ws: 'Wireshark 5.0.1: smb2 || kerberos || ldap',
-      vis: 'IdP/SSO logs (Entra/Okta), Windows Security 4624/4625/4768/4769, and API Gateway audit logs.'
+      vis: 'IdP/SSO logs (Entra/Okta), Windows Security 4624/4625/4768/4769, and API Gateway audits.'
     },
+
     {
       num: 'L4', name: 'Transport', pdu: 'Segment / Datagram', tcpip: 'Transport', device: 'Stateful Firewall / L4 LB', color: '#60a5fa',
-      summary: 'Distinguishes services by port number. TCP guarantees ordering & reliability (3-way handshake); UDP is lightweight and stateless but prone to amplification.',
-      protos: ['TCP', 'UDP', 'QUIC (UDP/443)', 'Ports 22 / 53 / 443 / 445'],
-      attacks: ['Nmap SYN / FIN / Xmas / UDP port scans (T1046)', 'TCP SYN Flood & UDP DDoS amplification (T1498.002)', 'Reverse shells & port-forwarding tunnels (T1572)'],
-      defenses: ['Default-deny stateful firewall', 'SYN cookies & per-IP new-connection rate limits', 'Strict egress allowlist (block arbitrary outbound ports)', 'Keep SSH/RDP/DB closed from the public internet'],
+      summary: 'Differentiates services via port numbers. TCP guarantees ordering & reliability (3-way handshake); UDP is lightweight and stateless but prone to amplification.',
+      protos: ['TCP', 'UDP', 'QUIC (UDP/443)', 'Port 22 / 53 / 443 / 445'],
+      attacks: ['Nmap SYN / FIN / Xmas / UDP port scan (T1046)', 'TCP SYN Flood & UDP DDoS amplification (T1498.002)', 'Reverse shell & port forwarding tunnels (T1572)'],
+      defenses: ['Default-deny stateful firewall', 'SYN cookies & new-connection rate limits per IP', 'Strict egress allowlist (block arbitrary outbound ports)', 'Close SSH/RDP/DB from the public internet'],
       ws: 'Wireshark 5.0.1: tcp.flags.syn == 1 && tcp.flags.ack == 0',
       vis: 'NetFlow/IPFIX, firewall flow logs, Suricata EVE JSON, and tcpdump/Wireshark captures.'
     },
@@ -821,28 +812,28 @@
       num: 'L3', name: 'Network', pdu: 'Packet (IP)', tcpip: 'Internet', device: 'Router / L3 Switch / VPN', color: '#38bdf8',
       summary: 'Handles logical addressing (IPv4/IPv6), CIDR subnetting, MTU fragmentation, and routing packets across networks.',
       protos: ['IPv4 / IPv6', 'ICMP', 'BGP / OSPF', 'IPSec / WireGuard'],
-      attacks: ['IP spoofing & ICMP tunnel exfiltration (T1095)', 'Pivoting across a flat VLAN / network (T1021)', 'BGP prefix hijacking & IPv6 SLAAC/mitm6 (T1557.003)'],
-      defenses: ['VLAN segmentation (DMZ/App/DB/Mgmt/VLAN 99)', 'Inter-VLAN ACLs + uRPF / BCP 38 anti-spoofing', 'Filter IPv6 traffic as strictly as IPv4', 'RPKI/ROA for BGP route validation & healthy PMTUD'],
+      attacks: ['IP spoofing & ICMP tunnel exfiltration (T1095)', 'Pivoting across a flat network (T1021)', 'BGP prefix hijacking & IPv6 SLAAC/mitm6 (T1557.003)'],
+      defenses: ['VLAN segmentation (DMZ/App/DB/Mgmt/VLAN 99)', 'Inter-VLAN ACLs + uRPF / BCP 38 anti-spoofing', 'Filter IPv6 traffic just as strictly as IPv4', 'RPKI/ROA for BGP route validation & healthy PMTUD'],
       ws: 'Wireshark 5.0.1: ip.addr == 198.51.100.77 || (icmp && frame.len > 200)',
-      vis: 'VPC Flow Logs, router/firewall ACL logs, and BGP prefix monitoring (RIPE RIS/BGPalerter).'
+      vis: 'VPC Flow Logs, router/firewall ACL logs, BGP prefix monitoring (RIPE RIS/BGPalerter).'
     },
     {
       num: 'L2', name: 'Data Link', pdu: 'Frame (MAC)', tcpip: 'Link Access', device: 'Managed Switch / Wi-Fi AP', color: '#f59e0b',
       summary: 'Delivers frames between devices on the same physical LAN segment using MAC addresses and IEEE 802.1Q VLAN tags.',
       protos: ['Ethernet', 'ARP', 'Wi-Fi 802.11', 'VLAN 802.1Q', 'DHCP'],
       attacks: ['ARP Spoofing / local MitM (T1557.002)', 'Rogue DHCP & LLMNR/NBT-NS poisoning (T1557.001)', 'MAC flooding & VLAN hopping (T1499)', 'Wi-Fi Evil Twin / deauth attack (T1557)'],
-      defenses: ['Dynamic ARP Inspection (DAI) & DHCP Snooping', 'Port security (MAC limits) & shut down unused ports', 'Certificate-based 802.1X NAC + WPA3-Enterprise', 'Client isolation on guest Wi-Fi (VLAN 50)'],
+      defenses: ['Dynamic ARP Inspection (DAI) & DHCP Snooping', 'Port security (limit MACs per port) & shut unused ports', 'Certificate-based 802.1X NAC + WPA3-Enterprise', 'Client isolation on guest Wi-Fi (VLAN 50)'],
       ws: 'Wireshark 5.0.1: arp.duplicate-address-detected || dhcp.option.dhcp == 2',
       vis: 'Switch/NAC syslog, gateway MAC-change alerts (arpwatch/Zeek), and WIDS sensors.'
     },
     {
-      num: 'L1', name: 'Physical', pdu: 'Bit / Signal', tcpip: 'Link Access', device: 'Cable / Fiber / Rack / USB', color: '#4ade80',
-      summary: 'Physical transport medium for bits: electrical voltage on copper, light pulses on fiber, Wi-Fi RF waves, and USB interfaces.',
+      num: 'L1', name: 'Physical', pdu: 'Bit / Signal', tcpip: 'Link Access', device: 'Cables / Fiber / Rack / USB', color: '#4ade80',
+      summary: 'Physical bit transmission medium: electrical voltage on copper cable, light pulses in fiber optics, Wi-Fi RF waves, and USB interfaces.',
       protos: ['Fiber Optic', 'UTP Cat6', 'RF / Wi-Fi', 'USB / Serial Console'],
-      attacks: ['Rogue LAN plug-in in conference rooms / Rogue AP (T1200)', 'BadUSB / malicious physical device drops (T1091)', 'Laptop theft or physical wire tapping'],
-      defenses: ['Server-room access control (badge, biometrics, CCTV)', 'Mandatory full-disk encryption (BitLocker / LUKS) on laptops', 'Disable unused Ethernet ports & restrict USB storage', 'UPS, segregated cabling & rack labeling'],
-      ws: 'N/A in PCAP — monitor link state & physical devices via SNMP trap / OS udev',
-      vis: 'Door/CCTV logs, switch SNMP link-up alerts, and EDR/Sysmon USB insertion events.'
+      attacks: ['Plugging into an exposed conference-room LAN jack / Rogue AP (T1200)', 'BadUSB / malicious hardware drop (T1091)', 'Laptop theft or physical cable tapping'],
+      defenses: ['Server-room access control (badge, biometric, CCTV)', 'Full-disk encryption (BitLocker / LUKS) enforced on laptops', 'Disable unused Ethernet jacks & restrict USB storage', 'UPS, separated cable trays & rack labeling'],
+      ws: 'N/A in PCAP — monitor link state & hardware via SNMP traps / OS udev',
+      vis: 'Door/CCTV logs, switch SNMP link-up alerts, and EDR/Sysmon USB insertion logs.'
     }
   ];
 
@@ -872,7 +863,7 @@
     if (m) {
       m.textContent = '';
       m.appendChild(el('span', { className: 'cs-badge-purple' }, 'TCP/IP: ' + l.tcpip));
-      m.appendChild(el('span', { className: 'cs-badge-amber' }, 'Device: ' + l.device));
+      m.appendChild(el('span', { className: 'cs-badge-amber' }, 'Tool: ' + l.device));
     }
     if (s) s.textContent = l.summary;
     if (pr) {
@@ -1110,57 +1101,57 @@
     {
       name: 'DNS + DNSSEC',
       steps: [
-        ['1', 'Stub Resolver → Recursive', 'The client requests the IP for portal.example.com (UDP/53) with flags RD=1 & DO=1 (requesting DNSSEC).'],
-        ['2', 'Iterative Lookup (Root → TLD → Auth)', 'The recursive resolver queries Root (.), TLD (.com), then the authoritative server; each hop verifies the DS → DNSKEY hash.'],
-        ['3', 'RRSIG Verification', 'The resolver validates the RRSIG digital signature on the A record. Valid → replies with AD=1; forged → SERVFAIL!']
+        ['1', 'Stub Resolver → Recursive', 'Client queries portal.example.com IP (UDP/53) with RD=1 & DO=1 flags (requesting DNSSEC).'],
+        ['2', 'Iterative Lookup (Root → TLD → Auth)', 'Recursive resolver queries Root (.), TLD (.com), then authoritative NS; each hop verifies the DS → DNSKEY hash.'],
+        ['3', 'RRSIG Verification', 'Resolver validates the RRSIG digital signature on the A record. Valid → returns answer with AD=1; forged → SERVFAIL!']
       ],
-      risk: 'Cache poisoning (Kaminsky), exposed AXFR zone transfers, subdomain takeover, DNS tunneling (data exfiltration in subdomains), & NSEC zone walking.',
-      fix: 'Enable DNSSEC + NSEC3, disable public AXFR, deploy Split-Horizon DNS, RPZ sinkholing, and SPF/DKIM/DMARC for email.',
-      ioc: 'Spikes in TXT/NULL queries, Base32/hex subdomains >40 chars (Sysmon ID 22 / Zeek dns.log), and newly registered domains (NRD).'
+      risk: 'Cache poisoning (Kaminsky), leaked AXFR zone transfers, subdomain takeover, DNS tunneling (data exfiltration in subdomains), & NSEC zone walking.',
+      fix: 'Enable DNSSEC + NSEC3, disable public AXFR, deploy Split-Horizon DNS, RPZ sinkhole, and SPF/DKIM/DMARC for email.',
+      ioc: 'Spikes in TXT/NULL queries, Base32/hex subdomains >40 chars (Sysmon ID 22 / Zeek dns.log), and newly registered domains (NRDs).'
     },
     {
       name: 'DoH vs DoT',
       steps: [
-        ['1', 'Traditional DNS (Plaintext)', 'UDP/53 queries are readable on public Wi-Fi and by ISPs, yet easy for corporate DNS RPZ to inspect and filter.'],
-        ['2', 'DoT (Port 853/TCP)', 'Wraps DNS queries inside dedicated TLS on port 853. Easy for enterprise firewalls to identify and manage.'],
-        ['3', 'DoH (Port 443/TCP)', 'Wraps DNS inside HTTPS on port 443 — blending into regular web traffic and making DLP blocking much harder!']
+        ['1', 'Traditional DNS (Plaintext)', 'UDP/53 queries are readable on public Wi-Fi and by ISPs, yet easy for corporate DNS RPZ to monitor and filter.'],
+        ['2', 'DoT (Port 853/TCP)', 'Wraps DNS queries inside TLS on dedicated port 853. Easy for enterprise firewalls to identify and manage.'],
+        ['3', 'DoH (Port 443/TCP)', 'Wraps DNS inside HTTPS port 443 — blends in with normal web traffic, making DLP blocking far harder!']
       ],
       risk: 'Shadow DNS / filter bypass: browsers or malware use external DoH (1.1.1.1 / 8.8.8.8) to hide C2 domains from corporate sensors.',
-      fix: 'Block well-known public DoH resolver IPs at the egress firewall and steer endpoints to an encrypted internal corporate resolver.',
-      ioc: 'Persistent HTTPS connections from CLI tools or malware to third-party /dns-query endpoints outside the allowlist.'
+      fix: 'Block popular public DoH resolver IPs at the egress firewall and steer endpoints to a corporate encrypted internal resolver.',
+      ioc: 'Persistent HTTPS connections from CLI/malware processes to third-party /dns-query endpoints outside the allowlist.'
     },
     {
       name: 'ARP & DAI',
       steps: [
         ['1', 'ARP Request (Broadcast)', 'Laptop 10.10.40.42 broadcasts to FF:FF:FF:FF:FF:FF: "Who owns gateway IP 10.10.40.1?"'],
         ['2', 'ARP Reply (Unicast — Spoofable!)', 'With no verification at all, an attacker sends a forged reply (Gratuitous ARP): "I am 10.10.40.1!"'],
-        ['3', 'DAI Switch Verification', 'A switch running Dynamic ARP Inspection checks each frame IP+MAC against the DHCP Snooping Binding Table and drops forged frames!']
+        ['3', 'DAI Switch Verification', 'Switches running Dynamic ARP Inspection match frame IP+MAC against the DHCP Snooping Binding Table; forged frames are dropped immediately!']
       ],
-      risk: 'ARP Spoofing / Poisoning places the attacker laptop as a Man-in-the-Middle (MitM) on the office LAN or sniffs plaintext HTTP traffic.',
-      fix: 'Enforce DAI + Port Security + 802.1X NAC on all access switches plus static ARP entries on the most critical assets.',
-      ioc: 'Two different IPs sharing one MAC address, or sudden changes to the default gateway MAC (arpwatch / Wireshark duplicate-address).'
+      risk: 'ARP Spoofing / Poisoning turns the attacker host into a Man-in-the-Middle (MitM) on the office LAN, intercepting HTTP/cleartext traffic.',
+      fix: 'Enforce DAI + Port Security + 802.1X NAC on every access switch and add static ARP entries for the most critical assets.',
+      ioc: 'Two distinct IPs sharing 1 MAC address, or a sudden change in the default gateway MAC (arpwatch / Wireshark duplicate-address).'
     },
     {
       name: 'DHCP DORA',
       steps: [
-        ['1', 'DISCOVER (0.0.0.0 → Broadcast)', 'A new host without an IP searches for a DHCP server on the local VLAN over UDP 68 → 67.'],
-        ['2', 'OFFER (Server → Client)', 'A server offers an IP, subnet, gateway (Opt 3), DNS (Opt 6), & WPAD (Opt 252). Untrusted switch ports must drop rogue Offers!'],
-        ['3', 'REQUEST & ACK', 'The client accepts one offer and the server confirms the lease; the switch records IP-MAC-Port in the DHCP Snooping Binding Table.']
+        ['1', 'DISCOVER (0.0.0.0 → Broadcast)', 'A new host without an IP searches for DHCP servers on the local VLAN over UDP 68 → 67.'],
+        ['2', 'OFFER (Server → Client)', 'Server offers an IP, subnet, gateway (Opt 3), DNS (Opt 6), & WPAD (Opt 252). Untrusted switch ports must drop rogue Offers!'],
+        ['3', 'REQUEST & ACK', 'Client accepts 1 offer and the server confirms the lease; the switch records IP-MAC-Port in the DHCP Snooping Binding Table.']
       ],
-      risk: 'Rogue DHCP hands out an attacker gateway/DNS; DHCP Starvation exhausts the IP pool; Option 252 (WPAD) enables NTLM hash theft.',
-      fix: 'Enable DHCP Snooping (only legitimate server uplink ports marked trusted), disable WPAD via GPO, and rate-limit DHCP packets.',
-      ioc: 'DHCP Offers arriving from employee workstation access ports or floods of DISCOVER frames with randomized MACs (starvation).'
+      risk: 'Rogue DHCP hands out an attacker gateway/DNS; DHCP Starvation exhausts the entire IP pool; Option 252 (WPAD) enables NTLM hash theft.',
+      fix: 'Enable DHCP Snooping (only official DHCP server uplinks marked trusted), disable WPAD via GPO, and rate-limit DHCP packets.',
+      ioc: 'DHCP Offers coming from employee workstation access ports or floods of thousands of DISCOVER frames with random MACs (starvation).'
     },
     {
       name: 'NAT & BGP/RPKI',
       steps: [
-        ['1', 'SNAT / PAT (Internal → Public)', 'The router maps 10.10.40.42:51822 to 203.0.113.10:40012 in its translation table so hundreds of hosts share 1 public IP.'],
+        ['1', 'SNAT / PAT (Internal → Public)', 'Router maps 10.10.40.42:51822 to 203.0.113.10:40012 in the translation table so hundreds of hosts share 1 public IP.'],
         ['2', 'BGP Advertisement (AS → AS)', 'ISPs/Enterprises announce their IP prefixes over eBGP sessions (TCP/179) using AS_PATH & NEXT_HOP attributes.'],
-        ['3', 'RPKI / ROA Validation', 'Peer routers check cryptographically signed Route Origin Authorizations (ROA); prefix announcements from unauthorized ASes are rejected (Invalid)!']
+        ['3', 'RPKI / ROA Validation', 'Neighboring routers verify the cryptographically signed Route Origin Authorization (ROA); prefix announcements from unauthorized ASes are rejected (Invalid)!']
       ],
-      risk: 'NAT is not a firewall (it filters neither payloads nor egress). At internet scale, BGP hijacking/route leaks divert traffic into attacker networks.',
+      risk: 'NAT is not a firewall (it does not inspect payloads/egress). At internet scale, BGP hijacking/route leaks divert traffic into attacker networks.',
       fix: 'Always pair NAT with a stateful firewall + translation logs (IP:port + UTC); deploy RPKI/ROA, strict prefix-lists & MANRS practices.',
-      ioc: 'Sudden AS_PATH changes or BGPalerter / RIPE RIS alert spikes on company-owned IP prefixes.'
+      ioc: 'Sudden AS_PATH shifts or spikes in BGPalerter / RIPE RIS alerts on company-owned IP prefixes.'
     }
   ];
 
@@ -1214,11 +1205,11 @@
   var wsPackets = [
     { no: 1, t: '0.000', src: '10.10.40.42', dst: '10.10.60.10', proto: 'DNS', len: 78, info: 'Standard query A portal.corp.example', tags: ['dns'], sev: 'normal',
       tree: 'Frame 1 (78 bytes on wire)\nEthernet II: Src aa:bb:cc:11:22:42 -> Dst aa:bb:cc:60:10:01\nIPv4: 10.10.40.42 -> 10.10.60.10 (TTL=128, Proto=UDP)\nUDP: SrcPort=54120 -> DstPort=53\nDNS: Flags=0x0100 (RD=1), Qry=portal.corp.example Type=A',
-      note: 'Normal: Legitimate intranet hostname resolution to DC01 / internal DNS (10.10.60.10). CLI equivalent: tshark -Y "dns.flags.response==0"',
+      note: 'Normal: Legitimate intranet hostname lookup sent to DC01 / internal DNS (10.10.60.10). CLI equivalent: tshark -Y "dns.flags.response==0"',
       hex: '0000  aa bb cc 60 10 01 aa bb  cc 11 22 42 08 00 45 00\n0010  00 40 1a 2b 00 00 80 11  .. .. 0a 0a 28 2a 0a 0a' },
     { no: 2, t: '0.095', src: '10.10.40.88', dst: '255.255.255.255', proto: 'DHCP', len: 342, info: 'DHCP Discover - Transaction ID 0x9f21', tags: ['dhcp'], sev: 'normal',
       tree: 'Frame 2 (342 bytes)\nEthernet II: Dst ff:ff:ff:ff:ff:ff (Broadcast)\nIPv4: 0.0.0.0 -> 255.255.255.255\nUDP: 68 -> 67\nBOOTP/DHCP: Option 53 = DHCP Discover (1)',
-      note: 'Normal (monitor volume!): Hundreds of Discover packets/sec from rotating MACs indicate a DHCP Starvation attack.',
+      note: 'Normal (watch volume!): If hundreds of Discover frames/sec appear with rotating MACs, suspect a DHCP Starvation attack.',
       hex: '0000  ff ff ff ff ff ff de ad  be ef 00 88 08 00 45 00\n0010  01 48 00 00 00 00 40 11  .. .. 00 00 00 00 ff ff' },
     { no: 3, t: '0.118', src: '10.10.40.99', dst: '10.10.40.88', proto: 'DHCP', len: 342, info: 'DHCP Offer 10.10.40.150 (Opt 6 DNS=10.10.40.99!)', tags: ['dhcp'], sev: 'suspect',
       tree: 'Frame 3 (342 bytes)\nIPv4: 10.10.40.99 -> 10.10.40.88\nUDP: 67 -> 68\nDHCP: Option 53 = Offer (2) | Opt 3 Router=10.10.40.99 | Opt 6 DNS=10.10.40.99',
@@ -1226,15 +1217,15 @@
       hex: '0000  de ad be ef 00 88 12 34  56 78 9a 99 08 00 45 00\n0010  01 48 00 00 00 00 40 11  .. .. 0a 0a 28 63 0a 0a' },
     { no: 4, t: '0.240', src: '10.10.40.99', dst: '10.10.40.42', proto: 'ARP', len: 42, info: '10.10.40.1 is at 12:34:56:78:9a:99 (duplicate use!)', tags: ['arp'], sev: 'suspect',
       tree: 'Frame 4 (42 bytes)\nEthernet II: Src 12:34:56:78:9a:99 -> Dst aa:bb:cc:11:22:42\nARP: Opcode=reply (2), SenderIP=10.10.40.1, SenderMAC=12:34:56:78:9a:99\n[Expert Info: Duplicate IP address configured!]',
-      note: 'CRITICAL (ARP Spoofing!): The attacker is spoofing the default gateway MAC address to achieve local Man-in-the-Middle positioning. Mitigation: DAI.',
+      note: 'CRITICAL (ARP Spoofing!): Attacker spoofs the default gateway MAC address to establish a local Man-in-the-Middle. Mitigation: DAI.',
       hex: '0000  aa bb cc 11 22 42 12 34  56 78 9a 99 08 06 00 01\n0010  08 00 06 04 00 02 12 34  56 78 9a 99 0a 0a 28 01' },
     { no: 5, t: '0.512', src: '10.10.40.42', dst: '224.0.0.252', proto: 'LLMNR', len: 74, info: 'Standard query A print-bak (UDP 5355)', tags: ['dns','llmnr'], sev: 'warn',
       tree: 'Frame 5 (74 bytes)\nIPv4: 10.10.40.42 -> 224.0.0.252 (Multicast)\nUDP: 59012 -> 5355\nLLMNR: Query A print-bak',
-      note: 'Warning: Hostname typos trigger LLMNR broadcasts vulnerable to Responder poisoning. Disable LLMNR via GPO!',
+      note: 'Warning: Hostname typo triggers LLMNR broadcast, which Responder can poison. Disable LLMNR via GPO!',
       hex: '0000  01 00 5e 00 00 fc aa bb  cc 11 22 42 08 00 45 00\n0010  00 3c 00 01 00 00 01 11  .. .. 0a 0a 28 2a e0 00' },
     { no: 6, t: '1.004', src: '10.10.40.88', dst: '10.10.30.21', proto: 'TCP', len: 74, info: '51822 → 5432 [SYN] Seq=0 Win=64240 MSS=1460', tags: ['syn'], sev: 'suspect',
-      tree: 'Frame 6 (74 bytes)\nIPv4: 10.10.40.88 -> 10.10.30.21 (User VLAN -> DB Tier!)\nTCP: Src=51822 Dst=5432 Flags=0x002 [SYN] Ack=0',
-      note: 'CRITICAL (East-West Port Scan!): A user workstation is scanning the PostgreSQL DB Tier (5432). Inter-VLAN firewall rules should drop this!',
+      tree: 'Frame 6 (74 bytes)\nIPv4: 10.10.40.88 -> 10.10.30.21 (VLAN User -> DB Tier!)\nTCP: Src=51822 Dst=5432 Flags=0x002 [SYN] Ack=0',
+      note: 'CRITICAL (East-West Port Scan!): User workstation scanning PostgreSQL DB Tier (5432). Should be dropped by inter-VLAN firewall!',
       hex: '0000  aa bb cc 30 21 01 de ad  be ef 00 88 08 00 45 00\n0010  00 3c 44 10 40 00 40 06  .. .. 0a 0a 28 58 0a 0a' },
     { no: 7, t: '1.008', src: '10.10.40.88', dst: '10.10.60.10', proto: 'TCP', len: 74, info: '51823 → 445 [SYN] Seq=0 Win=64240', tags: ['syn'], sev: 'suspect',
       tree: 'Frame 7 (74 bytes)\nIPv4: 10.10.40.88 -> 10.10.60.10\nTCP: Src=51823 Dst=445 Flags=0x002 [SYN] (SMB Recon)',
@@ -1242,7 +1233,7 @@
       hex: '0000  aa bb cc 60 10 01 de ad  be ef 00 88 08 00 45 00\n0010  00 3c 44 11 40 00 40 06  .. .. 0a 0a 28 58 0a 0a' },
     { no: 8, t: '1.012', src: '10.10.60.10', dst: '10.10.40.88', proto: 'TCP', len: 74, info: '445 → 51823 [SYN, ACK] Seq=0 Ack=1', tags: ['synack'], sev: 'normal',
       tree: 'Frame 8 (74 bytes)\nIPv4: 10.10.60.10 -> 10.10.40.88\nTCP: Src=445 Dst=51823 Flags=0x012 [SYN, ACK]',
-      note: 'The server response confirms port 445 is OPEN to 10.10.40.88. Review VLAN 60 firewall ACL rules.',
+      note: 'Server reply confirms port 445 is OPEN to 10.10.40.88. Review the VLAN 60 firewall ACL rules.',
       hex: '0000  de ad be ef 00 88 aa bb  cc 60 10 01 08 00 45 00\n0010  00 3c 00 00 40 00 80 06  .. .. 0a 0a 3c 0a 0a 0a' },
     { no: 9, t: '2.105', src: '10.10.40.42', dst: '10.10.20.40', proto: 'SMB2', len: 196, info: 'Tree Connect \\\\filesvr01\\Docs (Signed: True)', tags: ['smb2'], sev: 'normal',
       tree: 'Frame 9 (196 bytes)\nIPv4: 10.10.40.42 -> 10.10.20.40\nTCP: Dst=445 [PSH, ACK]\nSMB2: Tree Connect Request, SecurityFlags: Signing Required=True',
@@ -1250,31 +1241,31 @@
       hex: '0000  aa bb cc 20 40 01 aa bb  cc 11 22 42 08 00 45 00\n0010  00 b6 21 04 40 00 80 06  .. .. 0a 0a 28 2a 0a 0a' },
     { no: 10, t: '2.450', src: '10.10.40.88', dst: '10.10.40.42', proto: 'SMB2', len: 168, info: 'Negotiate Protocol (Signing: NOT required!)', tags: ['smb2'], sev: 'suspect',
       tree: 'Frame 10 (168 bytes)\nIPv4: 10.10.40.88 -> 10.10.40.42 (Workstation -> Workstation!)\nSMB2: Negotiate Request, SecurityMode: 0x01 (Signing NOT Required)',
-      note: 'CRITICAL (Lateral / Relay!): Workstation-to-workstation SMB2 connection without required SMB Signing. Block east-west 445 & enforce via GPO!',
+      note: 'CRITICAL (Lateral / Relay!): Workstation-to-workstation SMB2 without required SMB Signing. Block east-west 445 & enforce via GPO!',
       hex: '0000  aa bb cc 11 22 42 de ad  be ef 00 88 08 00 45 00\n0010  00 9a 21 88 40 00 80 06  .. .. 0a 0a 28 58 0a 0a' },
-    { no: 11, t: '3.220', src: '10.10.10.12', dst: '10.10.20.18', proto: 'HTTP', len: 312, info: 'POST /internal/login HTTP/1.1 (plaintext password!)', tags: ['http','http.request'], sev: 'warn',
+    { no: 11, t: '3.220', src: '10.10.10.12', dst: '10.10.20.18', proto: 'HTTP', len: 312, info: 'POST /internal/login HTTP/1.1 (cleartext password!)', tags: ['http','http.request'], sev: 'warn',
       tree: 'Frame 11 (312 bytes)\nIPv4: 10.10.10.12 -> 10.10.20.18\nTCP: Dst=80 [PSH, ACK]\nHTTP: POST /internal/login | Content-Type: application/x-www-form-urlencoded',
-      note: 'Warning: Credentials sent in plaintext over HTTP without TLS/mTLS. Migrate internal DMZ -> App links to HTTPS/mTLS immediately.',
+      note: 'Warning: Credentials sent in plaintext over HTTP without TLS/mTLS. Migrate internal DMZ -> App traffic to HTTPS/mTLS promptly.',
       hex: '0000  aa bb cc 20 18 01 aa bb  cc 10 12 01 08 00 45 00\n0010  01 2a 50 11 40 00 40 06  .. .. 0a 0a 0a 0c 0a 0a' },
     { no: 12, t: '4.115', src: '10.10.10.12', dst: '198.51.100.77', proto: 'HTTP', len: 248, info: 'GET /api/beacon?id=dmz12&t=4115 HTTP/1.1', tags: ['http','http.request'], sev: 'suspect',
       tree: 'Frame 12 (248 bytes)\nIPv4: 10.10.10.12 -> 198.51.100.77 (DMZ Egress to external IP!)\nHTTP: GET /api/beacon?id=dmz12&t=4115 | UA: curl/8.24.0',
-      note: 'CRITICAL (C2 Beacon!): The DMZ server is polling out to 198.51.100.77. Block at the egress firewall & isolate host 10.10.10.12!',
+      note: 'CRITICAL (C2 Beacon!): DMZ server is polling outbound to 198.51.100.77. Block at the egress firewall & isolate host 10.10.10.12!',
       hex: '0000  00 11 22 33 44 ff aa bb  cc 10 12 01 08 00 45 00\n0010  00 ea 62 09 40 00 40 06  .. .. 0a 0a 0a 0c c6 33' },
     { no: 13, t: '4.980', src: '10.10.10.12', dst: '10.10.60.10', proto: 'DNS', len: 134, info: 'TXT 7a91c4e28b30f11d55ab99cd0e12ff4498a1.c2.example', tags: ['dns'], sev: 'suspect',
       tree: 'Frame 13 (134 bytes)\nIPv4: 10.10.10.12 -> 10.10.60.10\nUDP: Dst=53\nDNS: Query TXT, Length=51 chars, High Shannon Entropy (hex)',
-      note: 'CRITICAL (DNS Tunneling!): A high-entropy hex subdomain (>40 chars) indicates data exfiltration or a C2 channel over DNS.',
+      note: 'CRITICAL (DNS Tunneling!): High-entropy hex subdomain (>40 chars) indicates data exfiltration or a DNS C2 channel.',
       hex: '0000  aa bb cc 60 10 01 aa bb  cc 10 12 01 08 00 45 00\n0010  00 78 90 12 00 00 40 11  .. .. 0a 0a 0a 0c 0a 0a' },
     { no: 14, t: '5.610', src: '10.10.40.42', dst: '203.0.113.20', proto: 'TLSv1.3', len: 571, info: 'Client Hello (SNI=docs.example.com)', tags: ['tls','tls.handshake.type==1'], sev: 'normal',
       tree: 'Frame 14 (571 bytes)\nIPv4: 10.10.40.42 -> 203.0.113.20\nTCP: Dst=443\nTLSv1.3: Handshake Type=Client Hello (1), SNI=docs.example.com, ALPN=h2',
-      note: 'Normal: ClientHello to a legitimate documentation host (TEST-NET-3). Notice the SNI remains readable in plaintext without TLS decryption!',
+      note: 'Normal: ClientHello to a legitimate documentation site (TEST-NET-3). Note that SNI remains clearly readable without TLS decryption!',
       hex: '0000  00 11 22 33 44 ff aa bb  cc 11 22 42 08 00 45 00\n0010  02 2d 18 77 40 00 80 06  .. .. 0a 0a 28 2a cb 00' },
     { no: 15, t: '6.340', src: '10.10.10.12', dst: '198.51.100.77', proto: 'TLSv1.3', len: 540, info: 'Client Hello (SNI=none, port 11601 self-signed!)', tags: ['tls','tls.handshake.type==1'], sev: 'suspect',
       tree: 'Frame 15 (540 bytes)\nIPv4: 10.10.10.12 -> 198.51.100.77\nTCP: Dst=11601 (Non-standard TLS port!)\nTLSv1.3: Client Hello, No SNI, Self-signed JA4 fingerprint',
-      note: 'CRITICAL (Reverse Tunnel!): Outbound port 11601 from the DMZ to a C2 IP — classic signature of a ligolo-ng / chisel reverse tunnel!',
+      note: 'CRITICAL (Reverse Tunnel!): Outbound port 11601 from the DMZ to a C2 IP — classic hallmark of a ligolo-ng / chisel reverse tunnel!',
       hex: '0000  00 11 22 33 44 ff aa bb  cc 10 12 01 08 00 45 00\n0010  02 0e 77 21 40 00 40 06  .. .. 0a 0a 0a 0c c6 33' },
     { no: 16, t: '7.055', src: '10.10.10.12', dst: '198.51.100.77', proto: 'ICMP', len: 642, info: 'Echo (ping) request seq=41 (600B payload!)', tags: ['icmp'], sev: 'warn',
       tree: 'Frame 16 (642 bytes)\nIPv4: 10.10.10.12 -> 198.51.100.77\nICMP: Type=8 Code=0 (Echo Request), DataLen=600 bytes (normal: 32–56 B!)',
-      note: 'Warning (ICMP Tunnel!): A 642-byte ICMP frame is far larger than normal (74–98 B) — likely concealing exfiltrated data!',
+      note: 'Warning (ICMP Tunnel!): 642 B ICMP frame size is far above normal (74–98 B) — likely concealing exfiltrated data!',
       hex: '0000  00 11 22 33 44 ff aa bb  cc 10 12 01 08 00 45 00\n0010  02 74 00 01 00 00 40 01  .. .. 0a 0a 0a 0c c6 33' }
   ];
 

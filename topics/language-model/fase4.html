@@ -4,7 +4,7 @@
     <div class="fhero-kicker">Kurikulum 01 · Language Model · Fase 4 dari 6</div>
     <h2>Fase 4 — Pre-training &amp; Fine-tuning</h2>
     <p>Paradigma "pretrain once, fine-tune many" merevolusi NLP. Fase ini menjelaskan mengapa self-supervised pre-training sangat powerful, bagaimana BERT dan GPT berbeda dalam objektif training, dan teknik fine-tuning modern dari LoRA hingga RLHF yang membentuk LLM yang kita gunakan hari ini.</p>
-    <div class="smeta"><span class="mc">5 topik</span><span class="mc">Minggu 7–8</span><span class="mc">Core LLM Training</span></div>
+    <div class="smeta"><span class="mc">8 topik</span><span class="mc">Minggu 7–8</span><span class="mc">Core LLM Training</span></div>
   </div>
   <div class="flist">
     <button type="button" class="flist-item" onclick="goTo(17)">
@@ -42,11 +42,16 @@
       <span class="flist-title">LLM Evaluation</span>
       <span class="flist-desc">bagaimana tahu model mana yang benar-benar lebih baik?</span>
     </button>
+    <button type="button" class="flist-item" onclick="goTo(24)">
+      <span class="flist-num">TOPIK 4.7 · INDEKS 24</span>
+      <span class="flist-title">Reasoning Models, RLVR &amp; GRPO</span>
+      <span class="flist-desc">test-time compute &amp; verifiable rewards</span>
+    </button>
   </div>
 
   <div class="topic-nav">
   <div class="topic-nav-info">
-    <div class="topic-nav-counter">5 topik · Minggu 7–8</div>
+    <div class="topic-nav-counter">8 topik · Minggu 7–8</div>
     <div class="topic-nav-title">Mulai dari: 4.1 Paradigma Pre-training</div>
   </div>
   <div class="topic-nav-btns">
@@ -1174,16 +1179,6 @@ model.<span class="fn">save_pretrained</span>(<span class="st">"./lora-adapter"<
 <li><strong>[Eksplorasi]</strong> Baca paper "Training language models to follow instructions with human feedback" (InstructGPT, Ouyang et al., 2022). Identifikasi tiga tantangan utama dalam mengumpulkan human preference data yang berkualitas tinggi dan scalable.</li>
 </ul></div>
 
-<div class="topic-nav">
-  <div class="topic-nav-info">
-    <div class="topic-nav-counter">Fase 4 selesai · 22/27 topik</div>
-    <div class="topic-nav-title">Lanjut ke: Fase 5 — Modern LLM</div>
-  </div>
-  <div class="topic-nav-btns">
-    <button class="tnbtn" onclick="goTo(20)">← 4.4 Fine-tuning</button>
-    <button class="tnbtn primary" onclick="goToPage('lmfi5')">Mulai Fase 5 →</button>
-  </div>
-</div>
 
 </div><!-- /lm4e -->
 
@@ -1474,5 +1469,1032 @@ elo = <span class="fn">EloRating</span>()
 <li><strong>[Eksplorasi]</strong> Uji dua model frontier (mis. dari OpenAI dan Anthropic) sebagai LLM judge: beri 20 pasangan respons, minta kedua model menilai. Apakah kedua judge konsisten? Apakah ada bias terhadap model dari provider yang sama?</li>
 </ul></div>
 </div><!-- /lm4f -->
+
+<!-- ═══ 4G — Reasoning Models, RLVR & GRPO ═══ -->
+<div class="sub" id="lm4g">
+<div class="subtit"><span class="ac">4.7</span> Reasoning Models, RLVR &amp; GRPO (Test-Time Compute) <span class="subid">// group relative policy optimization</span></div>
+
+<div class="prose">
+<p>Selama beberapa tahun, resep utama meningkatkan kemampuan LLM adalah <strong>pre-training scaling</strong>: memperbesar jumlah parameter, volume token, dan FLOPs training. Pendekatan ini mulai menemui batas praktis — data teks manusia berkualitas tinggi semakin langka dan biaya pre-training naik eksponensial. Paradigma baru bergeser ke <strong>Test-Time Compute Scaling</strong>: melatih model agar "berpikir lebih lama" saat inference menggunakan token penalaran tambahan (<em>chain-of-thought</em> internal) sebelum mengeluarkan jawaban akhir.</p>
+<p>Perbedaan utamanya bukan sekadar prompt "let's think step by step". Reasoning models dilatih secara eksplisit melalui reinforcement learning agar menguasai perilaku kognitif yang muncul secara organik: <strong>dekomposisi masalah</strong>, <strong>self-verification</strong> (memeriksa ulang langkah sendiri), <strong>backtracking</strong> (mengenali jalan buntu lalu mundur ke cabang sebelumnya), dan <strong>hypothesis pruning</strong>. Dengan demikian, model berukuran lebih kecil bisa menukar latensi &amp; token inference untuk mencapai akurasi yang jauh lebih tinggi pada soal matematika, algoritma, debugging, dan pembuktian formal.</p>
+</div>
+
+<div class="callout info">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>Kapan Test-Time Compute menguntungkan vs merugikan?</strong>Untuk task sulit dengan ruang pencarian besar (olimpiade matematika, multi-file debugging, SQL kompleks), menambah thinking budget dari 512 ke 4096 token memberi lonjakan Pass@1 yang tajam. Sebaliknya, pada query sederhana (klasifikasi singkat, lookup fakta), thinking budget berlebihan justru memicu <em>overthinking</em>, membengkakkan TTFT dan biaya per request tanpa menaikkan akurasi.</div>
+</div>
+
+<div class="prose">
+<h4>RLVR (Reinforcement Learning with Verifiable Rewards) vs RLHF</h4>
+<p>Pada <strong>RLHF</strong> klasik (Topik 4.5), sinyal reward berasal dari <strong>Reward Model (RM)</strong> neural network yang dilatih dari preferensi manusia. Ini efektif untuk preferensi subjektif (nada, keramahan, gaya penulisan), tetapi rentan terhadap <strong>reward hacking</strong>: policy menemukan pola dangkal seperti jawaban lebih panjang, format bullet rapi, atau nada terlalu percaya diri (<em>sycophancy</em>) yang menipu RM meskipun jawabannya salah secara faktual.</p>
+<p><strong>RLVR</strong> mengganti RM yang dipelajari dengan <strong>deterministic verifier</strong> berbasis aturan yang hasilnya dapat diverifikasi secara objektif:</p>
+<ul>
+<li><strong>Matematika &amp; logika formal</strong> — membandingkan jawaban akhir dengan ground truth menggunakan parser simbolik (mis. ekuivalensi aljabar SymPy), bukan sekadar string match rapuh.</li>
+<li><strong>Code generation</strong> — mengeksekusi kode di sandbox terisolasi terhadap suite unit test dan hidden test cases; reward = 1 jika seluruh test lulus (atau proporsi test lulus untuk partial reward).</li>
+<li><strong>Structured output &amp; SQL</strong> — validasi skema JSON ketat, query execution match terhadap database uji, atau constraint checker.</li>
+<li><strong>Format reward tambahan</strong> — bonus kecil terpisah untuk mematuhi struktur tag reasoning (mis. blok penalaran terpisah dari blok jawaban akhir), namun bobotnya harus lebih kecil daripada correctness reward agar model tidak "lulus format tapi salah isi".</li>
+</ul>
+<p>Keterbatasan RLVR jelas: tidak semua domain punya verifier otomatis. Menilai kualitas esai hukum, empati customer support, atau keamanan kebijakan nuansa tinggi tetap membutuhkan RLHF, RLAIF, atau rubric-based judge. Dalam praktik produksi, pipeline post-training modern menggabungkan keduanya: RLVR untuk mengasah penalaran keras dan RLHF/preference tuning untuk alignment perilaku.</p>
+</div>
+
+<div class="prose">
+<h4>GRPO (Group Relative Policy Optimization): menghapus Critic Model</h4>
+<p>Dalam <strong>PPO</strong> klasik, kita melatih <strong>Critic / Value Model</strong> <code>V_φ(s)</code> berukuran setara policy model untuk memperkirakan expected return (baseline) di setiap token guna menurunkan variance policy gradient. Artinya GPU harus menampung empat model sekaligus: Policy <code>π_θ</code> (trainable), Critic <code>V_φ</code> (trainable + optimizer states), Reference <code>π_ref</code> (frozen), dan Reward Model <code>R_ψ</code> (frozen). Untuk model besar, beban VRAM dan kerumitan tuning GAE/value loss menjadi bottleneck utama.</p>
+<p><strong>GRPO</strong> (dipopulerkan oleh DeepSeekMath dan DeepSeek-R1) menghilangkan Critic model sepenuhnya. Untuk setiap prompt <code>q</code>, policy lama <code>π_old</code> men-sample satu <strong>grup</strong> berisi <code>G</code> completion <code>{o_1, o_2, ..., o_G}</code>. Verifier memberi skor skalar <code>{r_1, ..., r_G}</code>, lalu <strong>Advantage</strong> dihitung secara relatif terhadap statistik internal grup tersebut:</p>
+</div>
+
+<div style="background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:14px 18px;margin:16px 0;font-family:'IBM Plex Mono',monospace;font-size:12.5px;line-height:1.8;color:var(--text);overflow-x:auto;">
+  <div style="color:var(--text3);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;">Group-Relative Advantage (Outcome Supervision)</div>
+  <div><strong>A<sub>i</sub></strong> = ( r<sub>i</sub> &minus; mean(r<sub>1..G</sub>) ) / ( std(r<sub>1..G</sub>) + &epsilon; )</div>
+  <div style="color:var(--text3);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;margin:12px 0 4px;">Clipped Surrogate Objective + KL Penalty</div>
+  <div><strong>J<sub>GRPO</sub>(&theta;)</strong> = E [ (1/G) &sum;<sub>i=1..G</sub> (1/|o<sub>i</sub>|) &sum;<sub>t=1..|o<sub>i</sub>|</sub> { min( &rho;<sub>i,t</sub> A<sub>i</sub>, clip(&rho;<sub>i,t</sub>, 1&minus;&epsilon;<sub>clip</sub>, 1+&epsilon;<sub>clip</sub>) A<sub>i</sub> ) &minus; &beta; &middot; D<sub>KL</sub>(&pi;<sub>&theta;</sub> || &pi;<sub>ref</sub>) } ]</div>
+  <div style="font-size:11px;color:var(--text2);margin-top:6px;">dengan importance ratio <strong>&rho;<sub>i,t</sub></strong> = &pi;<sub>&theta;</sub>(o<sub>i,t</sub> | q, o<sub>i,&lt;t</sub>) / &pi;<sub>old</sub>(o<sub>i,t</sub> | q, o<sub>i,&lt;t</sub>) dan estimator KL k3 non-negatif: D<sub>KL</sub> = (&pi;<sub>ref</sub>/&pi;<sub>&theta;</sub>) &minus; log(&pi;<sub>ref</sub>/&pi;<sub>&theta;</sub>) &minus; 1.</div>
+</div>
+
+<div class="prose">
+<p>Intuisinya sangat bersih: <strong>mean grup</strong> berperan sebagai baseline empiris tanpa melatih neural network terpisah, sementara pembagian oleh <strong>std grup</strong> menormalkan skala gradien antar soal mudah/sulit. Completion yang lebih baik dari rata-rata grup mendapat <code>A_i &gt; 0</code> (probabilitas tokennya dinaikkan); yang lebih buruk mendapat <code>A_i &lt; 0</code> (probabilitasnya ditekan). Dua guard menjaga stabilitas training:</p>
+<ul>
+<li><strong>Clipped importance ratio</strong> (<code>1 &plusmn; &epsilon;_clip</code>, lazimnya <code>0.2</code>) mencegah pembaruan policy melompat terlalu jauh dari <code>π_old</code> dalam satu batch multi-step sehingga tidak terjadi <em>policy collapse</em>.</li>
+<li><strong>KL penalty</strong> (<code>&beta; &middot; D_KL</code>) menahan <code>π_θ</code> tetap berada di sekitar <code>π_ref</code> agar bahasa tidak merosot menjadi token acak. Pada RLVR murni, <code>&beta;</code> sering diset kecil (atau bahkan mendekati nol pada beberapa resep modern) agar policy cukup bebas mengeksplorasi rantai penalaran panjang yang berbeda dari SFT awal.</li>
+</ul>
+<p><strong>Nuansa praktisi (Dr. GRPO &amp; length normalization):</strong> Normalisasi standar <code>1/|o_i|</code> per sequence memiliki efek samping halus: untuk jawaban <em>salah</em> (<code>A_i &lt; 0</code>), sequence yang lebih panjang mendapat penalti per-token lebih kecil dibandingkan jawaban salah yang singkat. Akibatnya model bisa terdorong menghasilkan rambling panjang saat tidak yakin. Varian seperti <em>Dr. GRPO</em> mengganti pembagi variabel <code>|o_i|</code> dengan konstanta panjang tetap (dan terkadang menghapus pembagian <code>std</code> agar gradien soal ekstrem tidak ter-amplifikasi berlebihan).</p>
+</div>
+
+<div class="table-wrap">
+<table class="data-table">
+<thead>
+<tr>
+<th>Dimensi</th>
+<th>PPO (RLHF Klasik)</th>
+<th>DPO (Offline Preference)</th>
+<th>GRPO (RLVR Reasoning)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Models di GPU VRAM</td>
+<td>4 model: <code>π_θ</code>, <code>V_φ</code> (trainable) + <code>π_ref</code>, <code>R_ψ</code> (frozen)</td>
+<td>2 model: <code>π_θ</code> (trainable) + <code>π_ref</code> (frozen; bisa 0 GB jika log-prob precomputed)</td>
+<td>2 model: <code>π_θ</code> (trainable) + <code>π_ref</code> (frozen); Verifier jalan di CPU/sandbox</td>
+</tr>
+<tr>
+<td>Memory Footprint (7B BF16+AdamW*)</td>
+<td>~252 GB (2 trainable &times; 112 GB + 2 frozen &times; 14 GB)</td>
+<td>~126 GB online (~112 GB offline); tanpa rollout KV cache</td>
+<td>~126 GB bobot model (-50% vs PPO) + dinamis KV cache untuk <code>G</code> rollout</td>
+</tr>
+<tr>
+<td>Reward Type / Signal</td>
+<td>Learned Reward Model <code>R_ψ</code> (skor kontinu, rawan reward hacking)</td>
+<td>Implicit dari pasangan statis <code>(y_w, y_l)</code> berlabel manusia/judge</td>
+<td>Verifiable rule-based (exact match, SymPy, unit test) + opsional format reward</td>
+</tr>
+<tr>
+<td>Baseline / Variance Reduction</td>
+<td>Neural Critic <code>V_φ</code> + GAE token-level</td>
+<td>Selisih margin implisit <code>y_w</code> vs <code>y_l</code> (pairwise)</td>
+<td>Statistik grup <code>mean(r)</code> &amp; <code>std(r)</code> dari <code>G</code> completion</td>
+</tr>
+<tr>
+<td>Stability &amp; Tuning</td>
+<td>Sulit: sensitif ke learning rate Critic, clip ratio, KL coeff, warmup</td>
+<td>Paling stabil &amp; sederhana; rawan overfitting jika <code>β</code> / epoch terlalu tinggi</td>
+<td>Menengah–tinggi: hemat hyperparameter Critic, tapi perlu tangani zero-variance &amp; panjang output</td>
+</tr>
+<tr>
+<td>Eksplorasi Policy</td>
+<td>On-policy (menghasilkan rollout baru tiap step)</td>
+<td>Off-policy (terbatas pada distribusi dataset statis)</td>
+<td>On-policy (eksplorasi <code>G</code> jalur penalaran berbeda per prompt)</td>
+</tr>
+<tr>
+<td>Best Use Case</td>
+<td>Alignment umum kompleks bila Reward Model berkualitas tinggi tersedia</td>
+<td>Fine-tuning cepat preferensi gaya, nada, dan safety dari dataset pairwise</td>
+<td>Math, coding, SQL, formal logic, dan tugas penalaran dengan verifier objektif</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text3);margin:-16px 0 22px;">*Estimasi ilustratif 16 byte/param untuk model trainable mixed-precision (2B BF16 weight + 2B grad + 4B FP32 master + 8B AdamW states) dan 2 byte/param untuk model frozen BF16, di luar aktivasi &amp; KV cache.</p>
+
+<!-- Visualisasi Interaktif Dual-Mode: PPO/DPO/GRPO Architecture & Group Advantage Simulator -->
+<div class="viz-wrap" id="lm4g_grpo_viz">
+<style>
+#lm4g_grpo_viz .grpo-mode-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+#lm4g_grpo_viz .grpo-ctrl-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+#lm4g_grpo_viz .grpo-lbl{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-right:2px;}
+#lm4g_grpo_viz .grpo-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px;}
+#lm4g_grpo_viz .grpo-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 12px;}
+#lm4g_grpo_viz .grpo-card-k{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;}
+#lm4g_grpo_viz .grpo-card-v{font-family:'IBM Plex Mono',monospace;font-size:13.5px;color:var(--text);font-weight:600;}
+#lm4g_grpo_viz .grpo-card-s{font-size:11.5px;color:var(--text2);margin-top:2px;line-height:1.4;}
+#lm4g_grpo_viz .grpo-range{accent-color:var(--accent);width:140px;cursor:pointer;}
+#lm4g_grpo_viz .grpo-select{background:var(--bg);color:var(--text);border:1px solid var(--border2);border-radius:7px;padding:5px 9px;font-family:'IBM Plex Mono',monospace;font-size:11px;}
+</style>
+<div class="viz-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M10 6.5h4M17.5 10v4M6.5 10v7.5H14"/></svg>Interactive Lab: Architecture VRAM Comparison &amp; GRPO Group Advantage Simulator</div>
+<div class="viz-body" style="padding:18px 20px;">
+  <div class="grpo-mode-bar">
+    <div class="grpo-ctrl-group">
+      <button type="button" class="cs-pill-btn active" id="lm4g-mode-arch">Mode A: PPO vs DPO vs GRPO</button>
+      <button type="button" class="cs-pill-btn" id="lm4g-mode-sim">Mode B: Test-Time Compute &amp; GRPO Simulator</button>
+    </div>
+    <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);" id="lm4g-mode-hint">GPU VRAM model layout &amp; trade-offs</span>
+  </div>
+
+  <!-- Mode A Panel -->
+  <div id="lm4g-panel-arch">
+    <div class="cs-ctrl-row">
+      <span class="grpo-lbl">Arsitektur:</span>
+      <button type="button" class="cs-pill-btn" data-arch="PPO">PPO (RLHF)</button>
+      <button type="button" class="cs-pill-btn" data-arch="DPO">DPO (Offline)</button>
+      <button type="button" class="cs-pill-btn active" data-arch="GRPO">GRPO (RLVR)</button>
+    </div>
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="lm4g-arch-svg" viewBox="0 0 760 318" width="760" height="318" role="img" aria-label="Perbandingan arsitektur GPU VRAM PPO vs DPO vs GRPO"></svg>
+    </div>
+    <div class="grpo-metrics" id="lm4g-arch-details"></div>
+  </div>
+
+  <!-- Mode B Panel -->
+  <div id="lm4g-panel-sim" style="display:none;">
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div class="grpo-ctrl-group">
+        <span class="grpo-lbl">Group G:</span>
+        <button type="button" class="cs-pill-btn" data-g="4">4</button>
+        <button type="button" class="cs-pill-btn active" data-g="8">8</button>
+        <button type="button" class="cs-pill-btn" data-g="16">16</button>
+      </div>
+      <div class="grpo-ctrl-group">
+        <span class="grpo-lbl">Difficulty:</span>
+        <button type="button" class="cs-pill-btn" data-diff="Easy">Easy</button>
+        <button type="button" class="cs-pill-btn active" data-diff="Medium">Medium</button>
+        <button type="button" class="cs-pill-btn" data-diff="Hard">Hard</button>
+      </div>
+      <div class="grpo-ctrl-group">
+        <span class="grpo-lbl">Reward:</span>
+        <select id="lm4g-reward-mode" class="grpo-select" aria-label="Mode reward verifier">
+          <option value="binary">Binary (0 / 1)</option>
+          <option value="partial">Partial (Format + Step + Exact)</option>
+        </select>
+      </div>
+    </div>
+    <div class="cs-ctrl-row" style="justify-content:space-between;">
+      <div class="grpo-ctrl-group">
+        <span class="grpo-lbl">Thinking Budget:</span>
+        <input type="range" id="lm4g-budget" class="grpo-range" min="256" max="4096" step="256" value="1536" aria-label="Thinking token budget">
+        <span id="lm4g-budget-val" style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--accent);min-width:74px;">1536 tok</span>
+      </div>
+      <button type="button" class="cs-pill-btn active" id="lm4g-sample-btn">Sample New Group →</button>
+    </div>
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="lm4g-sim-svg" viewBox="0 0 760 330" width="760" height="330" role="img" aria-label="Simulator Test-Time Compute dan GRPO Group Advantage"></svg>
+    </div>
+    <div class="grpo-metrics" id="lm4g-sim-metrics"></div>
+  </div>
+</div>
+</div>
+
+<div class="prose">
+<h4>Failure modes umum pada RLVR &amp; GRPO (dan cara memitigasinya)</h4>
+<ul>
+<li><strong>Zero-variance groups (gradien mati)</strong> — Jika prompt terlalu mudah (semua <code>G</code> completion benar, <code>r = 1</code>) atau terlalu sulit (semua salah, <code>r = 0</code>), maka <code>std(r) = 0</code> dan seluruh <code>A_i = 0</code>. Rollout mahal berakhir tanpa sinyal belajar. <em>Mitigasi:</em> gunakan <strong>dynamic sampling</strong> (buang atau resample grup yang homogen hingga mendapat batch efektif penuh), curriculum learning berbasis pass rate, dan temperature rollout yang memadai (mis. 0.7–1.0).</li>
+<li><strong>Length bias &amp; verbose rambling</strong> — Jika loss dibagi oleh panjang masing-masing completion <code>1/|o_i|</code>, penalti pada token jawaban salah yang bertele-tele terdilusi, sehingga model belajar memanjangkan kalimat ketika bingung. <em>Mitigasi:</em> gunakan normalisasi konstanta (Dr. GRPO), audit distribusi panjang completion benar vs salah, dan tambahkan overlong penalty halus mendekati batas konteks.</li>
+<li><strong>Reward hacking pada verifier lemah</strong> — Policy yang kuat sangat kreatif menemukan celah parser regex (mis. menaruh beberapa tag jawaban sekaligus), menghardcode hasil unit test dari pesan error, atau memodifikasi test runner. <em>Mitigasi:</em> isolasi eksekusi di container ephemeral dengan filesystem test read-only, gunakan hidden holdout tests, dan pisahkan scoring parser yang ketat.</li>
+<li><strong>Thinking-token budget runaway</strong> — Model bisa terjebak loop self-doubt ("Wait, let me re-check...") hingga menyentuh batas maksimum token dan terpotong sebelum mencetak jawaban akhir. Di produksi ini menggerus throughput serta memicu lonjakan latency ekstrem. <em>Mitigasi:</em> pasang hard cap thinking budget, latih dengan curriculum batas token, atau aktifkan adaptive routing (query ringan diarahkan ke mode non-thinking/low-budget).</li>
+</ul>
+</div>
+
+<div class="callout warn">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+<div class="ctxt"><strong>Jangan menyalakan entropy collapse diam-diam</strong>Pantau dua metrik utama tiap step GRPO: <em>KL divergence</em> ke <code>π_ref</code> dan <em>fraction of zero-variance groups</em>. Jika KL melonjak tajam sementara akurasi holdout turun, model sedang over-optimize ke verifier training. Jika zero-variance naik di atas 60%, berarti dataset prompt sudah terlalu mudah (saatnya naik tingkat kesulitan).</div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">grpo_step.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> torch
+
+<span class="kw">def</span> <span class="fn">compute_group_advantages</span>(
+    rewards: torch.Tensor,  <span class="cm"># shape: [num_prompts, G]</span>
+    eps: <span class="tp">float</span> = <span class="nm">1e-4</span>,
+    use_std_norm: <span class="tp">bool</span> = <span class="kw">True</span>,
+) -> <span class="tp">tuple</span>[torch.Tensor, torch.Tensor]:
+    <span class="cm">"""Hitung Advantage relatif dalam tiap grup G completion."""</span>
+    mean = rewards.<span class="fn">mean</span>(dim=<span class="nm">-1</span>, keepdim=<span class="kw">True</span>)
+    std = rewards.<span class="fn">std</span>(dim=<span class="nm">-1</span>, unbiased=<span class="kw">False</span>, keepdim=<span class="kw">True</span>)
+    active_group = (std.<span class="fn">squeeze</span>(<span class="nm">-1</span>) &gt; <span class="nm">1e-6</span>)  <span class="cm"># deteksi zero-variance groups</span>
+    <span class="kw">if</span> use_std_norm:
+        adv = (rewards - mean) / (std + eps)
+    <span class="kw">else</span>:
+        adv = rewards - mean  <span class="cm"># gaya Dr. GRPO: hindari amplifikasi soal ekstrem</span>
+    <span class="kw">return</span> adv, active_group
+
+<span class="kw">def</span> <span class="fn">grpo_clipped_loss</span>(
+    logp_new: torch.Tensor,   <span class="cm"># [B*G, T] log pi_theta(o_{i,t} | q, o_{i,&lt;t})</span>
+    logp_old: torch.Tensor,   <span class="cm"># [B*G, T] log pi_old (detached)</span>
+    logp_ref: torch.Tensor,   <span class="cm"># [B*G, T] log pi_ref (frozen, detached)</span>
+    resp_mask: torch.Tensor,  <span class="cm"># [B*G, T] 1 untuk token completion, 0 untuk prompt/pad</span>
+    advantages: torch.Tensor, <span class="cm"># [B*G]    A_i hasil broadcast ke tiap token o_i</span>
+    clip_eps: <span class="tp">float</span> = <span class="nm">0.2</span>,
+    beta_kl: <span class="tp">float</span> = <span class="nm">0.01</span>,
+    max_seq_len: <span class="tp">int</span> | <span class="kw">None</span> = <span class="kw">None</span>,  <span class="cm"># set int (Dr. GRPO) untuk kurangi length bias</span>
+) -> <span class="tp">tuple</span>[torch.Tensor, <span class="tp">dict</span>]:
+    <span class="cm"># 1. Importance ratio rho_{i,t} = pi_theta / pi_old</span>
+    log_ratio = torch.<span class="fn">clamp</span>(logp_new - logp_old, min=<span class="nm">-10.0</span>, max=<span class="nm">10.0</span>)
+    ratio = torch.<span class="fn">exp</span>(log_ratio)
+
+    <span class="cm"># 2. Clipped surrogate objective (broadcast A_i ke seluruh token completion)</span>
+    adv = advantages.<span class="fn">unsqueeze</span>(<span class="nm">-1</span>)
+    pg_unclipped = ratio * adv
+    pg_clipped = torch.<span class="fn">clamp</span>(ratio, <span class="nm">1.0</span> - clip_eps, <span class="nm">1.0</span> + clip_eps) * adv
+    pg_obj = torch.<span class="fn">minimum</span>(pg_unclipped, pg_clipped)
+
+    <span class="cm"># 3. Estimator KL Schulman k3 (selalu non-negatif, variance rendah)</span>
+    ref_diff = torch.<span class="fn">clamp</span>(logp_ref - logp_new, min=<span class="nm">-10.0</span>, max=<span class="nm">10.0</span>)
+    kl_per_tok = torch.<span class="fn">exp</span>(ref_diff) - ref_diff - <span class="nm">1.0</span>
+
+    per_tok_loss = -(pg_obj - beta_kl * kl_per_tok) * resp_mask
+
+    <span class="cm"># 4. Reduction: konstanta panjang (Dr. GRPO) vs rata-rata per sequence</span>
+    <span class="kw">if</span> max_seq_len <span class="kw">is not None</span>:
+        loss = per_tok_loss.<span class="fn">sum</span>() / (resp_mask.<span class="fn">shape</span>[<span class="nm">0</span>] * max_seq_len)
+    <span class="kw">else</span>:
+        seq_lens = resp_mask.<span class="fn">sum</span>(dim=<span class="nm">-1</span>).<span class="fn">clamp</span>(min=<span class="nm">1.0</span>)
+        loss = (per_tok_loss.<span class="fn">sum</span>(dim=<span class="nm">-1</span>) / seq_lens).<span class="fn">mean</span>()
+
+    <span class="kw">with</span> torch.<span class="fn">no_grad</span>():
+        tok_count = resp_mask.<span class="fn">sum</span>().<span class="fn">clamp</span>(min=<span class="nm">1.0</span>)
+        clip_frac = ((ratio - <span class="nm">1.0</span>).<span class="fn">abs</span>() &gt; clip_eps).<span class="fn">float</span>().<span class="fn">mul</span>(resp_mask).<span class="fn">sum</span>() / tok_count
+        mean_kl = (kl_per_tok * resp_mask).<span class="fn">sum</span>() / tok_count
+    <span class="kw">return</span> loss, {<span class="st">"mean_kl"</span>: mean_kl.<span class="fn">item</span>(), <span class="st">"clip_frac"</span>: clip_frac.<span class="fn">item</span>()}</pre></div>
+</div>
+
+<div class="callout danger">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+<div class="ctxt"><strong>Keamanan sandbox untuk Code RLVR</strong>Saat melatih model dengan code unit-test verifier, perlakukan setiap completion sebagai kode untrusted. Jalankan hanya di container ephemeral tanpa akses jaringan, memory/CPU/timeout ketat (mis. 2–5 detik), dan mount file test secara read-only agar policy tidak bisa mengakali verifier lewat manipulasi environment atau exfiltration.</div>
+</div>
+
+<div class="callout tip">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+<div class="ctxt"><strong>Resep praktis memulai eksperimen GRPO</strong>Mulai dari model SFT yang sudah mampu mengikuti format output, pilih 1.000–5.000 prompt dengan pass rate awal 20%–70% (hindari prompt 0% dan 100%), pakai <code>G = 8</code> dengan temperature <code>0.8</code>, catat panjang token median &amp; rasio truncation setiap 50 step, lalu selalu evaluasi pada private holdout set agar terhindar dari kontaminasi benchmark.</div>
+</div>
+
+<div class="cc" style="border-color:rgba(88,180,255,.22);background:rgba(88,180,255,.04);">
+<h3>Ringkasan</h3>
+<ul>
+<li><strong>Test-Time Compute Scaling</strong> menggeser sebagian investasi dari ukuran pre-training ke token penalaran saat inference (self-verification, backtracking, branching).</li>
+<li><strong>RLVR</strong> mengganti Reward Model berbasis preferensi dengan verifier objektif (math parser, sandboxed unit test) sehingga drastis mengurangi risiko reward hacking di domain terverifikasi.</li>
+<li><strong>GRPO</strong> memangkas kebutuhan GPU VRAM dibanding PPO dengan menghapus Critic model <code>V_φ</code> dan menghitung baseline Advantage secara relatif dari grup <code>G</code> completion: <code>A_i = (r_i - μ) / (σ + ε)</code>.</li>
+<li>Stabilitas praktis bergantung pada clipping ratio, KL penalty k3 yang terukur, penanganan zero-variance groups (dynamic sampling), serta pencegahan length bias &amp; sandbox escaping.</li>
+</ul>
+<h3 style="margin-top:18px;">Latihan</h3>
+<ul>
+<li><strong>[Konseptual]</strong> Mengapa grup dengan seluruh reward bernilai <code>1</code> atau seluruhnya <code>0</code> tidak menghasilkan pembaruan parameter pada GRPO? Bagaimana hubungan antara <em>Group Size G</em> dan probabilitas terjadinya zero-variance group pada soal sulit?</li>
+<li><strong>[Kode]</strong> Jalankan fungsi <code>compute_group_advantages</code> dan <code>grpo_clipped_loss</code> di atas menggunakan tensor PyTorch dummy berukuran <code>G = 8</code>. Bandingkan nilai gradien token untuk completion salah sepanjang 100 token vs 800 token saat <code>max_seq_len=None</code> dibandingkan <code>max_seq_len=1024</code>.</li>
+<li><strong>[Arsitektur]</strong> Rancang sistem RLVR sederhana untuk SQL generation internal: jelaskan skema sandbox database read-only, metrik equivalence verifier, format reward minimal, serta strategi mendeteksi query runaway / reward hacking.</li>
+</ul>
+</div>
+</div><!-- /lm4g -->
+
+<script>
+(function(){
+  var root = document.getElementById('lm4g_grpo_viz');
+  if (!root) return;
+  var NS = 'http://www.w3.org/2000/svg';
+
+  function el(tag, attrs, text){
+    var n = document.createElementNS(NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, k)) n.setAttribute(k, attrs[k]);
+      }
+    }
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  function clear(node){
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  /* ── Mode switching ── */
+  var btnModeArch = document.getElementById('lm4g-mode-arch');
+  var btnModeSim = document.getElementById('lm4g-mode-sim');
+  var panelArch = document.getElementById('lm4g-panel-arch');
+  var panelSim = document.getElementById('lm4g-panel-sim');
+  var modeHint = document.getElementById('lm4g-mode-hint');
+
+  function setMode(mode){
+    var isArch = (mode === 'arch');
+    btnModeArch.classList.toggle('active', isArch);
+    btnModeSim.classList.toggle('active', !isArch);
+    panelArch.style.display = isArch ? '' : 'none';
+    panelSim.style.display = isArch ? 'none' : '';
+    modeHint.textContent = isArch
+      ? 'GPU VRAM model layout & trade-offs'
+      : 'Sampling group advantage & test-time scaling';
+  }
+  btnModeArch.addEventListener('click', function(){ setMode('arch'); });
+  btnModeSim.addEventListener('click', function(){ setMode('sim'); });
+
+  /* ── Mode A: Architecture Comparison (PPO vs DPO vs GRPO) ── */
+  var archSvg = document.getElementById('lm4g-arch-svg');
+  var archDetails = document.getElementById('lm4g-arch-details');
+  var archBtns = root.querySelectorAll('[data-arch]');
+  var currentArch = 'GRPO';
+
+  var archMeta = {
+    PPO: {
+      title: 'PPO (RLHF KLASIK) — 4 MODEL DI GPU VRAM',
+      badge: 'On-Policy · 252 GB* (Baseline)',
+      badgeColor: '#f43f5e',
+      gpuModels: 4,
+      totalGb: 252,
+      piGb: 112, refGb: 14, rmGb: 14, critGb: 112,
+      refActive: true, refNote: '14 GB frozen',
+      rmActive: true, rmNote: '14 GB frozen NN',
+      critActive: true, critNote: '112 GB trainable',
+      cpuTitle: 'PROMPT & SCHEDULER',
+      cpuBorder: '#475569',
+      cpuLines: ['Prompt batch q', 'Token-level GAE', 'KL coeff controller', ''],
+      cpuFoot: 'Learned RM in GPU',
+      steps: [
+        '1. Sample o ~ pi_old(q)',
+        '2. Score r = R_psi(q, o)',
+        '3. Critic V_phi -> GAE A_t',
+        '4. Clipped PPO + beta*KL',
+        '5. Backprop pi_theta & V_phi'
+      ],
+      cards: [
+        { k: 'Est. Weight+AdamW VRAM', v: '252 GB (100%)', s: '2 trainable (224G) + 2 frozen (28G) @ 7B BF16*' },
+        { k: 'Sinyal Reward', v: 'Neural Reward Model', s: 'Bagus untuk preferensi subjektif, rawan reward hacking' },
+        { k: 'Kelemahan Utama', v: 'Memory & Tuning Berat', s: 'Critic V_phi melipatgandakan VRAM & sensitif ke warmup' }
+      ]
+    },
+    DPO: {
+      title: 'DPO (OFFLINE PREFERENCE) — 2 MODEL DI GPU VRAM',
+      badge: 'Off-Policy · 126 GB* (-50% vs PPO)',
+      badgeColor: '#c084fc',
+      gpuModels: 2,
+      totalGb: 126,
+      piGb: 112, refGb: 14, rmGb: 0, critGb: 0,
+      refActive: true, refNote: '14 GB (0 GB offline)',
+      rmActive: false, rmNote: 'DROPPED',
+      critActive: false, critNote: 'ELIMINATED',
+      cpuTitle: 'PREFERENCE DATASET',
+      cpuBorder: '#64748b',
+      cpuLines: ['Static pairs (q, yw, yl)', 'Optional cached', 'log pi_ref offline', 'No rollout engine'],
+      cpuFoot: 'Zero rollout KV cache',
+      steps: [
+        '1. Load pair (q, y_w, y_l)',
+        '2. Forward pi_theta & pi_ref',
+        '3. Margin d_w - d_l',
+        '4. Loss: -log sigma(beta*d)',
+        '5. Backprop pi_theta saja'
+      ],
+      cards: [
+        { k: 'Est. Weight+AdamW VRAM', v: '126 GB (50%)', s: 'Turun ke ~112 GB jika log pi_ref diprecompute offline' },
+        { k: 'Sinyal Reward', v: 'Implicit Pairwise', s: 'Stabil & cepat tanpa rollout; terbatas ke dataset statis' },
+        { k: 'Trade-off Utama', v: 'Off-Policy Ceiling', s: 'Tidak bisa mengeksplorasi reasoning chain baru saat training' }
+      ]
+    },
+    GRPO: {
+      title: 'GRPO (RLVR REASONING) — 2 MODEL + CPU VERIFIER',
+      badge: 'On-Policy · 126 GB* (-50% vs PPO)',
+      badgeColor: '#2dd4bf',
+      gpuModels: 2,
+      totalGb: 126,
+      piGb: 112, refGb: 14, rmGb: 0, critGb: 0,
+      refActive: true, refNote: '14 GB (LoRA share)',
+      rmActive: false, rmNote: 'USE CPU VERIFIER →',
+      critActive: false, critNote: 'ELIMINATED',
+      cpuTitle: 'CPU / SANDBOX VERIFIER',
+      cpuBorder: '#2dd4bf',
+      cpuLines: ['• SymPy / exact match', '• Sandboxed unit tests', '• Strict tag regex', '0 GB GPU VRAM'],
+      cpuFoot: 'Verifiable r_i in {0,1}',
+      steps: [
+        '1. Sample G rollouts ~ pi_old',
+        '2. Verify {r_1..r_G} (CPU)',
+        '3. A_i = (r_i - mu)/(sigma+eps)',
+        '4. Clipped PG + beta*KL_k3',
+        '5. Backprop pi_theta saja'
+      ],
+      cards: [
+        { k: 'Est. Weight+AdamW VRAM', v: '126 GB (50%)', s: 'Hemat ~126 GB vs PPO (plus dinamis KV cache utk G rollout)' },
+        { k: 'Sinyal Reward', v: 'Verifiable Rule-Based', s: 'Objektif untuk math/code/SQL; tahan sycophancy RM' },
+        { k: 'Catatan Praktisi', v: 'Watch Zero-Variance', s: 'Buang grup sigma=0 & pantau length bias / truncation' }
+      ]
+    }
+  };
+
+  function drawModelBox(x, y, w, h, title, sub, active, stroke, fill){
+    var g = el('g', { opacity: active ? '1' : '0.42' });
+    g.appendChild(el('rect', {
+      x: x, y: y, width: w, height: h, rx: 8,
+      fill: active ? fill : '#14161a',
+      stroke: active ? stroke : '#52525b',
+      'stroke-width': active ? 1.6 : 1.2,
+      'stroke-dasharray': active ? 'none' : '4 3'
+    }));
+    g.appendChild(el('text', {
+      x: x + w / 2, y: y + 23, 'text-anchor': 'middle',
+      fill: active ? '#f8fafc' : '#a1a1aa',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 11.5, 'font-weight': '600'
+    }, title));
+    g.appendChild(el('text', {
+      x: x + w / 2, y: y + 41, 'text-anchor': 'middle',
+      fill: active ? stroke : '#71717a',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.2
+    }, sub));
+    return g;
+  }
+
+  function renderArch(name){
+    currentArch = name;
+    var d = archMeta[name];
+    for (var i = 0; i < archBtns.length; i++) {
+      archBtns[i].classList.toggle('active', archBtns[i].getAttribute('data-arch') === name);
+    }
+    clear(archSvg);
+
+    /* Dark frame background */
+    archSvg.appendChild(el('rect', { x: 0, y: 0, width: 760, height: 318, rx: 8, fill: '#141416' }));
+
+    /* Arrowhead defs */
+    var defs = el('defs');
+    var mk = el('marker', { id: 'lm4g-arr', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' });
+    mk.appendChild(el('path', { d: 'M0,1 L9,5 L0,9 z', fill: '#94a3b8' }));
+    var mkTeal = el('marker', { id: 'lm4g-arr-teal', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' });
+    mkTeal.appendChild(el('path', { d: 'M0,1 L9,5 L0,9 z', fill: '#2dd4bf' }));
+    defs.appendChild(mk);
+    defs.appendChild(mkTeal);
+    archSvg.appendChild(defs);
+
+    /* Top header */
+    archSvg.appendChild(el('text', {
+      x: 22, y: 27, fill: '#e4e4e7',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 12, 'font-weight': '600'
+    }, d.title));
+    archSvg.appendChild(el('rect', {
+      x: 526, y: 12, width: 214, height: 22, rx: 11,
+      fill: 'rgba(255,255,255,0.04)', stroke: d.badgeColor, 'stroke-width': 1
+    }));
+    archSvg.appendChild(el('text', {
+      x: 633, y: 26.5, 'text-anchor': 'middle', fill: d.badgeColor,
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.8, 'font-weight': '600'
+    }, d.badge));
+
+    /* GPU container */
+    archSvg.appendChild(el('rect', {
+      x: 20, y: 46, width: 546, height: 158, rx: 10,
+      fill: '#1a1d24', stroke: '#334155', 'stroke-width': 1.2, 'stroke-dasharray': '5 4'
+    }));
+    archSvg.appendChild(el('text', {
+      x: 34, y: 63, fill: '#94a3b8',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.6, 'letter-spacing': '0.5'
+    }, 'GPU VRAM — MODEL RESIDENCY (7B BF16 + FP32 ADAMW, ILLUSTRATIVE)'));
+
+    /* 4 Model Slots */
+    archSvg.appendChild(drawModelBox(34, 74, 126, 54, 'Policy pi_theta', '112 GB trainable', true, '#38bdf8', '#142436'));
+    archSvg.appendChild(drawModelBox(172, 74, 126, 54, 'Ref pi_ref', d.refNote, d.refActive, '#c084fc', '#241b35'));
+    archSvg.appendChild(drawModelBox(34, 138, 126, 54, 'Reward R_psi', d.rmNote, d.rmActive, '#f59e0b', '#2b2213'));
+    archSvg.appendChild(drawModelBox(172, 138, 126, 54, 'Critic V_phi', d.critNote, d.critActive, '#f43f5e', '#2d1820'));
+
+    /* Training Step Flow Box */
+    archSvg.appendChild(el('rect', {
+      x: 318, y: 74, width: 234, height: 118, rx: 8,
+      fill: '#111318', stroke: '#3f3f46', 'stroke-width': 1.2
+    }));
+    archSvg.appendChild(el('text', {
+      x: 332, y: 92, fill: '#cbd5e1',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.8, 'font-weight': '600'
+    }, 'STEP OBJECTIVE FLOW'));
+    for (var s = 0; s < d.steps.length; s++) {
+      archSvg.appendChild(el('text', {
+        x: 332, y: 112 + s * 16.5, fill: (s === 2 || s === 3) ? d.badgeColor : '#d4d4d8',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.7
+      }, d.steps[s]));
+    }
+
+    /* Arrows from GPU models to Flow Box */
+    archSvg.appendChild(el('line', { x1: 298, y1: 101, x2: 316, y2: 101, stroke: '#94a3b8', 'stroke-width': 1.3, 'marker-end': 'url(#lm4g-arr)' }));
+    if (d.critActive || d.rmActive) {
+      archSvg.appendChild(el('line', { x1: 298, y1: 165, x2: 316, y2: 165, stroke: '#94a3b8', 'stroke-width': 1.3, 'marker-end': 'url(#lm4g-arr)' }));
+    }
+
+    /* CPU / Sandbox container */
+    var isGrpo = (name === 'GRPO');
+    archSvg.appendChild(el('rect', {
+      x: 584, y: 46, width: 156, height: 158, rx: 10,
+      fill: isGrpo ? '#132121' : '#181a1f',
+      stroke: d.cpuBorder, 'stroke-width': isGrpo ? 1.6 : 1.1
+    }));
+    archSvg.appendChild(el('text', {
+      x: 662, y: 66, 'text-anchor': 'middle',
+      fill: isGrpo ? '#5eead4' : '#cbd5e1',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.5, 'font-weight': '600'
+    }, d.cpuTitle));
+    for (var c = 0; c < d.cpuLines.length; c++) {
+      if (!d.cpuLines[c]) continue;
+      archSvg.appendChild(el('text', {
+        x: 598, y: 95 + c * 20,
+        fill: (c === 3 && isGrpo) ? '#2dd4bf' : '#cbd5e1',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.6,
+        'font-weight': (c === 3 && isGrpo) ? '600' : '400'
+      }, d.cpuLines[c]));
+    }
+    archSvg.appendChild(el('rect', {
+      x: 596, y: 170, width: 132, height: 22, rx: 5,
+      fill: isGrpo ? 'rgba(45,212,191,0.14)' : 'rgba(148,163,184,0.1)',
+      stroke: isGrpo ? '#2dd4bf' : '#475569', 'stroke-width': 0.8
+    }));
+    archSvg.appendChild(el('text', {
+      x: 662, y: 184, 'text-anchor': 'middle',
+      fill: isGrpo ? '#99f6e4' : '#94a3b8',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 9
+    }, d.cpuFoot));
+
+    /* Connector CPU <-> Step Flow */
+    archSvg.appendChild(el('line', {
+      x1: 584, y1: 126, x2: 554, y2: 126,
+      stroke: isGrpo ? '#2dd4bf' : '#94a3b8',
+      'stroke-width': isGrpo ? 1.8 : 1.2,
+      'stroke-dasharray': isGrpo ? 'none' : '4 3',
+      'marker-end': isGrpo ? 'url(#lm4g-arr-teal)' : 'url(#lm4g-arr)'
+    }));
+
+    /* Bottom VRAM Comparison Bar Chart */
+    archSvg.appendChild(el('text', {
+      x: 22, y: 224, fill: '#cbd5e1',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 10, 'font-weight': '600'
+    }, 'GPU VRAM FOOTPRINT COMPARISON (MODEL WEIGHTS + GRAD + ADAMW, EXCL. KV CACHE)'));
+
+    var rows = [
+      { key: 'PPO',  y: 234, segs: [{ w: 112, c: '#38bdf8' }, { w: 112, c: '#f43f5e' }, { w: 14, c: '#c084fc' }, { w: 14, c: '#f59e0b' }], label: '252 GB (100%)' },
+      { key: 'DPO',  y: 256, segs: [{ w: 112, c: '#38bdf8' }, { w: 14, c: '#c084fc' }], label: '126 GB (50%)  -50% vs PPO*' },
+      { key: 'GRPO', y: 278, segs: [{ w: 112, c: '#38bdf8' }, { w: 14, c: '#c084fc' }], label: '126 GB (50%)  -50% vs PPO' }
+    ];
+    var barStartX = 76;
+    var barMaxW = 472;
+    var maxGb = 252;
+
+    for (var r = 0; r < rows.length; r++) {
+      var row = rows[r];
+      var isSel = (row.key === name);
+      archSvg.appendChild(el('rect', {
+        x: 18, y: row.y - 2, width: 724, height: 19, rx: 4,
+        fill: isSel ? 'rgba(255,255,255,0.06)' : 'transparent',
+        stroke: isSel ? d.badgeColor : 'transparent', 'stroke-width': 1
+      }));
+      archSvg.appendChild(el('text', {
+        x: 26, y: row.y + 11,
+        fill: isSel ? '#f8fafc' : '#94a3b8',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 10,
+        'font-weight': isSel ? '700' : '500'
+      }, row.key));
+      var curX = barStartX;
+      var rg = el('g', { opacity: isSel ? '1' : '0.45' });
+      for (var sg = 0; sg < row.segs.length; sg++) {
+        var sw = (row.segs[sg].w / maxGb) * barMaxW;
+        rg.appendChild(el('rect', {
+          x: curX, y: row.y + 1, width: Math.max(sw - 1.5, 2), height: 13, rx: 2,
+          fill: row.segs[sg].c
+        }));
+        curX += sw;
+      }
+      archSvg.appendChild(rg);
+      archSvg.appendChild(el('text', {
+        x: barStartX + barMaxW + 12, y: row.y + 11,
+        fill: isSel ? '#f8fafc' : '#94a3b8',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.6,
+        'font-weight': isSel ? '600' : '400'
+      }, row.label));
+    }
+
+    /* Color legend */
+    var legend = [
+      { c: '#38bdf8', t: 'Policy pi_theta (112G)' },
+      { c: '#f43f5e', t: 'Critic V_phi (112G)' },
+      { c: '#c084fc', t: 'Ref pi_ref (14G)' },
+      { c: '#f59e0b', t: 'Reward R_psi (14G)' }
+    ];
+    var lx = 22;
+    for (var l = 0; l < legend.length; l++) {
+      archSvg.appendChild(el('rect', { x: lx, y: 302, width: 9, height: 9, rx: 2, fill: legend[l].c }));
+      archSvg.appendChild(el('text', {
+        x: lx + 14, y: 310, fill: '#94a3b8',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.2
+      }, legend[l].t));
+      lx += (l < 2) ? 166 : 138;
+    }
+    archSvg.appendChild(el('text', {
+      x: 738, y: 310, 'text-anchor': 'end', fill: '#64748b',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.8
+    }, '*DPO: 112G if ref cached'));
+
+    /* Update detail cards */
+    clear(archDetails);
+    for (var k = 0; k < d.cards.length; k++) {
+      var card = document.createElement('div');
+      card.className = 'grpo-card';
+      var ck = document.createElement('div');
+      ck.className = 'grpo-card-k';
+      ck.textContent = d.cards[k].k;
+      var cv = document.createElement('div');
+      cv.className = 'grpo-card-v';
+      cv.textContent = d.cards[k].v;
+      var cs = document.createElement('div');
+      cs.className = 'grpo-card-s';
+      cs.textContent = d.cards[k].s;
+      card.appendChild(ck);
+      card.appendChild(cv);
+      card.appendChild(cs);
+      archDetails.appendChild(card);
+    }
+  }
+
+  for (var ai = 0; ai < archBtns.length; ai++) {
+    archBtns[ai].addEventListener('click', function(){
+      renderArch(this.getAttribute('data-arch'));
+    });
+  }
+
+  /* ── Mode B: Test-Time Compute & GRPO Group Advantage Simulator ── */
+  var simSvg = document.getElementById('lm4g-sim-svg');
+  var simMetrics = document.getElementById('lm4g-sim-metrics');
+  var gBtns = root.querySelectorAll('[data-g]');
+  var diffBtns = root.querySelectorAll('[data-diff]');
+  var budgetInput = document.getElementById('lm4g-budget');
+  var budgetVal = document.getElementById('lm4g-budget-val');
+  var rewardModeEl = document.getElementById('lm4g-reward-mode');
+  var sampleBtn = document.getElementById('lm4g-sample-btn');
+
+  var simState = {
+    G: 8,
+    diff: 'Medium',
+    budget: 1536,
+    rewardMode: 'binary',
+    samples: []
+  };
+
+  /* Illustrative Pass@1 curves keyed by log2(budget) anchors: 256(8), 512(9), 1024(10), 2048(11), 4096(12) */
+  var curves = {
+    Easy:   { color: '#38bdf8', pts: [0.86, 0.91, 0.93, 0.92, 0.90] },
+    Medium: { color: '#f5bf4f', pts: [0.50, 0.65, 0.76, 0.83, 0.86] },
+    Hard:   { color: '#f48771', pts: [0.14, 0.25, 0.39, 0.54, 0.65] }
+  };
+
+  function getProb(diff, budget){
+    var logB = Math.log(budget) / Math.LN2; /* 8..12 */
+    var idxF = Math.max(0, Math.min(4, logB - 8));
+    var lo = Math.floor(idxF);
+    var hi = Math.min(4, lo + 1);
+    var t = idxF - lo;
+    var arr = curves[diff].pts;
+    return arr[lo] + (arr[hi] - arr[lo]) * t;
+  }
+
+  function sampleGroup(){
+    var p = getProb(simState.diff, simState.budget);
+    var arr = [];
+    for (var i = 0; i < simState.G; i++) {
+      var u = Math.random();
+      var correct = u < p;
+      var lenRatio = 0.42 + Math.random() * 0.56;
+      if (!correct && Math.random() < 0.35) lenRatio = Math.min(1.0, lenRatio + 0.25); /* rambling failure */
+      var tokLen = Math.round(simState.budget * lenRatio);
+      var r;
+      if (simState.rewardMode === 'binary') {
+        r = correct ? 1.0 : 0.0;
+      } else {
+        var fmtOk = Math.random() < (simState.budget >= 512 ? 0.92 : 0.72);
+        var stepOk = correct ? true : (Math.random() < (p * 0.65));
+        r = (fmtOk ? 0.2 : 0.0) + (stepOk ? 0.3 : 0.0) + (correct ? 0.5 : 0.0);
+        r = Math.round(r * 100) / 100;
+      }
+      arr.push({ id: i + 1, r: r, tokLen: tokLen, correct: correct });
+    }
+    simState.samples = arr;
+    renderSim();
+  }
+
+  function fmtNum(v, d){
+    return (v >= 0 && d === 2 && v > 0 ? '+' : '') + v.toFixed(d);
+  }
+
+  function renderSim(){
+    var samples = simState.samples;
+    var G = samples.length;
+    var sum = 0;
+    var sumLen = 0;
+    for (var i = 0; i < G; i++) { sum += samples[i].r; sumLen += samples[i].tokLen; }
+    var mean = sum / G;
+    var sq = 0;
+    for (var j = 0; j < G; j++) { var df = samples[j].r - mean; sq += df * df; }
+    var std = Math.sqrt(sq / G);
+    var eps = 1e-4;
+    var zeroVar = std < 1e-9;
+
+    var maxAbsA = 1.0;
+    var advs = [];
+    var posCnt = 0;
+    var negCnt = 0;
+    for (var m = 0; m < G; m++) {
+      var a = zeroVar ? 0 : (samples[m].r - mean) / (std + eps);
+      advs.push(a);
+      if (a > 1e-4) posCnt++;
+      else if (a < -1e-4) negCnt++;
+      if (Math.abs(a) > maxAbsA) maxAbsA = Math.abs(a);
+    }
+    var scaleMax = Math.max(2.0, Math.ceil(maxAbsA * 2) / 2);
+
+    clear(simSvg);
+    simSvg.appendChild(el('rect', { x: 0, y: 0, width: 760, height: 330, rx: 8, fill: '#141416' }));
+
+    /* Left Panel Container */
+    simSvg.appendChild(el('rect', {
+      x: 16, y: 14, width: 422, height: 302, rx: 8,
+      fill: '#181a1f', stroke: '#2f323a', 'stroke-width': 1
+    }));
+    simSvg.appendChild(el('text', {
+      x: 28, y: 34, fill: '#f8fafc',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 10.5, 'font-weight': '600'
+    }, 'GRPO GROUP ADVANTAGE  (G=' + G + ' | ' + simState.diff.toUpperCase() + ')'));
+    simSvg.appendChild(el('text', {
+      x: 426, y: 34, 'text-anchor': 'end', fill: zeroVar ? '#fbbf24' : '#94a3b8',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.8
+    }, 'mu=' + mean.toFixed(2) + '  sigma=' + std.toFixed(2)));
+
+    /* Column headers */
+    simSvg.appendChild(el('text', { x: 28, y: 54, fill: '#64748b', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.8 }, 'SMP'));
+    simSvg.appendChild(el('text', { x: 64, y: 54, fill: '#64748b', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.8 }, 'TOK'));
+    simSvg.appendChild(el('text', { x: 108, y: 54, fill: '#64748b', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.8 }, 'r_i'));
+    simSvg.appendChild(el('text', { x: 262, y: 54, 'text-anchor': 'middle', fill: '#64748b', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.8 }, 'A_i = (r_i - mu) / (sigma + eps)'));
+    simSvg.appendChild(el('text', { x: 426, y: 54, 'text-anchor': 'end', fill: '#64748b', 'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.8 }, 'A_i'));
+
+    /* Center zero axis */
+    var zeroX = 262;
+    var halfW = 104;
+    var topY = 62;
+    var availH = 208;
+    var rowStep = availH / G;
+    var barH = Math.max(6, Math.min(20, rowStep * 0.62));
+    var fSize = G >= 16 ? 8.2 : (G >= 8 ? 9.4 : 10.2);
+
+    simSvg.appendChild(el('line', {
+      x1: zeroX, y1: topY - 2, x2: zeroX, y2: topY + availH + 2,
+      stroke: '#52525b', 'stroke-width': 1, 'stroke-dasharray': '3 3'
+    }));
+
+    for (var idx = 0; idx < G; idx++) {
+      var smp = samples[idx];
+      var adv = advs[idx];
+      var ry = topY + idx * rowStep;
+      var cy = ry + rowStep / 2;
+      var by = cy - barH / 2;
+
+      if (idx % 2 === 0) {
+        simSvg.appendChild(el('rect', {
+          x: 22, y: ry, width: 410, height: rowStep, fill: 'rgba(255,255,255,0.018)'
+        }));
+      }
+
+      simSvg.appendChild(el('text', {
+        x: 28, y: cy + fSize * 0.34, fill: '#cbd5e1',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': fSize
+      }, 'o' + smp.id));
+
+      var lenTxt = smp.tokLen >= 1000 ? (smp.tokLen / 1000).toFixed(1) + 'k' : String(smp.tokLen);
+      simSvg.appendChild(el('text', {
+        x: 64, y: cy + fSize * 0.34, fill: '#94a3b8',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': fSize
+      }, lenTxt));
+
+      /* Reward value & mini dot */
+      simSvg.appendChild(el('text', {
+        x: 108, y: cy + fSize * 0.34,
+        fill: smp.r >= 0.99 ? '#34d399' : (smp.r <= 0.01 ? '#f87171' : '#fbbf24'),
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': fSize, 'font-weight': '600'
+      }, smp.r.toFixed(2)));
+
+      /* Diverging advantage bar */
+      if (zeroVar) {
+        simSvg.appendChild(el('rect', {
+          x: zeroX - 4, y: by, width: 8, height: barH, rx: 2, fill: '#52525b'
+        }));
+      } else {
+        var bw = (Math.abs(adv) / scaleMax) * halfW;
+        var bx = adv >= 0 ? zeroX : zeroX - bw;
+        simSvg.appendChild(el('rect', {
+          x: bx, y: by, width: Math.max(bw, 2), height: barH, rx: 2,
+          fill: adv >= 0 ? '#34d399' : '#f87171'
+        }));
+      }
+
+      simSvg.appendChild(el('text', {
+        x: 426, y: cy + fSize * 0.34, 'text-anchor': 'end',
+        fill: zeroVar ? '#71717a' : (adv >= 0 ? '#6ee7b7' : '#fca5a5'),
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': fSize, 'font-weight': '600'
+      }, zeroVar ? '0.00' : fmtNum(adv, 2)));
+    }
+
+    /* Footer banner inside left panel */
+    if (zeroVar) {
+      simSvg.appendChild(el('rect', {
+        x: 24, y: 277, width: 406, height: 29, rx: 6,
+        fill: '#3b1c1e', stroke: '#f87171', 'stroke-width': 1.1
+      }));
+      simSvg.appendChild(el('text', {
+        x: 227, y: 295, 'text-anchor': 'middle', fill: '#fecaca',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.4, 'font-weight': '600'
+      }, '! ZERO-VARIANCE GROUP: A_i = 0 -> zero gradient (skip/resample)'));
+    } else {
+      simSvg.appendChild(el('rect', {
+        x: 24, y: 277, width: 406, height: 29, rx: 6,
+        fill: '#162420', stroke: '#334155', 'stroke-width': 0.9
+      }));
+      simSvg.appendChild(el('text', {
+        x: 227, y: 295, 'text-anchor': 'middle', fill: '#cbd5e1',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.4
+      }, 'Active gradient: ' + posCnt + ' positive (+) | ' + negCnt + ' negative (-) | scale +/-' + scaleMax.toFixed(1)));
+    }
+
+    /* Right Panel: Accuracy vs Test-Time Compute Curve */
+    simSvg.appendChild(el('rect', {
+      x: 452, y: 14, width: 292, height: 302, rx: 8,
+      fill: '#181a1f', stroke: '#2f323a', 'stroke-width': 1
+    }));
+    simSvg.appendChild(el('text', {
+      x: 466, y: 34, fill: '#f8fafc',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 10.5, 'font-weight': '600'
+    }, 'PASS@1 VS TEST-TIME COMPUTE'));
+    simSvg.appendChild(el('text', {
+      x: 466, y: 48, fill: '#64748b',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.7
+    }, 'Illustrative scaling curve (log token budget)'));
+
+    var px0 = 492, py0 = 62, pw = 232, ph = 178;
+    var xTicks = [256, 512, 1024, 2048, 4096];
+    var yTicks = [0, 25, 50, 75, 100];
+
+    for (var yi = 0; yi < yTicks.length; yi++) {
+      var yy = py0 + ph - (yTicks[yi] / 100) * ph;
+      simSvg.appendChild(el('line', {
+        x1: px0, y1: yy, x2: px0 + pw, y2: yy,
+        stroke: '#272a33', 'stroke-width': 1
+      }));
+      simSvg.appendChild(el('text', {
+        x: px0 - 6, y: yy + 3, 'text-anchor': 'end', fill: '#64748b',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.5
+      }, yTicks[yi] + '%'));
+    }
+
+    for (var xi = 0; xi < xTicks.length; xi++) {
+      var xx = px0 + (xi / 4) * pw;
+      simSvg.appendChild(el('line', {
+        x1: xx, y1: py0, x2: xx, y2: py0 + ph,
+        stroke: '#23262e', 'stroke-width': 1
+      }));
+      var lbl = xTicks[xi] >= 1024 ? (xTicks[xi] / 1024) + 'k' : String(xTicks[xi]);
+      simSvg.appendChild(el('text', {
+        x: xx, y: py0 + ph + 14, 'text-anchor': 'middle', fill: '#64748b',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.5
+      }, lbl));
+    }
+
+    /* Axes */
+    simSvg.appendChild(el('line', { x1: px0, y1: py0, x2: px0, y2: py0 + ph, stroke: '#52525b', 'stroke-width': 1.2 }));
+    simSvg.appendChild(el('line', { x1: px0, y1: py0 + ph, x2: px0 + pw, y2: py0 + ph, stroke: '#52525b', 'stroke-width': 1.2 }));
+
+    /* Draw 3 difficulty curves */
+    var dKeys = ['Easy', 'Medium', 'Hard'];
+    for (var dk = 0; dk < dKeys.length; dk++) {
+      var key = dKeys[dk];
+      var cv = curves[key];
+      var isAct = (key === simState.diff);
+      var ptsStr = [];
+      for (var pi = 0; pi < 5; pi++) {
+        var cx = px0 + (pi / 4) * pw;
+        var cy2 = py0 + ph - cv.pts[pi] * ph;
+        ptsStr.push(cx.toFixed(1) + ',' + cy2.toFixed(1));
+      }
+      simSvg.appendChild(el('polyline', {
+        points: ptsStr.join(' '), fill: 'none',
+        stroke: cv.color,
+        'stroke-width': isAct ? 2.6 : 1.3,
+        'stroke-dasharray': isAct ? 'none' : '4 3',
+        opacity: isAct ? '1' : '0.35'
+      }));
+      /* tiny end label */
+      var lastY = py0 + ph - cv.pts[4] * ph;
+      simSvg.appendChild(el('text', {
+        x: px0 + pw - 2, y: lastY - (key === 'Easy' ? 6 : (key === 'Hard' ? -11 : 6)),
+        'text-anchor': 'end', fill: cv.color, opacity: isAct ? '1' : '0.5',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.2, 'font-weight': isAct ? '700' : '400'
+      }, key));
+    }
+
+    /* Moving active dot for current thinking budget */
+    var activeP = getProb(simState.diff, simState.budget);
+    var dotX = px0 + ((Math.log(simState.budget) / Math.LN2 - 8) / 4) * pw;
+    var dotY = py0 + ph - activeP * ph;
+    var actCol = curves[simState.diff].color;
+
+    simSvg.appendChild(el('line', {
+      x1: dotX, y1: dotY, x2: dotX, y2: py0 + ph,
+      stroke: actCol, 'stroke-width': 1, 'stroke-dasharray': '3 3', opacity: '0.75'
+    }));
+    simSvg.appendChild(el('line', {
+      x1: px0, y1: dotY, x2: dotX, y2: dotY,
+      stroke: actCol, 'stroke-width': 1, 'stroke-dasharray': '3 3', opacity: '0.75'
+    }));
+    simSvg.appendChild(el('circle', { cx: dotX, cy: dotY, r: 9, fill: actCol, opacity: '0.2' }));
+    simSvg.appendChild(el('circle', { cx: dotX, cy: dotY, r: 4.5, fill: '#141416', stroke: actCol, 'stroke-width': 2.2 }));
+
+    /* Readout box inside right panel */
+    simSvg.appendChild(el('rect', {
+      x: 466, y: 266, width: 264, height: 40, rx: 6,
+      fill: '#121418', stroke: '#334155', 'stroke-width': 0.9
+    }));
+    simSvg.appendChild(el('text', {
+      x: 478, y: 282, fill: '#94a3b8',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 8.8
+    }, 'THINKING BUDGET: ' + simState.budget + ' TOK'));
+    simSvg.appendChild(el('text', {
+      x: 478, y: 298, fill: actCol,
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 10, 'font-weight': '600'
+    }, 'Est. Pass@1 (' + simState.diff + '): ' + Math.round(activeP * 100) + '%'));
+    simSvg.appendChild(el('text', {
+      x: 718, y: 298, 'text-anchor': 'end', fill: '#cbd5e1',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.2
+    }, 'n=' + G));
+
+    /* Update live metric cards below SVG */
+    var avgLen = Math.round(sumLen / G);
+    var totalRolloutTok = sumLen;
+    var diagMsg = zeroVar
+      ? (mean >= 0.99
+          ? 'Semua sampel benar: prompt terlalu mudah. Naikkan difficulty atau pakai dynamic sampling.'
+          : 'Semua sampel gagal: prompt terlalu sulit. Tambah thinking budget atau beri partial reward.')
+      : 'Grup informatif: ' + posCnt + ' sampel didorong naik, ' + negCnt + ' sampel ditekan turun.';
+
+    var mCards = [
+      { k: 'Mean Reward (mu)', v: mean.toFixed(3), s: 'Baseline empiris grup tanpa Critic V_phi' },
+      { k: 'Reward Std (sigma)', v: std.toFixed(3), s: zeroVar ? 'Zero-variance — gradient step = 0' : 'Skala normalisasi Advantage aktif' },
+      { k: 'Rollout Token Cost', v: totalRolloutTok.toLocaleString() + ' tok', s: 'Rata-rata ' + avgLen + ' tok/completion × G=' + G },
+      { k: 'Diagnostic', v: zeroVar ? 'Skip / Resample' : 'Trainable Step', s: diagMsg }
+    ];
+    clear(simMetrics);
+    for (var mc = 0; mc < mCards.length; mc++) {
+      var card = document.createElement('div');
+      card.className = 'grpo-card';
+      var ck = document.createElement('div');
+      ck.className = 'grpo-card-k';
+      ck.textContent = mCards[mc].k;
+      var cv = document.createElement('div');
+      cv.className = 'grpo-card-v';
+      cv.textContent = mCards[mc].v;
+      if (mc === 3 && zeroVar) cv.style.color = 'var(--coral)';
+      else if (mc === 3) cv.style.color = 'var(--green)';
+      var cs = document.createElement('div');
+      cs.className = 'grpo-card-s';
+      cs.textContent = mCards[mc].s;
+      card.appendChild(ck);
+      card.appendChild(cv);
+      card.appendChild(cs);
+      simMetrics.appendChild(card);
+    }
+  }
+
+  for (var gi = 0; gi < gBtns.length; gi++) {
+    gBtns[gi].addEventListener('click', function(){
+      simState.G = parseInt(this.getAttribute('data-g'), 10);
+      for (var j = 0; j < gBtns.length; j++) gBtns[j].classList.toggle('active', gBtns[j] === this);
+      sampleGroup();
+    });
+  }
+  for (var di = 0; di < diffBtns.length; di++) {
+    diffBtns[di].addEventListener('click', function(){
+      simState.diff = this.getAttribute('data-diff');
+      for (var j = 0; j < diffBtns.length; j++) diffBtns[j].classList.toggle('active', diffBtns[j] === this);
+      sampleGroup();
+    });
+  }
+  budgetInput.addEventListener('input', function(){
+    simState.budget = parseInt(this.value, 10);
+    budgetVal.textContent = simState.budget + ' tok';
+    sampleGroup();
+  });
+  rewardModeEl.addEventListener('change', function(){
+    simState.rewardMode = this.value;
+    sampleGroup();
+  });
+  sampleBtn.addEventListener('click', sampleGroup);
+
+  /* Initial render */
+  renderArch('GRPO');
+  sampleGroup();
+})();
+</script>
 
 </section><!-- /lmfase4 -->

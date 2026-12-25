@@ -143,9 +143,10 @@ function loadFase(faseId) {
   var container = document.getElementById(containerId);
   if (!container) return Promise.resolve();
   var fetchUrl = (typeof currentLang !== 'undefined' && currentLang === 'en') ? file.replace(/^topics\//, 'topics-en/') : file;
-  loadedFases[faseId] = fetch(fetchUrl, { cache: 'no-cache' })
+  var bustedUrl = fetchUrl + '?v=20261225f';
+  loadedFases[faseId] = fetch(bustedUrl, { cache: 'no-cache' })
     .then(function(r){
-      if (!r.ok && fetchUrl !== file) return fetch(file, { cache: 'no-cache' });
+      if (!r.ok && fetchUrl !== file) return fetch(file + '?v=20261225f', { cache: 'no-cache' });
       return r;
     })
     .then(function(r){ return r.text(); })
@@ -157,6 +158,7 @@ function loadFase(faseId) {
       });
       container.innerHTML = cleaned;
       injectNavBars();
+      if (typeof updateProgressUI === 'function') updateProgressUI();
       setTimeout(function() {
         scripts.forEach(function(code) {
           var s = document.createElement('script');
@@ -208,7 +210,7 @@ var EN_PHASE_TITLES = {
 };
 var EN_TOPIC_LABELS = {
   // AI Fundamentals
-  'aif0a':'0.1 What is AI?','aif0b':'0.2 AI vs ML vs Deep Learning','aif0c':'0.3 How Machines Learn','aif0d':'0.4 Three Types of Learning','aif0g':'Phase 0 Glossary','aif0q':'Phase 0 Mini Quiz',
+  'aif0a':'0.1 What is AI?','aif0b':'0.2 AI vs ML vs Deep Learning','aif0c':'0.3 How Machines Learn','aif0d':'0.4 Three Types of Learning','aif0m':'0.5 Intuitive Math for ML','aif0g':'Phase 0 Glossary','aif0q':'Phase 0 Mini Quiz',
   'aif1a':'1.1 Linear Regression','aif1b':'1.2 Logistic Regression','aif1c':'1.3 Decision Tree','aif1d':'1.4 Random Forest','aif1e':'1.5 SVM','aif1f':'1.6 K-Means Clustering','aif1g':'1.7 Evaluation & Confusion Matrix',
   'aif2a':'2.1 Artificial Neuron','aif2b':'2.2 Activation Functions','aif2c':'2.3 Backpropagation','aif2d':'2.4 Interactive ANN','aif2f':'2.5 NN Training Issues','aif2e':'Experiment Playground',
   'aif3a':'3.1 Convolution & Filters','aif3b':'3.2 Feature Maps','aif3c':'3.3 Pooling','aif3d':'3.4 CNN Architectures','aif3e':'3.5 Transfer Learning',
@@ -223,7 +225,7 @@ var EN_TOPIC_LABELS = {
   's5a':'5.1 Inside OpenClaw Architecture','s5b':'5.2 Computer Use Agent','s5c':'5.3 Coding Agent Architecture','s5d':'5.4 Framework Landscape 2026','s5f':'5.5 Voice & Multimodal Agent','s5g':'5.6 VLM as Reasoning Engine','s5h':'5.7 Multimodal Tool Calling','s5i':'5.8 Vision Pipeline Orchestration','s5e':'5.9 Agent Engineer Skills Checklist',
   // MLOps
   'mlops1z':'1.0 Data Quality & Validation','mlops1a':'1.1 Why MLOps?','mlops1b':'1.2 Data Versioning (DVC)','mlops1c':'1.3 Experiment Tracking (MLflow)','mlops1d':'1.4 Model Registry','mlops1e':'1.5 Pipeline Orchestration',
-  'mlops2a':'2.1 Serving Fundamentals','mlops2b':'2.2 FastAPI for ML','mlops2c':'2.3 Triton Inference Server','mlops2d':'2.4 Model Optimization','mlops2e':'2.5 Serving Patterns',
+  'mlops2a':'2.1 Serving Fundamentals','mlops2b':'2.2 FastAPI for ML','mlops2c':'2.3 Triton Inference Server','mlops2d':'2.4 Model Optimization','mlops2e':'2.5 Serving Patterns','mlops2f':'2.6 LLMOps Serving & Observability',
   'mlops3a':'3.1 Docker for ML','mlops3b':'3.2 Kubernetes for ML','mlops3c':'3.3 Ray Distributed','mlops3d':'3.4 Feature Store','mlops3e':'3.5 Cloud ML Platforms',
   'mlops4a':'4.1 ML Monitoring Fundamentals','mlops4b':'4.2 Evidently AI','mlops4c':'4.3 Prometheus & Grafana','mlops4d':'4.4 Alerting & Incident Response','mlops4e':'4.5 Retraining Triggers','mlops4f':'4.6 A/B Testing for ML','mlops4g':'4.7 Feedback Loops',
   'mlops5a':'5.1 CI/CD for ML','mlops5b':'5.2 Model Testing Strategies','mlops5c':'5.3 Deployment Strategies','mlops5d':'5.4 Cost Optimization','mlops5e':'5.5 MLOps Maturity & Checklist',
@@ -239,21 +241,21 @@ var EN_TOPIC_LABELS = {
   'lm1a':'1.1 Classical NLP','lm1b':'1.2 Text Representation','lm1c':'1.3 Word Embeddings','lm1d':'1.4 Classical Language Modeling','lm1e':'1.5 Subword Tokenization','lm1f':'1.6 NLP Evaluation',
   'lm2a':'2.1 Neural Network Foundations','lm2b':'2.2 CNN for Text','lm2c':'2.3 RNN & Vanishing Gradient','lm2d':'2.4 LSTM & GRU','lm2e':'2.5 Seq2Seq & Encoder-Decoder','lm2f':'2.6 Regularization & Training',
   'lm3a':'3.1 Attention Mechanism','lm3b':'3.2 Self-Attention','lm3c':'3.3 Multi-Head & Positional Encoding','lm3d':'3.4 Transformer Architecture','lm3e':'3.5 Transformer Variants',
-  'lm4z':'4.0 Data Curation for Pre-training','lm4a':'4.1 LLM Pre-training','lm4b':'4.2 BERT — Encoder LLM','lm4c':'4.3 GPT — Decoder LLM','lm4d':'4.4 Fine-tuning Strategies','lm4e':'4.5 RLHF & Alignment','lm4f':'4.6 LLM Evaluation',
+  'lm4z':'4.0 Data Curation for Pre-training','lm4a':'4.1 LLM Pre-training','lm4b':'4.2 BERT — Encoder LLM','lm4c':'4.3 GPT — Decoder LLM','lm4d':'4.4 Fine-tuning Strategies','lm4e':'4.5 RLHF & Alignment','lm4f':'4.6 LLM Evaluation','lm4g':'4.7 Reasoning Models, RLVR & GRPO',
   'lm5a':'5.1 Scaling Laws','lm5b':'5.2 Mixture of Experts','lm5c':'5.3 Inference Optimization','lm5d':'5.4 Multimodal LLM','lm5e':'5.5 Choosing the Right LLM','lm5f':'5.6 Distributed Training',
   'lm6a':'6.1 Prompt Engineering','lm6b':'6.2 RAG','lm6c':'6.3 Function Calling','lm6d':'6.4 LLM Application Dev','lm6e':'6.5 Guardrails & Eval','lm6f':'6.6 LLM in Production',
   // Cybersecurity Foundations
   'csf0a':'0.1 Ethics, Legality & Scope','csf0b':'0.2 Pentest Methodology (7 PTES Phases)','csf0c':'0.3 Safe Practice Lab Setup','csf0d':'0.4 Master Tools & Versions Catalog (55+)',
-  'csf1a':'1.1 Linux Internals, Capabilities & Auditd','csf1b':'1.2 Windows Internals, SAM/LSASS & Sysmon','csf1f':'1.3 Active Directory Fundamentals','csf1c':'1.4 Process Memory, ELF/PE, ASLR & DEP','csf1d':'1.5 Security Scripting (Bash/PS/Python)','csf1e':'1.6 Enterprise Network Zones (DMZ/VLAN)',
+  'csf1a':'1.1 Linux Internals, Capabilities & Auditd','csf1b':'1.2 Windows Internals, SAM/LSASS & Sysmon','csf1f':'1.3 Active Directory Fundamentals','csf1c':'1.4 Process Memory, ELF/PE, ASLR & DEP','csf1d':'1.5 Security Scripting (Bash/PS/Python)','csf1e':'1.6 Enterprise Network Zones (DMZ/VLAN)','csf1g':'1.7 Reverse Engineering & Binary Triage',
   'csf2a':'2.1 OSI L1–L7 & Attack Map','csf2b':'2.2 TCP/IP, UDP & CIDR Subnetting','csf2c':'2.3 DNS, DNSSEC, ARP, DHCP & BGP','csf2d':'2.4 Wireshark 5.0.1 & tcpdump Deep-Dive',
   'csf3a':'3.1 HTTP/1.1/2/3 & Security Headers','csf3b':'3.2 Cookies & Stateful vs Stateless Sessions','csf3c':'3.3 JWT Internals & Signature Attacks','csf3d':'3.4 OAuth 2.0, OIDC, PKCE & SAML SSO','csf3e':'3.5 REST, GraphQL, gRPC & WebSocket',
   'csf4a':'4.1 Symmetric, Asymmetric & AEAD Crypto','csf4b':'4.2 Hashing, KDF, Argon2id & Passwords','csf4c':'4.3 TLS 1.3 Handshake, PKI & mTLS','csf4d':'4.4 HSM/TPM, Passkeys & Post-Quantum',
   // Red Team
-  'rt1a':'1.1 Passive OSINT & ASM','rt1b':'1.2 Nmap 7.99, Masscan & NSE','rt1c':'1.3 Subdomain, Web & API Discovery','rt1d':'1.4 Nuclei 3.2+ Custom Templates','rt1e':'1.5 Risk Triage (CVSS/EPSS/KEV)',
+  'rt1a':'1.1 Passive OSINT & ASM','rt1b':'1.2 Nmap 7.99, Masscan & NSE','rt1c':'1.3 Subdomain, Web & API Discovery','rt1d':'1.4 Nuclei 3.2+ Custom Templates','rt1e':'1.5 Risk Triage (CVSS/EPSS/KEV)','rt1f':'1.6 Initial Access & Phishing Simulation',
   'rt2a':'2.1 Intercepting Proxy Mastery','rt2b':'2.2 SQLi Deep-Dive & Defense','rt2c':'2.3 SSRF, CMDi, SSTI & Deserialization','rt2d':'2.4 XSS, CSP Bypass, CSRF & CORS','rt2e':'2.5 Request Smuggling, Upload & LFI',
-  'rt3a':'3.1 Access Control, IDOR/BOLA & BFLA','rt3b':'3.2 Race Conditions (TOCTOU) & Logic','rt3c':'3.3 OWASP API Top 10:2023','rt3d':'3.4 GraphQL, gRPC & WebSocket','rt3e':'3.5 AI/LLM & Agentic Red Teaming',
+  'rt3a':'3.1 Access Control, IDOR/BOLA & BFLA','rt3b':'3.2 Race Conditions (TOCTOU) & Logic','rt3c':'3.3 OWASP API Top 10:2023','rt3d':'3.4 GraphQL, gRPC & WebSocket','rt3e':'3.5 AI/LLM & Agentic Red Teaming','rt3f':'3.6 Mobile Application Security (MASVS)',
   'rt4z':'4.0 Internal Network Recon & Scoped Scanning','rt4a':'4.1 Internal Network & NTLM Relay','rt4b':'4.2 Password Auditing & Hashcat','rt4c':'4.3 Exploitation & Safe Shells','rt4d':'4.4 Linux Privilege Escalation','rt4e':'4.5 Windows Privilege Escalation',
-  'rt5a':'5.1 AD Enumeration & BloodHound','rt5b':'5.2 Kerberos Exploitation Deep-Dive','rt5c':'5.3 ADCS ESC1–ESC8 & Tier-0','rt5d':'5.4 Pivoting & Tunneling (Ligolo-ng)','rt5e':'5.5 C2 Architecture & Beaconing','rt5f':'5.6 OPSEC, Detection Surface & Telemetry',
+  'rt5a':'5.1 AD Enumeration & BloodHound','rt5b':'5.2 Kerberos Exploitation Deep-Dive','rt5c':'5.3 ADCS ESC1–ESC8 & Tier-0','rt5d':'5.4 Pivoting & Tunneling (Ligolo-ng)','rt5e':'5.5 C2 Architecture & Beaconing','rt5f':'5.6 OPSEC, Detection Surface & Telemetry','rt5g':'5.7 Cloud & Hybrid Identity Attack Paths',
   'rt6a':'6.1 Attack Chaining & Kill Chain','rt6b':'6.2 Post-Exploit, Impact & Cleanup','rt6c':'6.3 CVSS v4.0 Scoring & Impact','rt6d':'6.4 Executive & Technical Reporting','rt6e':'6.5 Retesting & Patch Verification',
   // Blue Team
   'bt1a':'1.1 Defense-in-Depth & Zero Trust','bt1b':'1.2 Network Segmentation, NGFW & IPS','bt1c':'1.3 WAF, OWASP CRS & DDoS Defense','bt1d':'1.4 Endpoint Hardening, CIS & EDR','bt1e':'1.5 Identity Defense, FIDO2 & PAM',
@@ -330,6 +332,7 @@ function showLanding() {
   sb.classList.remove('open');
   sb.classList.add('sidebar--hidden');
   ov.classList.remove('open');
+  if (typeof updateProgressUI === 'function') setTimeout(updateProgressUI, 0);
   ov.style.display = 'none';
   hideAll();
   document.getElementById('landing').classList.add('landing--active');
@@ -355,6 +358,7 @@ function renderSidebar(curriculum) {
         ['aif0b','0.2 AI vs ML vs Deep Learning'],
         ['aif0c','0.3 Cara Mesin Belajar'],
         ['aif0d','0.4 Tiga Jenis Pembelajaran'],
+        ['aif0m','0.5 Fondasi Matematika Intuitif'],
         ['aif0g','Glosarium Fase 0'],
         ['aif0q','Mini Kuis Fase 0']
       ]),
@@ -480,7 +484,8 @@ function renderSidebar(curriculum) {
         ['mlops2b','2.2 FastAPI untuk ML'],
         ['mlops2c','2.3 Triton Inference Server'],
         ['mlops2d','2.4 Model Optimization'],
-        ['mlops2e','2.5 Serving Patterns']
+        ['mlops2e','2.5 Serving Patterns'],
+        ['mlops2f','2.6 LLMOps Serving & Observability']
       ]),
       sbPhase('mlopsi3','Fase 3 — Infrastructure','mlopsfi3',[
         ['mlops3a','3.1 Docker untuk ML'],
@@ -594,7 +599,8 @@ function renderSidebar(curriculum) {
         ['lm4c','4.3 GPT — Decoder LLM'],
         ['lm4d','4.4 Fine-tuning Strategies'],
         ['lm4e','4.5 RLHF & Alignment'],
-        ['lm4f','4.6 LLM Evaluation']
+        ['lm4f','4.6 LLM Evaluation'],
+        ['lm4g','4.7 Reasoning Models, RLVR & GRPO']
       ]),
       sbPhase('lmi5','Fase 5 — Scaling & Produksi','lmfi5',[
         ['lm5a','5.1 Scaling Laws'],
@@ -643,6 +649,8 @@ function renderSidebar(curriculum) {
       document.getElementById('overlay').classList.remove('open');
     });
   });
+  if (typeof renderSidebarProgress === 'function') renderSidebarProgress(curriculum);
+  if (typeof updateProgressUI === 'function') updateProgressUI();
 }
 
 function sbPhase(id, label, fi, items) {
@@ -667,7 +675,7 @@ function sbGlossary() {
 
 // ── AI FUNDAMENTALS Topics ────────────────────────────────────────────────────
 var AIF_TOPICS = [
-  'aif0a','aif0b','aif0c','aif0d','aif0g','aif0q',
+  'aif0a','aif0b','aif0c','aif0d','aif0m','aif0g','aif0q',
   'aif1a','aif1b','aif1c','aif1d','aif1e','aif1f','aif1g',
   'aif2a','aif2b','aif2c','aif2d','aif2f','aif2e',
   'aif3a','aif3b','aif3c','aif3d','aif3e',
@@ -675,7 +683,7 @@ var AIF_TOPICS = [
   'aif5a','aif5b','aif5c','aif5f','aif5g','aif5d','aif5e','aif5e1'
 ];
 var AIF_TOPIC_LABELS = {
-  'aif0a':'0.1 Apa itu AI?','aif0b':'0.2 AI vs ML vs Deep Learning','aif0c':'0.3 Cara Mesin Belajar','aif0d':'0.4 Tiga Jenis Pembelajaran','aif0g':'Glosarium Fase 0','aif0q':'Mini Kuis Fase 0',
+  'aif0a':'0.1 Apa itu AI?','aif0b':'0.2 AI vs ML vs Deep Learning','aif0c':'0.3 Cara Mesin Belajar','aif0d':'0.4 Tiga Jenis Pembelajaran','aif0m':'0.5 Fondasi Matematika Intuitif','aif0g':'Glosarium Fase 0','aif0q':'Mini Kuis Fase 0',
   'aif1a':'1.1 Linear Regression','aif1b':'1.2 Logistic Regression','aif1c':'1.3 Decision Tree','aif1d':'1.4 Random Forest','aif1e':'1.5 SVM','aif1f':'1.6 K-Means Clustering','aif1g':'1.7 Evaluasi & Confusion Matrix',
   'aif2a':'2.1 Neuron Tiruan','aif2b':'2.2 Activation Functions','aif2c':'2.3 Backpropagation','aif2d':'2.4 ANN Interaktif','aif2f':'2.5 Masalah Training NN','aif2e':'Playground Eksperimen',
   'aif3a':'3.1 Konvolusi & Filter','aif3b':'3.2 Feature Maps','aif3c':'3.3 Pooling','aif3d':'3.4 Arsitektur CNN','aif3e':'3.5 Transfer Learning',
@@ -683,7 +691,7 @@ var AIF_TOPIC_LABELS = {
   'aif5a':'5.1 Attention Mechanism','aif5b':'5.2 Arsitektur Transformer','aif5c':'5.3 LLM & Pre-training','aif5f':'5.4 Tokenisasi','aif5g':'5.5 Temperature & Sampling','aif5d':'5.6 Peta Model Modern','aif5e':'5.7 Dari Sini, Ke Mana?','aif5e1':'Etika & Limitasi AI'
 };
 var AIF_PHASE_MAP = {
-  'aif0a':'aif0','aif0b':'aif0','aif0c':'aif0','aif0d':'aif0','aif0g':'aif0','aif0q':'aif0',
+  'aif0a':'aif0','aif0b':'aif0','aif0c':'aif0','aif0d':'aif0','aif0m':'aif0','aif0g':'aif0','aif0q':'aif0',
   'aif1a':'aif1','aif1b':'aif1','aif1c':'aif1','aif1d':'aif1','aif1e':'aif1','aif1f':'aif1','aif1g':'aif1',
   'aif2a':'aif2','aif2b':'aif2','aif2c':'aif2','aif2d':'aif2','aif2f':'aif2','aif2e':'aif2',
   'aif3a':'aif3','aif3b':'aif3','aif3c':'aif3','aif3d':'aif3','aif3e':'aif3',
@@ -691,9 +699,9 @@ var AIF_PHASE_MAP = {
   'aif5a':'aif5','aif5b':'aif5','aif5c':'aif5','aif5f':'aif5','aif5g':'aif5','aif5d':'aif5','aif5e':'aif5','aif5e1':'aif5'
 };
 var AIF_PHASE_NUMS = {'aif0':'0','aif1':'1','aif2':'2','aif3':'3','aif4':'4','aif5':'5'};
-// idx: 0-5=aif0(6), 6-12=aif1(7), 13-18=aif2(6), 19-23=aif3(5), 24-28=aif4(5), 29-36=aif5(8)
-var AIF_PHASE_LAST  = {5:'aifi1', 12:'aifi2', 18:'aifi3', 23:'aifi4', 28:'aifi5'};
-var AIF_PHASE_FIRST = {0:'aifhome', 6:'aifi1', 13:'aifi2', 19:'aifi3', 24:'aifi4', 29:'aifi5'};
+// idx: 0-6=aif0(7), 7-13=aif1(7), 14-19=aif2(6), 20-24=aif3(5), 25-29=aif4(5), 30-37=aif5(8)
+var AIF_PHASE_LAST  = {6:'aifi1', 13:'aifi2', 19:'aifi3', 24:'aifi4', 29:'aifi5'};
+var AIF_PHASE_FIRST = {0:'aifhome', 7:'aifi1', 14:'aifi2', 20:'aifi3', 25:'aifi4', 30:'aifi5'};
 var AIF_PAGE_LABELS = {'aifhome':'Beranda AI Fundamentals','aifi0':'Fase 0 — Pengenalan AI','aifi1':'Fase 1 — ML Klasik','aifi2':'Fase 2 — Neural Networks','aifi3':'Fase 3 — CNN','aifi4':'Fase 4 — RNN & LSTM','aifi5':'Fase 5 — Transformer & LLM'};
 var AIF_PHASE_INTRO_MAP = {'aif0':'aifi0','aif1':'aifi1','aif2':'aifi2','aif3':'aifi3','aif4':'aifi4','aif5':'aifi5'};
 var AIF_PAGES = ['aifi0','aifi1','aifi2','aifi3','aifi4','aifi5'];
@@ -735,7 +743,7 @@ var PHASE_INTRO_MAP = {'i0':'fi0','i1':'fi1','i2':'fi2','i3':'fi3','i4':'fi4','i
 var MLOPS_TOPICS = [
   'mlops1z',
   'mlops1a','mlops1b','mlops1c','mlops1d','mlops1e',
-  'mlops2a','mlops2b','mlops2c','mlops2d','mlops2e',
+  'mlops2a','mlops2b','mlops2c','mlops2d','mlops2e','mlops2f',
   'mlops3a','mlops3b','mlops3c','mlops3d','mlops3e',
   'mlops4a','mlops4b','mlops4c','mlops4d','mlops4e','mlops4f','mlops4g',
   'mlops5a','mlops5b','mlops5c','mlops5d','mlops5e'
@@ -743,7 +751,7 @@ var MLOPS_TOPICS = [
 var MLOPS_TOPIC_LABELS = {
   'mlops1z':'1.0 Data Quality & Validation',
   'mlops1a':'1.1 Kenapa MLOps?','mlops1b':'1.2 Data Versioning','mlops1c':'1.3 Experiment Tracking','mlops1d':'1.4 Model Registry','mlops1e':'1.5 Pipeline Orchestration',
-  'mlops2a':'2.1 Serving Fundamentals','mlops2b':'2.2 FastAPI untuk ML','mlops2c':'2.3 Triton Inference Server','mlops2d':'2.4 Model Optimization','mlops2e':'2.5 Serving Patterns',
+  'mlops2a':'2.1 Serving Fundamentals','mlops2b':'2.2 FastAPI untuk ML','mlops2c':'2.3 Triton Inference Server','mlops2d':'2.4 Model Optimization','mlops2e':'2.5 Serving Patterns','mlops2f':'2.6 LLMOps Serving & Observability',
   'mlops3a':'3.1 Docker untuk ML','mlops3b':'3.2 Kubernetes untuk ML','mlops3c':'3.3 Ray Distributed','mlops3d':'3.4 Feature Store','mlops3e':'3.5 Cloud ML Platforms',
   'mlops4a':'4.1 ML Monitoring Fundamentals','mlops4b':'4.2 Evidently AI','mlops4c':'4.3 Prometheus & Grafana','mlops4d':'4.4 Alerting & Incident Response','mlops4e':'4.5 Retraining Triggers','mlops4f':'4.6 A/B Testing untuk ML','mlops4g':'4.7 Feedback Loops',
   'mlops5a':'5.1 CI/CD untuk ML','mlops5b':'5.2 Model Testing Strategies','mlops5c':'5.3 Deployment Strategies','mlops5d':'5.4 Cost Optimization','mlops5e':'5.5 MLOps Maturity & Checklist'
@@ -751,14 +759,14 @@ var MLOPS_TOPIC_LABELS = {
 var MLOPS_PHASE_MAP = {
   'mlops1z':'mlopsi1',
   'mlops1a':'mlopsi1','mlops1b':'mlopsi1','mlops1c':'mlopsi1','mlops1d':'mlopsi1','mlops1e':'mlopsi1',
-  'mlops2a':'mlopsi2','mlops2b':'mlopsi2','mlops2c':'mlopsi2','mlops2d':'mlopsi2','mlops2e':'mlopsi2',
+  'mlops2a':'mlopsi2','mlops2b':'mlopsi2','mlops2c':'mlopsi2','mlops2d':'mlopsi2','mlops2e':'mlopsi2','mlops2f':'mlopsi2',
   'mlops3a':'mlopsi3','mlops3b':'mlopsi3','mlops3c':'mlopsi3','mlops3d':'mlopsi3','mlops3e':'mlopsi3',
   'mlops4a':'mlopsi4','mlops4b':'mlopsi4','mlops4c':'mlopsi4','mlops4d':'mlopsi4','mlops4e':'mlopsi4','mlops4f':'mlopsi4','mlops4g':'mlopsi4',
   'mlops5a':'mlopsi5','mlops5b':'mlopsi5','mlops5c':'mlopsi5','mlops5d':'mlopsi5','mlops5e':'mlopsi5'
 };
 var MLOPS_PHASE_NUMS = {'mlopsi1':'1','mlopsi2':'2','mlopsi3':'3','mlopsi4':'4','mlopsi5':'5'};
-var MLOPS_PHASE_LAST  = {5:'mlopsfi2', 10:'mlopsfi3', 15:'mlopsfi4', 22:'mlopsfi5'};
-var MLOPS_PHASE_FIRST = {0:'mlopshome', 6:'mlopsfi2', 11:'mlopsfi3', 16:'mlopsfi4', 23:'mlopsfi5'};
+var MLOPS_PHASE_LAST  = {5:'mlopsfi2', 11:'mlopsfi3', 16:'mlopsfi4', 23:'mlopsfi5'};
+var MLOPS_PHASE_FIRST = {0:'mlopshome', 6:'mlopsfi2', 12:'mlopsfi3', 17:'mlopsfi4', 24:'mlopsfi5'};
 var MLOPS_PAGE_LABELS = {'mlopshome':'Beranda MLOps','mlopsfi1':'Fase 1 — ML Pipeline','mlopsfi2':'Fase 2 — Model Serving','mlopsfi3':'Fase 3 — Infrastructure','mlopsfi4':'Fase 4 — Monitoring','mlopsfi5':'Fase 5 — CI/CD & Checklist'};
 var MLOPS_PHASE_INTRO_MAP = {'mlopsi1':'mlopsfi1','mlopsi2':'mlopsfi2','mlopsi3':'mlopsfi3','mlopsi4':'mlopsfi4','mlopsi5':'mlopsfi5'};
 
@@ -767,7 +775,7 @@ var LM_TOPICS = [
   'lm1a','lm1b','lm1c','lm1d','lm1e','lm1f',
   'lm2a','lm2b','lm2c','lm2d','lm2e','lm2f',
   'lm3a','lm3b','lm3c','lm3d','lm3e',
-  'lm4z','lm4a','lm4b','lm4c','lm4d','lm4e','lm4f',
+  'lm4z','lm4a','lm4b','lm4c','lm4d','lm4e','lm4f','lm4g',
   'lm5a','lm5b','lm5c','lm5d','lm5e','lm5f',
   'lm6a','lm6b','lm6c','lm6d','lm6e','lm6f'
 ];
@@ -777,7 +785,7 @@ var LM_TOPIC_LABELS = {
   'lm2a':'2.1 Fondasi Neural Network','lm2b':'2.2 CNN untuk Teks','lm2c':'2.3 RNN & Vanishing Gradient','lm2d':'2.4 LSTM & GRU','lm2e':'2.5 Seq2Seq & Encoder-Decoder','lm2f':'2.6 Regularisasi & Training',
   'lm3a':'3.1 Attention Mechanism','lm3b':'3.2 Self-Attention','lm3c':'3.3 Multi-Head & Positional Encoding','lm3d':'3.4 Arsitektur Transformer','lm3e':'3.5 Varian Transformer',
   'lm4z':'4.0 Data Curation untuk Pre-training',
-  'lm4a':'4.1 Pre-training LLM','lm4b':'4.2 BERT — Encoder LLM','lm4c':'4.3 GPT — Decoder LLM','lm4d':'4.4 Fine-tuning Strategies','lm4e':'4.5 RLHF & Alignment','lm4f':'4.6 LLM Evaluation',
+  'lm4a':'4.1 Pre-training LLM','lm4b':'4.2 BERT — Encoder LLM','lm4c':'4.3 GPT — Decoder LLM','lm4d':'4.4 Fine-tuning Strategies','lm4e':'4.5 RLHF & Alignment','lm4f':'4.6 LLM Evaluation','lm4g':'4.7 Reasoning Models, RLVR & GRPO',
   'lm5a':'5.1 Scaling Laws','lm5b':'5.2 Mixture of Experts','lm5c':'5.3 Inference Optimization','lm5d':'5.4 Multimodal LLM','lm5e':'5.5 Memilih LLM yang Tepat','lm5f':'5.6 Distributed Training',
   'lm6a':'6.1 Prompt Engineering','lm6b':'6.2 RAG','lm6c':'6.3 Function Calling','lm6d':'6.4 LLM Application Dev','lm6e':'6.5 Guardrails & Eval','lm6f':'6.6 LLM in Production'
 };
@@ -787,14 +795,14 @@ var LM_PHASE_MAP = {
   'lm2a':'lmi2','lm2b':'lmi2','lm2c':'lmi2','lm2d':'lmi2','lm2e':'lmi2','lm2f':'lmi2',
   'lm3a':'lmi3','lm3b':'lmi3','lm3c':'lmi3','lm3d':'lmi3','lm3e':'lmi3',
   'lm4z':'lmi4',
-  'lm4a':'lmi4','lm4b':'lmi4','lm4c':'lmi4','lm4d':'lmi4','lm4e':'lmi4','lm4f':'lmi4',
+  'lm4a':'lmi4','lm4b':'lmi4','lm4c':'lmi4','lm4d':'lmi4','lm4e':'lmi4','lm4f':'lmi4','lm4g':'lmi4',
   'lm5a':'lmi5','lm5b':'lmi5','lm5c':'lmi5','lm5d':'lmi5','lm5e':'lmi5','lm5f':'lmi5',
   'lm6a':'lmi6','lm6b':'lmi6','lm6c':'lmi6','lm6d':'lmi6','lm6e':'lmi6','lm6f':'lmi6'
 };
 var LM_PHASE_NUMS = {'lmi1':'1','lmi2':'2','lmi3':'3','lmi4':'4','lmi5':'5','lmi6':'6'};
-// idx 0-5=lm1(6), 6-11=lm2(6), 12-16=lm3(5), 17-23=lm4(7), 24-29=lm5(6), 30-35=lm6(6)
-var LM_PHASE_LAST  = {5:'lmfi2', 11:'lmfi3', 16:'lmfi4', 23:'lmfi5', 29:'lmfi6'};
-var LM_PHASE_FIRST = {0:'lmhome', 6:'lmfi2', 12:'lmfi3', 17:'lmfi4', 24:'lmfi5', 30:'lmfi6'};
+// idx 0-5=lm1(6), 6-11=lm2(6), 12-16=lm3(5), 17-24=lm4(8), 25-30=lm5(6), 31-36=lm6(6)
+var LM_PHASE_LAST  = {5:'lmfi2', 11:'lmfi3', 16:'lmfi4', 24:'lmfi5', 30:'lmfi6'};
+var LM_PHASE_FIRST = {0:'lmhome', 6:'lmfi2', 12:'lmfi3', 17:'lmfi4', 25:'lmfi5', 31:'lmfi6'};
 var LM_PAGE_LABELS = {'lmhome':'Beranda LM','lmfi1':'Fase 1 — NLP Klasik','lmfi2':'Fase 2 — Neural Network','lmfi3':'Fase 3 — Transformer','lmfi4':'Fase 4 — LLM','lmfi5':'Fase 5 — Scaling & Produksi','lmfi6':'Fase 6 — Generative AI in Practice'};
 var LM_PHASE_INTRO_MAP = {'lmi1':'lmfi1','lmi2':'lmfi2','lmi3':'lmfi3','lmi4':'lmfi4','lmi5':'lmfi5','lmi6':'lmfi6'};
 
@@ -838,59 +846,59 @@ var CV_PAGES = ['cvhome','cvfi0','cvfi1','cvfi2','cvfi3','cvfi4a','cvfi4b','cvfi
 // ── CYBERSECURITY 4-TRACK TREE (Foundations, Red, Blue, Purple/Cloud) ────────
 var CSF_TOPICS = [
   'csf0a','csf0b','csf0c','csf0d',
-  'csf1a','csf1b','csf1f','csf1c','csf1d','csf1e',
+  'csf1a','csf1b','csf1f','csf1c','csf1d','csf1e','csf1g',
   'csf2a','csf2b','csf2c','csf2d',
   'csf3a','csf3b','csf3c','csf3d','csf3e',
   'csf4a','csf4b','csf4c','csf4d'
 ];
 var CSF_TOPIC_LABELS = {
   'csf0a':'0.1 Etika, Legalitas & Ruang Lingkup','csf0b':'0.2 Metodologi Pentest (7 Fase PTES)','csf0c':'0.3 Setup Lab Praktik Aman','csf0d':'0.4 Katalog Master Tools & Versi (55+)',
-  'csf1a':'1.1 Linux Internals, Capabilities & Auditd','csf1b':'1.2 Windows Internals, SAM/LSASS & Sysmon','csf1f':'1.3 Active Directory Fundamentals','csf1c':'1.4 Memori Proses, ELF/PE, ASLR & DEP','csf1d':'1.5 Security Scripting (Bash/PS/Python)','csf1e':'1.6 Zona Jaringan Enterprise (DMZ/VLAN)',
+  'csf1a':'1.1 Linux Internals, Capabilities & Auditd','csf1b':'1.2 Windows Internals, SAM/LSASS & Sysmon','csf1f':'1.3 Active Directory Fundamentals','csf1c':'1.4 Memori Proses, ELF/PE, ASLR & DEP','csf1d':'1.5 Security Scripting (Bash/PS/Python)','csf1e':'1.6 Zona Jaringan Enterprise (DMZ/VLAN)','csf1g':'1.7 Reverse Engineering & Binary Triage',
   'csf2a':'2.1 OSI L1–L7 & Peta Serangan','csf2b':'2.2 TCP/IP, UDP & CIDR Subnetting','csf2c':'2.3 DNS, DNSSEC, ARP, DHCP & BGP','csf2d':'2.4 Wireshark 5.0.1 & tcpdump Deep-Dive',
   'csf3a':'3.1 HTTP/1.1/2/3 & Security Headers','csf3b':'3.2 Cookies & Stateful vs Stateless Session','csf3c':'3.3 JWT Internals & Signature Attacks','csf3d':'3.4 OAuth 2.0, OIDC, PKCE & SAML SSO','csf3e':'3.5 REST, GraphQL, gRPC & WebSocket',
   'csf4a':'4.1 Kriptografi Simetris, Asimetris & AEAD','csf4b':'4.2 Hashing, KDF, Argon2id & Password','csf4c':'4.3 TLS 1.3 Handshake, PKI & mTLS','csf4d':'4.4 HSM/TPM, Passkeys & Post-Quantum'
 };
 var CSF_PHASE_MAP = {
   'csf0a':'csf0','csf0b':'csf0','csf0c':'csf0','csf0d':'csf0',
-  'csf1a':'csf1','csf1b':'csf1','csf1f':'csf1','csf1c':'csf1','csf1d':'csf1','csf1e':'csf1',
+  'csf1a':'csf1','csf1b':'csf1','csf1f':'csf1','csf1c':'csf1','csf1d':'csf1','csf1e':'csf1','csf1g':'csf1',
   'csf2a':'csf2','csf2b':'csf2','csf2c':'csf2','csf2d':'csf2',
   'csf3a':'csf3','csf3b':'csf3','csf3c':'csf3','csf3d':'csf3','csf3e':'csf3',
   'csf4a':'csf4','csf4b':'csf4','csf4c':'csf4','csf4d':'csf4'
 };
 var CSF_PHASE_NUMS = {'csf0':'0','csf1':'1','csf2':'2','csf3':'3','csf4':'4'};
-var CSF_PHASE_LAST  = {3:'csffi1', 9:'csffi2', 13:'csffi3', 18:'csffi4'};
-var CSF_PHASE_FIRST = {0:'csfhome', 4:'csffi1', 10:'csffi2', 14:'csffi3', 19:'csffi4'};
+var CSF_PHASE_LAST  = {3:'csffi1', 10:'csffi2', 14:'csffi3', 19:'csffi4'};
+var CSF_PHASE_FIRST = {0:'csfhome', 4:'csffi1', 11:'csffi2', 15:'csffi3', 20:'csffi4'};
 var CSF_PAGE_LABELS = {'csfhome':'Beranda Foundations','csffi0':'Fase 0 — Orientasi & Metodologi','csffi1':'Fase 1 — OS, Memori & Arsitektur','csffi2':'Fase 2 — Jaringan & Paket','csffi3':'Fase 3 — Web, HTTP & Identitas','csffi4':'Fase 4 — Kriptografi, TLS & PQC'};
 var CSF_PHASE_INTRO_MAP = {'csf0':'csffi0','csf1':'csffi1','csf2':'csffi2','csf3':'csffi3','csf4':'csffi4'};
 var CSF_PAGES = ['csfhome','csffi0','csffi1','csffi2','csffi3','csffi4'];
 
 var RT_TOPICS = [
-  'rt1a','rt1b','rt1c','rt1d','rt1e',
+  'rt1a','rt1b','rt1c','rt1d','rt1e','rt1f',
   'rt2a','rt2b','rt2c','rt2d','rt2e',
-  'rt3a','rt3b','rt3c','rt3d','rt3e',
+  'rt3a','rt3b','rt3c','rt3d','rt3e','rt3f',
   'rt4z','rt4a','rt4b','rt4c','rt4d','rt4e',
-  'rt5a','rt5b','rt5c','rt5d','rt5e','rt5f',
+  'rt5a','rt5b','rt5c','rt5d','rt5e','rt5f','rt5g',
   'rt6a','rt6b','rt6c','rt6d','rt6e'
 ];
 var RT_TOPIC_LABELS = {
-  'rt1a':'1.1 Passive OSINT & ASM','rt1b':'1.2 Nmap 7.99, Masscan & NSE','rt1c':'1.3 Subdomain, Web & API Discovery','rt1d':'1.4 Nuclei 3.2+ Custom Templates','rt1e':'1.5 Triase Risiko (CVSS/EPSS/KEV)',
+  'rt1a':'1.1 Passive OSINT & ASM','rt1b':'1.2 Nmap 7.99, Masscan & NSE','rt1c':'1.3 Subdomain, Web & API Discovery','rt1d':'1.4 Nuclei 3.2+ Custom Templates','rt1e':'1.5 Triase Risiko (CVSS/EPSS/KEV)','rt1f':'1.6 Initial Access & Phishing Simulation',
   'rt2a':'2.1 Intercepting Proxy Mastery','rt2b':'2.2 SQLi Deep-Dive & Defense','rt2c':'2.3 SSRF, CMDi, SSTI & Deserialization','rt2d':'2.4 XSS, CSP Bypass, CSRF & CORS','rt2e':'2.5 Request Smuggling, Upload & LFI',
-  'rt3a':'3.1 Access Control, IDOR/BOLA & BFLA','rt3b':'3.2 Race Conditions (TOCTOU) & Logic','rt3c':'3.3 OWASP API Top 10:2023','rt3d':'3.4 GraphQL, gRPC & WebSocket','rt3e':'3.5 AI/LLM & Agentic Red Teaming',
+  'rt3a':'3.1 Access Control, IDOR/BOLA & BFLA','rt3b':'3.2 Race Conditions (TOCTOU) & Logic','rt3c':'3.3 OWASP API Top 10:2023','rt3d':'3.4 GraphQL, gRPC & WebSocket','rt3e':'3.5 AI/LLM & Agentic Red Teaming','rt3f':'3.6 Mobile Application Security (MASVS)',
   'rt4z':'4.0 Internal Network Recon & Scoped Scanning','rt4a':'4.1 Internal Network & NTLM Relay','rt4b':'4.2 Password Auditing & Hashcat','rt4c':'4.3 Exploitation & Safe Shells','rt4d':'4.4 Linux Privilege Escalation','rt4e':'4.5 Windows Privilege Escalation',
-  'rt5a':'5.1 AD Enumeration & BloodHound','rt5b':'5.2 Kerberos Exploitation Deep-Dive','rt5c':'5.3 ADCS ESC1–ESC8 & Tier-0','rt5d':'5.4 Pivoting & Tunneling (Ligolo-ng)','rt5e':'5.5 C2 Architecture & Beaconing','rt5f':'5.6 OPSEC, Detection Surface & Telemetry Awareness',
+  'rt5a':'5.1 AD Enumeration & BloodHound','rt5b':'5.2 Kerberos Exploitation Deep-Dive','rt5c':'5.3 ADCS ESC1–ESC8 & Tier-0','rt5d':'5.4 Pivoting & Tunneling (Ligolo-ng)','rt5e':'5.5 C2 Architecture & Beaconing','rt5f':'5.6 OPSEC, Detection Surface & Telemetry Awareness','rt5g':'5.7 Cloud & Hybrid Identity Attack Paths',
   'rt6a':'6.1 Attack Chaining & Kill Chain','rt6b':'6.2 Post-Exploit, Impact & Cleanup','rt6c':'6.3 CVSS v4.0 Scoring & Impact','rt6d':'6.4 Executive & Technical Reporting','rt6e':'6.5 Retesting & Patch Verification'
 };
 var RT_PHASE_MAP = {
-  'rt1a':'rt1','rt1b':'rt1','rt1c':'rt1','rt1d':'rt1','rt1e':'rt1',
+  'rt1a':'rt1','rt1b':'rt1','rt1c':'rt1','rt1d':'rt1','rt1e':'rt1','rt1f':'rt1',
   'rt2a':'rt2','rt2b':'rt2','rt2c':'rt2','rt2d':'rt2','rt2e':'rt2',
-  'rt3a':'rt3','rt3b':'rt3','rt3c':'rt3','rt3d':'rt3','rt3e':'rt3',
+  'rt3a':'rt3','rt3b':'rt3','rt3c':'rt3','rt3d':'rt3','rt3e':'rt3','rt3f':'rt3',
   'rt4z':'rt4','rt4a':'rt4','rt4b':'rt4','rt4c':'rt4','rt4d':'rt4','rt4e':'rt4',
-  'rt5a':'rt5','rt5b':'rt5','rt5c':'rt5','rt5d':'rt5','rt5e':'rt5','rt5f':'rt5',
+  'rt5a':'rt5','rt5b':'rt5','rt5c':'rt5','rt5d':'rt5','rt5e':'rt5','rt5f':'rt5','rt5g':'rt5',
   'rt6a':'rt6','rt6b':'rt6','rt6c':'rt6','rt6d':'rt6','rt6e':'rt6'
 };
 var RT_PHASE_NUMS = {'rt1':'1','rt2':'2','rt3':'3','rt4':'4','rt5':'5','rt6':'6'};
-var RT_PHASE_LAST  = {4:'rtfi2', 9:'rtfi3', 14:'rtfi4', 20:'rtfi5', 26:'rtfi6'};
-var RT_PHASE_FIRST = {0:'rthome', 5:'rtfi2', 10:'rtfi3', 15:'rtfi4', 21:'rtfi5', 27:'rtfi6'};
+var RT_PHASE_LAST  = {5:'rtfi2', 10:'rtfi3', 16:'rtfi4', 22:'rtfi5', 29:'rtfi6'};
+var RT_PHASE_FIRST = {0:'rthome', 6:'rtfi2', 11:'rtfi3', 17:'rtfi4', 23:'rtfi5', 30:'rtfi6'};
 var RT_PAGE_LABELS = {'rthome':'Beranda Red Team','rtfi1':'Fase 1 — Recon & Vulnerability Triage','rtfi2':'Fase 2 — Web Exploitation','rtfi3':'Fase 3 — API, Logic & AI Red Team','rtfi4':'Fase 4 — Internal Network & PrivEsc','rtfi5':'Fase 5 — AD, Kerberos & C2','rtfi6':'Fase 6 — Chaining, CVSS & Reporting'};
 var RT_PHASE_INTRO_MAP = {'rt1':'rtfi1','rt2':'rtfi2','rt3':'rtfi3','rt4':'rtfi4','rt5':'rtfi5','rt6':'rtfi6'};
 var RT_PAGES = ['rthome','rtfi1','rtfi2','rtfi3','rtfi4','rtfi5','rtfi6'];
@@ -964,7 +972,7 @@ var CS_TRACKS = {
     introMap: CSF_PHASE_INTRO_MAP, pages: CSF_PAGES, homeId: 'csfhome',
     sidebar: [
       ['csf0','Fase 0 — Orientasi &amp; Metodologi','csffi0',[['csf0a','0.1 Etika, Legalitas &amp; RoE'],['csf0b','0.2 Metodologi PTES (7 Fase)'],['csf0c','0.3 Setup Lab Praktik Aman'],['csf0d','0.4 Katalog Tools (55+)']]],
-      ['csf1','Fase 1 — OS, AD, Memori &amp; Zona','csffi1',[['csf1a','1.1 Linux Internals &amp; Auditd'],['csf1b','1.2 Windows, LSASS &amp; Sysmon'],['csf1f','1.3 Active Directory Fundamentals'],['csf1c','1.4 Memori Proses, ELF/PE'],['csf1d','1.5 Security Scripting'],['csf1e','1.6 Zona Jaringan (DMZ/VLAN)']]],
+      ['csf1','Fase 1 — OS, AD, Memori &amp; Zona','csffi1',[['csf1a','1.1 Linux Internals &amp; Auditd'],['csf1b','1.2 Windows, LSASS &amp; Sysmon'],['csf1f','1.3 Active Directory Fundamentals'],['csf1c','1.4 Memori Proses, ELF/PE'],['csf1d','1.5 Security Scripting'],['csf1e','1.6 Zona Jaringan (DMZ/VLAN)'],['csf1g','1.7 Reverse Engineering Basics']]],
       ['csf2','Fase 2 — Jaringan &amp; Paket','csffi2',[['csf2a','2.1 OSI L1–L7 &amp; Attack Map'],['csf2b','2.2 TCP/IP, UDP &amp; CIDR'],['csf2c','2.3 DNS, ARP, DHCP &amp; BGP'],['csf2d','2.4 Wireshark 5 &amp; tcpdump']]],
       ['csf3','Fase 3 — Web, HTTP &amp; Identitas','csffi3',[['csf3a','3.1 HTTP/1-3 &amp; Sec Headers'],['csf3b','3.2 Cookies &amp; Session'],['csf3c','3.3 JWT &amp; Signature Attacks'],['csf3d','3.4 OAuth 2.0, PKCE &amp; SAML'],['csf3e','3.5 REST, GraphQL &amp; gRPC']]],
       ['csf4','Fase 4 — Kriptografi, TLS &amp; PQC','csffi4',[['csf4a','4.1 Simetris, Asimetris &amp; AEAD'],['csf4b','4.2 Hashing &amp; Argon2id'],['csf4c','4.3 TLS 1.3, PKI &amp; mTLS'],['csf4d','4.4 HSM, Passkeys &amp; PQC']]]
@@ -978,11 +986,11 @@ var CS_TRACKS = {
     phaseLast: RT_PHASE_LAST, phaseFirst: RT_PHASE_FIRST, pageLabels: RT_PAGE_LABELS,
     introMap: RT_PHASE_INTRO_MAP, pages: RT_PAGES, homeId: 'rthome',
     sidebar: [
-      ['rt1','Fase 1 — Recon &amp; Triage','rtfi1',[['rt1a','1.1 Passive OSINT &amp; ASM'],['rt1b','1.2 Nmap 7.99 &amp; Masscan'],['rt1c','1.3 Web &amp; API Discovery'],['rt1d','1.4 Nuclei 3.2+ Templates'],['rt1e','1.5 Triase CVSS/EPSS/KEV']]],
+      ['rt1','Fase 1 — Recon &amp; Triage','rtfi1',[['rt1a','1.1 Passive OSINT &amp; ASM'],['rt1b','1.2 Nmap 7.99 &amp; Masscan'],['rt1c','1.3 Web &amp; API Discovery'],['rt1d','1.4 Nuclei 3.2+ Templates'],['rt1e','1.5 Triase CVSS/EPSS/KEV'],['rt1f','1.6 Initial Access &amp; Phishing Sim']]],
       ['rt2','Fase 2 — Web Exploitation','rtfi2',[['rt2a','2.1 Intercepting Proxy'],['rt2b','2.2 SQL Injection Deep-Dive'],['rt2c','2.3 SSRF, CMDi &amp; SSTI'],['rt2d','2.4 XSS, CSP, CSRF &amp; CORS'],['rt2e','2.5 Smuggling, Upload &amp; LFI']]],
-      ['rt3','Fase 3 — API, Logic &amp; AI Red','rtfi3',[['rt3a','3.1 IDOR/BOLA &amp; Access Ctrl'],['rt3b','3.2 Race Condition (TOCTOU)'],['rt3c','3.3 OWASP API Top 10:2023'],['rt3d','3.4 GraphQL, gRPC &amp; WS'],['rt3e','3.5 AI/LLM &amp; Agentic Red']]],
+      ['rt3','Fase 3 — API, Logic &amp; AI Red','rtfi3',[['rt3a','3.1 IDOR/BOLA &amp; Access Ctrl'],['rt3b','3.2 Race Condition (TOCTOU)'],['rt3c','3.3 OWASP API Top 10:2023'],['rt3d','3.4 GraphQL, gRPC &amp; WS'],['rt3e','3.5 AI/LLM &amp; Agentic Red'],['rt3f','3.6 Mobile App Security']]],
       ['rt4','Fase 4 — Internal &amp; PrivEsc','rtfi4',[['rt4z','4.0 Internal Recon &amp; Scanning'],['rt4a','4.1 ARP/LLMNR &amp; NTLM Relay'],['rt4b','4.2 Password &amp; Hashcat'],['rt4c','4.3 Exploit &amp; Safe Shells'],['rt4d','4.4 Linux PrivEsc'],['rt4e','4.5 Windows PrivEsc']]],
-      ['rt5','Fase 5 — AD, Kerberos &amp; C2','rtfi5',[['rt5a','5.1 AD &amp; BloodHound'],['rt5b','5.2 Kerberos Exploitation'],['rt5c','5.3 ADCS ESC1–ESC8'],['rt5d','5.4 Pivoting &amp; Ligolo-ng'],['rt5e','5.5 C2 &amp; Beaconing'],['rt5f','5.6 OPSEC &amp; Telemetry Surface']]],
+      ['rt5','Fase 5 — AD, Kerberos &amp; C2','rtfi5',[['rt5a','5.1 AD &amp; BloodHound'],['rt5b','5.2 Kerberos Exploitation'],['rt5c','5.3 ADCS ESC1–ESC8'],['rt5d','5.4 Pivoting &amp; Ligolo-ng'],['rt5e','5.5 C2 &amp; Beaconing'],['rt5f','5.6 OPSEC &amp; Telemetry Surface'],['rt5g','5.7 Cloud &amp; Hybrid Identity']]],
       ['rt6','Fase 6 — Chaining &amp; Reporting','rtfi6',[['rt6a','6.1 Attack Chaining'],['rt6b','6.2 Post-Exploit &amp; Cleanup'],['rt6c','6.3 CVSS v4.0 Calculator'],['rt6d','6.4 Pentest Reporting'],['rt6e','6.5 Retesting &amp; Verification']]]
     ]
   },
@@ -1102,6 +1110,7 @@ function injectNavBars() {
       prevBtn = '<button class="tnbtn" disabled>'+(t('nav.prev')||'← Sebelumnya')+'</button>';
     }
 
+    var doneBtn = '<button type="button" class="tnbtn tnbtn-done" data-done-id="'+id+'" onclick="toggleTopicDone(\''+id+'\')">'+((typeof isTopicDone === 'function' && isTopicDone(id)) ? (t('progress.done')||'Selesai ✓') : (t('progress.mark')||'Tandai Selesai'))+'</button>';
     var nav = document.createElement('div');
     nav.className = 'topic-nav';
     nav.innerHTML =
@@ -1109,7 +1118,7 @@ function injectNavBars() {
       + '<div class="topic-nav-counter">'+(t('nav.topic')||'Topik')+' '+(idx+1)+' / '+topics.length+'</div>'
       + '<div class="topic-nav-title">'+nextLabel+'</div>'
       + '</div>'
-      + '<div class="topic-nav-btns">'+prevBtn+nextBtn+'</div>';
+      + '<div class="topic-nav-btns">'+doneBtn+prevBtn+nextBtn+'</div>';
     el.appendChild(nav);
   });
 }
@@ -1213,7 +1222,7 @@ function goTo(idx, skipPush) {
       var pv = document.getElementById('pv');
       if (pv) pv.textContent = phaseNums[faseId]||'1';
       var ptot = document.getElementById('ptot');
-      if (ptot) ptot.textContent = ctGo ? ctGo.totalPhases : activeCurriculum === 'language-model' ? 6 : activeCurriculum === 'computer-vision' ? 6 : activeCurriculum === 'ai-fundamentals' ? 6 : activeCurriculum === 'mlops' ? 5 : 5;
+      if (ptot) ptot.textContent = ctGo ? ctGo.totalPhases : activeCurriculum === 'language-model' ? 6 : activeCurriculum === 'computer-vision' ? 6 : activeCurriculum === 'ai-fundamentals' ? 6 : activeCurriculum === 'mlops' ? 5 : 6;
     }
 
     el.querySelectorAll('.cbar-fill').forEach(function(bar){
@@ -1493,4 +1502,415 @@ function enterCurriculum(id, label) {
   };
 
   fetchCounts(false);
+})();
+
+// ── Learning Progress Tracker (localStorage: pts_progress_v1) ────────────────
+(function initProgressTracker() {
+  var PROG_KEY = 'pts_progress_v1';
+
+  function getCompletedMap() {
+    try {
+      var raw = localStorage.getItem(PROG_KEY);
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveCompletedMap(map) {
+    try { localStorage.setItem(PROG_KEY, JSON.stringify(map)); } catch (e) {}
+  }
+
+  function isTopicDone(id) {
+    if (!id) return false;
+    return !!getCompletedMap()[id];
+  }
+
+  function getCurricTopics(cid) {
+    if (!cid) return [];
+    if (typeof CS_TRACKS !== 'undefined' && CS_TRACKS[cid]) return CS_TRACKS[cid].topics;
+    if (cid === 'ai-fundamentals') return AIF_TOPICS;
+    if (cid === 'language-model') return LM_TOPICS;
+    if (cid === 'computer-vision') return CV_TOPICS;
+    if (cid === 'agentic-ai') return TOPICS;
+    if (cid === 'mlops') return MLOPS_TOPICS;
+    return [];
+  }
+
+  function renderSidebarProgress(cid) {
+    var sc = document.getElementById('sidebar-content');
+    if (!sc) return;
+    var existing = document.getElementById('sb-progress-bar');
+    if (existing) existing.remove();
+    var topics = getCurricTopics(cid);
+    if (!topics.length) return;
+
+    var box = document.createElement('div');
+    box.id = 'sb-progress-bar';
+    box.className = 'sb-progress';
+    box.innerHTML =
+      '<div class="sb-progress-hdr">'
+      + '<span>' + (typeof t === 'function' ? (t('progress.label') || 'Progres Belajar') : 'Progres Belajar') + '</span>'
+      + '<button type="button" class="sb-progress-reset" onclick="resetProgress()">' + (typeof t === 'function' ? (t('progress.reset') || 'Reset') : 'Reset') + '</button>'
+      + '</div>'
+      + '<div class="sb-progress-track"><div class="sb-progress-fill" id="sb-progress-fill"></div></div>'
+      + '<div class="sb-progress-stats"><span id="sb-progress-count">0 / ' + topics.length + '</span><span id="sb-progress-pct">0%</span></div>';
+
+    var lbl = sc.querySelector('.sidebar-topic-label');
+    if (lbl && lbl.parentNode === sc) {
+      if (lbl.nextSibling) sc.insertBefore(box, lbl.nextSibling);
+      else sc.appendChild(box);
+    } else {
+      sc.insertBefore(box, sc.firstChild);
+    }
+    updateProgressUI();
+  }
+
+  function updateProgressUI() {
+    var map = getCompletedMap();
+    var doneLbl = (typeof t === 'function' ? t('progress.done') : '') || 'Selesai ✓';
+    var markLbl = (typeof t === 'function' ? t('progress.mark') : '') || 'Tandai Selesai';
+
+    // 1. Update bottom nav complete buttons
+    document.querySelectorAll('.tnbtn-done[data-done-id]').forEach(function(btn) {
+      var id = btn.getAttribute('data-done-id');
+      var done = !!map[id];
+      btn.classList.toggle('is-done', done);
+      btn.setAttribute('aria-pressed', done ? 'true' : 'false');
+      btn.textContent = done ? doneLbl : markLbl;
+    });
+
+    // 2. Update sidebar links
+    document.querySelectorAll('#sidebar-content .sit').forEach(function(a) {
+      var href = a.getAttribute('href') || '';
+      if (href.charAt(0) !== '#') return;
+      var id = href.slice(1);
+      a.classList.toggle('is-done', !!map[id]);
+    });
+
+    // 3. Update active curriculum .flist-item cards
+    var curTopics = getCurricTopics(activeCurriculum);
+    if (curTopics.length) {
+      document.querySelectorAll('.flist-item').forEach(function(card) {
+        var oc = card.getAttribute('onclick') || '';
+        var m = oc.match(/goTo\(\s*(\d+)\s*\)/);
+        if (!m) return;
+        var tid = curTopics[parseInt(m[1], 10)];
+        card.classList.toggle('is-done', !!(tid && map[tid]));
+      });
+    }
+
+    // 4. Update sidebar progress bar
+    var sbBar = document.getElementById('sb-progress-bar');
+    if (sbBar && curTopics.length) {
+      var doneCount = 0;
+      curTopics.forEach(function(tid) { if (map[tid]) doneCount++; });
+      var pct = Math.round((doneCount / curTopics.length) * 100);
+      var fill = document.getElementById('sb-progress-fill');
+      var cnt = document.getElementById('sb-progress-count');
+      var pctEl = document.getElementById('sb-progress-pct');
+      var lblEl = sbBar.querySelector('.sb-progress-hdr span');
+      var rstEl = sbBar.querySelector('.sb-progress-reset');
+      if (fill) fill.style.width = pct + '%';
+      if (cnt) cnt.textContent = doneCount + ' / ' + curTopics.length;
+      if (pctEl) pctEl.textContent = pct + '%';
+      if (lblEl && typeof t === 'function') lblEl.textContent = t('progress.label') || 'Progres Belajar';
+      if (rstEl && typeof t === 'function') rstEl.textContent = t('progress.reset') || 'Reset';
+    }
+
+    // 5. Update landing .topic-card[data-curric] progress badges
+    document.querySelectorAll('.topic-card[data-curric]').forEach(function(card) {
+      var cid = card.getAttribute('data-curric');
+      var list = getCurricTopics(cid);
+      var meta = card.querySelector('.topic-card-meta');
+      if (!meta || !list.length) return;
+      var oldBadge = meta.querySelector('.card-prog-badge');
+      var dc = 0;
+      list.forEach(function(tid) { if (map[tid]) dc++; });
+      if (dc > 0) {
+        if (!oldBadge) {
+          oldBadge = document.createElement('span');
+          oldBadge.className = 'card-prog-badge';
+          meta.appendChild(oldBadge);
+        }
+        oldBadge.textContent = dc + '/' + list.length + ' ✓';
+      } else if (oldBadge) {
+        oldBadge.remove();
+      }
+    });
+  }
+
+  function toggleTopicDone(id) {
+    if (!id) return;
+    var map = getCompletedMap();
+    if (map[id]) delete map[id];
+    else map[id] = 1;
+    saveCompletedMap(map);
+    updateProgressUI();
+  }
+
+  function resetProgress() {
+    var msg = (typeof t === 'function' ? t('progress.reset.confirm') : '') || 'Hapus seluruh progres belajar yang tersimpan?';
+    if (typeof confirm === 'function' && !confirm(msg)) return;
+    saveCompletedMap({});
+    updateProgressUI();
+  }
+
+  window.getCompletedMap = getCompletedMap;
+  window.isTopicDone = isTopicDone;
+  window.toggleTopicDone = toggleTopicDone;
+  window.resetProgress = resetProgress;
+  window.renderSidebarProgress = renderSidebarProgress;
+  window.updateProgressUI = updateProgressUI;
+
+  updateProgressUI();
+})();
+
+// ── Global Command-Palette Search (Cmd+K / Ctrl+K) ───────────────────────────
+(function initGlobalSearch() {
+  var searchIndex = null;
+  var activeIdx = 0;
+  var currentHits = [];
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function buildIndex() {
+    var items = [];
+    var specs = [
+      { id: 'ai-fundamentals', domain: 'ai', nameId: 'AI Fundamentals dari Nol', topics: AIF_TOPICS, labels: AIF_TOPIC_LABELS, phaseMap: AIF_PHASE_MAP },
+      { id: 'language-model', domain: 'ai', nameId: 'Language Model Fundamentals', topics: LM_TOPICS, labels: LM_TOPIC_LABELS, phaseMap: LM_PHASE_MAP },
+      { id: 'computer-vision', domain: 'ai', nameId: 'Computer Vision Mastery', topics: CV_TOPICS, labels: CV_TOPIC_LABELS, phaseMap: CV_PHASE_MAP },
+      { id: 'agentic-ai', domain: 'ai', nameId: 'Agentic AI Mastery', topics: TOPICS, labels: TOPIC_LABELS, phaseMap: PHASE_MAP },
+      { id: 'mlops', domain: 'ai', nameId: 'MLOps & Model Deployment', topics: MLOPS_TOPICS, labels: MLOPS_TOPIC_LABELS, phaseMap: MLOPS_PHASE_MAP },
+      { id: 'cyber-foundations', domain: 'cyber', nameId: 'Cybersecurity Foundations', topics: CSF_TOPICS, labels: CSF_TOPIC_LABELS, phaseMap: CSF_PHASE_MAP },
+      { id: 'red-team', domain: 'cyber', nameId: 'Red Team & Offensive Pentesting', topics: RT_TOPICS, labels: RT_TOPIC_LABELS, phaseMap: RT_PHASE_MAP },
+      { id: 'blue-team', domain: 'cyber', nameId: 'Blue Team, SOC & Cyber Deception', topics: BT_TOPICS, labels: BT_TOPIC_LABELS, phaseMap: BT_PHASE_MAP },
+      { id: 'purple-cloud', domain: 'cyber', nameId: 'Cloud, DevSecOps & Purple Team Mastery', topics: PC_TOPICS, labels: PC_TOPIC_LABELS, phaseMap: PC_PHASE_MAP }
+    ];
+
+    specs.forEach(function(sp) {
+      var nameEn = EN_CURRIC_LABELS[sp.id] || sp.nameId;
+      sp.topics.forEach(function(tid, idx) {
+        var lblId = sp.labels[tid] || tid;
+        var lblEn = EN_TOPIC_LABELS[tid] || lblId;
+        var pid = sp.phaseMap[tid] || '';
+        var phEn = (EN_PHASE_TITLES[pid] || '').replace(/&amp;/g, '&');
+        var hay = (tid + ' ' + lblId + ' ' + lblEn + ' ' + sp.nameId + ' ' + nameEn + ' ' + phEn + ' ' + sp.domain).toLowerCase();
+        items.push({
+          kind: 'topic',
+          domain: sp.domain,
+          curricId: sp.id,
+          curricIdName: sp.nameId,
+          curricEnName: nameEn,
+          topicId: tid,
+          topicIdx: idx,
+          titleId: lblId,
+          titleEn: lblEn,
+          phaseEn: phEn,
+          hay: hay
+        });
+      });
+    });
+
+    // Include #glossary entries
+    document.querySelectorAll('#glossary .gc').forEach(function(card) {
+      var termEl = card.querySelector('.gt') || card.querySelector('h4') || card.querySelector('strong');
+      var descEl = card.querySelector('.gd') || card.querySelector('p');
+      var term = termEl ? termEl.textContent.trim() : card.textContent.trim().slice(0, 48);
+      var desc = descEl ? descEl.textContent.trim() : '';
+      if (!term) return;
+      items.push({
+        kind: 'glossary',
+        domain: 'glossary',
+        curricId: 'agentic-ai',
+        curricIdName: 'Glosarium',
+        curricEnName: 'Glossary',
+        topicId: 'glossary',
+        topicIdx: -1,
+        titleId: term,
+        titleEn: term,
+        phaseEn: desc.slice(0, 120),
+        hay: (term + ' ' + desc + ' glosarium glossary').toLowerCase()
+      });
+    });
+
+    return items;
+  }
+
+  function ensureIndex() {
+    if (!searchIndex) searchIndex = buildIndex();
+    return searchIndex;
+  }
+
+  function scoreItem(it, q) {
+    if (!q) return it.kind === 'topic' ? 1 : 0;
+    var isEn = (typeof isEnLang === 'function') && isEnLang();
+    var title = (isEn ? it.titleEn : it.titleId).toLowerCase();
+    var otherTitle = (isEn ? it.titleId : it.titleEn).toLowerCase();
+    if (it.topicId.toLowerCase() === q) return 120;
+    if (title.indexOf(q) === 0) return 100;
+    if (otherTitle.indexOf(q) === 0) return 90;
+    if (title.indexOf(q) >= 0) return 75;
+    if (otherTitle.indexOf(q) >= 0) return 65;
+    if (it.topicId.toLowerCase().indexOf(q) >= 0) return 55;
+    if (it.hay.indexOf(q) >= 0) return it.kind === 'topic' ? 35 : 25;
+    return 0;
+  }
+
+  function renderResults(rawQ) {
+    var listEl = document.getElementById('search-results');
+    var countEl = document.getElementById('search-count');
+    if (!listEl) return;
+
+    var q = (rawQ || '').trim().toLowerCase();
+    var all = ensureIndex();
+    var scored = [];
+
+    if (!q) {
+      // Show curated starting points from both domains
+      var starterIds = ['aif0a','aif0m','lm4g','mlops2f','s0a','csf0a','csf1g','rt1a','rt1f','rt2a','rt3f','rt5g','bt1a','pc1a'];
+      starterIds.forEach(function(sid) {
+        var found = all.find(function(x) { return x.topicId === sid; });
+        if (found) scored.push({ item: found, score: 1 });
+      });
+    } else {
+      var tokens = q.split(/\s+/).filter(Boolean);
+      all.forEach(function(it) {
+        var s = 0;
+        for (var i = 0; i < tokens.length; i++) {
+          var ts = scoreItem(it, tokens[i]);
+          if (ts === 0) return;
+          s += ts;
+        }
+        if (tokens.length > 1) s += scoreItem(it, q);
+        scored.push({ item: it, score: s });
+      });
+      scored.sort(function(a, b) { return b.score - a.score; });
+    }
+
+    var totalMatches = scored.length;
+    currentHits = scored.slice(0, 24).map(function(x) { return x.item; });
+    activeIdx = 0;
+
+    if (countEl) {
+      if (!q) countEl.textContent = all.filter(function(x) { return x.kind === 'topic'; }).length + (isEnLang() ? ' topics' : ' topik');
+      else countEl.textContent = totalMatches + (isEnLang() ? ' results' : ' hasil');
+    }
+
+    if (!currentHits.length) {
+      var emptyMsg = (typeof t === 'function' ? t('search.empty') : '') || 'Tidak ada hasil yang cocok. Coba kata kunci lain.';
+      listEl.innerHTML = '<div class="search-empty">' + escapeHtml(emptyMsg) + '</div>';
+      return;
+    }
+
+    var en = (typeof isEnLang === 'function') && isEnLang();
+    listEl.innerHTML = currentHits.map(function(it, i) {
+      var title = en ? it.titleEn : it.titleId;
+      var curric = en ? it.curricEnName : it.curricIdName;
+      var sub = it.kind === 'glossary' ? it.phaseEn : (curric + (it.phaseEn ? ' · ' + it.phaseEn : ''));
+      var tagCls = it.domain === 'cyber' ? 'search-item-tag--cyber' : (it.domain === 'glossary' ? 'search-item-tag--glossary' : 'search-item-tag--ai');
+      var tagTxt = it.domain === 'cyber' ? 'Cyber' : (it.domain === 'glossary' ? (en ? 'Glossary' : 'Glosarium') : 'AI/ML');
+      return '<button type="button" class="search-item' + (i === 0 ? ' active' : '') + '" role="option" data-sidx="' + i + '">'
+        + '<span class="search-item-main">'
+        + '<span class="search-item-title">' + escapeHtml(title) + '</span>'
+        + '<span class="search-item-sub">' + escapeHtml(sub) + '</span>'
+        + '</span>'
+        + '<span class="search-item-tag ' + tagCls + '">' + tagTxt + '</span>'
+        + '</button>';
+    }).join('');
+  }
+
+  function updateActiveHit(next) {
+    if (!currentHits.length) return;
+    activeIdx = (next + currentHits.length) % currentHits.length;
+    var items = document.querySelectorAll('#search-results .search-item');
+    items.forEach(function(el, i) {
+      var isA = i === activeIdx;
+      el.classList.toggle('active', isA);
+      if (isA && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  function openHit(item) {
+    if (!item) return;
+    closeSearchModal();
+    if (item.kind === 'glossary') {
+      if (!activeCurriculum) enterCurriculum('agentic-ai', getCurricLabel('agentic-ai'));
+      goToPage('glossary');
+      return;
+    }
+    if (activeCurriculum !== item.curricId) {
+      enterCurriculum(item.curricId, getCurricLabel(item.curricId));
+    }
+    goTo(item.topicIdx);
+  }
+
+  function openSearchModal() {
+    var modal = document.getElementById('search-modal');
+    var input = document.getElementById('search-input');
+    if (!modal || !input) return;
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    if (typeof t === 'function') input.setAttribute('placeholder', t('search.placeholder'));
+    renderResults(input.value);
+    setTimeout(function() { input.focus(); input.select(); }, 20);
+  }
+
+  function closeSearchModal() {
+    var modal = document.getElementById('search-modal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', function(e) {
+    var isMetaK = (e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K');
+    if (isMetaK) {
+      var modalEl = document.getElementById('search-modal');
+      if (!modalEl) return;
+      e.preventDefault();
+      if (modalEl.classList.contains('open')) closeSearchModal();
+      else openSearchModal();
+      return;
+    }
+    var modal = document.getElementById('search-modal');
+    if (!modal || !modal.classList.contains('open')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeSearchModal();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      updateActiveHit(activeIdx + 1);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      updateActiveHit(activeIdx - 1);
+    } else if (e.key === 'Enter') {
+      var hit = currentHits[activeIdx];
+      if (hit) {
+        e.preventDefault();
+        openHit(hit);
+      }
+    }
+  });
+
+  var inp = document.getElementById('search-input');
+  if (inp) {
+    inp.addEventListener('input', function() { renderResults(inp.value); });
+  }
+  var resBox = document.getElementById('search-results');
+  if (resBox) {
+    resBox.addEventListener('click', function(e) {
+      var btn = e.target.closest('.search-item');
+      if (!btn) return;
+      var i = parseInt(btn.getAttribute('data-sidx'), 10);
+      openHit(currentHits[i]);
+    });
+  }
+
+  window.openSearchModal = openSearchModal;
+  window.closeSearchModal = closeSearchModal;
 })();

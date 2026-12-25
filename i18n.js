@@ -25,10 +25,10 @@ var I18N = {
     // ── Domain switcher & quick links ──
     'ds.eyebrow':            'Pilih Jalur Belajar',
     'ds.hint':               'Klik salah satu domain di bawah untuk berpindah peta kurikulum',
-    'ds.ai.kicker':          'Domain 01 · 5 Kurikulum · 180 Topik',
+    'ds.ai.kicker':          'Domain 01 · 5 Kurikulum · 183 Topik',
     'ds.ai.title':           'AI &amp; Machine Learning',
     'ds.ai.sub':             'Fondasi, LLM, Computer Vision, Agentic AI &amp; MLOps',
-    'ds.cyber.kicker':       'Domain 02 · 4 Kurikulum · 109 Topik',
+    'ds.cyber.kicker':       'Domain 02 · 4 Kurikulum · 113 Topik',
     'ds.cyber.title':        'Cybersecurity &amp; Ethical Hacking',
     'ds.cyber.sub':          'Foundations, Red Team, Blue Team &amp; Cloud/Purple',
     'ds.active':             'Aktif',
@@ -57,15 +57,15 @@ var I18N = {
     'aif.title':             'AI Fundamentals dari Nol',
     'aif.desc':              'Mulai dari nol tanpa latar belakang teknis. Pelajari AI, Machine Learning, Deep Learning, CNN, RNN/LSTM, dan Transformer — dilengkapi visualisasi interaktif untuk setiap konsep agar benar-benar paham, bukan sekadar hafal.',
     'aif.pill.phase':        '6 fase',
-    'aif.pill.topic':        '37 topik',
+    'aif.pill.topic':        '38 topik',
     'aif.pill.week':         '~6 minggu',
-    'aif.pill.viz':          '25+ visualisasi',
+    'aif.pill.viz':          '26+ visualisasi',
 
     'lm.label':              'Kurikulum 01',
     'lm.label.mob':          'Kurikulum 01 · Jalur Bahasa &amp; Teks',
     'lm.desc':               'Dari NLP klasik hingga modern LLM. Pelajari bagaimana language model bekerja dari dalam: tokenization, embedding, neural network, Transformer, pre-training, RLHF, dan scaling laws.',
     'lm.pill.phase':         '6 fase',
-    'lm.pill.topic':         '36 topik',
+    'lm.pill.topic':         '37 topik',
     'lm.pill.week':          '~10 minggu',
     'lm.pill.code':          '25+ kode',
 
@@ -87,7 +87,7 @@ var I18N = {
     'mlops.label':           'Kurikulum 03',
     'mlops.desc':            'Pipeline training, experiment tracking, model registry, serving infrastructure, monitoring drift, dan CI/CD untuk ML systems. Berlaku untuk model teks maupun vision.',
     'mlops.pill.phase':      '5 fase',
-    'mlops.pill.topic':      '28 topik',
+    'mlops.pill.topic':      '29 topik',
     'mlops.pill.week':       '~10 minggu',
 
     // ── Cybersecurity curriculum cards ──
@@ -95,16 +95,16 @@ var I18N = {
     'csf.badge':             'Wajib Semua Jalur',
     'csf.desc':              'Fondasi menyeluruh sebelum memilih spesialisasi: etika/legalitas (UU PDP &amp; ITE), PTES, isolasi lab, katalog 55+ tools, Linux &amp; Windows internals, Active Directory Fundamentals, memori proses, jaringan/CIDR/Wireshark, HTTP/JWT/OAuth 2.0, hingga TLS 1.3, PKI, Argon2id &amp; Post-Quantum Crypto.',
     'csf.pill.phase':        '5 fase',
-    'csf.pill.topic':        '23 topik',
+    'csf.pill.topic':        '24 topik',
     'csf.pill.week':         '~8 minggu',
-    'csf.pill.viz':          '16+ visualisasi',
+    'csf.pill.viz':          '17+ visualisasi',
 
     'rt.label.mob':          'CS 01 · Jalur Red Team &amp; Offensive',
     'rt.desc':               'Dari OSINT, pemetaan Domain→IP &amp; Nmap 7.99 hingga eksploitasi Web/API/GraphQL/LLM, Internal Recon &amp; Scanning, Privilege Escalation Linux &amp; Windows, Active Directory, Kerberos, ADCS, multi-hop pivoting Ligolo-ng, C2 beaconing, OPSEC/Telemetry Awareness, CVSS v4.0 &amp; laporan pentest profesional.',
     'rt.pill.phase':         '6 fase',
-    'rt.pill.topic':         '32 topik',
+    'rt.pill.topic':         '35 topik',
     'rt.pill.week':          '~15 minggu',
-    'rt.pill.viz':           '20+ visualisasi',
+    'rt.pill.viz':           '23+ visualisasi',
 
     'bt.label.mob':          'CS 01 · Jalur Blue Team &amp; Defensive',
     'bt.desc':               'Zero Trust, WAF/EDR, arsitektur SIEM (SPL/KQL/EQL), Detection-as-Code (Sigma, Suricata 8, Zeek 9, YARA), Threat Hunting, fase khusus Honeypot &amp; Deception (VLAN 99, Canarytokens), serta Incident Response/DFIR Volatility 3 &amp; UU PDP.',
@@ -274,6 +274,16 @@ var I18N = {
     'hi.cta.h2':             'Ingin membawa <em class="cs-cta-em" style="font-style:italic;color:#58b4ff;">AI &amp; Security literacy</em> ke organisasimu juga?',
     'hi.cta.desc':           'Kami membantu tim dan organisasimu memahami AI dan keamanan siber secara mendalam — dari seminar singkat hingga workshop hands-on seperti yang kami jalankan bersama Human Initiative.',
     'hi.cta.btn':            'Hubungi Kami',
+    // ── Search & Progress Tracker ──
+    'search.btn':            'Cari',
+    'search.placeholder':    'Cari topik, konsep, tool, atau istilah glosarium...',
+    'search.empty':          'Tidak ada hasil yang cocok. Coba kata kunci lain.',
+    'search.hint':           '↑↓ navigasi · Enter buka · Esc tutup',
+    'progress.mark':         'Tandai Selesai',
+    'progress.done':         'Selesai ✓',
+    'progress.label':        'Progres Belajar',
+    'progress.reset':        'Reset',
+    'progress.reset.confirm':'Hapus seluruh progres belajar yang tersimpan?',
   },
 
   en: {
@@ -298,10 +308,10 @@ var I18N = {
     // ── Domain switcher & quick links ──
     'ds.eyebrow':            'Choose Your Learning Track',
     'ds.hint':               'Select a domain below to switch the curriculum map',
-    'ds.ai.kicker':          'Domain 01 · 5 Curricula · 180 Topics',
+    'ds.ai.kicker':          'Domain 01 · 5 Curricula · 183 Topics',
     'ds.ai.title':           'AI &amp; Machine Learning',
     'ds.ai.sub':             'Foundations, LLM, Computer Vision, Agentic AI &amp; MLOps',
-    'ds.cyber.kicker':       'Domain 02 · 4 Curricula · 109 Topics',
+    'ds.cyber.kicker':       'Domain 02 · 4 Curricula · 113 Topics',
     'ds.cyber.title':        'Cybersecurity &amp; Ethical Hacking',
     'ds.cyber.sub':          'Foundations, Red Team, Blue Team &amp; Cloud/Purple',
     'ds.active':             'Active',
@@ -330,15 +340,15 @@ var I18N = {
     'aif.title':             'AI Fundamentals from Zero',
     'aif.desc':              'Start from zero with no technical background required. Learn AI, Machine Learning, Deep Learning, CNN, RNN/LSTM, and Transformers — complete with interactive visualizations so you truly understand, not just memorize.',
     'aif.pill.phase':        '6 phases',
-    'aif.pill.topic':        '37 topics',
+    'aif.pill.topic':        '38 topics',
     'aif.pill.week':         '~6 weeks',
-    'aif.pill.viz':          '25+ visualizations',
+    'aif.pill.viz':          '26+ visualizations',
 
     'lm.label':              'Curriculum 01',
     'lm.label.mob':          'Curriculum 01 · Language &amp; Text Track',
     'lm.desc':               'From classical NLP to modern LLMs. Learn how language models work from the inside: tokenization, embeddings, neural networks, Transformers, pre-training, RLHF, and scaling laws.',
     'lm.pill.phase':         '6 phases',
-    'lm.pill.topic':         '36 topics',
+    'lm.pill.topic':         '37 topics',
     'lm.pill.week':          '~10 weeks',
     'lm.pill.code':          '25+ code samples',
 
@@ -360,7 +370,7 @@ var I18N = {
     'mlops.label':           'Curriculum 03',
     'mlops.desc':            'Training pipelines, experiment tracking, model registries, serving infrastructure, drift monitoring, and CI/CD for ML systems. Applies to both language and vision models.',
     'mlops.pill.phase':      '5 phases',
-    'mlops.pill.topic':      '28 topics',
+    'mlops.pill.topic':      '29 topics',
     'mlops.pill.week':       '~10 weeks',
 
     // ── Cybersecurity curriculum cards ──
@@ -368,16 +378,16 @@ var I18N = {
     'csf.badge':             'Required for All Tracks',
     'csf.desc':              'Complete foundation before specializing: ethics &amp; legality (UU PDP &amp; ITE), PTES, safe lab isolation, 55+ tools catalog, Linux &amp; Windows internals, Active Directory Fundamentals, process memory, networking/CIDR/Wireshark, HTTP/JWT/OAuth 2.0, through TLS 1.3, PKI, Argon2id &amp; Post-Quantum Crypto.',
     'csf.pill.phase':        '5 phases',
-    'csf.pill.topic':        '23 topics',
+    'csf.pill.topic':        '24 topics',
     'csf.pill.week':         '~8 weeks',
-    'csf.pill.viz':          '16+ visualizations',
+    'csf.pill.viz':          '17+ visualizations',
 
     'rt.label.mob':          'CS 01 · Red Team &amp; Offensive Track',
     'rt.desc':               'From OSINT, Domain→IP mapping &amp; Nmap 7.99 to Web/API/GraphQL/LLM exploitation, Internal Recon &amp; Scanning, Linux &amp; Windows Privilege Escalation, Active Directory, Kerberos, ADCS, Ligolo-ng multi-hop pivoting, C2 beaconing, OPSEC/Telemetry Awareness, CVSS v4.0 &amp; professional pentest reporting.',
     'rt.pill.phase':         '6 phases',
-    'rt.pill.topic':         '32 topics',
+    'rt.pill.topic':         '35 topics',
     'rt.pill.week':          '~15 weeks',
-    'rt.pill.viz':           '20+ visualizations',
+    'rt.pill.viz':           '23+ visualizations',
 
     'bt.label.mob':          'CS 01 · Blue Team &amp; Defensive Track',
     'bt.desc':               'Zero Trust, WAF/EDR, SIEM architecture (SPL/KQL/EQL), Detection-as-Code (Sigma, Suricata 8, Zeek 9, YARA), Threat Hunting, dedicated Honeypot &amp; Deception phase (VLAN 99, Canarytokens), plus IR/DFIR Volatility 3 &amp; UU PDP compliance.',
@@ -547,6 +557,16 @@ var I18N = {
     'hi.cta.h2':             'Want to bring <em class="cs-cta-em" style="font-style:italic;color:#58b4ff;">AI &amp; Security literacy</em> to your organization too?',
     'hi.cta.desc':           'We help teams and organizations understand AI and cybersecurity deeply — from short seminars to hands-on workshops like our program with Human Initiative.',
     'hi.cta.btn':            'Contact Us',
+    // ── Search & Progress Tracker ──
+    'search.btn':            'Search',
+    'search.placeholder':    'Search topics, concepts, tools, or glossary terms...',
+    'search.empty':          'No matching results. Try another keyword.',
+    'search.hint':           '↑↓ navigate · Enter open · Esc close',
+    'progress.mark':         'Mark Complete',
+    'progress.done':         'Completed ✓',
+    'progress.label':        'Learning Progress',
+    'progress.reset':        'Reset',
+    'progress.reset.confirm':'Clear all saved learning progress?',
   }
 };
 
@@ -597,6 +617,12 @@ function applyI18n() {
     var val = t(key);
     if (val !== undefined) el.innerHTML = val;
   });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el) {
+    var key = el.getAttribute('data-i18n-placeholder');
+    var val = t(key);
+    if (val !== undefined) el.setAttribute('placeholder', val);
+  });
+  if (typeof updateProgressUI === 'function') updateProgressUI();
   document.documentElement.lang = currentLang;
   var btnId = document.querySelector('#lang-toggle [data-lang-id]');
   var btnEn = document.querySelector('#lang-toggle [data-lang-en]');

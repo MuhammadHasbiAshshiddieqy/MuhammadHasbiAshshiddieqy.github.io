@@ -4,7 +4,7 @@
     <div class="fhero-kicker">Kurikulum 03 · MLOps & Deployment · Fase 2 dari 5</div>
     <h2>Fase 2 — Model Serving &amp; Inference</h2>
     <p>Model yang akurat tapi tidak bisa di-serve dengan cepat dan efisien tidak punya nilai produksi. Fase ini membangun intuisi tentang tradeoff latensi vs throughput, cara membangun REST API yang robust dengan FastAPI, dan teknik optimasi model untuk inference yang 10–100x lebih cepat.</p>
-    <div class="smeta"><span class="mc">5 topik</span><span class="mc">Minggu 3–4</span><span class="mc">Production Serving</span></div>
+    <div class="smeta"><span class="mc">6 topik</span><span class="mc">Minggu 3–4</span><span class="mc">Production Serving</span></div>
   </div>
   <div class="flist">
     <button type="button" class="flist-item" onclick="goTo(6)">
@@ -32,16 +32,21 @@
       <span class="flist-title">Serving Patterns</span>
       <span class="flist-desc">deploy tanpa downtime, rollout tanpa risiko</span>
     </button>
+    <button type="button" class="flist-item" onclick="goTo(11)">
+      <span class="flist-num">TOPIK 2.6 · INDEKS 11</span>
+      <span class="flist-title">LLMOps Serving &amp; Observability</span>
+      <span class="flist-desc">vLLM, SGLang, LiteLLM &amp; Langfuse</span>
+    </button>
   </div>
 
   <div class="topic-nav">
   <div class="topic-nav-info">
-    <div class="topic-nav-counter">5 topik · Minggu 3–4</div>
+    <div class="topic-nav-counter">6 topik · Minggu 3–4</div>
     <div class="topic-nav-title">Mulai dari: 2.1 Serving Fundamentals</div>
   </div>
   <div class="topic-nav-btns">
     <button class="tnbtn" onclick="goToPage('mlopsfi1')">← Fase 1</button>
-    <button class="tnbtn primary" onclick="goTo(5)">Mulai Fase 2 →</button>
+    <button class="tnbtn primary" onclick="goTo(6)">Mulai Fase 2 →</button>
   </div>
 </div>
 </div><!-- /mlopsfi2 -->
@@ -1216,17 +1221,853 @@ error_counter = <span class="fn">Counter</span>(
 <li><strong>[Eksplorasi]</strong> Riset bagaimana Kubernetes Argo Rollouts atau Flagger mengimplementasikan canary deployment untuk ML services. Apa keuntungan menggunakan tool ini vs implementasi manual di application layer seperti di atas?</li>
 </ul></div>
 
-<div class="topic-nav">
-  <div class="topic-nav-info">
-    <div class="topic-nav-counter">Fase 2 selesai · 10 topik</div>
-    <div class="topic-nav-title">Lanjut ke: Fase 3 — Infrastructure &amp; Containerization</div>
-  </div>
-  <div class="topic-nav-btns">
-    <button class="tnbtn" onclick="goToPage('mlopsfi1')">← Fase 1</button>
-    <button class="tnbtn primary" onclick="goToPage('mlopsfi3')">Mulai Fase 3 →</button>
+</div><!-- /mlops2e -->
+
+<div class="divider"></div>
+
+<!-- 2F -->
+<div class="sub" id="mlops2f">
+<div class="subtit"><span class="ac">2.6</span> LLMOps Serving &amp; Observability: vLLM, SGLang, LiteLLM &amp; Langfuse <span class="subid">// continuous batching, kv-cache &amp; telemetry</span></div>
+
+<div class="prose">
+<p>Menyajikan model <strong>LLM (Large Language Model)</strong> di production jauh berbeda dibanding model ML klasik seperti XGBoost atau ResNet. Pada model klasik, satu request umumnya melewati satu forward pass dengan ukuran input dan output tetap sehingga bottleneck utamanya adalah <em>compute</em> (FLOPs). Sebaliknya, inferensi LLM autoregressive berjalan dalam dua fase yang karakteristik hardware-nya bertolak belakang:</p>
+<ul>
+  <li><strong>Prefill phase (compute-bound):</strong> seluruh token prompt diproses secara paralel untuk membangun representasi perhatian awal dan mengisi <strong>KV-Cache</strong> (Key/Value tensor). Fase ini menentukan seberapa cepat pengguna melihat token pertama (<strong>TTFT</strong>).</li>
+  <li><strong>Decode phase (memory-bandwidth bound):</strong> token output dihasilkan satu per satu secara sequential. Pada batch kecil, setiap langkah decode harus membaca ulang seluruh bobot model serta seluruh KV-Cache dari GPU HBM (High Bandwidth Memory), sehingga Tensor Core GPU sering menganggur menunggu transfer memori.</li>
+</ul>
+<p>Karena dua fase itu punya profil beban berbeda, arsitektur LLMOps modern bertumpu pada empat komponen yang saling melengkapi: <strong>iteration-level scheduling</strong>, <strong>manajemen KV-Cache berbasis paging/prefix tree</strong>, <strong>AI gateway untuk routing &amp; kontrol biaya</strong>, serta <strong>tracing &amp; evaluasi berbasis OpenTelemetry</strong>.</p>
+
+<p><strong>Continuous Batching (Iteration-Level Scheduling).</strong> Pada <em>static batching</em> tradisional, semua request dalam satu batch dikunci bersama hingga request terpanjang memancarkan token <code>&lt;EOS&gt;</code>. Request pendek yang selesai lebih cepat tetap menduduki slot kosong (<em>head-of-line blocking</em>) dan membuang kapasitas GPU. Dengan <strong>Continuous Batching</strong>, scheduler bekerja pada granularitas per iterasi decode: begitu sebuah sequence selesai, slotnya langsung dilepas dan diisi request baru dari antrian. Engine modern juga mengaktifkan <strong>Chunked Prefill</strong> sehingga prompt panjang dipecah menjadi potongan kecil agar tidak membuat decode pengguna lain mengalami <em>stall</em>.</p>
+
+<p><strong>PagedAttention (vLLM).</strong> Implementasi naif mengalokasikan blok VRAM kontinu (<em>contiguous</em>) sebesar <code>max_seq_len</code> untuk setiap request, sehingga 60–80% VRAM sering terbuang akibat <em>internal fragmentation</em> (slot sisa yang tidak pernah terisi) dan <em>external fragmentation</em> (celah memori antar request). <strong>PagedAttention</strong> meminjam konsep <em>virtual memory paging</em> dari sistem operasi: KV-Cache dibagi menjadi block berukuran tetap (misalnya 16 token per block) yang tersebar non-contiguous di VRAM fisik dan dipetakan melalui <em>block table</em>. Hasilnya, pemborosan VRAM turun di bawah 4%, parallel sampling dapat memakai <em>copy-on-write</em>, dan concurrency meningkat tajam pada GPU yang sama.</p>
+
+<p><strong>RadixAttention / Prefix Caching (SGLang).</strong> Pada aplikasi nyata — RAG, agen tool-calling, maupun <strong>Multi-Turn Chat</strong> — banyak request berbagi <em>system prompt</em> atau dokumen awal yang identik. <strong>RadixAttention</strong> mengorganisasi KV-Cache ke dalam struktur <em>radix tree</em> (compressed prefix tree) dengan eviction LRU (Least Recently Used). Ketika request baru memiliki prefix yang cocok, komputasi prefill bagian tersebut dilewati dan KV block langsung dipakai ulang melalui reference counting. Di vLLM, kemampuan serupa tersedia sebagai <strong>Automatic Prefix Caching (APC)</strong> melalui flag <code>--enable-prefix-caching</code>.</p>
+
+<p><strong>LiteLLM Proxy (Unified AI Gateway).</strong> Di production, aplikasi jarang memanggil pod vLLM atau API vendor secara langsung. <strong>LiteLLM Proxy</strong> bertindak sebagai gateway kompatibel OpenAI di depan engine self-hosted (vLLM, SGLang) dan provider eksternal. Tanggung jawab kuncinya meliputi <strong>multi-provider routing &amp; load balancing</strong> (misalnya <code>least-busy</code> atau weighted split), <strong>fallback chain</strong> otomatis saat replika lokal jenuh atau mengembalikan HTTP <code>429</code>/<code>5xx</code>, <strong>virtual keys</strong> per tim atau layanan, <strong>rate limit (RPM/TPM)</strong>, serta <strong>budget cap</strong> agar satu bug loop di aplikasi tidak menghabiskan kuota GPU maupun anggaran cloud.</p>
+
+<p><strong>Langfuse (LLM Observability, Prompt Versioning &amp; Evals).</strong> Metrik infrastruktur seperti GPU utilization atau status HTTP <code>200</code> tidak cukup untuk mendiagnosis halusinasi RAG atau pemborosan token. <strong>Langfuse</strong> (mendukung ingest <strong>OpenTelemetry / OTel</strong>) mencatat hierarki <strong>Trace → Span → Generation</strong> untuk seluruh pipeline LLM — mulai dari query rewriting, retrieval chunks, pemanggilan tool, usage token, TTFT/TPOT, hingga <strong>cost attribution</strong> per tenant dan fitur. Langfuse juga menyimpan <strong>prompt versioning</strong> (label <code>staging</code> / <code>production</code> terpisah dari rilis kode) serta alur <strong>evals</strong> berbasis dataset dan LLM-as-a-Judge untuk memantau regresi kualitas secara berkelanjutan.</p>
+
+<p><strong>Metrik SLO Wajib untuk LLM Serving.</strong> Saat menetapkan SLA dan alert production, hindari hanya melihat rata-rata latency keseluruhan; pantau lima metrik berikut pada percentile P50, P95, dan P99:</p>
+<ul>
+  <li><strong>TTFT (Time To First Token):</strong> waktu dari request tiba hingga token pertama keluar. Dipengaruhi panjang antrian, komputasi prefill, dan rasio prefix cache hit (target interaktif umumnya <code>&lt; 300–500 ms</code>).</li>
+  <li><strong>TPOT (Time Per Output Token):</strong> rata-rata waktu menghasilkan setiap token setelah token pertama. Target nyaman membaca streaming berkisar <code>&lt; 30–50 ms/tok</code> (~20–33 token/detik per pengguna).</li>
+  <li><strong>ITL (Inter-Token Latency):</strong> distribusi jeda antar token berurutan. P99 ITL penting untuk menangkap gejala tersendat (<em>jank</em>) akibat prefill blocking atau GC/network stall.</li>
+  <li><strong>TPS (Tokens Per Second):</strong> throughput agregat seluruh cluster (output tok/s atau total prefill+decode tok/s) yang langsung menentukan biaya per 1 juta token.</li>
+  <li><strong>KV-Cache Hit Rate:</strong> persentase token prompt yang langsung dilayani dari prefix cache tanpa recompute prefill. Semakin tinggi pada workload shared-prefix, semakin rendah TTFT dan beban FLOPs GPU.</li>
+</ul>
+</div>
+
+<div class="viz-wrap" id="mlops2f_llmops_viz">
+  <div class="viz-title">LLMOps Serving Simulator — Scheduling Lanes &amp; KV-Cache Block Allocator</div>
+  <div class="viz-body">
+    <p style="font-size:13px;color:var(--text2);line-height:1.65;margin-bottom:14px;">Bandingkan efek <strong>Static vs Continuous Batching</strong>, <strong>No Cache vs PagedAttention vs RadixAttention</strong>, dan <strong>Concurrency</strong> terhadap utilisasi slot GPU, blok KV-Cache 80GB (48 blok ilustratif), serta metrik SLO utama.</p>
+
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+      <div class="cs-ctrl-row" style="margin-bottom:0;" role="group" aria-label="Pilih profil workload">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text3);min-width:84px;text-transform:uppercase;letter-spacing:.04em;">Workload</span>
+        <button type="button" class="cs-pill-btn active" data-mlops2f-workload="shared" aria-pressed="true">Shared System Prompt</button>
+        <button type="button" class="cs-pill-btn" data-mlops2f-workload="multiturn" aria-pressed="false">Multi-Turn Chat</button>
+        <button type="button" class="cs-pill-btn" data-mlops2f-workload="unique" aria-pressed="false">Unique Short Prompts</button>
+      </div>
+
+      <div class="cs-ctrl-row" style="margin-bottom:0;" role="group" aria-label="Pilih mode batching">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text3);min-width:84px;text-transform:uppercase;letter-spacing:.04em;">Batching</span>
+        <button type="button" class="cs-pill-btn" data-mlops2f-batch="static" aria-pressed="false">Static Batching</button>
+        <button type="button" class="cs-pill-btn active" data-mlops2f-batch="continuous" aria-pressed="true">Continuous Batching</button>
+      </div>
+
+      <div class="cs-ctrl-row" style="margin-bottom:0;" role="group" aria-label="Pilih strategi KV-Cache">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text3);min-width:84px;text-transform:uppercase;letter-spacing:.04em;">KV-Cache</span>
+        <button type="button" class="cs-pill-btn" data-mlops2f-cache="nocache" aria-pressed="false">No Cache</button>
+        <button type="button" class="cs-pill-btn" data-mlops2f-cache="paged" aria-pressed="false">PagedAttention</button>
+        <button type="button" class="cs-pill-btn active" data-mlops2f-cache="radix" aria-pressed="true">RadixAttention Prefix Cache</button>
+      </div>
+
+      <div class="cs-ctrl-row" style="margin-bottom:0;">
+        <label for="mlops2f_concurrency" style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text3);min-width:84px;text-transform:uppercase;letter-spacing:.04em;">Concurrency</label>
+        <input type="range" id="mlops2f_concurrency" min="4" max="64" step="4" value="16" style="flex:1;min-width:160px;max-width:340px;accent-color:var(--accent);cursor:pointer;">
+        <span id="mlops2f_concurrency_val" style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text);font-weight:600;min-width:68px;">16 req</span>
+        <span class="cs-badge-blue">Illustrative analytical model</span>
+      </div>
+    </div>
+
+    <div id="mlops2f_kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;margin:0 0 14px;">
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;">TTFT (ms)</div>
+        <div id="mlops2f_kpi_ttft" style="font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:600;color:var(--text);margin-top:4px;">–</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;">TPOT (ms)</div>
+        <div id="mlops2f_kpi_tpot" style="font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:600;color:var(--text);margin-top:4px;">–</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;">Throughput (tok/s)</div>
+        <div id="mlops2f_kpi_tps" style="font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:600;color:var(--accent);margin-top:4px;">–</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;">KV-Cache Hit (%)</div>
+        <div id="mlops2f_kpi_hit" style="font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:600;color:var(--teal);margin-top:4px;">–</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;">GPU Util (%)</div>
+        <div id="mlops2f_kpi_gpu" style="font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:600;color:var(--text);margin-top:4px;">–</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;">Est. Cost / 1M tok</div>
+        <div id="mlops2f_kpi_cost" style="font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:600;color:var(--text);margin-top:4px;">–</div>
+      </div>
+    </div>
+
+    <div class="cs-svg-scroll cs-svg-wide">
+      <svg id="mlops2f_svg" viewBox="0 0 820 436" role="img" aria-label="Diagram interaktif scheduling lanes dan alokasi blok KV-Cache" style="background:#141416;border-radius:6px;">
+        <rect x="0" y="0" width="820" height="436" fill="#141416"/>
+        <g id="mlops2f_svg_content"></g>
+      </svg>
+    </div>
+
+    <div id="mlops2f_insight" style="margin-top:12px;background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:11px 14px;font-size:12.5px;line-height:1.65;color:var(--text2);"></div>
   </div>
 </div>
 
-</div><!-- /mlops2e -->
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Engine</th>
+        <th>Arsitektur Inti</th>
+        <th>KV-Cache &amp; Scheduling</th>
+        <th>Kekuatan Utama</th>
+        <th>Tradeoff / Keterbatasan</th>
+        <th>Use Case Ideal</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>vLLM</td>
+        <td>Python control plane + custom CUDA/C++ kernels</td>
+        <td>PagedAttention, Continuous Batching, Chunked Prefill, APC (<code>--enable-prefix-caching</code>)</td>
+        <td>Ekosistem model terluas, OpenAI-compatible API matang, dukungan multi-LoRA &amp; kuantisasi (AWQ/GPTQ/FP8)</td>
+        <td>Perlu tuning VRAM &amp; max-seq-len agar bebas preemption; sedikit overhead Python di latensi ultra-rendah</td>
+        <td>Standar default serving open-weight multi-model di Kubernetes/cloud</td>
+      </tr>
+      <tr>
+        <td>SGLang</td>
+        <td>Python + Triton/CUDA/C++ runtime ringan</td>
+        <td>RadixAttention (radix tree LRU), Zero-Overhead CPU scheduler, Chunked Prefill</td>
+        <td>Sangat cepat untuk shared prefix, multi-turn chat, agen, serta <em>constrained JSON decoding</em> (compressed FSM)</td>
+        <td>Dukungan arsitektur model eksotis baru terkadang menyusul ekosistem vLLM</td>
+        <td>Agentic workflow, RAG dengan system prompt panjang, structured extraction skala tinggi</td>
+      </tr>
+      <tr>
+        <td>TGI</td>
+        <td>Rust router + Python/C++ model shards (Hugging Face)</td>
+        <td>FlashAttention, PagedAttention, Continuous Batching, tensor parallelism bawaan</td>
+        <td>Integrasi mulus dengan Hugging Face Hub, container production siap pakai, observabilitas Prometheus rapi</td>
+        <td>Fleksibilitas riset &amp; kustomisasi scheduler/kernel lebih sempit dibanding vLLM atau SGLang</td>
+        <td>Tim yang sudah berstandar pada ekosistem Hugging Face dan butuh rollout cepat</td>
+      </tr>
+      <tr>
+        <td>TensorRT-LLM</td>
+        <td>C++/CUDA di atas compiler NVIDIA TensorRT</td>
+        <td>In-Flight Batching, Paged KV Cache, fused FP8/INT4/INT8 Tensor Core kernels</td>
+        <td>Throughput &amp; latensi absolut tertinggi pada GPU NVIDIA generasi modern (Hopper/Blackwell)</td>
+        <td>Proses build engine lambat dan terikat versi GPU/batch/seq-len; beban operasional lebih tinggi</td>
+        <td>Traffic skala masif dengan SLO super ketat dan tim infra GPU khusus</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Bash</span><span class="cf">vllm_serve.sh</span></div>
+<div class="cbb"><pre><span class="cm"># Contoh launch vLLM production di node GPU internal (RFC 1918: 10.10.20.15)</span>
+vllm serve Qwen/Qwen2.5-14B-Instruct \
+  --host <span class="nm">0.0.0.0</span> --port <span class="nm">8000</span> \
+  --dtype bfloat16 \
+  --max-model-len <span class="nm">8192</span> \
+  --max-num-seqs <span class="nm">128</span> \
+  --gpu-memory-utilization <span class="nm">0.90</span> \
+  --enable-prefix-caching \
+  --enable-chunked-prefill \
+  --api-key <span class="st">"${VLLM_INTERNAL_API_KEY}"</span></pre></div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">YAML</span><span class="cf">litellm_config.yaml</span></div>
+<div class="cbb"><pre><span class="at">model_list</span>:
+  - <span class="at">model_name</span>: prod-assistant
+    <span class="at">litellm_params</span>:
+      <span class="at">model</span>: openai/Qwen/Qwen2.5-14B-Instruct
+      <span class="at">api_base</span>: http://llm-vllm.internal.example.test:<span class="nm">8000</span>/v1
+      <span class="at">api_key</span>: os.environ/VLLM_INTERNAL_API_KEY
+      <span class="at">weight</span>: <span class="nm">3</span>
+  - <span class="at">model_name</span>: prod-assistant
+    <span class="at">litellm_params</span>:
+      <span class="at">model</span>: openai/Qwen/Qwen2.5-14B-Instruct
+      <span class="at">api_base</span>: http://llm-sglang.internal.example.test:<span class="nm">30000</span>/v1
+      <span class="at">api_key</span>: os.environ/SGLANG_INTERNAL_API_KEY
+      <span class="at">weight</span>: <span class="nm">2</span>
+  - <span class="at">model_name</span>: prod-assistant-fallback
+    <span class="at">litellm_params</span>:
+      <span class="at">model</span>: openai/gpt-4.1-mini
+      <span class="at">api_key</span>: os.environ/BACKUP_PROVIDER_API_KEY
+
+<span class="at">router_settings</span>:
+  <span class="at">routing_strategy</span>: least-busy
+  <span class="at">num_retries</span>: <span class="nm">2</span>
+  <span class="at">timeout</span>: <span class="nm">30</span>
+  <span class="at">fallbacks</span>:
+    - <span class="at">prod-assistant</span>: [<span class="st">"prod-assistant-fallback"</span>]
+
+<span class="at">litellm_settings</span>:
+  <span class="at">drop_params</span>: <span class="kw">true</span>
+  <span class="at">success_callback</span>: [<span class="st">"langfuse_otel"</span>]
+  <span class="at">failure_callback</span>: [<span class="st">"langfuse_otel"</span>]
+  <span class="at">redact_user_api_key_info</span>: <span class="kw">true</span>
+
+<span class="at">general_settings</span>:
+  <span class="at">master_key</span>: os.environ/LITELLM_MASTER_KEY
+  <span class="at">max_budget</span>: <span class="nm">500</span>        <span class="cm"># USD cap default sebelum alert / block</span>
+  <span class="at">budget_duration</span>: <span class="st">"30d"</span></pre></div>
+</div>
+
+<div class="cb">
+<div class="cbh"><div class="cbd"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><span class="cl">Python</span><span class="cf">llmops_client_trace.py</span></div>
+<div class="cbb"><pre><span class="kw">import</span> os, time
+<span class="kw">from</span> openai <span class="kw">import</span> OpenAI
+
+<span class="cm"># Aplikasi selalu memanggil LiteLLM Proxy memakai virtual key per layanan</span>
+client = <span class="fn">OpenAI</span>(
+    base_url=<span class="st">"https://gateway.internal.example.test/v1"</span>,
+    api_key=os.environ[<span class="st">"LITELLM_VIRTUAL_KEY"</span>],
+)
+
+<span class="kw">def</span> <span class="fn">stream_with_slo</span>(prompt: <span class="tp">str</span>, tenant_id: <span class="tp">str</span>, session_id: <span class="tp">str</span>):
+    t_start = time.<span class="fn">perf_counter</span>()
+    t_first = <span class="kw">None</span>
+    chunks = []
+
+    stream = client.chat.completions.<span class="fn">create</span>(
+        model=<span class="st">"prod-assistant"</span>,
+        stream=<span class="kw">True</span>,
+        messages=[
+            {<span class="st">"role"</span>: <span class="st">"system"</span>, <span class="st">"content"</span>: <span class="st">"Jawab ringkas berdasarkan dokumen terverifikasi."</span>},
+            {<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: prompt},
+        ],
+        <span class="cm"># Metadata dipropagasikan ke Langfuse sebagai trace tags &amp; cost attribution</span>
+        extra_body={
+            <span class="st">"metadata"</span>: {
+                <span class="st">"trace_user_id"</span>: tenant_id,
+                <span class="st">"session_id"</span>: session_id,
+                <span class="st">"tags"</span>: [<span class="st">"prod"</span>, <span class="st">"rag-chat"</span>],
+                <span class="st">"mask_input"</span>: <span class="kw">True</span>,  <span class="cm"># aktifkan scrubber PII di gateway</span>
+            }
+        },
+    )
+
+    <span class="kw">for</span> event <span class="kw">in</span> stream:
+        delta = event.choices[<span class="nm">0</span>].delta.content <span class="kw">if</span> event.choices <span class="kw">else</span> <span class="kw">None</span>
+        <span class="kw">if</span> delta:
+            <span class="kw">if</span> t_first <span class="kw">is</span> <span class="kw">None</span>:
+                t_first = time.<span class="fn">perf_counter</span>()
+            chunks.<span class="fn">append</span>(delta)
+
+    t_end = time.<span class="fn">perf_counter</span>()
+    ttft_ms = ((t_first - t_start) * <span class="nm">1000</span>) <span class="kw">if</span> t_first <span class="kw">else</span> <span class="nm">0.0</span>
+    n_out = <span class="fn">max</span>(<span class="fn">len</span>(chunks), <span class="nm">1</span>)
+    tpot_ms = ((t_end - (t_first <span class="kw">or</span> t_start)) * <span class="nm">1000</span>) / n_out
+    <span class="kw">return</span> <span class="st">""</span>.<span class="fn">join</span>(chunks), {<span class="st">"ttft_ms"</span>: ttft_ms, <span class="st">"tpot_ms"</span>: tpot_ms, <span class="st">"chunks"</span>: n_out}</pre></div>
+</div>
+
+<div class="callout warn">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+<div class="ctxt"><strong>Waspada OOM, KV Fragmentation &amp; Preemption</strong>Menyetel <code>--gpu-memory-utilization 0.98</code> terlihat hemat di benchmark sintetis, tetapi di production sering memicu CUDA OOM atau <em>request preemption</em> (KV-Cache di-swap/dibuang) saat beberapa prompt panjang tiba bersamaan. Sisakan headroom 8–12% (misalnya <code>0.88–0.90</code>) untuk activations dan CUDA graph, lalu pantau metrik <code>kv_cache_usage_perc</code> serta jumlah <code>num_requests_waiting</code> sebagai pemicu autoscaling.</div>
+</div>
+
+<div class="callout info">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>Prompt-Cache Cold Start &amp; Routing Affinity</strong>Keuntungan RadixAttention maupun Automatic Prefix Caching langsung anjlok jika load balancer menyebar request dalam sesi yang sama secara round-robin ke replika GPU berbeda. Terapkan <em>session-affinity</em> atau <em>prefix-aware routing</em> di layer gateway/Kubernetes, dan jalankan script warm-up untuk system prompt utama sebelum pod baru ditandai <code>Ready</code>.</div>
+</div>
+
+<div class="callout danger">
+<span class="cico"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+<div class="ctxt"><strong>Redaksi PII Sebelum Masuk Langfuse Traces</strong>Raw prompt dan completion kerap memuat email, nomor identitas, token sesi, atau data pelanggan sensitif. Jangan mengirim payload mentah langsung ke observability backend: jalankan PII masking/redaction di callback gateway (regex + detector ringan), pisahkan akses tim lewat RBAC, tetapkan kebijakan retensi trace yang ketat, dan pertimbangkan instance Langfuse self-hosted untuk workload teregulasi.</div>
+</div>
+
+<div class="cc">
+<h3>Ringkasan Inti</h3>
+<ul>
+  <li>Prefill bersifat <strong>compute-bound</strong> (menentukan TTFT), sedangkan decode pada batch kecil bersifat <strong>memory-bandwidth bound</strong> (menentukan TPOT/ITL).</li>
+  <li><strong>Continuous Batching</strong> menghilangkan bubble akibat request terpanjang, <strong>PagedAttention</strong> menekan fragmentasi VRAM &lt; 4%, dan <strong>RadixAttention</strong> memangkas recompute prefill pada workload shared-prefix.</li>
+  <li><strong>LiteLLM Proxy</strong> memisahkan aplikasi dari provider/engine lewat routing, fallback, virtual key, dan budget cap, sementara <strong>Langfuse</strong> menyatukan tracing OpenTelemetry, prompt versioning, cost attribution, dan evaluasi.</li>
+</ul>
+</div>
+
+<div class="cc" style="border-color:rgba(196,167,255,.2);background:rgba(196,167,255,.04);">
+<h3>Latihan</h3>
+<ul>
+  <li><strong>[Konseptual]</strong> Mengapa sebuah sistem LLM dengan P50 TTFT 220 ms dan rata-rata TPS tinggi tetap bisa terasa "lambat" bagi pengguna? Kaitkan jawabanmu dengan P99 ITL, prefill blocking, dan cara Chunked Prefill memperbaikinya.</li>
+  <li><strong>[Kode]</strong> Gunakan script <code>llmops_client_trace.py</code> di atas, lalu tambahkan perhitungan percentile P50/P95/P99 untuk TTFT dan TPOT dari 200 request konkuren dengan variasi panjang system prompt (shared vs unique). Bandingkan hasil saat <code>--enable-prefix-caching</code> dimatikan dan diaktifkan.</li>
+  <li><strong>[Arsitektur]</strong> Rancang topologi serving untuk chatbot RAG multi-tenant dengan anggaran GPU terbatas: tentukan kapan trafik dikirim ke replika SGLang lokal, kapan fallback ke model eksternal di LiteLLM Proxy, bagaimana aturan routing affinity menjaga KV-Cache Hit Rate, serta field PII apa saja yang wajib diredaksi sebelum masuk ke Langfuse.</li>
+</ul>
+</div>
+
+</div><!-- /mlops2f -->
+
+<script>
+(function(){
+  var root = document.getElementById('mlops2f_llmops_viz');
+  if (!root) return;
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var svgContent = document.getElementById('mlops2f_svg_content');
+  var slider = document.getElementById('mlops2f_concurrency');
+  var concVal = document.getElementById('mlops2f_concurrency_val');
+  var insightEl = document.getElementById('mlops2f_insight');
+
+  var kpiTtft = document.getElementById('mlops2f_kpi_ttft');
+  var kpiTpot = document.getElementById('mlops2f_kpi_tpot');
+  var kpiTps = document.getElementById('mlops2f_kpi_tps');
+  var kpiHit = document.getElementById('mlops2f_kpi_hit');
+  var kpiGpu = document.getElementById('mlops2f_kpi_gpu');
+  var kpiCost = document.getElementById('mlops2f_kpi_cost');
+
+  var state = {
+    workload: 'shared',
+    batch: 'continuous',
+    cache: 'radix',
+    concurrency: 16
+  };
+
+  var WORKLOADS = {
+    shared: {
+      label: 'Shared System Prompt',
+      prefixTokens: 1200,
+      userTokens: 220,
+      outTokens: 180,
+      shareRatio: 0.84,
+      lenVar: 0.56,
+      shortDesc: 'system prompt panjang (1.200 tok) dipakai ulang lintas request'
+    },
+    multiturn: {
+      label: 'Multi-Turn Chat',
+      prefixTokens: 900,
+      userTokens: 650,
+      outTokens: 240,
+      shareRatio: 0.62,
+      lenVar: 0.64,
+      shortDesc: 'riwayat percakapan bertambah bertahap sehingga prefix parsial sangat sering berulang'
+    },
+    unique: {
+      label: 'Unique Short Prompts',
+      prefixTokens: 80,
+      userTokens: 180,
+      outTokens: 110,
+      shareRatio: 0.08,
+      lenVar: 0.42,
+      shortDesc: 'prompt hampir seluruhnya unik dan pendek sehingga peluang reuse prefix minimal'
+    }
+  };
+
+  var TOTAL_BLOCKS = 48;
+  var GPU_HOURLY_USD = 3.20;
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function svgEl(tag, attrs, text) {
+    var el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, k)) {
+          el.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) {
+      el.appendChild(document.createTextNode(String(text)));
+    }
+    return el;
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function computeMetrics(s) {
+    var w = WORKLOADS[s.workload];
+    var c = s.concurrency;
+    var totalPrompt = w.prefixTokens + w.userTokens;
+
+    var kvHit = 0;
+    if (s.cache === 'nocache') {
+      kvHit = 0;
+    } else if (s.cache === 'paged') {
+      kvHit = 0;
+    } else {
+      var warmup = clamp(0.84 + Math.min(c, 28) * 0.004 - Math.max(0, c - 40) * 0.003, 0.65, 1.0);
+      kvHit = clamp(w.shareRatio * warmup * 100, 3, 84);
+    }
+
+    var effectivePrompt = totalPrompt * (1 - kvHit / 100);
+    var totalPromptFactor = (totalPrompt / 900);
+    var uniqBlockUnit = ((w.userTokens + w.outTokens) / 420);
+    var prefBlockUnit = (w.prefixTokens / 520);
+
+    var reqScale = Math.pow(c / 8, 0.92);
+    var activeUnique = reqScale * (0.65 * uniqBlockUnit + 0.35 * totalPromptFactor);
+    var prefixBlocksRaw = 0;
+    var prefixSharedBlocks = 0;
+    var fragBlocksRaw = 0;
+
+    if (s.cache === 'nocache') {
+      prefixBlocksRaw = reqScale * prefBlockUnit * 1.15;
+      fragBlocksRaw = (activeUnique + prefixBlocksRaw) * 0.72;
+    } else if (s.cache === 'paged') {
+      prefixBlocksRaw = reqScale * prefBlockUnit * 0.92;
+      fragBlocksRaw = (activeUnique + prefixBlocksRaw) * 0.055;
+    } else {
+      prefixSharedBlocks = clamp(prefBlockUnit * 1.5 + (w.shareRatio > 0.3 ? 1.8 : 0.4), 1, 7);
+      prefixBlocksRaw = reqScale * prefBlockUnit * (1 - w.shareRatio * 0.9);
+      fragBlocksRaw = (activeUnique + prefixBlocksRaw + prefixSharedBlocks) * 0.05;
+    }
+
+    var demandTotal = activeUnique + prefixBlocksRaw + prefixSharedBlocks + fragBlocksRaw;
+    var capacityRatio = demandTotal / TOTAL_BLOCKS;
+    var oomRisk = capacityRatio > 1.0;
+
+    var maxActiveEff = s.cache === 'nocache' ? 14 : (s.cache === 'paged' ? 30 : (32 + Math.round(w.shareRatio * 18)));
+    if (s.batch === 'static') {
+      maxActiveEff = Math.round(maxActiveEff * 0.74);
+    }
+    var running = Math.min(c, maxActiveEff);
+    var queued = Math.max(0, c - running);
+
+    var bubblePct = s.batch === 'static'
+      ? Math.round(clamp((0.24 + w.lenVar * 0.28 + (c > 24 ? 0.04 : 0)) * 100, 20, 48))
+      : Math.round(clamp((0.04 + w.lenVar * 0.05) * 100, 4, 11));
+
+    var basePrefillMs = 32 + effectivePrompt * 0.145;
+    var contentionMs = running * 1.65;
+    var batchQueueMs = queued * (s.batch === 'static' ? 38 : 16) * (0.45 + effectivePrompt / 1800);
+    var holPenaltyMs = s.batch === 'static' ? (35 + w.lenVar * 165) * (running / 14) : (10 + w.lenVar * 16);
+    var ttft = Math.round(clamp(basePrefillMs + contentionMs + batchQueueMs + holPenaltyMs, 38, 4600));
+
+    var baseTpot = 10.5 + (running * 0.38) + (s.cache === 'nocache' ? running * 0.19 : 0);
+    var tpotPenalty = s.batch === 'static' ? (5.5 + w.lenVar * 11) : (1.2 + (effectivePrompt > 700 ? 2.4 : 0.8));
+    var tpot = clamp(baseTpot + tpotPenalty + (oomRisk ? 7.5 : 0), 9.5, 96);
+
+    var effStreams = running * (1 - bubblePct / 100);
+    var rawTps = effStreams * (1000 / tpot);
+    var prefillSavedBoost = 1 + (kvHit / 100) * 0.28;
+    var tps = Math.round(clamp(rawTps * prefillSavedBoost, 90, 7200));
+
+    var gpuUtil = Math.round(clamp(
+      20 + (running / 42) * 58 + (s.batch === 'continuous' ? 14 : -9) + (s.cache === 'radix' && w.shareRatio > 0.3 ? 6 : 0) - (bubblePct * 0.38),
+      18, 96
+    ));
+
+    var costPer1M = ((GPU_HOURLY_USD / 3600) / Math.max(tps, 1)) * 1000000;
+
+    var scale = demandTotal > TOTAL_BLOCKS ? (TOTAL_BLOCKS / demandTotal) : 1;
+    var bShared = Math.round(prefixSharedBlocks * scale);
+    var bDupPref = Math.round(prefixBlocksRaw * scale);
+    var bUnique = Math.round(activeUnique * scale);
+    var bFrag = Math.round(fragBlocksRaw * scale);
+    if (bShared + bDupPref + bUnique + bFrag > TOTAL_BLOCKS) {
+      bFrag = Math.max(0, TOTAL_BLOCKS - bShared - bDupPref - bUnique);
+    }
+    var bUsed = bShared + bDupPref + bUnique + bFrag;
+    if (oomRisk && bUsed < TOTAL_BLOCKS) {
+      bUnique += (TOTAL_BLOCKS - bUsed);
+      bUsed = TOTAL_BLOCKS;
+    }
+    var bFree = Math.max(0, TOTAL_BLOCKS - bUsed);
+
+    return {
+      ttft: ttft,
+      tpot: tpot,
+      tps: tps,
+      kvHit: Math.round(kvHit),
+      gpuUtil: gpuUtil,
+      costPer1M: costPer1M,
+      bubblePct: bubblePct,
+      running: running,
+      queued: queued,
+      oomRisk: oomRisk,
+      demandPct: Math.round(capacityRatio * 100),
+      blocks: {
+        shared: bShared,
+        dupPref: bDupPref,
+        unique: bUnique,
+        frag: bFrag,
+        free: bFree
+      }
+    };
+  }
+
+  function renderLanes(m) {
+    var g = svgEl('g');
+    g.appendChild(svgEl('text', {
+      x: 20, y: 24, fill: '#f8fafc',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 12, 'font-weight': 600
+    }, '1. SCHEDULING LANES — ' + (state.batch === 'continuous' ? 'CONTINUOUS BATCHING (ITERATION-LEVEL)' : 'STATIC BATCHING (HEAD-OF-LINE BLOCKING)')));
+
+    g.appendChild(svgEl('text', {
+      x: 800, y: 24, fill: m.bubblePct > 18 ? '#fda4af' : '#7ee7c9',
+      'text-anchor': 'end',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 11
+    }, 'Slot bubble: ' + m.bubblePct + '% · Running: ' + m.running + '/' + state.concurrency + (m.queued > 0 ? ' · Queue: ' + m.queued : '')));
+
+    var steps = 16;
+    var lanes = 6;
+    var left = 66;
+    var top = 42;
+    var laneW = 732;
+    var cellW = laneW / steps;
+    var laneH = 22;
+    var gapY = 5;
+
+    for (var sIdx = 0; sIdx < steps; sIdx += 2) {
+      g.appendChild(svgEl('text', {
+        x: left + sIdx * cellW + cellW * 0.5, y: top - 4,
+        fill: '#94a3b8', 'text-anchor': 'middle',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.5
+      }, 't' + sIdx));
+    }
+
+    var w = WORKLOADS[state.workload];
+    var prefillLen = state.cache === 'radix' && w.shareRatio > 0.3
+      ? 1
+      : (w.prefixTokens > 700 ? 3 : 2);
+    var hitLen = state.cache === 'radix' && w.shareRatio > 0.3 ? (w.prefixTokens > 1000 ? 2 : 1) : 0;
+
+    var seqLengths = [
+      [5, 8, 6],
+      [13, 4],
+      [4, 5, 7],
+      [9, 8],
+      [6, 10],
+      [11, 5]
+    ];
+    if (state.workload === 'unique') {
+      seqLengths = [
+        [4, 5, 5, 4],
+        [7, 4, 6],
+        [3, 4, 5, 5],
+        [6, 5, 6],
+        [5, 6, 5],
+        [4, 7, 5]
+      ];
+    } else if (state.workload === 'multiturn') {
+      seqLengths = [
+        [14, 4],
+        [6, 9],
+        [10, 6],
+        [5, 11],
+        [12, 5],
+        [7, 9]
+      ];
+    }
+
+    var staticBatchEnd = [13, 13, 13, 13, 13, 13];
+    if (state.workload === 'unique') {
+      staticBatchEnd = [7, 7, 7, 7, 7, 7];
+    }
+
+    var staticColors = {
+      prefill: '#f59e0b',
+      hit: '#a78bfa',
+      decode: '#2dd4bf',
+      bubble: '#2d1e24'
+    };
+
+    for (var l = 0; l < lanes; l++) {
+      var y = top + l * (laneH + gapY);
+      g.appendChild(svgEl('text', {
+        x: 20, y: y + 14.5, fill: '#cbd5e1',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 10
+      }, 'Slot ' + (l + 1)));
+
+      g.appendChild(svgEl('rect', {
+        x: left, y: y, width: laneW, height: laneH,
+        rx: 4, fill: '#1c1d22', stroke: '#2a2d36', 'stroke-width': 1
+      }));
+
+      var active = l < Math.min(lanes, Math.max(2, Math.round((m.running / 16) * lanes)));
+      if (!active && state.concurrency < 8 && l >= state.concurrency) {
+        g.appendChild(svgEl('text', {
+          x: left + 10, y: y + 14.5, fill: '#64748b',
+          'font-family': 'IBM Plex Mono, monospace', 'font-size': 9
+        }, 'idle'));
+        continue;
+      }
+
+      if (state.batch === 'static') {
+        var firstLen = seqLengths[l][0];
+        var waveEnd = staticBatchEnd[l];
+        var cursor = 0;
+        var wave = 0;
+        while (cursor < steps && wave < 3) {
+          var limit = wave === 0 ? Math.min(steps, waveEnd) : steps;
+          var dLen = wave === 0 ? firstLen : (seqLengths[l][wave] || 5);
+          var segStart = cursor;
+          var segEnd = Math.min(limit, segStart + hitLen + prefillLen + dLen);
+          for (var t = segStart; t < segEnd; t++) {
+            var kind = 'decode';
+            if (t - segStart < hitLen) kind = 'hit';
+            else if (t - segStart < hitLen + prefillLen) kind = 'prefill';
+            g.appendChild(svgEl('rect', {
+              x: left + t * cellW + 1.5, y: y + 2.5,
+              width: cellW - 3, height: laneH - 5, rx: 3,
+              fill: staticColors[kind], opacity: kind === 'decode' ? 0.88 : 0.94
+            }));
+          }
+          for (var b = segEnd; b < limit; b++) {
+            g.appendChild(svgEl('rect', {
+              x: left + b * cellW + 1.5, y: y + 2.5,
+              width: cellW - 3, height: laneH - 5, rx: 3,
+              fill: staticColors.bubble, stroke: '#fb7185', 'stroke-width': 0.8,
+              'stroke-dasharray': '2,2', opacity: 0.9
+            }));
+          }
+          cursor = limit;
+          wave++;
+        }
+      } else {
+        var cPos = 0;
+        var qIdx = 0;
+        while (cPos < steps) {
+          var qLen = seqLengths[l][qIdx % seqLengths[l].length];
+          var isTinyGap = (qIdx > 0 && ((l + qIdx) % 4 === 0));
+          if (isTinyGap && cPos < steps) {
+            g.appendChild(svgEl('rect', {
+              x: left + cPos * cellW + 1.5, y: y + 2.5,
+              width: cellW - 3, height: laneH - 5, rx: 3,
+              fill: staticColors.bubble, stroke: '#fb7185', 'stroke-width': 0.7, opacity: 0.65
+            }));
+            cPos++;
+          }
+          var totalSeg = hitLen + prefillLen + qLen;
+          for (var k = 0; k < totalSeg && cPos < steps; k++, cPos++) {
+            var kType = 'decode';
+            if (k < hitLen) kType = 'hit';
+            else if (k < hitLen + prefillLen) kType = 'prefill';
+            g.appendChild(svgEl('rect', {
+              x: left + cPos * cellW + 1.5, y: y + 2.5,
+              width: cellW - 3, height: laneH - 5, rx: 3,
+              fill: staticColors[kType], opacity: kType === 'decode' ? 0.92 : 0.95
+            }));
+          }
+          qIdx++;
+        }
+      }
+    }
+
+    return g;
+  }
+
+  function renderKvPool(m) {
+    var g = svgEl('g');
+    g.appendChild(svgEl('line', {
+      x1: 20, y1: 214, x2: 800, y2: 214,
+      stroke: '#272a34', 'stroke-width': 1
+    }));
+
+    var cacheTitle = state.cache === 'nocache'
+      ? 'NO CACHE (CONTIGUOUS)'
+      : (state.cache === 'paged' ? 'PAGEDATTENTION (16-TOK BLOCKS)' : 'RADIXATTENTION (PREFIX + PAGING)');
+
+    g.appendChild(svgEl('text', {
+      x: 20, y: 236, fill: '#f8fafc',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 12, 'font-weight': 600
+    }, '2. KV-CACHE POOL — ' + cacheTitle));
+
+    g.appendChild(svgEl('text', {
+      x: 800, y: 236, fill: m.oomRisk ? '#fda4af' : '#cbd5e1',
+      'text-anchor': 'end',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 11
+    }, m.oomRisk
+      ? 'PRESSURE: ' + m.demandPct + '% (preemption)'
+      : 'Used: ' + (TOTAL_BLOCKS - m.blocks.free) + '/' + TOTAL_BLOCKS + ' blk · Hit: ' + m.kvHit + '%'));
+
+    var pool = [];
+    var i;
+    for (i = 0; i < m.blocks.shared; i++) pool.push('shared');
+    for (i = 0; i < m.blocks.dupPref; i++) pool.push('dup');
+    for (i = 0; i < m.blocks.unique; i++) pool.push('unique');
+    for (i = 0; i < m.blocks.frag; i++) pool.push('frag');
+    while (pool.length < TOTAL_BLOCKS) pool.push('free');
+
+    if (state.cache === 'paged' && m.blocks.frag > 0 && pool.length === TOTAL_BLOCKS) {
+      var arranged = [];
+      var uPtr = 0, dPtr = 0, fPtr = 0;
+      for (i = 0; i < TOTAL_BLOCKS; i++) {
+        if (i % 5 === 1 && dPtr < m.blocks.dupPref) { arranged.push('dup'); dPtr++; }
+        else if (i % 7 === 4 && uPtr < m.blocks.unique) { arranged.push('unique'); uPtr++; }
+        else if (uPtr < m.blocks.unique) { arranged.push('unique'); uPtr++; }
+        else if (dPtr < m.blocks.dupPref) { arranged.push('dup'); dPtr++; }
+        else if (fPtr < m.blocks.frag) { arranged.push('frag'); fPtr++; }
+        else arranged.push('free');
+      }
+      pool = arranged;
+    }
+
+    var cols = 12;
+    var rows = 4;
+    var gx = 20;
+    var gy = 250;
+    var bw = 60;
+    var bh = 24;
+    var gapX = 5.4;
+    var gapY = 6;
+
+    var palette = {
+      shared: { fill: '#6d28d9', stroke: '#a78bfa', text: '#f5f3ff', label: 'PFX*' },
+      dup:    { fill: '#92400e', stroke: '#fbbf24', text: '#fef3c7', label: 'PFX' },
+      unique: { fill: '#0f766e', stroke: '#2dd4bf', text: '#ccfbf1', label: 'DEC' },
+      frag:   { fill: '#3f1d24', stroke: '#fb7185', text: '#fda4af', label: 'PAD' },
+      free:   { fill: '#1b1d23', stroke: '#333742', text: '#64748b', label: 'FREE' }
+    };
+
+    for (var idx = 0; idx < rows * cols; idx++) {
+      var r = Math.floor(idx / cols);
+      var col = idx % cols;
+      var bx = gx + col * (bw + gapX);
+      var by = gy + r * (bh + gapY);
+      var kind = pool[idx];
+      var sty = palette[kind];
+
+      g.appendChild(svgEl('rect', {
+        x: bx, y: by, width: bw, height: bh, rx: 4,
+        fill: sty.fill, stroke: sty.stroke, 'stroke-width': 1,
+        'stroke-dasharray': kind === 'frag' ? '3,2' : 'none'
+      }));
+      g.appendChild(svgEl('text', {
+        x: bx + bw / 2, y: by + 15.5, fill: sty.text,
+        'text-anchor': 'middle',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.2, 'font-weight': 500
+      }, sty.label + (kind === 'free' ? '' : ' ' + idx)));
+    }
+
+    var barY = 374;
+    var barW = 780;
+    var segDefs = [
+      { key: 'shared', color: '#a78bfa', count: m.blocks.shared },
+      { key: 'dupPref', color: '#f59e0b', count: m.blocks.dupPref },
+      { key: 'unique', color: '#2dd4bf', count: m.blocks.unique },
+      { key: 'frag', color: '#fb7185', count: m.blocks.frag },
+      { key: 'free', color: '#334155', count: m.blocks.free }
+    ];
+    var barX = 20;
+    g.appendChild(svgEl('rect', {
+      x: 20, y: barY, width: barW, height: 10, rx: 5, fill: '#1b1d23'
+    }));
+    for (i = 0; i < segDefs.length; i++) {
+      var sw = (segDefs[i].count / TOTAL_BLOCKS) * barW;
+      if (sw > 0.5) {
+        g.appendChild(svgEl('rect', {
+          x: barX, y: barY, width: sw, height: 10,
+          rx: i === 0 || i === segDefs.length - 1 ? 3 : 0,
+          fill: segDefs[i].color
+        }));
+        barX += sw;
+      }
+    }
+
+    var legend = [
+      { x: 20,  color: '#a78bfa', label: 'PFX* Reused Prefix (Radix)' },
+      { x: 215, color: '#f59e0b', label: 'PFX Duplicate / Prefill' },
+      { x: 382, color: '#2dd4bf', label: 'DEC Unique Decode / Prompt' },
+      { x: 575, color: '#fb7185', label: 'PAD Bubble / Fragmentasi' },
+      { x: 745, color: '#475569', label: 'FREE' }
+    ];
+    for (i = 0; i < legend.length; i++) {
+      g.appendChild(svgEl('rect', {
+        x: legend[i].x, y: 404, width: 10, height: 10, rx: 2, fill: legend[i].color
+      }));
+      g.appendChild(svgEl('text', {
+        x: legend[i].x + 15, y: 413, fill: '#cbd5e1',
+        'font-family': 'IBM Plex Mono, monospace', 'font-size': 10
+      }, legend[i].label));
+    }
+
+    g.appendChild(svgEl('text', {
+      x: 20, y: 429, fill: '#94a3b8',
+      'font-family': 'IBM Plex Mono, monospace', 'font-size': 9.2
+    }, '*Model analitik ilustratif (80GB GPU, 7B–8B FP16 class, $3.20/jam). PFX* = satu salinan fisik dipakai bersama banyak request via reference count.'));
+
+    return g;
+  }
+
+  function render() {
+    concVal.textContent = state.concurrency + ' req';
+    var m = computeMetrics(state);
+
+    kpiTtft.textContent = m.ttft + ' ms';
+    kpiTpot.textContent = m.tpot.toFixed(1) + ' ms';
+    kpiTps.textContent = m.tps.toLocaleString('en-US');
+    kpiHit.textContent = m.kvHit + '%';
+    kpiGpu.textContent = m.gpuUtil + '%';
+    kpiCost.textContent = '$' + m.costPer1M.toFixed(2);
+
+    clearNode(svgContent);
+    svgContent.appendChild(renderLanes(m));
+    svgContent.appendChild(renderKvPool(m));
+
+    var w = WORKLOADS[state.workload];
+    var parts = [];
+    parts.push('Pada profil <strong>' + w.label + '</strong> (' + w.shortDesc + ') dengan concurrency <strong>' + state.concurrency + '</strong>:');
+    if (state.batch === 'static') {
+      parts.push('Static Batching memicu bubble sekitar <strong>' + m.bubblePct + '%</strong> karena request pendek harus menunggu request terpanjang selesai.');
+    } else {
+      parts.push('Continuous Batching langsung mengisi slot yang selesai tiap iterasi sehingga bubble turun ke <strong>' + m.bubblePct + '%</strong>.');
+    }
+    if (state.cache === 'nocache') {
+      parts.push('Alokasi contiguous tanpa paging memboroskan <strong>' + m.blocks.frag + '/' + TOTAL_BLOCKS + '</strong> blok untuk fragmentasi dan menduplikasi prefix.');
+    } else if (state.cache === 'paged') {
+      parts.push('PagedAttention memangkas fragmentasi blok menjadi <strong>' + m.blocks.frag + ' blok</strong>, tetapi prefix tetap tersimpan ulang per request (<strong>' + m.blocks.dupPref + ' blok</strong>).');
+    } else {
+      parts.push('RadixAttention mengonsolidasikan prefix ke <strong>' + m.blocks.shared + ' blok bersama</strong> (hit rate <strong>' + m.kvHit + '%</strong>), membebaskan ruang VRAM untuk decode.');
+    }
+    if (m.oomRisk) {
+      parts.push('Peringatan: kebutuhan blok KV melampaui pool (<strong>' + m.demandPct + '%</strong>), sehingga request baru masuk antrian (<strong>' + m.queued + ' queued</strong>) dan TTFT melonjak.');
+    }
+    insightEl.innerHTML = parts.join(' ');
+  }
+
+  function bindGroup(attr, key) {
+    var btns = root.querySelectorAll('[' + attr + ']');
+    Array.prototype.forEach.call(btns, function(btn) {
+      btn.addEventListener('click', function() {
+        var val = btn.getAttribute(attr);
+        state[key] = val;
+        Array.prototype.forEach.call(btns, function(other) {
+          var isActive = other === btn;
+          other.classList.toggle('active', isActive);
+          other.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        });
+        render();
+      });
+    });
+  }
+
+  bindGroup('data-mlops2f-workload', 'workload');
+  bindGroup('data-mlops2f-batch', 'batch');
+  bindGroup('data-mlops2f-cache', 'cache');
+
+  if (slider) {
+    slider.addEventListener('input', function() {
+      state.concurrency = parseInt(slider.value, 10) || 16;
+      render();
+    });
+  }
+
+  render();
+})();
+</script>
 
 </section><!-- /mlopsfase2 -->
